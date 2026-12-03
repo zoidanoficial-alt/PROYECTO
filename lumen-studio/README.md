@@ -58,6 +58,23 @@ Las luces pintadas y el Rim Light usan un relleno de color sólido con máscara,
 - Los parámetros se guardan dentro del PSD, como metadatos XMP del grupo. Al volver a abrir el archivo, LUMEN los recupera.
 - Cada operación es **un solo paso del historial**: Ctrl+Z la deshace.
 
+## Editor de luz (estilo Camera Raw)
+
+Una **ventana flotante grande** dentro de Photoshop con tu foto. Se abre con **«⛶ Abrir editor de luz»** (pestaña LIGHTS) o desde *Ventana › Extensiones › LUMEN STUDIO · Editor de luz*.
+
+- **Clic** en la foto: pone una luz ahí.
+- **Clic y arrastrar**: la dibuja del tamaño que quieras, larga o pequeña (Mayús = círculo).
+- **Cuadritos** de los lados: la alargan o acortan por cada eje.
+- **Punto de arriba**: la gira (Mayús = de 15° en 15°).
+- **Centro**: la mueve.
+- **Rueda del mouse**: la agranda o achica.
+- A la derecha: tipo de luz para dibujar (incluidos los efectos FX), color, intensidad, difusión, caída, ángulo y modo.
+- **Ctrl+Z / Ctrl+Mayús+Z**: deshacer y rehacer. **Supr**: borrar la luz. **H**: ocultar las guías. **P**: antes/después.
+- **Aplicar** (Enter) crea o actualiza las capas en Photoshop dentro de RELIGHT y cierra la ventana. El panel se actualiza solo.
+- **Cancelar** (Esc) no toca nada.
+
+Las luces pintadas y de contorno aparecen en la lista, pero se ajustan desde el panel.
+
 ## El panel
 
 | Sección | Qué hace |

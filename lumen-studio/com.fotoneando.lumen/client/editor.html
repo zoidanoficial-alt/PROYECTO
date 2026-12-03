@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <title>LUMEN STUDIO · Editor</title>
+  <link rel="stylesheet" href="css/lumen.css">
+  <link rel="stylesheet" href="css/editor.css">
+</head>
+<body class="editor">
+  <header class="etop">
+    <div class="brand"><i class="bulb"></i>LUMEN<b>STUDIO</b><span class="sub">Editor de luz</span></div>
+    <div class="ehelp" id="ehelp">Clic y arrastra sobre la foto para crear una luz · Mayús = círculo</div>
+    <div class="docname" id="docName">…</div>
+  </header>
+  <div class="ebody">
+    <div class="eview" id="eview">
+      <canvas id="ecanvas"></canvas>
+      <div class="ehint" id="ehint">Cargando la foto de Photoshop…</div>
+    </div>
+    <aside class="eside" id="eside"></aside>
+  </div>
+  <footer class="efoot">
+    <div class="status" id="status">Conectando con Photoshop…</div>
+    <label class="chk"><input type="checkbox" id="optOverlay" checked>Superposición (H)</label>
+    <label class="chk"><input type="checkbox" id="optPreview" checked>Vista previa (P)</label>
+    <button class="btn" id="btnUndo" title="Deshacer (Ctrl+Z)">↶</button>
+    <button class="btn" id="btnRedo" title="Rehacer (Ctrl+Mayús+Z)">↷</button>
+    <button class="btn" id="btnReload" title="Volver a leer la foto y las luces de Photoshop">↻</button>
+    <button class="btn" id="btnCancel">Cancelar</button>
+    <button class="btn primary" id="btnApply">Aplicar</button>
+  </footer>
+  <script src="js/engine.js"></script>
+  <script src="js/editor.js"></script>
+</body>
+</html>

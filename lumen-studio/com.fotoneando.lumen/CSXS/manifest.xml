@@ -4,6 +4,7 @@
                    ExtensionBundleName="LUMEN STUDIO" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
   <ExtensionList>
     <Extension Id="com.fotoneando.lumen.panel" Version="1.0.0"/>
+    <Extension Id="com.fotoneando.lumen.editor" Version="1.0.0"/>
   </ExtensionList>
   <ExecutionEnvironment>
     <HostList>
@@ -38,6 +39,31 @@
             <Size><Height>900</Height><Width>380</Width></Size>
             <MinSize><Height>480</Height><Width>300</Width></MinSize>
             <MaxSize><Height>2400</Height><Width>1000</Width></MaxSize>
+          </Geometry>
+        </UI>
+      </DispatchInfo>
+    </Extension>
+    <!-- Editor de luz: ventana flotante grande, estilo Camera Raw -->
+    <Extension Id="com.fotoneando.lumen.editor">
+      <DispatchInfo>
+        <Resources>
+          <MainPath>./client/editor.html</MainPath>
+          <ScriptPath>./host/lumen.jsx</ScriptPath>
+          <CEFCommandLine>
+            <Parameter>--enable-nodejs</Parameter>
+            <Parameter>--mixed-context</Parameter>
+          </CEFCommandLine>
+        </Resources>
+        <Lifecycle>
+          <AutoVisible>true</AutoVisible>
+        </Lifecycle>
+        <UI>
+          <Type>Modeless</Type>
+          <Menu>LUMEN STUDIO · Editor de luz</Menu>
+          <Geometry>
+            <Size><Height>820</Height><Width>1280</Width></Size>
+            <MinSize><Height>520</Height><Width>820</Width></MinSize>
+            <MaxSize><Height>2400</Height><Width>3800</Width></MaxSize>
           </Geometry>
         </UI>
       </DispatchInfo>

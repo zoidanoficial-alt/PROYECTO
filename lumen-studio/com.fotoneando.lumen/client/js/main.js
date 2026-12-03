@@ -537,7 +537,14 @@
       });
     });
   }
+  function openEditor() {
+    if (!CEP) return status('Abre este panel dentro de Photoshop.', 'err');
+    try { window.__adobe_cep__.requestOpenExtension('com.fotoneando.lumen.editor', ''); status('Abriendo el editor de luz…', 'ok'); }
+    catch (e) { status('No se pudo abrir el editor: ' + e.message + '. Prueba Ventana › Extensiones › LUMEN STUDIO · Editor de luz.', 'err'); }
+  }
   function renderDraw(panel) {
+    panel.appendChild(el('button', { cls: 'btn primary', style: 'width:100%;padding:10px', text: '⛶  Abrir editor de luz (estilo Camera Raw)', onclick: openEditor }));
+    panel.appendChild(el('p', { cls: 'note', text: 'Ventana grande con tu foto: clic para colocar la luz, arrastra para hacerla larga o pequeña, y «Aplicar».' }));
     panel.appendChild(el('h3', { text: 'Dibujar la luz en la foto' }));
     if (CLICK.active) return renderClickActive(panel);
     if (QUICK.active) return renderQuickActive(panel);
@@ -1146,6 +1153,12 @@
     if (!CEP || drag || DRAW.active || CLICK.active || QUICK.active) return;
     run('Sincronizando', function () { return sync(false); });
   });
+  // el editor avisa cuando aplica cambios
+  try {
+    if (CEP && window.__adobe_cep__.addEventListener) window.__adobe_cep__.addEventListener('com.fotoneando.lumen.applied', function () {
+      run('Leyendo los cambios del editor', function () { return sync(true); });
+    });
+  } catch (e) { /* sin eventos: se sincroniza al recibir el foco */ }
   loadUser();
   renderAll();
   if (CEP) run('Conectando con Photoshop', function () { return jsx('lumen_ping').then(function () { return sync(true); }); });

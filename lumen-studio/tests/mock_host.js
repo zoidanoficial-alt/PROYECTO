@@ -56,7 +56,12 @@
       var a = Math.atan2(c[3] - c[1], c[2] - c[0]) * 180 / Math.PI + Number(da);
       l.corners = corners(cx + Number(dx), cy + Number(dy), w, h, a); S.moves = (S.moves || 0) + 1; return ok({ corners: l.corners }); }
   };
-  window.__adobe_cep__ = { evalScript: function (call, cb) {
+  window.__adobe_cep__ = {
+    requestOpenExtension: function (id) { S.opened = id; },
+    closeExtension: function () { S.closed = true; },
+    dispatchEvent: function (ev) { S.events = (S.events || []).concat([ev.type]); },
+    addEventListener: function (type, fn) { S.listeners = S.listeners || {}; S.listeners[type] = fn; },
+    evalScript: function (call, cb) {
     var c = args(call); S.calls.push(c);
     setTimeout(function () { cb(H[c.fn] ? H[c.fn].apply(null, c.a) : 'EvalScript error.'); }, 5);
   } };
