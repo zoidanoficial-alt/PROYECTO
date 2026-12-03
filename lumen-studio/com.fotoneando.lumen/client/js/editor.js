@@ -50,8 +50,9 @@
   // lights: arriba primero (como el panel Capas). Cada una: { uid, id (capa en Photoshop o null), p, fixed }
   var ED = {
     doc: null, img: null, dim: 0, lights: [], sel: null, tool: 'radial', nextUid: 1,
-    overlay: true, preview: true, orig: {}, deleted: [], undo: [], redo: [], dirty: false
+    overlay: true, preview: true, orig: {}, deleted: [], undo: [], redo: [], dirty: false, output: 'bake'
   };
+  try { ED.output = localStorage.getItem('lumen-editor-output') || 'bake'; } catch (e) { /* sin almacenamiento */ }
   var TOOLS = E.LIGHTS.filter(function (t) { return ['painted', 'rim', 'ambient'].indexOf(t.shape) < 0 && !t.shadow; });
   function typeOf(p) { return E.LIGHTS_BY_ID[p.type] || E.LIGHTS[0]; }
   function editable(p) { var s = typeOf(p).shape; return s !== 'painted' && s !== 'rim' && s !== 'ambient'; }
@@ -478,7 +479,8 @@
       if (now === ED.orig[L.id]) return;
       todo.push({ kind: editable(L.p) && shapeChanged(JSON.parse(ED.orig[L.id]), L.p) ? 'reshape' : 'update', L: L });
     });
-    if (!todo.length) { close(); return; }
+    var bake = ED.output === 'bake' && ED.lights.some(function (L) { return L.p.visible !== false; });
+    if (!todo.length && !bake) { close(); return; }
     run('Aplicando ' + todo.length + ' cambio(s) en Photoshop', function () {
       var chain = Promise.resolve(), done = 0;
       todo.forEach(function (t) {
@@ -496,11 +498,15 @@
           return call.then(function () { ED.orig[t.L.id] = JSON.stringify(t.L.p); });
         });
       });
+      if (bake) chain = chain.then(function () {
+        status('Combinando la luz con un clon de la foto…', 'busy');
+        return jsx('lumen_bake').then(function (r) { ED.baked = r.name; });
+      });
       return chain.then(function () {
         ED.deleted = []; ED.dirty = false;
         notifyPanel();
         setTimeout(close, 400);
-        return 'Aplicado en Photoshop.';
+        return ED.baked ? 'Listo: capa «' + ED.baked + '» creada encima de tu foto.' : 'Aplicado en Photoshop.';
       });
     });
   }
@@ -523,6 +529,13 @@
   $('btnReload').addEventListener('click', function () {
     if (ED.dirty && !window.confirm('Volver a leer Photoshop descarta los cambios sin aplicar. ¿Seguir?')) return;
     load();
+  });
+  $('optOutput').value = ED.output;
+  $('optOutput').addEventListener('change', function () {
+    ED.output = this.value;
+    try { localStorage.setItem('lumen-editor-output', ED.output); } catch (e) { /* sin almacenamiento */ }
+    status(ED.output === 'bake' ? 'Al aplicar se creará UNA capa: un clon de tu foto con la luz ya puesta.'
+      : 'Al aplicar se crearán las capas de luz editables dentro de RELIGHT.', 'ok');
   });
   $('btnCancel').addEventListener('click', cancel);
   $('btnApply').addEventListener('click', apply);

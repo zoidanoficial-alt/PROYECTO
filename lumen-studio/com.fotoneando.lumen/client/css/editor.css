@@ -18,3 +18,4 @@ body.editor { display: flex; flex-direction: column; height: 100vh; overflow: hi
 .elist .layer { padding: 4px 6px; margin-bottom: 4px; }
 .kbd { color: var(--muted); font-size: 10.5px; line-height: 1.6; }
 .kbd b { color: var(--fg); font-weight: 600; }
+.efoot select { width: auto; max-width: 270px; }

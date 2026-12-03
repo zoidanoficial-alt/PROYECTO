@@ -33,6 +33,8 @@
     lumen_clicktool: function () { S.tool = 'colorSampler'; return ok({ tool: 'colorSampler' }); },
     lumen_clickinfo: function () { var c = S.tool === 'colorSampler' ? S.clicks.shift() : null;
       return ok(c ? { click: true, x: c[0], y: c[1], w: 6000, h: 4000 } : { click: false }); },
+    lumen_bake: function () { if (!S.lights.length) return JSON.stringify({ ok: false, error: 'No hay luces que aplicar.' });
+      S.baked = (S.baked || 0) + 1; S.lights = []; S.scene.relight = false; return ok({ id: 900, name: '_MG_3570 · iluminada' }); },
     lumen_quicktool: function () { S.tool = 'quickSelect'; S.selection = null; return ok({ tool: 'quickSelect' }); },
     lumen_relight: function (op, v) { var sc = S.scene; sc.relight = true; if (sc.opacity === undefined) { sc.opacity = 100; sc.visible = true; sc.dim = 0; }
       if (op === 'opacity') sc.opacity = Number(v); else if (op === 'visible') sc.visible = v === 'true'; else if (op === 'dim') sc.dim = Number(v);

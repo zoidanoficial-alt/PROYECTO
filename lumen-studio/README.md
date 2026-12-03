@@ -72,6 +72,9 @@ Una **ventana flotante grande** dentro de Photoshop con tu foto. Se abre con **�
 - **Ctrl+Z / Ctrl+Mayús+Z**: deshacer y rehacer. **Supr**: borrar la luz. **H**: ocultar las guías. **P**: antes/después.
 - **Aplicar** (Enter) crea o actualiza las capas en Photoshop dentro de RELIGHT y cierra la ventana. El panel se actualiza solo.
 - **Cancelar** (Esc) no toca nada.
+- **Resultado** (junto a Aplicar):
+  - **Una capa (foto iluminada)**, por defecto: LUMEN crea un **clon de tu foto con la luz ya puesta**, justo encima de ella, y borra las capas de luz. Queda una sola capa, «NOMBRE · iluminada». Si vuelves a aplicar luz, se trabaja sobre esa capa. Las capas que tengas encima de la foto (ajustes, Dodge & Burn, TONES) no entran en el clon y se quedan como estaban.
+  - **Capas de luz editables**: deja cada luz como grupo dentro de RELIGHT, para seguir ajustándola. Después puedes hornear desde LAYERS › «Hornear».
 
 Las luces pintadas y de contorno aparecen en la lista, pero se ajustan desde el panel.
 

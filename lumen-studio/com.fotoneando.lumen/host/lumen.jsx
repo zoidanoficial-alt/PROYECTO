@@ -459,10 +459,11 @@ function lumenCreateImpl(doc, cfg) {
     try {
         var res = lumenCreateInner(doc, cfg);
         if (cfg.relight !== false) {
-            var rl = ensureRelight(doc);
-            var g = selectLayerById(res.id);
-            if (g.parent !== rl) g.move(rl, ElementPlacement.PLACEATBEGINNING);
-            selectLayerById(res.id);
+            // la luz ya existe: si no se puede meter al grupo Relight se avisa, pero no se falla
+            // (fallar aquí hacía que el panel la volviera a crear y quedaba duplicada)
+            try { moveIntoRelight(doc, selectLayerById(res.id)); }
+            catch (e) { res.warning = (res.warning ? res.warning + " · " : "") + "quedó fuera del grupo RELIGHT (" + e.message + ")"; }
+            try { selectLayerById(res.id); } catch (e2) {}
         }
         return res;
     }
@@ -873,8 +874,15 @@ function ensureRelight(doc) {
     // las luces sueltas (creadas antes) entran al grupo conservando su orden
     var loose = [];
     for (var i = 0; i < doc.layers.length; i++) if (isLight(doc.layers[i])) loose.push(doc.layers[i]);
-    for (var k = loose.length - 1; k >= 0; k--) loose[k].move(rl, ElementPlacement.PLACEATBEGINNING);
+    for (var k = loose.length - 1; k >= 0; k--) moveIntoRelight(doc, loose[k]);
     return rl;
+}
+// Mete una capa/grupo arriba de todo dentro del grupo Relight.
+function moveIntoRelight(doc, layer) {
+    var rl = ensureRelight(doc);
+    if (layerId(layer.parent) === layerId(rl)) return;
+    if (rl.layers.length) layer.move(rl.layers[0], ElementPlacement.PLACEBEFORE);
+    else layer.move(rl, ElementPlacement.INSIDE);
 }
 function dimOf(rl) {
     for (var i = 0; i < rl.artLayers.length; i++) if (rl.artLayers[i].name === LUMEN_DIM) return rl.artLayers[i];
@@ -1053,4 +1061,49 @@ function lumenToneImpl(doc, kind, opacity, refresh) {
     L.visible = opacity > 0;
     if (opacity > 0) L.opacity = Math.min(100, opacity);
     return sceneInfo(doc);
+}
+
+// ================================================================== hornear: una sola capa con la foto iluminada
+// Combina la foto (y lo que está debajo) con todas las luces visibles en UNA capa nueva, clon de la foto,
+// justo encima de ella; después borra los grupos de luces y el grupo RELIGHT. Lo que está encima de la foto
+// (tus capas de ajuste, Dodge & Burn, controles de TONES) no entra en el clon y se queda como estaba.
+function lumen_bake() {
+    try {
+        var doc = needDoc();
+        return ok(hist("LUMEN · Aplicar luz como capa", lumenBakeImpl, [doc]));
+    } catch (e) { return fail(e); }
+}
+function lumenBakeImpl(doc) {
+    var lights = allLights(doc), rl = findRelight(doc), i;
+    if (!lights.length) throw new Error("No hay luces que aplicar.");
+    if (hasSelection(doc)) doc.selection.deselect();
+    var photo = selectPhotoLayer(doc), photoName = photo.name;
+    var photoIndex = -1;
+    for (i = 0; i < doc.layers.length; i++) if (layerId(doc.layers[i]) === layerId(photo)) photoIndex = i;
+    if (photoIndex < 0) throw new Error("La foto está dentro de un grupo: sácala del grupo para aplicar la luz como capa.");
+    // se ocultan un momento las capas de encima de la foto que no son luces
+    var hidden = [];
+    for (i = 0; i < photoIndex; i++) {
+        var L = doc.layers[i];
+        if (!L.visible || isLight(L) || (rl && layerId(L) === layerId(rl))) continue;
+        L.visible = false; hidden.push(L);
+    }
+    var baked;
+    try {
+        selectLayerById(layerId(photo));
+        var d = new ActionDescriptor();
+        d.putBoolean(cTID("Dplc"), true);                 // Ctrl+Alt+Mayús+E: sellar lo visible en una capa nueva
+        executeAction(cTID("MrgV"), d, DialogModes.NO);
+        baked = doc.activeLayer;
+    } finally {
+        for (i = 0; i < hidden.length; i++) hidden[i].visible = true;
+    }
+    baked.name = photoName.replace(/ · iluminada( \d+)?$/, "") + " · iluminada";
+    if (layerId(baked.parent) !== layerId(doc)) baked.move(photo, ElementPlacement.PLACEBEFORE);
+    // fuera las capas de luz
+    for (i = 0; i < lights.length; i++) try { lights[i].remove(); } catch (e1) {}
+    rl = findRelight(doc);
+    if (rl) try { rl.remove(); } catch (e2) {}
+    selectLayerById(layerId(baked));
+    return { id: layerId(baked), name: baked.name };
 }

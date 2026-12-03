@@ -1069,6 +1069,10 @@
       commit: function (v) { rl('opacity', v, 'Intensidad general: ' + v + '%.'); } }));
     panel.appendChild(slider('Atenuar escena', { min: 0, max: 90, get: function () { return sc.dim || 0; }, set: function (v) { sc.dim = v; }, fmt: pct,
       commit: function (v) { rl('dim', v, v ? 'Escena atenuada ' + v + '%: tus luces resaltan más.' : 'Escena sin atenuar.'); } }));
+    panel.appendChild(el('button', { cls: 'btn primary', style: 'width:100%;margin-top:6px', text: '⤓ Hornear: una sola capa con la foto iluminada', onclick: function () {
+      if (!window.confirm('Se creará un clon de tu foto con toda la luz aplicada y se borrarán las capas de luz (Ctrl+Z lo deshace). ¿Seguir?')) return;
+      run('Horneando la luz', function () { return jsx('lumen_bake').then(function (r) { return sync(true).then(function () { return 'Capa «' + r.name + '» creada encima de tu foto.'; }); }); });
+    } }));
     panel.appendChild(el('p', { cls: 'note', text: 'Atenuar oscurece la foto bajo las luces (como bajar la luz ambiente del set) para que la iluminación nueva mande.' }));
   }
   function renderLayers(panel) {
