@@ -896,12 +896,11 @@
     b.addEventListener('click', function () { st.tab = b.getAttribute('data-tab'); renderAll(); });
   });
   $('btnSync').addEventListener('click', function () { run('Leyendo Photoshop', function () { return sync(true); }); });
-  var lastThumb = 0;
+  // Al volver al panel sólo se leen las luces (rápido). La miniatura duplica el documento, así que
+  // se rehace únicamente con ↻ o al cambiar de foto: hacerlo seguido interfiere con Generator de Photoshop.
   window.addEventListener('focus', function () {
     if (!CEP || drag || DRAW.active) return;
-    var thumb = Date.now() - lastThumb > 4000;
-    if (thumb) lastThumb = Date.now();
-    run('Sincronizando', function () { return sync(thumb); });
+    run('Sincronizando', function () { return sync(false); });
   });
   loadUser();
   renderAll();
