@@ -15,19 +15,19 @@
 
   // Modificadores: envoltura (suavidad del paso luz→sombra), dureza, foco en la cabeza, derrame al fondo.
   var MODS = {
-    softbox:   { name: 'Softbox',            wrap: 0.45, pow: 1.0, spot: 0,    spill: 0.30, blend: 'soft' },
-    octabox:   { name: 'Octabox',            wrap: 0.55, pow: 1.0, spot: 0,    spill: 0.32, blend: 'soft' },
-    brolly:    { name: 'Paraguas',           wrap: 0.60, pow: 1.0, spot: 0,    spill: 0.45, blend: 'soft' },
-    dish:      { name: 'Beauty dish',        wrap: 0.25, pow: 1.3, spot: 0,    spill: 0.20, blend: 'soft' },
-    strip:     { name: 'Strip / tubo',       wrap: 0.35, pow: 1.2, spot: 0,    spill: 0.15, blend: 'soft' },
-    grid:      { name: 'Panal (rejilla)',    wrap: 0.18, pow: 1.6, spot: 0.32, spill: 0.04, blend: 'soft' },
-    spot:      { name: 'Spot / snoot',       wrap: 0.05, pow: 2.2, spot: 0.22, spill: 0.02, blend: 'soft' },
-    reflector: { name: 'Reflector (relleno)', wrap: 0.75, pow: 1.0, spot: 0,   spill: 0.10, blend: 'soft' },
-    background:{ name: 'Gel al fondo',        wrap: 0,    pow: 1,   spot: 0,   spill: 1,    blend: 'soft' },
+    softbox:   { name: 'Softbox',            wrap: 0.45, pow: 1.0, spot: 0,    spill: 0.30, blend: 'air' },
+    octabox:   { name: 'Octabox',            wrap: 0.55, pow: 1.0, spot: 0,    spill: 0.32, blend: 'air' },
+    brolly:    { name: 'Paraguas',           wrap: 0.60, pow: 1.0, spot: 0,    spill: 0.45, blend: 'air' },
+    dish:      { name: 'Beauty dish',        wrap: 0.25, pow: 1.3, spot: 0,    spill: 0.20, blend: 'air' },
+    strip:     { name: 'Strip / tubo',       wrap: 0.35, pow: 1.2, spot: 0,    spill: 0.15, blend: 'air' },
+    grid:      { name: 'Panal (rejilla)',    wrap: 0.18, pow: 1.6, spot: 0.32, spill: 0.04, blend: 'air' },
+    spot:      { name: 'Spot / snoot',       wrap: 0.05, pow: 2.2, spot: 0.22, spill: 0.02, blend: 'air' },
+    reflector: { name: 'Reflector (relleno)', wrap: 0.75, pow: 1.0, spot: 0,   spill: 0.10, blend: 'air' },
+    background:{ name: 'Gel al fondo',        wrap: 0,    pow: 1,   spot: 0,   spill: 1,    blend: 'air' },
     shadow:    { name: 'Sombras del esquema', wrap: 0,    pow: 1,   spot: 0,   spill: 0,    blend: 'shadow' }
   };
-  // Las luces actúan en «Luz suave»: aclaran como un Dodge & Burn y conservan la textura y el color de la piel
-// (con Sobreexponer color la piel quedaba plana, quemada y con brillo de plástico).
+  // Las luces son EXPOSICIÓN: en Photoshop se suma la propia foto teñida por el color de la luz
+// (Sobreexposición lineal), como al encender un flash. Sobreexponer color o Luz suave «mezclaban» color.
 // Las sombras: Multiplicar con gris neutro = bajar exposición sin ensuciar ni teñir.
 var SHADOW_COLOR = { mode: 'rgb', r: 0.24, g: 0.24, b: 0.25 };
 
@@ -131,40 +131,43 @@ var SHADOW_COLOR = { mode: 'rgb', r: 0.24, g: 0.24, b: 0.25 };
     var a = s.az * Math.PI / 180, e = s.el * Math.PI / 180;
     return [Math.sin(a) * Math.cos(e), -Math.sin(e), Math.cos(a) * Math.cos(e)];
   }
+  // Máscara muy difuminada del sujeto (se calcula una vez): la luz no se corta en el borde de la silueta.
+  function softMask(N) {
+    if (N.ms) return N.ms;
+    var B = N.box, r = Math.max(2, Math.round(0.035 * Math.max((B.x1 - B.x0) * N.w, (B.y1 - B.y0) * N.h)));
+    N.ms = boxBlur(boxBlur(boxBlur(N.m, N.w, N.h, r), N.w, N.h, r), N.w, N.h, r);
+    // «cerca del sujeto» (pelo suelto, manos que Seleccionar sujeto no tomó): reciben casi la misma luz
+    N.mn = boxBlur(boxBlur(boxBlur(N.m, N.w, N.h, r * 4), N.w, N.h, r * 4), N.w, N.h, r * 4);
+    return N.ms;
+  }
+  // Campo de luz de la fuente sobre TODA la foto: cae con la distancia desde el lado de donde viene
+  // (alcanza pelo, manos y fondo). Sobre el sujeto lo modula el volumen (Lambert con envoltura).
   function renderLight(s, N, wrapK) {
     var M = MODS[s.mod] || MODS.softbox, w = N.w, h = N.h, n = w * h, out = new Float32Array(n);
-    var dist = clamp(s.dist || 1, 0.4, 3), gain = 1 / (dist * dist) * 1.0;
-    var B = N.box, bw = B.x1 - B.x0, bh = B.y1 - B.y0, i, x, y;
-    if (s.mod === 'background') {
-      // gel apuntando al fondo, detrás del sujeto: mancha amplia fuera de la silueta
-      var bx = B.cx + Math.sin(s.az * Math.PI / 180) * 0.55 * Math.max(bw, 0.3), by = B.y0 + 0.15 * bh;
-      var sg = 0.42 * dist, ar = w / h;
-      for (y = 0; y < h; y++) for (x = 0; x < w; x++) {
-        i = y * w + x;
-        var dx = (x / w - bx) * ar, dy = y / h - by;
-        out[i] = Math.exp(-(dx * dx + dy * dy) / (2 * sg * sg)) * (1 - N.m[i]);
-      }
-      return out;
-    }
+    var dist = clamp(s.dist || 1, 0.4, 3), ms = softMask(N);
+    var B = N.box, ar = w / h, bw = (B.x1 - B.x0) * ar, bh = B.y1 - B.y0, R = Math.max(bw, bh) * 0.5, i, x, y;
     var L = lightDir(s), back = Math.abs(s.az) > 100;
-    var wrap = clamp(M.wrap + 0.25 * (1 - dist), 0, 0.9) * (wrapK == null ? 1 : wrapK);   // más cerca = más envolvente
-    var hx = B.cx, hy = B.y0 + 0.14 * bh, sgs = M.spot * Math.max(bh, 0.25), ar2 = w / h;
-    var spill = M.spill * (back ? 0 : 1);
+    // dónde «cae» la luz en el plano de la foto y qué tan amplia es (más lejos = más pareja)
+    var px = B.cx * ar + L[0] * R * 1.1, py = (B.y0 + 0.3 * bh) + L[1] * R * 0.9;
+    if (s.mod === 'background') { px = B.cx * ar + Math.sin(s.az * Math.PI / 180) * R * 0.8; py = B.y0 + 0.1 * bh; }
+    var sg = R * (0.75 + 0.55 * dist) * (M.spot ? 0.6 : 1), sg2 = 2 * sg * sg;
+    var c0x = B.cx * ar - px, c0y = (B.y0 + 0.3 * bh) - py, d0 = c0x * c0x + c0y * c0y;
+    var wrap = clamp(M.wrap + 0.25 * (1 - dist), 0, 0.9) * (wrapK == null ? 1 : wrapK);
+    var gain = clamp(1.25 / (0.45 + 0.55 * dist * dist), 0.4, 1.6);
     for (y = 0; y < h; y++) for (x = 0; x < w; x++) {
       i = y * w + x;
-      var m = N.m[i], v = 0;
-      if (m > 0.004) {
-        var d = N.nx[i] * L[0] + N.ny[i] * L[1] + N.nz[i] * L[2];
-        v = Math.max(0, (d + wrap) / (1 + wrap));
-        if (M.pow !== 1) v = Math.pow(v, M.pow);
-        if (back) v *= Math.pow(1 - N.nz[i], 1.4) * 2.6;                   // contraluz: sólo un borde fino
-        if (sgs) { var ex = (x / w - hx) * ar2, ey = y / h - hy; v *= Math.exp(-(ex * ex + ey * ey) / (2 * sgs * sgs)); }
-        v *= m;
-      }
-      if (spill && m < 0.999) {
-        // derrame sobre el fondo: más del lado de donde viene la luz
-        var side = 0.55 + 0.45 * clamp((x / w - B.cx) * 2 * L[0], -1, 1);
-        v += spill * side * (1 - m) * (1 - 0.35 * y / h);
+      var dx = x / w * ar - px, dy = y / h - py;
+      var F = Math.exp(-(dx * dx + dy * dy - d0) / sg2);                 // 1 en el sujeto, cae alrededor
+      F = F > 1.25 ? 1.25 : F;
+      var m = ms[i], v;
+      if (s.mod === 'background') v = F * (1 - m);                       // sólo el fondo
+      else {
+        var d = N.nx[i] * L[0] + N.ny[i] * L[1] + N.nz[i] * L[2], sh;
+        if (back) sh = Math.pow(1 - N.nz[i], 1.4) * 2.4 * N.m[i];          // contraluz: borde fino
+        else { sh = Math.max(0, (d + wrap) / (1 + wrap)); if (M.pow !== 1) sh = Math.pow(sh, M.pow); }
+        var near = clamp(N.mn[i] * 2, 0, 1);
+        var outside = back ? 0 : 0.5 * M.spill + 0.75 * near * (0.5 + 0.5 * sh);   // fuera de la silueta: luz que cae con la distancia
+        v = F * (m * sh + (1 - m) * outside);
       }
       out[i] = clamp(v * gain, 0, 1);
     }
@@ -178,10 +181,10 @@ var SHADOW_COLOR = { mode: 'rgb', r: 0.24, g: 0.24, b: 0.25 };
       var a = renderLight(s, N, 0.45), g = (lights[k].intensity || 0) / 100;
       for (i = 0; i < n; i++) tot[i] += a[i] * g;
     }
-    var out = new Float32Array(n);
+    var out = new Float32Array(n), ms = softMask(N);
     for (i = 0; i < n; i++) {
       var dark = clamp(1 - tot[i] * 1.25, 0, 1);
-      out[i] = dark * (N.m[i] + (1 - N.m[i]) * 0.45);
+      out[i] = dark * (ms[i] + (1 - ms[i]) * 0.7);
     }
     return out;
   }

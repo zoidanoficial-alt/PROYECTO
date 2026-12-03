@@ -90,7 +90,11 @@ Arriba de la barra derecha del editor, pestaña **«Esquema de estudio»**. Es l
    - **Mayús** da saltos de 15°.
 4. Por luz: modificador (softbox, octabox, paraguas, beauty dish, strip, panal, spot, reflector, gel al fondo), intensidad, ángulo, altura, distancia, color y protección de altas luces.
 5. **Profundidad de sombras**: una capa «SOMBRAS DEL ESQUEMA» (Multiplicar con gris neutro, como bajar la exposición) oscurece donde no llega ninguna luz. Se recalcula con cada luz.
-   - Las luces del esquema actúan en **Luz suave**: aclaran como un Dodge & Burn y **conservan la textura y el color de la piel**. Los mapas se suavizan para que no haya escalones ni bordes duros. (La primera versión usaba Sobreexponer color y dejaba la piel plana, quemada y con brillo de plástico. Los esquemas ya aplicados con esa versión se convierten solos al abrir el editor y pulsar Aplicar.)
+   - Las luces del esquema son **exposición**, como encender un flash:
+     - cada luz suma la propia foto teñida por su color (capa «Foto» recortada + «Color» en Multiplicar + forma en Sobreexposición lineal), así la piel conserva textura y color;
+     - la luz es un campo continuo que cae con la distancia: llega al pelo, las manos y el fondo, y **no se corta** en el borde de «Seleccionar sujeto»;
+     - el volumen del sujeto sólo modula esa luz.
+   - Las versiones anteriores (Sobreexponer color y Luz suave) se veían como una «mezcla». Los esquemas aplicados como capas editables con ellas se vuelven a crear solos al abrir el editor y pulsar Aplicar.
 6. **+ Luz**, **+ Gel al fondo** e **↔ Invertir** (pasa todo el esquema al otro lado).
 
 Al aplicar, cada luz del esquema es una capa de luz más dentro de RELIGHT, o se hornea en el clon iluminado según «Resultado». Se vuelve a editar abriendo el editor: entra directo en el esquema.

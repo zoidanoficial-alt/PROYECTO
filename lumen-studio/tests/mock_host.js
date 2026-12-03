@@ -22,7 +22,7 @@
       scene: S.scene, lights: S.lights.map(function (l) { return { id: l.id, name: l.name, visible: l.visible, opacity: l.opacity, params: l.params, corners: l.corners || null }; }) }); },
     lumen_preview: function () { return ok({ w: 720, h: 480 }); },
     lumen_subjectmap: function (f, side) { S.subjectCalls = (S.subjectCalls || 0) + 1; return ok({ w: 1024, h: 683 }); },
-    lumen_create: function (cfg) { cfg = JSON.parse(cfg); var id = S.nextId++;
+    lumen_create: function (cfg) { cfg = JSON.parse(cfg); var id = S.nextId++; if (cfg.exposure) S.exposure = (S.exposure || 0) + 1;
       S.lights.unshift({ id: id, name: cfg.name, visible: true, opacity: cfg.opacity, params: cfg.params, hex: cfg.hex, blend: cfg.blend, tile: cfg.tile, painted: cfg.painted,
         corners: cfg.tile ? corners(cfg.cx, cfg.cy, cfg.tw, cfg.th, cfg.angle) : null });
       if (!S.scene.relight) { S.scene.relight = true; S.scene.opacity = 100; S.scene.visible = true; S.scene.dim = 0; }

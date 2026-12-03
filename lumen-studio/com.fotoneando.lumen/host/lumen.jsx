@@ -246,6 +246,27 @@ function colorOf(group) {
     }
     return null;
 }
+// Luz como EXPOSICIÓN (esquema de estudio): una copia de la foto recortada a la forma, teñida por «Color»
+// en Multiplicar, y la forma en Sobreexposición lineal (Sumar) = se suma luz proporcional a lo que ya hay,
+// como al encender un flash: la piel conserva textura y color.
+function addExposurePhoto(doc, shapeLayer, colorLayer) {
+    var photo = null;
+    for (var i = 0; i < doc.layers.length; i++) {
+        var L = doc.layers[i];
+        if (!L.visible || isLumen(L) || L === shapeLayer || L === colorLayer || L.typename !== "ArtLayer") continue;
+        photo = L; break;
+    }
+    if (!photo) throw new Error("No se encontró la capa de la foto para la luz de exposición.");
+    var cp = photo.duplicate(shapeLayer, ElementPlacement.PLACEBEFORE);   // justo encima de la forma, debajo de «Color»
+    cp.name = "Foto";
+    try { if (cp.isBackgroundLayer) cp.isBackgroundLayer = false; } catch (e0) {}
+    cp.blendMode = BlendMode.NORMAL; cp.opacity = 100; cp.fillOpacity = 100; cp.visible = true;
+    doc.activeLayer = cp;
+    cp.grouped = true;
+    colorLayer.blendMode = BlendMode.MULTIPLY;
+    try { colorLayer.grouped = true; } catch (e1) {}
+    return cp;
+}
 // Añade a la selección de capas la capa inmediatamente superior (Alt+Mayús+.).
 function addToSelectionAbove() {
     var d = new ActionDescriptor(), r = new ActionReference();
@@ -412,7 +433,7 @@ function applyMapToMask(doc, fillLayer, pngPath) {
 function selectPhotoLayer(doc) {
     for (var i = 0; i < doc.layers.length; i++) {
         var L = doc.layers[i];
-        if (!L.visible || isLumen(L) || L.name === "Luz") continue;
+        if (!L.visible || isLumen(L) || L.name === "Luz" || L.name === "Color") continue;
         doc.activeLayer = L;
         return L;
     }
@@ -503,7 +524,8 @@ function lumenCreateInner(doc, cfg) {
         fill.name = "Luz";
         fill.blendMode = LUMEN_BLENDS[cfg.blend] || BlendMode.COLORDODGE;
         fill.opacity = cfg.opacity;
-        addClippedColor(doc, fill, cfg.hex);
+        var colL = addClippedColor(doc, fill, cfg.hex);
+        if (cfg.exposure) addExposurePhoto(doc, fill, colL);
         selectLayerById(layerId(fill));
     } else {
         fill = makeSolidFill(doc, cfg);

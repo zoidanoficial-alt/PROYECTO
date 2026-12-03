@@ -157,15 +157,29 @@
     var a = SC.renderAlpha(p, schInputs(), N);
     var c = document.createElement('canvas'); c.width = N.w; c.height = N.h;
     var cg = c.getContext('2d'), id = cg.createImageData(N.w, N.h), rgb = E.fillColor(p), op = Math.min(100, p.intensity) / 100;
-    var pr = p.blend !== 'shadow' ? E.protectRange(p.protectHi) : null, lum = pr ? lumaAt(N.w, N.h) : null;
+    var ph = isShadowSch(p) ? null : rgbAt(N.w, N.h);
     for (var i = 0; i < a.length; i++) {
-      var f = 1;
-      if (lum) { var y = lum[i]; f = y <= pr.lo ? 1 : y >= pr.hi ? 0 : (pr.hi - y) / (pr.hi - pr.lo); }
-      id.data[i * 4] = rgb[0] * 255; id.data[i * 4 + 1] = rgb[1] * 255; id.data[i * 4 + 2] = rgb[2] * 255; id.data[i * 4 + 3] = a[i] * op * f;
+      if (ph) {   // exposición: se suma la foto teñida por el color de la luz (como en Photoshop)
+        var k = a[i] / 255 * op;
+        id.data[i * 4] = ph[i * 4] * rgb[0] * k; id.data[i * 4 + 1] = ph[i * 4 + 1] * rgb[1] * k; id.data[i * 4 + 2] = ph[i * 4 + 2] * rgb[2] * k; id.data[i * 4 + 3] = 255;
+      } else {
+        id.data[i * 4] = rgb[0] * 255; id.data[i * 4 + 1] = rgb[1] * 255; id.data[i * 4 + 2] = rgb[2] * 255; id.data[i * 4 + 3] = a[i] * op;
+      }
     }
     cg.putImageData(id, 0, 0);
     schCache[L.uid] = { key: key, c: c };
     return c;
+  }
+  var rgbCache = null;
+  function rgbAt(pw, ph) {
+    if (!ED.img) return null;
+    if (rgbCache && rgbCache.w === pw && rgbCache.h === ph) return rgbCache.d;
+    try {
+      var c = document.createElement('canvas'); c.width = pw; c.height = ph;
+      var cg = c.getContext('2d'); cg.drawImage(ED.img, 0, 0, pw, ph);
+      rgbCache = { w: pw, h: ph, d: cg.getImageData(0, 0, pw, ph).data };
+      return rgbCache.d;
+    } catch (e) { return null; }
   }
   var rafPending = false;
   function draw() {
@@ -517,7 +531,7 @@
   function schLight(name, mod, az, elev, dist, intensity, color) {
     var p = E.newLight('scheme', { x: 0.5, y: 0.5, name: name, intensity: intensity });
     p.color = E.clone(color || { mode: 'cct', kelvin: 5600, tint: 0 });
-    p.angle = 0; p.sch = { mod: mod, az: az, el: elev, dist: dist, v: 2 };
+    p.angle = 0; p.sch = { mod: mod, az: az, el: elev, dist: dist, v: 3 };
     p.blend = SC.MODS[mod].blend;
     p.protectHi = 0;                 // «Luz suave» no quema; «Fusionar si» cortaba la luz con bordes duros
     return p;
@@ -526,7 +540,8 @@
   function upgradeSch(p) {
     p.blend = (SC.MODS[p.sch.mod] || SC.MODS.softbox).blend;
     if (p.sch.mod === 'shadow') p.color = E.clone(SC.SHADOW_COLOR);
-    if (p.sch.v !== 2) { p.protectHi = 0; p.sch.v = 2; }
+    if (p.sch.v !== 3) { p.protectHi = 0; p.sch.v = 3; return true; }   // versión anterior: se vuelve a crear (lleva capa «Foto»)
+    return false;
   }
   function shadowLight(depth) { return schLight('SOMBRAS DEL ESQUEMA', 'shadow', 0, 0, 1, depth, SC.SHADOW_COLOR); }
   function dropScheme() {
@@ -752,8 +767,8 @@
           p.name = l.name; p.visible = l.visible;
           if (l.corners && editable(p)) E.fromCorners(p, l.corners, r.w, r.h);   // pudo moverse en Photoshop
           var before = JSON.stringify(p);
-          if (isSch(p)) upgradeSch(p);          // si cambia, al aplicar se rehace con el modo nuevo
-          ED.lights.push({ uid: ED.nextUid++, id: l.id, p: p });
+          var recreate = isSch(p) && upgradeSch(p);          // si cambia, al aplicar se rehace con el modo nuevo
+          ED.lights.push({ uid: ED.nextUid++, id: l.id, p: p, recreate: recreate && !isShadowSch(p) });
           ED.orig[l.id] = before;
           if (before !== JSON.stringify(p)) ED.dirty = true;
         });
@@ -777,7 +792,7 @@
         var img = new Image();
         img.onload = function () { ED.img = img; draw(); resolve('Listo. Haz clic (o clic y arrastra) sobre la foto para poner una luz.'); };
         img.onerror = function () { resolve('No se pudo cargar la foto; puedes trabajar igual sobre el fondo gris.'); };
-        lumaCache = null;
+        lumaCache = null; rgbCache = null; schCache = {};
         try { img.src = 'data:image/jpeg;base64,' + fs.readFileSync(f).toString('base64'); }
         catch (e) { img.src = 'file:///' + f.replace(/^\//, '') + '?t=' + Date.now(); }
       });
@@ -799,7 +814,7 @@
   }
   function cfgFor(p, withShape) {
     var c = { name: p.name, hex: E.rgbToHex(E.fillColor(p)), blend: E.BLENDS[p.blend].ps, opacity: Math.round(Math.min(100, p.intensity)),
-      visible: p.visible !== false, painted: false, params: JSON.stringify(p) };
+      visible: p.visible !== false, painted: false, params: JSON.stringify(p), exposure: isSch(p) && !isShadowSch(p) };
     if (withShape) {
       var t = writeTile(p);
       c.tile = t.path; c.tw = t.tw; c.th = t.th; c.cx = p.x * ED.doc.w; c.cy = p.y * ED.doc.h; c.angle = p.angle;
@@ -818,6 +833,7 @@
     ED.deleted.forEach(function (id) { todo.push({ kind: 'delete', id: id }); });
     // de abajo hacia arriba, para que las nuevas queden en el mismo orden que en la lista
     ED.lights.slice().reverse().forEach(function (L) {
+      if (L.id != null && L.recreate) { todo.push({ kind: 'delete', id: L.id }); L.id = null; L.recreate = false; }
       if (L.id == null) { todo.push({ kind: 'create', L: L }); return; }
       var now = JSON.stringify(L.p);
       if (isShadowSch(L.p) && schMoved) { todo.push({ kind: 'reshape', L: L }); return; }   // las sombras siguen a las luces
