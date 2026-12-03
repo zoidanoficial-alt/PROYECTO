@@ -25,9 +25,10 @@ Cada luz es un grupo independiente en el panel Capas:
 ```
 LUMEN · KEY LIGHT        ← máscara de PROTECCIÓN (negro = la luz no llega)
   └── Pintura            ← máscara de lo PINTADO con «Paint Light» / «Erase Light»
+        ├── Color        ← relleno de color RECORTADO a la forma = color de la luz
         └── Luz          ← OBJETO INTELIGENTE con la forma de la luz
-                           color = estilo «Superposición de colores»
                            modo de fusión = cómo actúa · opacidad = intensidad
+                           (en un grupo de recorte, Photoshop aplica el modo de la base a todo)
 ```
 
 **Dibujar la luz en la foto (como el filtro radial de Camera Raw).** En LIGHTS, pulsa **«◯ Dibujar luz en la foto»**:

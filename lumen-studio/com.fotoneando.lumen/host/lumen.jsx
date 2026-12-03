@@ -4,10 +4,11 @@
 //
 //   LUMEN · KEY LIGHT          ← grupo; su MÁSCARA es la PROTECCIÓN (negro = la luz no llega)
 //     └── Pintura              ← grupo; su MÁSCARA es lo PINTADO con «Pintar luz» / «Borrar luz»
-//           └── Luz            ← OBJETO INTELIGENTE con la forma de la luz (blanco + transparencia),
-//                                 coloreado con el estilo «Superposición de colores».
+//           ├── Color          ← relleno de color sólido RECORTADO a la forma (el color de la luz)
+//           └── Luz            ← OBJETO INTELIGENTE con la forma de la luz (blanco + transparencia).
 //                                 Se mueve, escala y gira directamente en la foto (V o Ctrl+T).
-//                                 modo de fusión = cómo actúa la luz; opacidad = intensidad
+//                                 modo de fusión = cómo actúa la luz; opacidad = intensidad.
+//                                 En un grupo de recorte, Photoshop aplica el modo de la base a todo el grupo.
 //                                 (Las luces pintadas y el Rim Light usan un relleno de color sólido.)
 //
 // Así mover o cambiar la forma de una luz no borra lo pintado, y la protección se respeta siempre.
@@ -75,11 +76,19 @@ function hasDoc() { return app.documents.length > 0; }
 function needDoc() { if (!hasDoc()) throw new Error("Abre una foto en Photoshop primero."); return app.activeDocument; }
 
 function selectLayerById(id) {
+    var r0 = new ActionReference();
+    r0.putIdentifier(cTID("Lyr "), Number(id));
+    try { executeActionGet(r0); }
+    catch (e0) { throw new Error("Esa luz ya no existe en la foto (¿se borró o se deshizo?). Pulsa ↻ en el panel."); }
     var d = new ActionDescriptor(), r = new ActionReference();
     r.putIdentifier(cTID("Lyr "), Number(id));
     d.putReference(cTID("null"), r);
     d.putBoolean(cTID("MkVs"), false);
-    executeAction(cTID("slct"), d, DialogModes.NO);
+    try { executeAction(cTID("slct"), d, DialogModes.NO); }
+    catch (e) {
+        throw new Error("Photoshop está ocupado: termina lo que tengas abierto (pulsa Enter para confirmar una transformación Ctrl+T, " +
+            "o Esc) y vuelve a intentarlo.");
+    }
     return app.activeDocument.activeLayer;
 }
 function activeLayerId() {
@@ -179,12 +188,32 @@ function paintOf(group) {
     throw new Error("La luz «" + group.name + "» no tiene su grupo «" + LUMEN_PAINT + "» (¿se renombró o borró?).");
 }
 function fillOf(group) {
-    var inner = paintOf(group);
+    var inner = paintOf(group), solid = null;
     for (var i = 0; i < inner.artLayers.length; i++) {
         var k = inner.artLayers[i].kind;
-        if (k === LayerKind.SOLIDFILL || k === LayerKind.SMARTOBJECT) return inner.artLayers[i];
+        if (k === LayerKind.SMARTOBJECT) return inner.artLayers[i];
+        if (k === LayerKind.SOLIDFILL && !solid) solid = inner.artLayers[i];
     }
+    if (solid) return solid;
     throw new Error("La luz «" + group.name + "» no tiene su capa de color (¿se borró?).");
+}
+// Capa que lleva el color: «Color» recortada sobre la forma, o el propio relleno en luces pintadas/rim.
+function colorOf(group) {
+    var inner = group.name === LUMEN_PAINT ? group : paintOf(group);
+    for (var i = 0; i < inner.artLayers.length; i++) {
+        var L = inner.artLayers[i];
+        if (L.kind === LayerKind.SOLIDFILL && L.name === "Color") return L;
+    }
+    return null;
+}
+// Añade a la selección de capas la capa inmediatamente superior (Alt+Mayús+.).
+function addToSelectionAbove() {
+    var d = new ActionDescriptor(), r = new ActionReference();
+    r.putEnumerated(cTID("Lyr "), cTID("Ordn"), cTID("Frwr"));
+    d.putReference(cTID("null"), r);
+    d.putEnumerated(sTID("selectionModifier"), sTID("selectionModifierType"), sTID("addToSelection"));
+    d.putBoolean(cTID("MkVs"), false);
+    executeAction(cTID("slct"), d, DialogModes.NO);
 }
 // Ctrl+G sobre la capa activa: crea un grupo que la contiene y lo deja seleccionado.
 function groupActive(name) {
@@ -247,8 +276,28 @@ function setOverlay(hex) {
     executeAction(cTID("setd"), d, DialogModes.NO);
 }
 function setLightColor(fill, hex) {
-    selectLayerById(layerId(fill));
-    if (fill.kind === LayerKind.SMARTOBJECT) setOverlay(hex); else setFillColor(hex);
+    if (fill.kind === LayerKind.SMARTOBJECT) {
+        var c = null;
+        try { c = colorOf(fill.parent); } catch (e) {}
+        if (c) { selectLayerById(layerId(c)); setFillColor(hex); }
+        else { selectLayerById(layerId(fill)); setOverlay(hex); }     // luces de la versión anterior
+    } else { selectLayerById(layerId(fill)); setFillColor(hex); }
+}
+// Crea el relleno «Color» encima de la forma activa y lo recorta a ella (Crear máscara de recorte).
+function addClippedColor(doc, shapeLayer, hex) {
+    selectLayerById(layerId(shapeLayer));
+    var d = new ActionDescriptor(), r = new ActionReference();
+    r.putClass(sTID("contentLayer"));
+    d.putReference(cTID("null"), r);
+    var ld = new ActionDescriptor(), sc = new ActionDescriptor();
+    ld.putString(cTID("Nm  "), "Color");
+    sc.putObject(cTID("Clr "), cTID("RGBC"), colorDesc(hex));
+    ld.putObject(cTID("Type"), sTID("solidColorLayer"), sc);
+    d.putObject(cTID("Usng"), sTID("contentLayer"), ld);
+    executeAction(cTID("Mk  "), d, DialogModes.NO);
+    var c = doc.activeLayer;
+    c.grouped = true;                                   // máscara de recorte sobre la forma
+    return c;
 }
 // Las 4 esquinas (x1,y1…x4,y4) del objeto inteligente, para saber dónde quedó la luz.
 function cornersOf(fill) {
@@ -403,9 +452,10 @@ function lumenCreateInner(doc, cfg) {
         // 1) Forma de la luz como objeto inteligente, coloreado con un estilo de capa
         fill = placeTile(doc, cfg.tile, cfg.cx, cfg.cy, cfg.tw, cfg.th, cfg.angle);
         fill.name = "Luz";
-        setOverlay(cfg.hex);
         fill.blendMode = LUMEN_BLENDS[cfg.blend] || BlendMode.COLORDODGE;
         fill.opacity = cfg.opacity;
+        addClippedColor(doc, fill, cfg.hex);
+        selectLayerById(layerId(fill));
     } else {
         fill = makeSolidFill(doc, cfg);
     }
@@ -432,6 +482,7 @@ function groupLight(doc, fill, cfg) {
     var method = "";
     // 3) Grupo «Pintura»: máscara de lo pintado. Las luces pintadas empiezan vacías (negro).
     selectLayerById(layerId(fill));
+    if (fill.kind === LayerKind.SMARTOBJECT) addToSelectionAbove();   // forma + su capa «Color»
     var inner = groupActive(LUMEN_PAINT);
     if (!hasUserMask()) addRevealMask();
     if (cfg.painted) { targetMask(false); fillActive(false); }
@@ -490,9 +541,12 @@ function lumenReshapeImpl(doc, id, cfg) {
     if (old.kind !== LayerKind.SMARTOBJECT) throw new Error("Esta luz no tiene una forma que cambiar.");
     var vis = old.visible;
     selectLayerById(layerId(old));
-    var L = placeTile(doc, cfg.tile, cfg.cx, cfg.cy, cfg.tw, cfg.th, cfg.angle);   // queda justo encima, dentro de «Pintura»
+    var L = placeTile(doc, cfg.tile, cfg.cx, cfg.cy, cfg.tw, cfg.th, cfg.angle);   // justo encima de la vieja: la capa «Color» se recorta a ella
     L.name = "Luz";
-    setOverlay(cfg.hex);
+    try { L.grouped = false; } catch (e0) {}          // la forma nueva es la BASE del recorte, no una capa recortada
+    var col = colorOf(g);
+    if (col) { selectLayerById(layerId(col)); setFillColor(cfg.hex); selectLayerById(layerId(L)); }
+    else setOverlay(cfg.hex);
     L.blendMode = LUMEN_BLENDS[cfg.blend] || BlendMode.COLORDODGE;
     L.opacity = cfg.opacity;
     L.visible = vis;
