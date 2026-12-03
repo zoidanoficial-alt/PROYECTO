@@ -57,6 +57,11 @@ for (const t of E.LIGHTS.filter(l => l.fx && l.shape !== 'painted')) {
   check(Math.max.apply(null, Array.from(tl.pix)) > 200, t.id + ': el efecto tiene brillo');
   check(L.blend === 'air' && L.color.kelvin === 4200, t.id + ': aire y brillo, 4200 K');
 }
+// 9) proteger altas luces: 0 = sin rango; más protección = la luz se retira antes
+check(E.protectRange(0) === null, 'protección 0 = desactivada');
+const r45 = E.protectRange(45), r90 = E.protectRange(90);
+check(r45.lo < r45.hi && r90.hi < r45.hi && r90.lo < r45.lo && r90.lo >= 0, 'rango de Fusionar si coherente');
+check(E.newLight('radial').protectHi === 45 && E.newLight('shadow').protectHi === 0, 'protección por defecto (no en sombras)');
 const ap = E.encodeAlphaPNG(new Uint8Array([0, 255]), 2, 1, zlib);
 check(ap[25] === 6, 'PNG con transparencia (RGBA)');
 console.log(fails ? fails + ' prueba(s) fallaron' : 'todas las pruebas del motor pasan');

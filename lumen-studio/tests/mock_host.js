@@ -35,6 +35,7 @@
       return ok(c ? { click: true, x: c[0], y: c[1], w: 6000, h: 4000 } : { click: false }); },
     lumen_bake: function () { if (!S.lights.length) return JSON.stringify({ ok: false, error: 'No hay luces que aplicar.' });
       S.baked = (S.baked || 0) + 1; S.lights = []; S.scene.relight = false; return ok({ id: 900, name: '_MG_3570 · iluminada' }); },
+    lumen_detail: function (a, r) { S.scene.detail = Number(a); S.scene.detailRadius = Number(r); S.detailCalls = (S.detailCalls || 0) + 1; return ok({ amount: Number(a), radius: Number(r) }); },
     lumen_quicktool: function () { S.tool = 'quickSelect'; S.selection = null; return ok({ tool: 'quickSelect' }); },
     lumen_relight: function (op, v) { var sc = S.scene; sc.relight = true; if (sc.opacity === undefined) { sc.opacity = 100; sc.visible = true; sc.dim = 0; }
       if (op === 'opacity') sc.opacity = Number(v); else if (op === 'visible') sc.visible = v === 'true'; else if (op === 'dim') sc.dim = Number(v);
@@ -71,7 +72,7 @@
   window.module = { exports: {} };
   // Node simulado: el mapa de emisión se «escribe» guardando su promedio para comprobarlo.
   window.require = function (m) {
-    if (m === 'fs') return { existsSync: function () { return false; }, mkdirSync: function () {}, readFileSync: function () { return '{}'; },
+    if (m === 'fs') return { existsSync: function () { return false; }, mkdirSync: function () {}, readFileSync: function (f) { if (/\.jpg$/.test(f)) throw new Error('simulado'); return '{}'; },
       writeFileSync: function (f, data) { S.files[f] = data; } };
     if (m === 'os') return { tmpdir: function () { return '/tmp'; }, homedir: function () { return '/home/test'; } };
     if (m === 'path') return { join: function () { return Array.prototype.join.call(arguments, '/'); } };

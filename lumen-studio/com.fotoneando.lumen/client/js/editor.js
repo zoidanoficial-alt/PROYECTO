@@ -50,6 +50,7 @@
   // lights: arriba primero (como el panel Capas). Cada una: { uid, id (capa en Photoshop o null), p, fixed }
   var ED = {
     doc: null, img: null, dim: 0, lights: [], sel: null, tool: 'radial', nextUid: 1,
+    detail: 0, detailRadius: 3, detail0: 0, radius0: 3,
     overlay: true, preview: true, orig: {}, deleted: [], undo: [], redo: [], dirty: false, output: 'bake'
   };
   try { ED.output = localStorage.getItem('lumen-editor-output') || 'bake'; } catch (e) { /* sin almacenamiento */ }
@@ -116,12 +117,29 @@
     var m = E.renderEmission(p, pw, ph, ED.doc.w, ED.doc.h);
     var c = document.createElement('canvas'); c.width = pw; c.height = ph;
     var cg = c.getContext('2d'), id = cg.createImageData(pw, ph), rgb = E.fillColor(p), op = Math.min(100, p.intensity) / 100;
+    var pr = p.blend !== 'shadow' ? E.protectRange(p.protectHi) : null, lum = pr ? lumaAt(pw, ph) : null;
     for (var i = 0; i < m.length; i++) {
-      id.data[i * 4] = rgb[0] * 255; id.data[i * 4 + 1] = rgb[1] * 255; id.data[i * 4 + 2] = rgb[2] * 255; id.data[i * 4 + 3] = m[i] * op;
+      var f = 1;
+      if (lum) { var y = lum[i]; f = y <= pr.lo ? 1 : y >= pr.hi ? 0 : (pr.hi - y) / (pr.hi - pr.lo); }   // «Fusionar si» como en Photoshop
+      id.data[i * 4] = rgb[0] * 255; id.data[i * 4 + 1] = rgb[1] * 255; id.data[i * 4 + 2] = rgb[2] * 255; id.data[i * 4 + 3] = m[i] * op * f;
     }
     cg.putImageData(id, 0, 0);
     cache[L.uid] = { key: key, c: c };
     return c;
+  }
+  // Luminosidad de la foto a la resolución de la vista previa (para simular «Proteger altas luces»).
+  var lumaCache = null;
+  function lumaAt(pw, ph) {
+    if (!ED.img) return null;
+    if (lumaCache && lumaCache.w === pw && lumaCache.h === ph) return lumaCache.y;
+    try {
+      var c = document.createElement('canvas'); c.width = pw; c.height = ph;
+      var cg = c.getContext('2d'); cg.drawImage(ED.img, 0, 0, pw, ph);
+      var d = cg.getImageData(0, 0, pw, ph).data, y = new Uint8Array(pw * ph);
+      for (var i = 0; i < y.length; i++) y[i] = 0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2];
+      lumaCache = { w: pw, h: ph, y: y };
+      return y;
+    } catch (e) { return null; }
   }
   var rafPending = false;
   function draw() {
@@ -346,6 +364,10 @@
       el('b', { text: 'centro' }), ' la mueve y la ', el('b', { text: 'rueda del mouse' }), ' la agranda o achica.']));
     var L = cur();
     if (L) renderSelected(side, L);
+    side.appendChild(el('h3', { text: 'Acabado: nitidez / detalle' }));
+    side.appendChild(el('p', { cls: 'note', text: 'Devuelve la textura que la luz aplana. Se aplica en Photoshop al pulsar Aplicar (no se ve en esta vista previa).' }));
+    side.appendChild(slider('Nitidez', { min: 0, max: 100, get: function () { return ED.detail; }, set: function (v) { ED.detail = v; }, fmt: pct }));
+    side.appendChild(slider('Radio', { min: 0.5, max: 20, step: 0.5, get: function () { return ED.detailRadius; }, set: function (v) { ED.detailRadius = v; }, fmt: function (v) { return v + ' px'; } }));
     side.appendChild(el('h3', { text: 'Luces (' + ED.lights.length + ')' }));
     var list = el('div', { cls: 'elist' });
     ED.lights.forEach(function (x) {
@@ -386,6 +408,7 @@
     });
     side.appendChild(chips);
     side.appendChild(slider('Intensidad', { min: 0, max: 200, get: function () { return p.intensity; }, set: function (v) { p.intensity = v; }, fmt: pct }));
+    if (p.blend !== 'shadow') side.appendChild(slider('Proteger altas luces (no quemar)', { min: 0, max: 100, get: function () { return p.protectHi || 0; }, set: function (v) { p.protectHi = v; }, fmt: pct }));
     side.appendChild(slider('Difusión (borde)', { min: 0, max: 100, get: function () { return Math.round(p.softness * 100); }, set: function (v) { p.softness = v / 100; }, fmt: pct }));
     side.appendChild(slider('Caída', { min: 20, max: 300, get: function () { return Math.round(p.falloff * 100); }, set: function (v) { p.falloff = v / 100; }, fmt: function (v) { return (v / 100).toFixed(2); } }));
     side.appendChild(slider('Ángulo', { min: -180, max: 180, get: function () { return Math.round(p.angle); }, set: function (v) { p.angle = v; }, fmt: function (v) { return Math.round(v) + '°'; } }));
@@ -416,6 +439,8 @@
         if (!r.open) throw new Error('Abre una foto en Photoshop y pulsa ↻.');
         ED.doc = { name: r.name, w: r.w, h: r.h };
         ED.dim = r.scene && r.scene.relight && r.scene.visible ? (r.scene.dim || 0) : 0;
+        ED.detail = ED.detail0 = (r.scene && r.scene.detail) || 0;
+        ED.detailRadius = ED.radius0 = (r.scene && r.scene.detailRadius) || 3;
         $('docName').textContent = r.name + ' · ' + r.w + '×' + r.h;
         ED.lights = []; ED.orig = {}; ED.deleted = []; ED.undo = []; ED.redo = []; ED.dirty = false; cache = {};
         r.lights.forEach(function (l) {
@@ -442,7 +467,9 @@
         var img = new Image();
         img.onload = function () { ED.img = img; draw(); resolve('Listo. Haz clic (o clic y arrastra) sobre la foto para poner una luz.'); };
         img.onerror = function () { resolve('No se pudo cargar la foto; puedes trabajar igual sobre el fondo gris.'); };
-        img.src = 'file:///' + f.replace(/^\//, '') + '?t=' + Date.now();
+        lumaCache = null;
+        try { img.src = 'data:image/jpeg;base64,' + fs.readFileSync(f).toString('base64'); }
+        catch (e) { img.src = 'file:///' + f.replace(/^\//, '') + '?t=' + Date.now(); }
       });
     });
   }
@@ -480,7 +507,8 @@
       todo.push({ kind: editable(L.p) && shapeChanged(JSON.parse(ED.orig[L.id]), L.p) ? 'reshape' : 'update', L: L });
     });
     var bake = ED.output === 'bake' && ED.lights.some(function (L) { return L.p.visible !== false; });
-    if (!todo.length && !bake) { close(); return; }
+    var detailChanged = ED.detail !== ED.detail0 || (ED.detail > 0 && ED.detailRadius !== ED.radius0);
+    if (!todo.length && !bake && !detailChanged) { close(); return; }
     run('Aplicando ' + todo.length + ' cambio(s) en Photoshop', function () {
       var chain = Promise.resolve(), done = 0;
       todo.forEach(function (t) {
@@ -497,6 +525,10 @@
             : jsx('lumen_update', [t.L.id, JSON.stringify(cfgFor(t.L.p, false))]);
           return call.then(function () { ED.orig[t.L.id] = JSON.stringify(t.L.p); });
         });
+      });
+      if (detailChanged) chain = chain.then(function () {
+        status('Aplicando nitidez…', 'busy');
+        return jsx('lumen_detail', [ED.detail, ED.detailRadius]).then(function () { ED.detail0 = ED.detail; ED.radius0 = ED.detailRadius; });
       });
       if (bake) chain = chain.then(function () {
         status('Combinando la luz con un clon de la foto…', 'busy');

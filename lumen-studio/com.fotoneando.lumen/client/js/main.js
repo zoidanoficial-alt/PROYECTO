@@ -771,7 +771,10 @@
     sliders.push(slider('Intensity', { min: 0, max: 200, get: function () { return p.intensity; }, set: function (v) { p.intensity = v; }, fmt: pct,
       live: function () { pushFast(); drawStage(); },
       commit: function (v) { if (hasMap(p) && (v > 100 || wasOver)) pushShape(); wasOver = v > 100; } }));
+    if (p.blend !== 'shadow') sliders.push(slider('Proteger altas luces (no quemar)', { min: 0, max: 100, get: function () { return p.protectHi || 0; }, set: function (v) { p.protectHi = v; }, fmt: pct,
+      commit: function () { pushFast(); } }));
     sliders.forEach(function (s) { panel.appendChild(s); });
+    panel.appendChild(el('p', { cls: 'note', text: '«Proteger altas luces» hace que la luz se desvanezca donde la foto ya es clara (Fusionar si): no quema la piel ni pierde textura. 0 = sin protección.' }));
     panel.appendChild(el('p', { cls: 'note', text: 'Por encima de 100 % la luz no se vuelve más opaca: su núcleo a plena potencia se agranda, como al subir la potencia de una lámpara.' }));
     function syncColorSliders() { sliders.forEach(function (s) { s._input.value = s._get(); s._out.textContent = s._fmt(s._get()); }); }
     panel.appendChild(el('h3', { text: 'Presets de color' }));
@@ -1014,6 +1017,15 @@
         return chain.then(function () { return 'Máscaras recalculadas.'; });
       });
     } }));
+
+    panel.appendChild(el('h3', { text: 'Nitidez / detalle' }));
+    panel.appendChild(el('p', { cls: 'note', text: 'Devuelve la textura que la luz aplana (piel, tela, pelo): una copia de la foto con Paso alto en Superponer, encima de las luces.' }));
+    if (sc.detailRadius === undefined) sc.detailRadius = 3;
+    function det(msg) { run('Nitidez', function () { return jsx('lumen_detail', [sc.detail || 0, sc.detailRadius]).then(function (r) { sc.detail = r.amount; return msg; }); }); }
+    panel.appendChild(slider('Cantidad', { min: 0, max: 100, get: function () { return sc.detail || 0; }, set: function (v) { sc.detail = v; }, fmt: pct,
+      commit: function (v) { det(v ? 'Nitidez: ' + v + '%.' : 'Nitidez apagada.'); } }));
+    panel.appendChild(slider('Radio (fino ↔ grueso)', { min: 0.5, max: 20, step: 0.5, get: function () { return sc.detailRadius; }, set: function (v) { sc.detailRadius = v; }, fmt: function (v) { return v + ' px'; },
+      commit: function (v) { if (sc.detail) det('Radio de nitidez: ' + v + ' px.'); } }));
 
     panel.appendChild(el('h3', { text: 'Máscaras de luminosidad' }));
     panel.appendChild(el('p', { cls: 'note', text: 'Se calculan con la foto sin luces de LUMEN. Nivel 1 = amplio, 3 = sólo lo más extremo.' }));

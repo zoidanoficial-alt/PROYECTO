@@ -22,6 +22,7 @@ var LUMEN_DB_NAME = "LUMEN · Dodge & Burn";
 var LUMEN_PAINT = "Pintura";
 var LUMEN_RELIGHT = "LUMEN · RELIGHT";          // grupo editable que contiene todas las luces
 var LUMEN_DIM = "Atenuar escena";               // relleno negro Multiplicar al fondo del grupo Relight
+var LUMEN_DETAIL = "LUMEN · Nitidez";            // paso alto (Superponer) sobre las luces: devuelve la textura
 var LUMEN_TONES = { recover: "LUMEN · Recuperar luces", open: "LUMEN · Abrir sombras" };
 
 function cTID(s) { return charIDToTypeID(s); }
@@ -177,6 +178,28 @@ function getMeta(layer) {
         var p = x.getProperty(LUMEN_NS, "params");
         return p ? String(p.value) : "";
     } catch (e) { return ""; }
+}
+
+// «Fusionar si» (capa subyacente, canal gris): la capa se desvanece entre lo y hi y desaparece sobre hi.
+// Así la luz no quema lo que ya es claro y se conserva la textura. a = 0 lo quita.
+function setBlendIf(layer, a) {
+    a = Math.max(0, Math.min(100, Number(a) || 0));
+    var lo = a > 0 ? Math.round(255 - a * 1.6) : 255, hi = a > 0 ? Math.round(255 - a * 0.6) : 255;
+    selectLayerById(layerId(layer));
+    var d = new ActionDescriptor(), r = new ActionReference(), l = new ActionDescriptor(), list = new ActionList(), br = new ActionDescriptor();
+    r.putEnumerated(cTID("Lyr "), cTID("Ordn"), cTID("Trgt"));
+    d.putReference(cTID("null"), r);
+    br.putEnumerated(cTID("Chnl"), cTID("Chnl"), cTID("Gry "));
+    br.putInteger(cTID("SrcB"), 0); br.putInteger(cTID("Srcl"), 0); br.putInteger(cTID("SrcW"), 255); br.putInteger(cTID("Srcm"), 255);
+    br.putInteger(cTID("DstB"), 0); br.putInteger(cTID("Dstl"), 0); br.putInteger(cTID("DstW"), lo); br.putInteger(cTID("Dstt"), hi);
+    list.putObject(cTID("Blnd"), br);
+    l.putList(cTID("Blnd"), list);
+    d.putObject(cTID("T   "), cTID("Lyr "), l);
+    executeAction(cTID("setd"), d, DialogModes.NO);
+}
+function protectFromParams(cfg) {
+    if (cfg.protectHi !== undefined) return cfg.protectHi;
+    try { var p = lumenParse(cfg.params); return p.protectHi; } catch (e) { return undefined; }
 }
 
 // ------------------------------------------------------------------ estructura de una luz
@@ -485,6 +508,8 @@ function lumenCreateInner(doc, cfg) {
     } else {
         fill = makeSolidFill(doc, cfg);
     }
+    var ph = protectFromParams(cfg);
+    if (ph !== undefined && cfg.blend !== "multiply") try { setBlendIf(fill, ph); } catch (eb) {}
     return groupLight(doc, fill, cfg);
 }
 function makeSolidFill(doc, cfg) {
@@ -538,6 +563,8 @@ function lumenUpdateImpl(doc, id, cfg) {
     if (cfg.hex) setLightColor(fill, cfg.hex);
     if (cfg.blend) fill.blendMode = LUMEN_BLENDS[cfg.blend] || BlendMode.COLORDODGE;
     if (cfg.opacity !== undefined) fill.opacity = cfg.opacity;
+    var ph = protectFromParams(cfg);
+    if (ph !== undefined && cfg.params) try { setBlendIf(fill, ph); } catch (eb) {}
     var warn = "";
     if (cfg.params) { try { setMeta(group, cfg.params); } catch (e) { warn = "XMP: " + e.message; } }
     selectLayerById(layerId(group));
@@ -576,6 +603,8 @@ function lumenReshapeImpl(doc, id, cfg) {
     L.blendMode = LUMEN_BLENDS[cfg.blend] || BlendMode.COLORDODGE;
     L.opacity = cfg.opacity;
     L.visible = vis;
+    var ph = protectFromParams(cfg);
+    if (ph !== undefined) try { setBlendIf(L, ph); } catch (eb) {}
     old.remove();
     try { setMeta(g, cfg.params); } catch (e) {}
     selectLayerById(layerId(L));
@@ -899,6 +928,9 @@ function sceneInfo(doc) {
         out.relight = true; out.opacity = Math.round(rl.opacity); out.visible = rl.visible;
         out.dim = dim && dim.visible ? Math.round(dim.opacity) : 0;
     }
+    var det = detailOf(doc);
+    out.detail = det && det.visible ? Math.round(det.opacity) : 0;
+    out.detailRadius = det ? (Number(getMeta(det)) || 3) : 3;
     for (var k in LUMEN_TONES) {
         var t = toneOf(doc, k);
         out.tones[k] = t && t.visible ? Math.round(t.opacity) : 0;
@@ -1085,7 +1117,7 @@ function lumenBakeImpl(doc) {
     var hidden = [];
     for (i = 0; i < photoIndex; i++) {
         var L = doc.layers[i];
-        if (!L.visible || isLight(L) || (rl && layerId(L) === layerId(rl))) continue;
+        if (!L.visible || isLight(L) || (rl && layerId(L) === layerId(rl)) || L.name === LUMEN_DETAIL) continue;
         L.visible = false; hidden.push(L);
     }
     var baked;
@@ -1104,6 +1136,44 @@ function lumenBakeImpl(doc) {
     for (i = 0; i < lights.length; i++) try { lights[i].remove(); } catch (e1) {}
     rl = findRelight(doc);
     if (rl) try { rl.remove(); } catch (e2) {}
+    var det = detailOf(doc);
+    if (det) try { det.remove(); } catch (e3) {}
     selectLayerById(layerId(baked));
     return { id: layerId(baked), name: baked.name };
+}
+
+// ================================================================== nitidez / detalle
+// Copia de la foto → píxeles → desaturar → Paso alto(radio) → Superponer, encima de las luces.
+// amount 0 = apagada. radius cambia sólo al recalcular (refresh = "true" o radio distinto).
+function detailOf(doc) {
+    for (var i = 0; i < doc.artLayers.length; i++) if (doc.artLayers[i].name === LUMEN_DETAIL) return doc.artLayers[i];
+    return null;
+}
+function lumen_detail(amount, radius) {
+    try {
+        var doc = needDoc();
+        return ok(hist("LUMEN · Nitidez", lumenDetailImpl, [doc, Number(amount), Number(radius)]));
+    } catch (e) { return fail(e); }
+}
+function lumenDetailImpl(doc, amount, radius) {
+    radius = Math.max(0.5, Math.min(60, radius || 3));
+    var L = detailOf(doc);
+    if (L && getMeta(L) !== String(radius) && amount > 0) { L.remove(); L = null; }
+    if (!L) {
+        if (amount <= 0) return { amount: 0, radius: radius };
+        if (hasSelection(doc)) doc.selection.deselect();
+        var photo = selectPhotoLayer(doc);
+        L = photo.duplicate();
+        L.name = LUMEN_DETAIL;
+        try { L.rasterize(RasterizeType.ENTIRELAYER); } catch (e0) {}
+        doc.activeLayer = L;
+        try { L.desaturate(); } catch (e1) {}
+        L.applyHighPass(radius);
+        L.blendMode = BlendMode.OVERLAY;
+        L.move(doc, ElementPlacement.PLACEATBEGINNING);   // arriba de todo: también sobre las luces
+        try { setMeta(L, String(radius)); } catch (e2) {}
+    }
+    L.visible = amount > 0;
+    if (amount > 0) L.opacity = Math.min(100, amount);
+    return { amount: amount, radius: radius };
 }

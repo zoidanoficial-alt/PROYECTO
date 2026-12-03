@@ -179,6 +179,7 @@
       focus: t.focus == null ? 0.5 : t.focus,
       modifier: t.grid ? 'grid' : 'none', barn: 0.6,
       rimWidth: t.rimWidth || 0.8, rimAngle: 160,
+      protectHi: t.shadow ? 0 : 45,          // 0–100: la luz se desvanece donde la foto ya es clara (no quema)
       visible: true
     };
     if (over) Object.keys(over).forEach(function (k) { L[k] = over[k]; });
@@ -420,6 +421,14 @@
     return L;
   }
 
+  // «Proteger altas luces» → rango de «Fusionar si / capa subyacente» (blanco): la luz es plena por debajo
+  // de lo y desaparece por encima de hi (0–255). a = 0 desactiva.
+  function protectRange(a) {
+    a = clamp(Number(a) || 0, 0, 100);
+    if (a <= 0) return null;
+    return { lo: Math.round(255 - a * 1.6), hi: Math.round(255 - a * 0.6) };
+  }
+
   // Tamaño del mapa: Photoshop lo amplía al tamaño del documento.
   function mapSize(docW, docH, maxSide) {
     maxSide = maxSide || 1600;
@@ -551,6 +560,6 @@
     SETUPS: SETUPS, newLight: newLight, effectiveShape: effectiveShape, renderEmission: renderEmission, mapSize: mapSize,
     lightColor: lightColor, fillColor: fillColor, kelvinToRgb: kelvinToRgb, hsvToRgb: hsvToRgb, rgbToHsv: rgbToHsv, rgbToHex: rgbToHex,
     hexToRgb: hexToRgb, encodeGrayPNG: encodeGrayPNG, encodeAlphaPNG: encodeAlphaPNG,
-    renderTile: renderTile, tileSize: tileSize, fitToBounds: fitToBounds, fromCorners: fromCorners, radiusPx: radiusPx, crc32: crc32, clamp: clamp, clone: clone
+    renderTile: renderTile, protectRange: protectRange, tileSize: tileSize, fitToBounds: fitToBounds, fromCorners: fromCorners, radiusPx: radiusPx, crc32: crc32, clamp: clamp, clone: clone
   };
 });

@@ -116,6 +116,11 @@ Se calculan desde la foto (Ctrl+clic en RGB) con las capas de LUMEN ocultas un m
 - Sombras = lo inverso.
 - Medios = todo − Luces 2 − Sombras 2.
 
+### Que la luz no queme: protección y nitidez
+
+- **Proteger altas luces** (en cada luz, COLOR y editor; 45 % por defecto): aplica **«Fusionar si › Capa subyacente»** a la luz. La luz es plena en sombras y medios tonos y se retira sola donde la foto ya es clara, así no quema la piel ni el cielo y se conserva la textura. 0 % = sin protección.
+- **Nitidez / detalle** (TONES y editor): crea «LUMEN · Nitidez», una copia de la foto con **Paso alto** en **Superponer** encima de las luces. Devuelve la textura que la luz aplana. Se ajusta con Cantidad (opacidad) y Radio (fino ↔ grueso). Al hornear en una capa, entra en el clon.
+
 ### Cómo actúa cada luz (modo de fusión)
 
 | Modo | Uso |
