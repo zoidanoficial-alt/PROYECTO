@@ -1,0 +1,585 @@
+// LUMEN STUDIO · lado Photoshop (ExtendScript, Photoshop CC 2018 o posterior)
+//
+// Cada luz es un grupo «LUMEN · NOMBRE» con esta estructura (nada toca la foto original):
+//
+//   LUMEN · KEY LIGHT          ← grupo; su MÁSCARA es la PROTECCIÓN (negro = la luz no llega)
+//     └── Pintura              ← grupo; su MÁSCARA es lo PINTADO con «Pintar luz» / «Borrar luz»
+//           └── Luz            ← relleno de color sólido = el color de la luz
+//                                 modo de fusión = cómo actúa la luz; opacidad = intensidad
+//                                 su MÁSCARA = la FORMA de la emisión (la calcula el panel)
+//
+// Así mover o cambiar la forma de una luz no borra lo pintado, y la protección se respeta siempre.
+//
+// Los parámetros de la luz se guardan como metadatos XMP en el propio grupo, así que viajan con el PSD.
+// Cada operación es un solo paso del historial (Ctrl+Z la deshace).
+
+var LUMEN_PREFIX = "LUMEN · ";
+var LUMEN_NS = "http://fotoneando.mx/lumen/1.0/";
+var LUMEN_DB_NAME = "LUMEN · Dodge & Burn";
+var LUMEN_PAINT = "Pintura";
+
+function cTID(s) { return charIDToTypeID(s); }
+function sTID(s) { return stringIDToTypeID(s); }
+
+// ------------------------------------------------------------------ JSON mínimo (ExtendScript no trae JSON)
+function lumenJSON(v) {
+    if (v === null || v === undefined) return "null";
+    var t = typeof v;
+    if (t === "number") return isFinite(v) ? String(v) : "null";
+    if (t === "boolean") return v ? "true" : "false";
+    if (t === "string") {
+        return '"' + v.replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/\n/g, "\\n").replace(/\r/g, "\\r")
+            .replace(/\t/g, "\\t") + '"';
+    }
+    if (v instanceof Array) {
+        var a = [];
+        for (var i = 0; i < v.length; i++) a.push(lumenJSON(v[i]));
+        return "[" + a.join(",") + "]";
+    }
+    var p = [];
+    for (var k in v) if (v.hasOwnProperty(k)) p.push(lumenJSON(String(k)) + ":" + lumenJSON(v[k]));
+    return "{" + p.join(",") + "}";
+}
+function lumenParse(s) { return eval("(" + s + ")"); }
+// Ejecuta fn(args) como UN paso del historial. suspendHistory evalúa su código en el ámbito global,
+// así que los argumentos y el resultado pasan por variables globales.
+var LUMEN_A = null, LUMEN_R = null, LUMEN_E = null;
+function hist(name, fn, args) {
+    LUMEN_A = { fn: fn, args: args || [] }; LUMEN_R = null; LUMEN_E = null;
+    app.activeDocument.suspendHistory(name, "try { LUMEN_R = LUMEN_A.fn.apply(null, LUMEN_A.args); } catch (e) { LUMEN_E = e; }");
+    if (LUMEN_E) throw LUMEN_E;
+    return LUMEN_R;
+}
+function layerId(L) {
+    try { if (L.id !== undefined) return L.id; } catch (e) {}
+    app.activeDocument.activeLayer = L;
+    return activeLayerId();
+}
+function ok(v) { return lumenJSON({ ok: true, data: v }); }
+function fail(e) { return lumenJSON({ ok: false, error: (e && e.message) ? e.message + (e.line ? " (línea " + e.line + ")" : "") : String(e) }); }
+
+// ------------------------------------------------------------------ utilidades de Photoshop
+function hasDoc() { return app.documents.length > 0; }
+function needDoc() { if (!hasDoc()) throw new Error("Abre una foto en Photoshop primero."); return app.activeDocument; }
+
+function selectLayerById(id) {
+    var d = new ActionDescriptor(), r = new ActionReference();
+    r.putIdentifier(cTID("Lyr "), Number(id));
+    d.putReference(cTID("null"), r);
+    d.putBoolean(cTID("MkVs"), false);
+    executeAction(cTID("slct"), d, DialogModes.NO);
+    return app.activeDocument.activeLayer;
+}
+function activeLayerId() {
+    var r = new ActionReference();
+    r.putEnumerated(cTID("Lyr "), cTID("Ordn"), cTID("Trgt"));
+    return executeActionGet(r).getInteger(sTID("layerID"));
+}
+function hasUserMask() {
+    var r = new ActionReference();
+    r.putEnumerated(cTID("Lyr "), cTID("Ordn"), cTID("Trgt"));
+    var d = executeActionGet(r);
+    return d.hasKey(sTID("hasUserMask")) && d.getBoolean(sTID("hasUserMask"));
+}
+function addRevealMask() {
+    var d = new ActionDescriptor(), r = new ActionReference();
+    d.putClass(cTID("Nw  "), cTID("Chnl"));
+    r.putEnumerated(cTID("Chnl"), cTID("Chnl"), cTID("Msk "));
+    d.putReference(cTID("At  "), r);
+    d.putEnumerated(cTID("Usng"), cTID("UsrM"), cTID("RvlA"));
+    executeAction(cTID("Mk  "), d, DialogModes.NO);
+}
+function targetMask(view) {
+    var d = new ActionDescriptor(), r = new ActionReference();
+    r.putEnumerated(cTID("Chnl"), cTID("Chnl"), cTID("Msk "));
+    d.putReference(cTID("null"), r);
+    d.putBoolean(cTID("MkVs"), !!view);
+    executeAction(cTID("slct"), d, DialogModes.NO);
+}
+function targetComposite() {
+    var d = new ActionDescriptor(), r = new ActionReference();
+    r.putEnumerated(cTID("Chnl"), cTID("Chnl"), cTID("RGB "));
+    d.putReference(cTID("null"), r);
+    d.putBoolean(cTID("MkVs"), false);
+    try { executeAction(cTID("slct"), d, DialogModes.NO); } catch (e) {}
+}
+// Rellena el canal/capa activo (aquí: la máscara activa) con blanco o negro.
+function fillActive(white) {
+    var d = new ActionDescriptor();
+    d.putEnumerated(cTID("Usng"), cTID("FlCn"), white ? cTID("Wht ") : cTID("Blck"));
+    d.putUnitDouble(cTID("Opct"), cTID("#Prc"), 100);
+    d.putEnumerated(cTID("Md  "), cTID("BlnM"), cTID("Nrml"));
+    executeAction(cTID("Fl  "), d, DialogModes.NO);
+}
+function hasSelection(doc) {
+    try { var b = doc.selection.bounds; return !!b; } catch (e) { return false; }
+}
+function rgbColor(hex) {
+    var n = parseInt(String(hex).replace("#", ""), 16);
+    var c = new SolidColor();
+    c.rgb.red = (n >> 16) & 255; c.rgb.green = (n >> 8) & 255; c.rgb.blue = n & 255;
+    return c;
+}
+function colorDesc(hex) {
+    var n = parseInt(String(hex).replace("#", ""), 16), c = new ActionDescriptor();
+    c.putDouble(cTID("Rd  "), (n >> 16) & 255);
+    c.putDouble(cTID("Grn "), (n >> 8) & 255);
+    c.putDouble(cTID("Bl  "), n & 255);
+    return c;
+}
+var LUMEN_BLENDS = {
+    colorDodge: BlendMode.COLORDODGE, linearDodge: BlendMode.LINEARDODGE, screen: BlendMode.SCREEN,
+    softLight: BlendMode.SOFTLIGHT, color: BlendMode.COLORBLEND, multiply: BlendMode.MULTIPLY, overlay: BlendMode.OVERLAY
+};
+
+// ------------------------------------------------------------------ metadatos XMP en la capa
+function loadXMPLib() {
+    if (typeof XMPMeta === "undefined" || ExternalObject.AdobeXMPScript === undefined) {
+        ExternalObject.AdobeXMPScript = new ExternalObject("lib:AdobeXMPScript");
+    }
+}
+function setMeta(layer, json) {
+    loadXMPLib();
+    var x;
+    try { x = new XMPMeta(layer.xmpMetadata.rawData); } catch (e) { x = new XMPMeta(); }
+    XMPMeta.registerNamespace(LUMEN_NS, "lumen:");
+    x.setProperty(LUMEN_NS, "params", json);
+    layer.xmpMetadata.rawData = x.serialize();
+}
+function getMeta(layer) {
+    try {
+        loadXMPLib();
+        var x = new XMPMeta(layer.xmpMetadata.rawData);
+        var p = x.getProperty(LUMEN_NS, "params");
+        return p ? String(p.value) : "";
+    } catch (e) { return ""; }
+}
+
+// ------------------------------------------------------------------ estructura de una luz
+function isLight(layer) { return layer.typename === "LayerSet" && layer.name.indexOf(LUMEN_PREFIX) === 0 && layer.name !== LUMEN_DB_NAME; }
+function findLight(id) {
+    var g = selectLayerById(id);
+    if (!isLight(g)) throw new Error("La capa seleccionada no es una luz de LUMEN.");
+    return g;
+}
+function paintOf(group) {
+    for (var i = 0; i < group.layerSets.length; i++) if (group.layerSets[i].name === LUMEN_PAINT) return group.layerSets[i];
+    throw new Error("La luz «" + group.name + "» no tiene su grupo «" + LUMEN_PAINT + "» (¿se renombró o borró?).");
+}
+function fillOf(group) {
+    var inner = paintOf(group);
+    for (var i = 0; i < inner.artLayers.length; i++) {
+        if (inner.artLayers[i].kind === LayerKind.SOLIDFILL) return inner.artLayers[i];
+    }
+    throw new Error("La luz «" + group.name + "» no tiene su capa de color (¿se borró?).");
+}
+// Ctrl+G sobre la capa activa: crea un grupo que la contiene y lo deja seleccionado.
+function groupActive(name) {
+    var g = new ActionDescriptor(), gr = new ActionReference(), from = new ActionReference(), gd = new ActionDescriptor();
+    gr.putClass(sTID("layerSection"));
+    g.putReference(cTID("null"), gr);
+    from.putEnumerated(cTID("Lyr "), cTID("Ordn"), cTID("Trgt"));
+    g.putReference(cTID("From"), from);
+    gd.putString(cTID("Nm  "), name);
+    g.putObject(cTID("Usng"), sTID("layerSection"), gd);
+    executeAction(cTID("Mk  "), g, DialogModes.NO);
+    return app.activeDocument.activeLayer;
+}
+function setFillColor(hex) {
+    var d = new ActionDescriptor(), r = new ActionReference();
+    r.putEnumerated(sTID("contentLayer"), cTID("Ordn"), cTID("Trgt"));
+    d.putReference(cTID("null"), r);
+    var sc = new ActionDescriptor();
+    sc.putObject(cTID("Clr "), cTID("RGBC"), colorDesc(hex));
+    d.putObject(cTID("T   "), sTID("solidColorLayer"), sc);
+    executeAction(cTID("setd"), d, DialogModes.NO);
+}
+
+// Lleva un mapa de emisión (PNG en grises) a la máscara de la capa de color de la luz.
+function applyMapToMask(doc, fillLayer, pngPath) {
+    var f = new File(pngPath);
+    if (!f.exists) throw new Error("No se encontró el mapa de la luz: " + pngPath);
+    var tmp = app.open(f);
+    var tmpName = tmp.name;
+    tmp.resizeImage(UnitValue(doc.width.as("px"), "px"), UnitValue(doc.height.as("px"), "px"), null,
+        ResampleMethod.BICUBICSMOOTHER);
+    if (tmp.mode !== DocumentMode.RGB) tmp.changeMode(ChangeMode.RGB);
+    if (tmp.bitsPerChannel !== doc.bitsPerChannel) tmp.bitsPerChannel = doc.bitsPerChannel;
+    var method = "";
+    try {
+        // 1) Aplicar imagen: no usa el portapapeles.
+        app.activeDocument = doc;
+        selectLayerById(layerId(fillLayer));
+        targetMask(false);
+        var desc = new ActionDescriptor(), calc = new ActionDescriptor(), ref = new ActionReference();
+        ref.putEnumerated(cTID("Chnl"), cTID("Chnl"), cTID("RGB "));
+        ref.putName(cTID("Dcmn"), tmpName);
+        calc.putReference(cTID("T   "), ref);
+        desc.putObject(cTID("With"), cTID("Clcl"), calc);
+        executeAction(cTID("AppI"), desc, DialogModes.NO);
+        method = "aplicar imagen";
+    } catch (e1) {
+        // 2) Plan B: copiar y pegar dentro de la máscara visible.
+        app.activeDocument = tmp;
+        tmp.selection.selectAll();
+        tmp.selection.copy();
+        app.activeDocument = doc;
+        selectLayerById(layerId(fillLayer));
+        targetMask(true);
+        doc.selection.selectAll();
+        executeAction(cTID("past"), undefined, DialogModes.NO);
+        doc.selection.deselect();
+        method = "pegar";
+    }
+    tmp.close(SaveOptions.DONOTSAVECHANGES);
+    app.activeDocument = doc;
+    selectLayerById(layerId(fillLayer));
+    targetComposite();
+    try { f.remove(); } catch (e2) {}
+    return method;
+}
+
+// Selecciona la capa más baja (la foto) para que «Seleccionar sujeto» analice la imagen original.
+function selectBaseLayer(doc) {
+    var bottom = doc.layers[doc.layers.length - 1];
+    doc.activeLayer = bottom;
+    return bottom;
+}
+function selectSubject(doc) {
+    selectBaseLayer(doc);
+    try {
+        var d = new ActionDescriptor();
+        d.putBoolean(sTID("sampleAllLayers"), false);
+        executeAction(sTID("autoCutout"), d, DialogModes.NO);
+    } catch (e) {
+        throw new Error("«Seleccionar sujeto» no está disponible en esta versión de Photoshop (requiere CC 2018 19.1 o posterior). " +
+            "Haz una selección a mano y usa «Desde la selección».");
+    }
+    if (!hasSelection(doc)) throw new Error("Photoshop no encontró un sujeto en la foto.");
+}
+
+// ------------------------------------------------------------------ API para el panel
+function lumen_ping() { return ok({ version: "1.0.0", ps: app.version }); }
+
+function lumen_doc() {
+    try {
+        if (!hasDoc()) return ok({ open: false });
+        var d = app.activeDocument;
+        return ok({ open: true, name: d.name, w: d.width.as("px"), h: d.height.as("px"), bits: String(d.bitsPerChannel),
+            mode: String(d.mode), hasSelection: hasSelection(d) });
+    } catch (e) { return fail(e); }
+}
+
+function lumen_list() {
+    try {
+        if (!hasDoc()) return ok({ open: false, lights: [] });
+        var d = app.activeDocument, out = [], db = null;
+        for (var i = 0; i < d.layers.length; i++) {
+            var L = d.layers[i];
+            if (L.name === LUMEN_DB_NAME) db = layerId(L);
+            if (!isLight(L)) continue;
+            var op = 100;
+            try { op = fillOf(L).opacity; } catch (e) {}
+            out.push({ id: layerId(L), name: L.name.substr(LUMEN_PREFIX.length), visible: L.visible, opacity: op, params: getMeta(L) });
+        }
+        return ok({ open: true, lights: out, dodgeBurn: db, w: d.width.as("px"), h: d.height.as("px"), name: d.name });
+    } catch (e) { return fail(e); }
+}
+
+// cfg: { name, hex, blend, opacity, map: ruta PNG o "", painted: bool, params: JSON }
+function lumen_create(cfgJSON) {
+    try {
+        var doc = needDoc(), cfg = lumenParse(cfgJSON);
+        if (doc.mode !== DocumentMode.RGB) throw new Error("LUMEN trabaja en modo RGB: convierte la foto con Imagen › Modo › Color RGB.");
+        return ok(hist("LUMEN · Nueva luz " + cfg.name, lumenCreateImpl, [doc, cfg]));
+    } catch (e) { return fail(e); }
+}
+function lumenCreateImpl(doc, cfg) {
+    doc.activeLayer = doc.layers[0];                    // la luz se crea arriba de todo
+    // 1) Capa de relleno de color sólido
+    var d = new ActionDescriptor(), r = new ActionReference();
+    r.putClass(sTID("contentLayer"));
+    d.putReference(cTID("null"), r);
+    var ld = new ActionDescriptor(), sc = new ActionDescriptor();
+    ld.putString(cTID("Nm  "), "Luz");
+    sc.putObject(cTID("Clr "), cTID("RGBC"), colorDesc(cfg.hex));
+    ld.putObject(cTID("Type"), sTID("solidColorLayer"), sc);
+    d.putObject(cTID("Usng"), sTID("contentLayer"), ld);
+    executeAction(cTID("Mk  "), d, DialogModes.NO);
+    var fill = doc.activeLayer;
+    if (!hasUserMask()) addRevealMask();
+    fill.blendMode = LUMEN_BLENDS[cfg.blend] || BlendMode.COLORDODGE;
+    fill.opacity = cfg.opacity;
+    // 2) Forma de la emisión (máscara de la capa de color). Sin mapa = emite en toda la imagen.
+    var method = "";
+    if (cfg.map) method = applyMapToMask(doc, fill, cfg.map);
+    // 3) Grupo «Pintura»: máscara de lo pintado. Las luces pintadas empiezan vacías (negro).
+    selectLayerById(layerId(fill));
+    var inner = groupActive(LUMEN_PAINT);
+    if (!hasUserMask()) addRevealMask();
+    if (cfg.painted) { targetMask(false); fillActive(false); }
+    targetComposite();
+    // 4) Grupo de la luz con la máscara de protección
+    selectLayerById(layerId(inner));
+    var group = groupActive(LUMEN_PREFIX + cfg.name);
+    if (!hasUserMask()) addRevealMask();
+    targetComposite();
+    var warn = "";
+    try { setMeta(group, cfg.params); } catch (e) { warn = "No se pudieron guardar los parámetros en el PSD (XMP): " + e.message; }
+    return { id: layerId(group), fillId: layerId(fill), method: method, warning: warn };
+}
+
+// cfg: { name, hex, blend, opacity, visible, map (opcional), params }
+function lumen_update(id, cfgJSON) {
+    try {
+        var doc = needDoc(), cfg = lumenParse(cfgJSON);
+        return ok(hist("LUMEN · Ajustar luz", lumenUpdateImpl, [doc, id, cfg]));
+    } catch (e) { return fail(e); }
+}
+function lumenUpdateImpl(doc, id, cfg) {
+    var group = findLight(id), fill = fillOf(group), method = "";
+    if (cfg.name) group.name = LUMEN_PREFIX + cfg.name;
+    if (cfg.visible !== undefined) group.visible = !!cfg.visible;
+    selectLayerById(layerId(fill));
+    if (cfg.hex) setFillColor(cfg.hex);
+    if (cfg.blend) fill.blendMode = LUMEN_BLENDS[cfg.blend] || BlendMode.COLORDODGE;
+    if (cfg.opacity !== undefined) fill.opacity = cfg.opacity;
+    if (cfg.map) method = applyMapToMask(doc, fill, cfg.map);
+    var warn = "";
+    if (cfg.params) { try { setMeta(group, cfg.params); } catch (e) { warn = "XMP: " + e.message; } }
+    selectLayerById(layerId(group));
+    return { id: layerId(group), method: method, warning: warn };
+}
+
+function lumen_select(id) {
+    try { needDoc(); var g = findLight(id); return ok({ id: layerId(g) }); } catch (e) { return fail(e); }
+}
+function lumen_visible(id, on) {
+    try { needDoc(); var g = findLight(id); g.visible = on === "true"; return ok({ id: layerId(g) }); } catch (e) { return fail(e); }
+}
+function lumen_delete(id) {
+    try {
+        var doc = needDoc();
+        hist("LUMEN · Borrar luz", function (i) { findLight(i).remove(); return {}; }, [id]);
+        return ok({});
+    } catch (e) { return fail(e); }
+}
+function lumen_duplicate(id, newName, paramsJSON) {
+    try {
+        var doc = needDoc();
+        return ok(hist("LUMEN · Duplicar luz", lumenDupImpl, [doc, id, newName, paramsJSON]));
+    } catch (e) { return fail(e); }
+}
+function lumenDupImpl(doc, id, newName, paramsJSON) {
+    var g = findLight(id);
+    var c = g.duplicate(g, ElementPlacement.PLACEBEFORE);
+    c.name = LUMEN_PREFIX + newName;
+    try { setMeta(c, paramsJSON); } catch (e) {}
+    var cid = layerId(c);
+    selectLayerById(cid);
+    return { id: cid };
+}
+
+// Pinceles. tool: paint | erase | protect | unprotect | dodge | burn
+function lumen_brush(id, tool, size, hardness, opacity, flow) {
+    var res = null;
+    try {
+        var doc = needDoc();
+        res = lumenBrushImpl(doc, id, tool);
+        res.warnings = setBrush(Number(size), Number(hardness), Number(opacity), Number(flow));
+        return ok(res);
+    } catch (e) { return fail(e); }
+}
+function lumenBrushImpl(doc, id, tool) {
+    var white = new SolidColor(), black = new SolidColor();
+    white.rgb.red = white.rgb.green = white.rgb.blue = 255;
+    black.rgb.red = black.rgb.green = black.rgb.blue = 0;
+    if (tool === "dodge" || tool === "burn") {
+        var db = ensureDodgeBurn(doc);
+        selectLayerById(layerId(db));
+        app.foregroundColor = tool === "dodge" ? white : black;
+        app.backgroundColor = tool === "dodge" ? black : white;
+        return { target: db.name };
+    }
+    var g = findLight(id);
+    if (tool === "protect" || tool === "unprotect") {
+        selectLayerById(layerId(g));
+        targetMask(false);
+        app.foregroundColor = tool === "protect" ? black : white;
+        app.backgroundColor = tool === "protect" ? white : black;
+        return { target: "máscara de protección de " + g.name };
+    }
+    var inner = paintOf(g);
+    selectLayerById(layerId(inner));
+    targetMask(false);
+    app.foregroundColor = tool === "erase" ? black : white;
+    app.backgroundColor = tool === "erase" ? white : black;
+    return { target: "pintura de " + g.name };
+}
+// Elige el pincel y ajusta tamaño, dureza, opacidad y flujo. Devuelve avisos si algo no se pudo ajustar.
+function setBrush(size, hardness, opacity, flow) {
+    var warn = [];
+    var t = new ActionDescriptor(), tr = new ActionReference();
+    tr.putClass(cTID("PbTl"));
+    t.putReference(cTID("null"), tr);
+    executeAction(cTID("slct"), t, DialogModes.NO);
+    try {
+        var d = new ActionDescriptor(), r = new ActionReference(), b = new ActionDescriptor();
+        r.putEnumerated(cTID("Brsh"), cTID("Ordn"), cTID("Trgt"));
+        d.putReference(cTID("null"), r);
+        b.putUnitDouble(sTID("masterDiameter"), cTID("#Pxl"), size);
+        b.putUnitDouble(cTID("Hrdn"), cTID("#Prc"), hardness);
+        d.putObject(cTID("T   "), cTID("Brsh"), b);
+        executeAction(cTID("setd"), d, DialogModes.NO);
+    } catch (e) { warn.push("tamaño/dureza (usa una punta redonda)"); }
+    try {
+        var gr = new ActionReference();
+        gr.putProperty(cTID("Prpr"), sTID("currentToolOptions"));
+        gr.putEnumerated(cTID("capp"), cTID("Ordn"), cTID("Trgt"));
+        var opts = executeActionGet(gr).getObjectValue(sTID("currentToolOptions"));
+        opts.putInteger(cTID("Opct"), Math.round(opacity));
+        opts.putInteger(sTID("flow"), Math.round(flow));
+        var sd = new ActionDescriptor(), sr = new ActionReference();
+        sr.putClass(cTID("PbTl"));
+        sd.putReference(cTID("null"), sr);
+        sd.putObject(cTID("T   "), cTID("null"), opts);
+        executeAction(cTID("setd"), sd, DialogModes.NO);
+    } catch (e2) { warn.push("opacidad/flujo"); }
+    return warn;
+}
+function ensureDodgeBurn(doc) {
+    for (var i = 0; i < doc.layers.length; i++) if (doc.layers[i].name === LUMEN_DB_NAME) return doc.layers[i];
+    return hist("LUMEN · Capa Dodge & Burn", lumenMakeDB, [doc]);
+}
+function lumenMakeDB(doc) {
+    doc.activeLayer = doc.layers[0];
+    var L = doc.artLayers.add();
+    L.name = LUMEN_DB_NAME;
+    var gray = new SolidColor();
+    gray.rgb.red = gray.rgb.green = gray.rgb.blue = 128;
+    doc.selection.selectAll();
+    doc.selection.fill(gray);
+    doc.selection.deselect();
+    L.blendMode = BlendMode.SOFTLIGHT;
+    L.move(doc, ElementPlacement.PLACEATBEGINNING);
+    return L;
+}
+
+// Operaciones de máscara. which: paint (lo pintado) | protect (protección). op: show | hide | invert | blur:R | selection | subject | notsubject
+function lumen_mask(id, which, op) {
+    try {
+        var doc = needDoc();
+        return ok(hist("LUMEN · Máscara", lumenMaskImpl, [doc, id, which, op]));
+    } catch (e) { return fail(e); }
+}
+function lumenMaskImpl(doc, id, which, op) {
+    var g = findLight(id);
+    var target = which === "protect" ? g : paintOf(g);
+    var sel = null;
+    if (op === "subject" || op === "notsubject") {
+        selectSubject(doc);
+        sel = op;
+    } else if (op === "selection") {
+        if (!hasSelection(doc)) throw new Error("No hay ninguna selección activa en Photoshop.");
+        sel = "selection";
+    }
+    var stored = null;
+    if (sel) {
+        stored = doc.channels.add();
+        doc.selection.store(stored);
+        doc.selection.deselect();
+    }
+    selectLayerById(layerId(target));
+    targetMask(false);
+    if (op === "show") fillActive(true);
+    else if (op === "hide") fillActive(false);
+    else if (op === "invert") executeAction(cTID("Invr"), undefined, DialogModes.NO);
+    else if (op.indexOf("blur:") === 0) {
+        var bd = new ActionDescriptor();
+        bd.putUnitDouble(cTID("Rds "), cTID("#Pxl"), Number(op.substr(5)));
+        executeAction(cTID("GsnB"), bd, DialogModes.NO);
+    } else if (sel) {
+        // dentro de la selección: blanco (o negro si «notsubject»); fuera: lo contrario
+        var inside = sel !== "notsubject";
+        fillActive(!inside);
+        doc.selection.load(stored);
+        fillActive(inside);
+        doc.selection.deselect();
+        stored.remove();
+        selectLayerById(layerId(target));
+    } else throw new Error("Operación de máscara desconocida: " + op);
+    targetComposite();
+    return { id: layerId(g) };
+}
+
+// Luz de contorno: el borde del sujeto del lado de donde viene la luz.
+// angle: dirección de la luz (0 = derecha, 90 = arriba); width y feather en píxeles.
+function lumen_rim(id, angle, width, feather) {
+    try {
+        var doc = needDoc();
+        return ok(hist("LUMEN · Rim light", lumenRimImpl, [doc, id, Number(angle), Number(width), Number(feather)]));
+    } catch (e) { return fail(e); }
+}
+function lumenRimImpl(doc, id, angle, width, feather) {
+    var g = findLight(id), fill = fillOf(g);
+    selectSubject(doc);
+    var a = angle * Math.PI / 180;
+    var dx = -width * Math.cos(a), dy = width * Math.sin(a);   // la silueta se aleja de la luz
+    var subj = doc.channels.add();
+    doc.selection.store(subj);
+    doc.selection.translateBoundary(UnitValue(dx, "px"), UnitValue(dy, "px"));
+    var moved = doc.channels.add();
+    doc.selection.store(moved);
+    doc.selection.load(subj);
+    doc.selection.load(moved, SelectionType.DIMINISH);
+    var empty = !hasSelection(doc);
+    var keep = null;
+    if (!empty) {
+        if (feather > 0) doc.selection.feather(UnitValue(feather, "px"));
+        keep = doc.channels.add();
+        doc.selection.store(keep);
+        doc.selection.deselect();
+    }
+    var fid = layerId(fill);
+    selectLayerById(fid);
+    targetMask(false);
+    fillActive(false);
+    if (keep) {
+        doc.selection.load(keep);
+        fillActive(true);
+        doc.selection.deselect();
+        keep.remove();
+    }
+    subj.remove();
+    moved.remove();
+    selectLayerById(fid);
+    targetComposite();
+    if (empty) throw new Error("El contorno quedó vacío: aumenta el «Ancho del contorno».");
+    return { id: layerId(g) };
+}
+
+// Miniatura de la foto para el panel (JPEG en la ruta indicada).
+function lumen_preview(path, maxSide, hideLights) {
+    try {
+        var doc = needDoc();
+        var dup = doc.duplicate("lumen_preview", false);     // la copia no toca el historial de la foto
+        if (hideLights === "true") {
+            for (var i = dup.layers.length - 1; i >= 0; i--) {
+                var L = dup.layers[i];
+                if (isLight(L) || L.name === LUMEN_DB_NAME) L.remove();
+            }
+        }
+        dup.flatten();
+        if (dup.bitsPerChannel !== BitsPerChannelType.EIGHT) dup.bitsPerChannel = BitsPerChannelType.EIGHT;
+        if (dup.mode !== DocumentMode.RGB) dup.changeMode(ChangeMode.RGB);
+        var w = dup.width.as("px"), h = dup.height.as("px"), k = Math.min(1, Number(maxSide) / Math.max(w, h));
+        if (k < 1) dup.resizeImage(UnitValue(Math.round(w * k), "px"), UnitValue(Math.round(h * k), "px"), null, ResampleMethod.BICUBIC);
+        var o = new JPEGSaveOptions();
+        o.quality = 8;
+        dup.saveAs(new File(path), o, true, Extension.LOWERCASE);
+        var res = { w: dup.width.as("px"), h: dup.height.as("px") };
+        dup.close(SaveOptions.DONOTSAVECHANGES);
+        app.activeDocument = doc;
+        return ok(res);
+    } catch (e) { return fail(e); }
+}

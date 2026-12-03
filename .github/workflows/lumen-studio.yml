@@ -1,0 +1,42 @@
+name: LUMEN STUDIO
+
+on:
+  push:
+    branches: [claude/hopeful-hawking-hwp68i]
+    paths:
+      - "lumen-studio/**"
+      - ".github/workflows/lumen-studio.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  zip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Pruebas del motor
+        run: node lumen-studio/tests/engine.test.js
+      - name: Revisar la sintaxis del panel y del script de Photoshop
+        run: |
+          node --check lumen-studio/com.fotoneando.lumen/client/js/main.js
+          node --check lumen-studio/com.fotoneando.lumen/client/js/engine.js
+          node --check lumen-studio/com.fotoneando.lumen/host/lumen.jsx
+      - name: Empaquetar
+        run: |
+          mkdir -p dist/lumen-studio
+          cp -r lumen-studio/com.fotoneando.lumen lumen-studio/install lumen-studio/README.md dist/lumen-studio/
+          cd dist && zip -qr ../lumen-studio.zip lumen-studio
+      - name: Publicar descarga
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete lumen-studio --yes --cleanup-tag || true
+          gh release create lumen-studio lumen-studio.zip \
+            --target "${{ github.sha }}" --prerelease \
+            --title "LUMEN STUDIO · Cinematic Lighting Engine for Photoshop" \
+            --notes "Panel de iluminación cinematográfica para Photoshop CC 2018 o posterior. Descomprime y ejecuta install/instalar_windows.bat; luego Ventana > Extensiones > LUMEN STUDIO."

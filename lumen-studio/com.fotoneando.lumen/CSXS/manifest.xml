@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- LUMEN STUDIO: panel CEP 8 para Photoshop CC 2018 (19.x) y posteriores. -->
+<ExtensionManifest Version="7.0" ExtensionBundleId="com.fotoneando.lumen" ExtensionBundleVersion="1.0.0"
+                   ExtensionBundleName="LUMEN STUDIO" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <ExtensionList>
+    <Extension Id="com.fotoneando.lumen.panel" Version="1.0.0"/>
+  </ExtensionList>
+  <ExecutionEnvironment>
+    <HostList>
+      <Host Name="PHSP" Version="[19.0,99.9]"/>
+      <Host Name="PHXS" Version="[19.0,99.9]"/>
+    </HostList>
+    <LocaleList>
+      <Locale Code="All"/>
+    </LocaleList>
+    <RequiredRuntimeList>
+      <RequiredRuntime Name="CSXS" Version="8.0"/>
+    </RequiredRuntimeList>
+  </ExecutionEnvironment>
+  <DispatchInfoList>
+    <Extension Id="com.fotoneando.lumen.panel">
+      <DispatchInfo>
+        <Resources>
+          <MainPath>./client/index.html</MainPath>
+          <ScriptPath>./host/lumen.jsx</ScriptPath>
+          <CEFCommandLine>
+            <Parameter>--enable-nodejs</Parameter>
+            <Parameter>--mixed-context</Parameter>
+          </CEFCommandLine>
+        </Resources>
+        <Lifecycle>
+          <AutoVisible>true</AutoVisible>
+        </Lifecycle>
+        <UI>
+          <Type>Panel</Type>
+          <Menu>LUMEN STUDIO</Menu>
+          <Geometry>
+            <Size><Height>900</Height><Width>380</Width></Size>
+            <MinSize><Height>480</Height><Width>300</Width></MinSize>
+            <MaxSize><Height>2400</Height><Width>1000</Width></MaxSize>
+          </Geometry>
+        </UI>
+      </DispatchInfo>
+    </Extension>
+  </DispatchInfoList>
+</ExtensionManifest>

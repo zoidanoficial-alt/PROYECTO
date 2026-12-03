@@ -1,0 +1,773 @@
+/* LUMEN STUDIO · panel (CEP 8, Chromium 57 + Node).
+ * El panel calcula la forma de cada luz (engine.js) y le pide a Photoshop (host/lumen.jsx)
+ * que cree y edite las capas. Nada se simula: cada control llama a Photoshop.
+ */
+(function () {
+  'use strict';
+  var E = window.LumenEngine;
+  var CEP = !!window.__adobe_cep__;
+  var req = typeof require === 'function' ? require : null;
+  var fs = req ? req('fs') : null, os = req ? req('os') : null, path = req ? req('path') : null, zlib = req ? req('zlib') : null;
+  var $ = function (id) { return document.getElementById(id); };
+
+  function el(tag, attrs, kids) {
+    var e = document.createElement(tag);
+    Object.keys(attrs || {}).forEach(function (k) {
+      var v = attrs[k];
+      if (k === 'text') e.textContent = v;
+      else if (k === 'cls') e.className = v;
+      else if (k === 'style') e.setAttribute('style', v);
+      else if (k.slice(0, 2) === 'on') e.addEventListener(k.slice(2), v);
+      else if (v !== undefined && v !== null && v !== false) e.setAttribute(k, v === true ? '' : v);
+    });
+    (kids || []).forEach(function (c) { if (c) e.appendChild(typeof c === 'string' ? document.createTextNode(c) : c); });
+    return e;
+  }
+
+  // ------------------------------------------------------------------ puente con Photoshop
+  function jsx(fn, args) {
+    return new Promise(function (resolve, reject) {
+      if (!CEP) return reject(new Error('Abre este panel dentro de Photoshop: Ventana › Extensiones › LUMEN STUDIO.'));
+      var call = fn + '(' + (args || []).map(function (a) { return JSON.stringify(String(a)); }).join(',') + ')';
+      window.__adobe_cep__.evalScript(call, function (res) {
+        if (!res || res === 'EvalScript error.') return reject(new Error('Photoshop no respondió a ' + fn + '. Reinicia el panel.'));
+        var r;
+        try { r = JSON.parse(res); } catch (e) { return reject(new Error(fn + ': respuesta inesperada: ' + String(res).slice(0, 200))); }
+        if (r.ok) resolve(r.data); else reject(new Error(r.error));
+      });
+    });
+  }
+  var queue = Promise.resolve();
+  function run(label, fn) {
+    status(label + '…', 'busy');
+    queue = queue.then(fn).then(function (msg) {
+      status(typeof msg === 'string' ? msg : label + ': listo.', 'ok');
+    }).catch(function (e) { status(e.message || String(e), 'err'); });
+    return queue;
+  }
+  function status(msg, kind) {
+    var s = $('status');
+    s.textContent = msg;
+    s.className = 'status' + (kind ? ' ' + kind : '');
+  }
+
+  // ------------------------------------------------------------------ estado
+  var st = {
+    doc: null, lights: [], sel: null, tab: 'lights', thumb: null, preview: true,
+    brush: { tool: null, size: 300, hardness: 0, opacity: 25, flow: 40 }, spread: 40, protectBlur: 12,
+    lastPoint: null
+  };
+  var PARAMS = {};        // id de la luz → parámetros
+  var USER = { setups: [], colors: [] };
+  var DATA_DIR = (os && path) ? path.join(os.homedir(), 'Documents', 'LUMEN STUDIO') : null;
+
+  function loadUser() {
+    try {
+      if (fs && DATA_DIR && fs.existsSync(path.join(DATA_DIR, 'lumen.json'))) {
+        USER = JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'lumen.json'), 'utf8'));
+      } else {
+        var ls = localStorage.getItem('lumen-user');
+        if (ls) USER = JSON.parse(ls);
+      }
+    } catch (e) { /* datos dañados: se empieza de cero */ }
+    USER.setups = USER.setups || []; USER.colors = USER.colors || [];
+  }
+  function saveUser() {
+    var txt = JSON.stringify(USER, null, 1);
+    try { localStorage.setItem('lumen-user', txt); } catch (e) { /* sin almacenamiento */ }
+    try {
+      if (fs && DATA_DIR) {
+        if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR);
+        fs.writeFileSync(path.join(DATA_DIR, 'lumen.json'), txt);
+      }
+    } catch (e) { status('No se pudo guardar en Documentos › LUMEN STUDIO: ' + e.message, 'err'); }
+  }
+
+  function cur() { return st.sel != null ? PARAMS[st.sel] : null; }
+  function typeOf(p) { return E.LIGHTS_BY_ID[p.type] || E.LIGHTS[0]; }
+  function hexOf(p) { return E.rgbToHex(E.lightColor(p.color)); }
+  function hasMap(p) { var s = typeOf(p).shape; return s !== 'painted' && s !== 'rim'; }
+  function uniqueName(base) {
+    var names = st.lights.map(function (l) { return l.name; }), n = base, k = 2;
+    while (names.indexOf(n) >= 0) n = base + ' ' + (k++);
+    return n;
+  }
+
+  // Escribe el mapa de emisión en un PNG temporal y devuelve su ruta (o '' si la luz no tiene forma calculada).
+  function writeMap(p) {
+    if (!hasMap(p)) return '';
+    if (!fs) throw new Error('Este panel necesita Node (CEP) para crear las formas de luz.');
+    var s = E.mapSize(st.doc.w, st.doc.h, 1600);
+    var m = E.renderEmission(p, s.w, s.h, st.doc.w, st.doc.h);
+    var f = path.join(os.tmpdir(), 'lumen_' + Date.now() + '_' + Math.floor(Math.random() * 1e6) + '.png');
+    fs.writeFileSync(f, E.encodeGrayPNG(m, s.w, s.h, zlib));
+    return f.replace(/\\/g, '/');
+  }
+  function fillHex(p) { return E.rgbToHex(E.fillColor(p)); }
+  function cfgFor(p, withMap) {
+    return {
+      name: p.name, hex: fillHex(p), blend: E.BLENDS[p.blend].ps, opacity: Math.round(Math.min(100, p.intensity)),
+      painted: typeOf(p).shape === 'painted', map: withMap ? writeMap(p) : '', params: JSON.stringify(p)
+    };
+  }
+  function rimArgs(id, p) {
+    var w = Math.max(2, p.rimWidth / 100 * Math.min(st.doc.w, st.doc.h));
+    return [id, p.rimAngle, w.toFixed(1), (w * (0.3 + 1.5 * p.softness)).toFixed(1)];
+  }
+
+  // ------------------------------------------------------------------ sincronizar con Photoshop
+  function sync(withThumb) {
+    return jsx('lumen_list').then(function (r) {
+      if (!r.open) {
+        st.doc = null; st.lights = []; st.sel = null; st.thumb = null;
+        $('docName').textContent = 'Sin foto';
+        renderAll();
+        return 'Abre una foto en Photoshop.';
+      }
+      var changed = !st.doc || st.doc.name !== r.name || st.doc.w !== r.w || st.doc.h !== r.h;
+      st.doc = { name: r.name, w: r.w, h: r.h, dodgeBurn: r.dodgeBurn };
+      $('docName').textContent = r.name + ' · ' + r.w + '×' + r.h;
+      st.lights = r.lights.map(function (l) {
+        var p = null;
+        try { p = l.params ? JSON.parse(l.params) : null; } catch (e) { p = null; }
+        if (!p) p = PARAMS[l.id] || E.newLight('painted', { name: l.name });
+        p.name = l.name; p.visible = l.visible;
+        PARAMS[l.id] = p;
+        return { id: l.id, name: l.name, visible: l.visible, opacity: l.opacity };
+      });
+      if (st.sel != null && !PARAMS[st.sel]) st.sel = null;
+      if (st.sel != null && !st.lights.some(function (l) { return l.id === st.sel; })) st.sel = null;
+      if (st.sel == null && st.lights.length) st.sel = st.lights[0].id;
+      renderAll();
+      if (changed || withThumb) return loadThumb();
+      return 'Sincronizado: ' + st.lights.length + ' luz(es).';
+    });
+  }
+  function loadThumb() {
+    if (!fs) return Promise.resolve();
+    var f = path.join(os.tmpdir(), 'lumen_preview.jpg').replace(/\\/g, '/');
+    return jsx('lumen_preview', [f, 720, 'true']).then(function () {
+      return new Promise(function (resolve) {
+        var img = new Image();
+        img.onload = function () { st.thumb = img; drawStage(); resolve('Foto cargada en el escenario.'); };
+        img.onerror = function () { resolve('No se pudo cargar la miniatura.'); };
+        img.src = 'file:///' + f.replace(/^\//, '') + '?t=' + Date.now();
+      });
+    });
+  }
+
+  // ------------------------------------------------------------------ acciones sobre luces
+  function createLight(typeId, over) {
+    if (!st.doc) return Promise.reject(new Error('Abre una foto en Photoshop y pulsa ↻.'));
+    var p = E.newLight(typeId, over);
+    if (!over || over.x === undefined) {
+      if (st.lastPoint) { p.x = st.lastPoint.x; p.y = st.lastPoint.y; } else { p.x = 0.5; p.y = 0.45; }
+    }
+    p.name = uniqueName((over && over.name) || p.name);
+    return jsx('lumen_create', [JSON.stringify(cfgFor(p, true))]).then(function (res) {
+      PARAMS[res.id] = p;
+      st.sel = res.id;
+      st.lights.unshift({ id: res.id, name: p.name, visible: true, opacity: Math.min(100, p.intensity) });
+      var chain = Promise.resolve();
+      if (typeOf(p).shape === 'rim') chain = jsx('lumen_rim', rimArgs(res.id, p));
+      return chain.then(function () {
+        renderAll();
+        return 'Luz «' + p.name + '» creada' + (res.warning ? ' (' + res.warning + ')' : '') +
+          (typeOf(p).shape === 'painted' ? '. Elige «Pintar luz» en BRUSH y pinta sobre la foto.' : '.');
+      });
+    });
+  }
+  // Envía cambios rápidos (color, intensidad, modo, nombre) o también la forma.
+  var fastTimer = null;
+  function pushFast() {
+    clearTimeout(fastTimer);
+    var id = st.sel, p = cur();
+    if (id == null || !p) return;
+    fastTimer = setTimeout(function () {
+      run('Actualizando luz', function () {
+        var c = cfgFor(p, false); delete c.map;
+        return jsx('lumen_update', [id, JSON.stringify(c)]).then(function () { return 'Luz actualizada.'; });
+      });
+    }, 160);
+  }
+  function pushShape() {
+    var id = st.sel, p = cur();
+    if (id == null || !p) return;
+    clearTimeout(fastTimer);
+    run('Aplicando forma', function () {
+      var c = cfgFor(p, true);
+      return jsx('lumen_update', [id, JSON.stringify(c)]).then(function () {
+        if (typeOf(p).shape === 'rim') return jsx('lumen_rim', rimArgs(id, p));
+      }).then(function () { return 'Forma aplicada.'; });
+    });
+  }
+  function selectLight(id) {
+    st.sel = id;
+    renderAll();
+    run('Seleccionando', function () { return jsx('lumen_select', [id]).then(function () { return 'Luz «' + PARAMS[id].name + '» seleccionada.'; }); });
+  }
+
+  // ------------------------------------------------------------------ escenario (posición de las luces)
+  var stage = $('stage'), sctx = stage.getContext('2d');
+  function stageLayout() {
+    var w = stage.clientWidth || 300;
+    var ar = st.doc ? st.doc.w / st.doc.h : 1.5;
+    var h = Math.round(Math.min(w / ar, 420));
+    var cw = Math.round(h * ar);
+    return { w: w, h: h, x0: Math.round((w - cw) / 2), cw: cw };
+  }
+  var COMP = { surface: 'color-dodge', air: 'lighter', screen: 'screen', soft: 'soft-light', tint: 'color', shadow: 'multiply' };
+  function lightPreview(p, w, h) {
+    var pw = Math.max(16, Math.round(w / 2)), ph = Math.max(16, Math.round(h / 2));
+    var m = E.renderEmission(p, pw, ph, st.doc.w, st.doc.h);
+    var c = document.createElement('canvas'); c.width = pw; c.height = ph;
+    var g = c.getContext('2d'), id = g.createImageData(pw, ph), rgb = E.fillColor(p);
+    var op = Math.min(100, p.intensity) / 100;
+    for (var i = 0; i < m.length; i++) {
+      id.data[i * 4] = rgb[0] * 255; id.data[i * 4 + 1] = rgb[1] * 255; id.data[i * 4 + 2] = rgb[2] * 255;
+      id.data[i * 4 + 3] = m[i] * op;
+    }
+    g.putImageData(id, 0, 0);
+    return c;
+  }
+  var previewStore = {};
+  function drawStage() {
+    var L = stageLayout(), dpr = window.devicePixelRatio || 1;
+    stage.width = L.w * dpr; stage.height = L.h * dpr; stage.style.height = L.h + 'px';
+    sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    sctx.fillStyle = '#000'; sctx.fillRect(0, 0, L.w, L.h);
+    $('stageHint').style.display = st.thumb ? 'none' : 'block';
+    $('stageHint').textContent = st.doc ? 'Pulsa ↻ para cargar la foto en el escenario' : 'Abre una foto en Photoshop y pulsa ↻';
+    if (!st.doc) return;
+    if (st.thumb) sctx.drawImage(st.thumb, L.x0, 0, L.cw, L.h);
+    if (st.preview) {
+      // de abajo hacia arriba, como en Photoshop
+      st.lights.slice().reverse().forEach(function (l) {
+        var p = PARAMS[l.id];
+        if (!p || !l.visible || !hasMap(p)) return;
+        var key = JSON.stringify(p) + L.cw + 'x' + L.h;     // se recalcula sólo si cambió la luz
+        var c = previewStore[l.id] && previewStore[l.id].key === key ? previewStore[l.id].c : null;
+        if (!c) { c = lightPreview(p, L.cw, L.h); previewStore[l.id] = { key: key, c: c }; }
+        sctx.globalCompositeOperation = COMP[p.blend] || 'screen';
+        sctx.drawImage(c, L.x0, 0, L.cw, L.h);
+        sctx.globalCompositeOperation = 'source-over';
+      });
+    }
+    var p = cur();
+    $('stageInfo').textContent = p ? p.name + ' · ' + typeOf(p).name : '';
+    if (p && hasMap(p) && typeOf(p).shape !== 'ambient') drawHandles(p, L);
+    if (p && typeOf(p).shape === 'rim') drawRimArrow(p, L);
+  }
+  function handleGeom(p, L) {
+    var s = E.effectiveShape(p), ar = st.doc.w / st.doc.h;
+    var R = Math.max(0.01, s.size) * 0.5 * Math.sqrt(1 + 1 / (ar * ar)) * L.cw;
+    var tube = typeOf(p).shape === 'tube';
+    var ru = tube ? R : R * Math.max(0.1, s.aspect), rv = tube ? R * Math.max(0.02, s.aspect) : R;
+    var a = p.angle * Math.PI / 180;
+    var cx = L.x0 + p.x * L.cw, cy = p.y * L.h;
+    return { cx: cx, cy: cy, ru: ru, rv: rv, a: a, hx: cx + Math.cos(a) * (ru + 16), hy: cy + Math.sin(a) * (ru + 16) };
+  }
+  function drawHandles(p, L) {
+    var g = handleGeom(p, L);
+    sctx.save();
+    sctx.translate(g.cx, g.cy); sctx.rotate(g.a);
+    sctx.strokeStyle = 'rgba(255,255,255,.85)'; sctx.lineWidth = 1.2; sctx.setLineDash([4, 3]);
+    sctx.beginPath(); sctx.ellipse(0, 0, Math.max(2, g.ru), Math.max(2, g.rv), 0, 0, Math.PI * 2); sctx.stroke();
+    sctx.setLineDash([]);
+    sctx.beginPath(); sctx.moveTo(0, 0); sctx.lineTo(g.ru + 16, 0); sctx.stroke();
+    sctx.restore();
+    sctx.fillStyle = hexOf(p); sctx.strokeStyle = '#fff'; sctx.lineWidth = 2;
+    sctx.beginPath(); sctx.arc(g.cx, g.cy, 7, 0, Math.PI * 2); sctx.fill(); sctx.stroke();
+    sctx.fillStyle = '#fff';
+    sctx.beginPath(); sctx.arc(g.hx, g.hy, 5, 0, Math.PI * 2); sctx.fill();
+  }
+  function drawRimArrow(p, L) {
+    var cx = L.x0 + L.cw / 2, cy = L.h / 2, a = p.rimAngle * Math.PI / 180, r = Math.min(L.cw, L.h) * 0.42;
+    var x = cx + Math.cos(a) * r, y = cy - Math.sin(a) * r;
+    sctx.strokeStyle = hexOf(p); sctx.lineWidth = 3;
+    sctx.beginPath(); sctx.moveTo(x, y); sctx.lineTo(cx + Math.cos(a) * r * 0.55, cy - Math.sin(a) * r * 0.55); sctx.stroke();
+    sctx.fillStyle = hexOf(p); sctx.beginPath(); sctx.arc(x, y, 8, 0, Math.PI * 2); sctx.fill();
+    sctx.fillStyle = '#fff'; sctx.font = '11px sans-serif'; sctx.fillText('luz de contorno', x + 10, y - 8);
+  }
+  var drag = null;
+  function stagePos(e) {
+    var r = stage.getBoundingClientRect();
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
+  }
+  stage.addEventListener('pointerdown', function (e) {
+    if (!st.doc) return;
+    var L = stageLayout(), q = stagePos(e), p = cur();
+    var nx = (q.x - L.x0) / L.cw, ny = q.y / L.h;
+    st.lastPoint = { x: Math.min(1, Math.max(0, nx)), y: Math.min(1, Math.max(0, ny)) };
+    if (p && typeOf(p).shape === 'rim') {
+      drag = { mode: 'rim', moved: false };
+    } else if (p && hasMap(p) && typeOf(p).shape !== 'ambient') {
+      var g = handleGeom(p, L);
+      var dc = Math.hypot(q.x - g.cx, q.y - g.cy), dh = Math.hypot(q.x - g.hx, q.y - g.hy);
+      var lx = (q.x - g.cx) * Math.cos(-g.a) - (q.y - g.cy) * Math.sin(-g.a);
+      var ly = (q.x - g.cx) * Math.sin(-g.a) + (q.y - g.cy) * Math.cos(-g.a);
+      var er = Math.sqrt(Math.pow(lx / Math.max(1, g.ru), 2) + Math.pow(ly / Math.max(1, g.rv), 2));
+      if (dh < 12) drag = { mode: 'angle' };
+      else if (dc < 14) drag = { mode: 'move', ox: p.x - nx, oy: p.y - ny };
+      else if (Math.abs(er - 1) < 0.18) drag = { mode: 'size', size0: p.size, er0: er };
+      else drag = { mode: 'move', ox: 0, oy: 0 };      // clic en otro sitio: la luz salta ahí
+    } else drag = null;
+    if (drag) { drag.moved = false; stage.setPointerCapture(e.pointerId); onDrag(e); }
+  });
+  function onDrag(e) {
+    if (!drag) return;
+    var L = stageLayout(), q = stagePos(e), p = cur();
+    var nx = (q.x - L.x0) / L.cw, ny = q.y / L.h;
+    if (drag.mode === 'move') { p.x = E.clamp(nx + drag.ox, -0.2, 1.2); p.y = E.clamp(ny + drag.oy, -0.2, 1.2); }
+    else if (drag.mode === 'angle') {
+      var g = handleGeom(p, L);
+      p.angle = Math.round(Math.atan2(q.y - g.cy, q.x - g.cx) * 180 / Math.PI);
+    } else if (drag.mode === 'size') {
+      var g2 = handleGeom(p, L);
+      var lx = (q.x - g2.cx) * Math.cos(-g2.a) - (q.y - g2.cy) * Math.sin(-g2.a);
+      var ly = (q.x - g2.cx) * Math.sin(-g2.a) + (q.y - g2.cy) * Math.cos(-g2.a);
+      var er = Math.sqrt(Math.pow(lx / Math.max(1, g2.ru), 2) + Math.pow(ly / Math.max(1, g2.rv), 2));
+      p.size = E.clamp(p.size * er, 0.03, 2.5);
+    } else if (drag.mode === 'rim') {
+      var cx = L.x0 + L.cw / 2, cy = L.h / 2;
+      p.rimAngle = Math.round((Math.atan2(-(q.y - cy), q.x - cx) * 180 / Math.PI + 360) % 360);
+    }
+    drag.moved = true;
+    drawStage();
+    if (st.tab === 'shape') syncShapeInputs();
+  }
+  stage.addEventListener('pointermove', onDrag);
+  stage.addEventListener('pointerup', function () {
+    if (drag && drag.moved) pushShape();
+    drag = null;
+  });
+  window.addEventListener('resize', drawStage);
+  $('optPreview').addEventListener('change', function () { st.preview = $('optPreview').checked; drawStage(); });
+
+  // ------------------------------------------------------------------ controles
+  function slider(label, o) {
+    // o: { min, max, step, get, set, fmt, cls, live (fn), commit (fn) }
+    var v = o.get();
+    var out = el('b', { text: (o.fmt || String)(v) });
+    var inp = el('input', { type: 'range', min: o.min, max: o.max, step: o.step || 1, value: v, cls: o.cls || null });
+    inp.addEventListener('input', function () {
+      var x = Number(inp.value); o.set(x); out.textContent = (o.fmt || String)(x);
+      if (o.live) o.live(x);
+    });
+    inp.addEventListener('change', function () { if (o.commit) o.commit(Number(inp.value)); });
+    var box = el('div', { cls: 'ctl' }, [el('div', { cls: 'lbl' }, [el('span', { text: label }), out]), inp]);
+    box._input = inp; box._out = out; box._fmt = o.fmt || String; box._get = o.get;
+    return box;
+  }
+  var pct = function (v) { return Math.round(v) + '%'; };
+  function needLight(panel) {
+    if (!st.doc) { panel.appendChild(el('p', { cls: 'empty', text: 'Abre una foto en Photoshop y pulsa ↻.' })); return null; }
+    var p = cur();
+    if (!p) { panel.appendChild(el('p', { cls: 'empty', text: 'Crea o selecciona una luz en LIGHTS o LAYERS.' })); return null; }
+    return p;
+  }
+
+  // ------------------------------------------------------------------ pestañas
+  function renderAll() {
+    Array.prototype.forEach.call(document.querySelectorAll('#tabs button'), function (b) {
+      b.classList.toggle('on', b.getAttribute('data-tab') === st.tab);
+    });
+    var panel = $('panel'); panel.innerHTML = '';
+    ({ lights: renderLights, color: renderColor, brush: renderBrush, shape: renderShape, mask: renderMask,
+      layers: renderLayers, presets: renderPresets })[st.tab](panel);
+    drawStage();
+  }
+
+  var iconCache = {};
+  function lightIcon(t) {
+    if (iconCache[t.id]) return iconCache[t.id];
+    var w = 120, h = 34, p = E.newLight(t.id, { x: 0.5, y: 0.5, angle: t.id === 'led_tube' ? 0 : 0 });
+    var c = document.createElement('canvas'); c.width = w; c.height = h;
+    var g = c.getContext('2d'), img = g.createImageData(w, h);
+    var m = t.shape === 'painted' || t.shape === 'rim' ? null : E.renderEmission(p, w, h, w * 6, h * 6);
+    for (var i = 0; i < w * h; i++) {
+      var x = i % w, y = (i / w) | 0, v;
+      if (m) v = m[i];
+      else if (t.shape === 'rim') { var d = Math.hypot((x - w / 2) / 14, (y - h / 2 - 4) / 14); v = Math.max(0, 1 - Math.abs(d - 1) * 4) * (x > w / 2 ? 255 : 60); }
+      else { v = Math.max(0, 1 - Math.hypot((x - w / 2) / 30, (y - h / 2) / 9)) * 200 * (0.6 + 0.4 * Math.sin(x / 4)); }
+      img.data[i * 4] = img.data[i * 4 + 1] = img.data[i * 4 + 2] = t.shadow ? 255 - v : v;
+      img.data[i * 4 + 3] = 255;
+    }
+    g.putImageData(img, 0, 0);
+    iconCache[t.id] = c.toDataURL();
+    return iconCache[t.id];
+  }
+  function renderLights(panel) {
+    panel.appendChild(el('h3', { text: 'Catálogo de luminarias' }));
+    panel.appendChild(el('p', { cls: 'note', text: 'Haz clic en el escenario para elegir dónde va la luz y luego en una luminaria. Cada luz se crea como un grupo independiente en Photoshop.' }));
+    var grid = el('div', { cls: 'grid2' });
+    E.LIGHTS.forEach(function (t) {
+      grid.appendChild(el('button', { cls: 'lightcard', title: t.hint, onclick: function () {
+        run('Creando ' + t.name, function () { return createLight(t.id); });
+      } }, [el('i', { cls: 'ico', style: 'background-image:url(' + lightIcon(t) + ')' }), el('b', { text: t.name }), el('span', { text: t.hint })]));
+    });
+    panel.appendChild(grid);
+    var p = st.doc ? cur() : null;
+    if (!p) return;
+    panel.appendChild(el('h3', { text: 'Luz seleccionada' }));
+    var name = el('input', { type: 'text', value: p.name });
+    name.addEventListener('change', function () {
+      var n = name.value.trim().toUpperCase();
+      if (!n) { name.value = p.name; return; }
+      p.name = n; pushFast(); var l = st.lights.filter(function (x) { return x.id === st.sel; })[0]; if (l) l.name = n;
+    });
+    panel.appendChild(el('div', { cls: 'row' }, [el('span', { text: 'Nombre' }), el('div', { cls: 'grow' }, [name])]));
+    var blend = el('select');
+    Object.keys(E.BLENDS).forEach(function (k) { blend.appendChild(el('option', { value: k, text: E.BLENDS[k].name })); });
+    blend.value = p.blend;
+    var bh = el('p', { cls: 'note', text: E.BLENDS[p.blend].hint });
+    blend.addEventListener('change', function () { p.blend = blend.value; bh.textContent = E.BLENDS[p.blend].hint; pushFast(); drawStage(); });
+    panel.appendChild(el('div', { cls: 'row' }, [el('span', { text: 'Cómo actúa' }), el('div', { cls: 'grow' }, [blend])]));
+    panel.appendChild(bh);
+    panel.appendChild(el('p', { cls: 'note', text: 'Tipo: ' + typeOf(p).name + '. ' + typeOf(p).hint }));
+    panel.appendChild(el('div', { cls: 'row' }, [
+      el('button', { cls: 'btn', text: 'Duplicar', onclick: duplicateSel }),
+      el('button', { cls: 'btn danger', text: 'Borrar', onclick: deleteSel })]));
+  }
+  function duplicateSel() {
+    var id = st.sel, p = cur(); if (id == null) return;
+    var q = E.clone(p); q.name = uniqueName(p.name + ' COPIA');
+    run('Duplicando', function () {
+      return jsx('lumen_duplicate', [id, q.name, JSON.stringify(q)]).then(function (r) {
+        PARAMS[r.id] = q; st.sel = r.id; return sync().then(function () { return 'Luz duplicada.'; });
+      });
+    });
+  }
+  function deleteSel(idArg) {
+    var id = typeof idArg === 'number' ? idArg : st.sel; if (id == null) return;
+    run('Borrando', function () {
+      return jsx('lumen_delete', [id]).then(function () {
+        delete PARAMS[id]; st.sel = null; return sync().then(function () { return 'Luz borrada (Ctrl+Z la recupera).'; });
+      });
+    });
+  }
+
+  // ---- COLOR
+  var wheelCanvas = null;
+  function drawWheel(p) {
+    var c = wheelCanvas; if (!c) return;
+    var dpr = window.devicePixelRatio || 1, S = 150 * dpr; c.width = S; c.height = S;
+    var g = c.getContext('2d'), img = g.createImageData(S, S), r0 = S / 2;
+    for (var y = 0; y < S; y++) for (var x = 0; x < S; x++) {
+      var dx = x - r0, dy = y - r0, d = Math.sqrt(dx * dx + dy * dy) / (r0 - 2), i = (y * S + x) * 4;
+      if (d > 1) { img.data[i + 3] = 0; continue; }
+      var h = (Math.atan2(-dy, dx) * 180 / Math.PI + 360) % 360, rgb = E.hsvToRgb(h, d, 1);
+      img.data[i] = rgb[0] * 255; img.data[i + 1] = rgb[1] * 255; img.data[i + 2] = rgb[2] * 255; img.data[i + 3] = 255;
+    }
+    g.putImageData(img, 0, 0);
+    var hsv = p.color.mode === 'cct' ? E.rgbToHsv.apply(null, E.lightColor(p.color)) : [p.color.hue, p.color.sat / 100, 1];
+    var a = hsv[0] * Math.PI / 180, rr = hsv[1] * (r0 - 2);
+    g.strokeStyle = '#000'; g.lineWidth = 3 * dpr;
+    g.beginPath(); g.arc(r0 + Math.cos(a) * rr, r0 - Math.sin(a) * rr, 6 * dpr, 0, Math.PI * 2); g.stroke();
+    g.strokeStyle = '#fff'; g.lineWidth = 1.5 * dpr; g.stroke();
+  }
+  function renderColor(panel) {
+    var p = needLight(panel); if (!p) return;
+    var swatch = el('div', { cls: 'swatchbig', style: 'background:' + hexOf(p) });
+    function changed(commitShape) {
+      swatch.style.background = hexOf(p); hex.value = hexOf(p).toUpperCase(); drawWheel(p); pushFast(); drawStage();
+      if (commitShape) pushShape();
+    }
+    panel.appendChild(el('h3', { text: 'Modo de color' }));
+    panel.appendChild(el('div', { cls: 'row' }, [
+      el('button', { cls: 'btn' + (p.color.mode === 'hsi' ? ' on' : ''), text: 'RGB · HSI', onclick: function () {
+        if (p.color.mode === 'hsi') return;
+        var hsv = E.rgbToHsv.apply(null, E.lightColor(p.color));
+        p.color = { mode: 'hsi', hue: Math.round(hsv[0]), sat: Math.round(hsv[1] * 100) }; renderAll(); pushFast();
+      } }),
+      el('button', { cls: 'btn' + (p.color.mode === 'cct' ? ' on' : ''), text: 'Temperatura · CCT', onclick: function () {
+        if (p.color.mode === 'cct') return;
+        p.color = { mode: 'cct', kelvin: 5600, tint: 0 }; renderAll(); pushFast();
+      } })]));
+    wheelCanvas = el('canvas', { id: 'wheel' });
+    var wdrag = false, renderedMode = p.color.mode;
+    function wheelPick(e) {
+      var r = wheelCanvas.getBoundingClientRect(), dx = e.clientX - r.left - r.width / 2, dy = e.clientY - r.top - r.height / 2;
+      var d = Math.min(1, Math.sqrt(dx * dx + dy * dy) / (r.width / 2 - 1));
+      p.color = { mode: 'hsi', hue: Math.round((Math.atan2(-dy, dx) * 180 / Math.PI + 360) % 360), sat: Math.round(d * 100) };
+      changed(); syncColorSliders();
+    }
+    wheelCanvas.addEventListener('pointerdown', function (e) { wdrag = true; wheelCanvas.setPointerCapture(e.pointerId); wheelPick(e); });
+    wheelCanvas.addEventListener('pointermove', function (e) { if (wdrag) wheelPick(e); });
+    wheelCanvas.addEventListener('pointerup', function () {
+      wdrag = false;
+      if (p.color.mode !== renderedMode) renderAll();     // al elegir en la rueda se pasa a modo RGB · HSI
+    });
+    var hex = el('input', { type: 'text', value: hexOf(p).toUpperCase(), style: 'width:90px' });
+    hex.addEventListener('change', function () {
+      var rgb = E.hexToRgb(hex.value);
+      if (!rgb) { status('Código hexadecimal no válido. Ejemplo: #FF8800', 'err'); hex.value = hexOf(p).toUpperCase(); return; }
+      var hsv = E.rgbToHsv(rgb[0], rgb[1], rgb[2]);
+      p.color = { mode: 'hsi', hue: Math.round(hsv[0]), sat: Math.round(hsv[1] * 100) };
+      renderAll(); pushFast();
+    });
+    panel.appendChild(el('div', { cls: 'wheelbox' }, [wheelCanvas, el('div', {}, [swatch, el('div', { style: 'margin:10px 0 0 12px' }, [el('div', { cls: 'note', text: 'HEX' }), hex])])]));
+    setTimeout(function () { drawWheel(p); }, 0);
+    var sliders = [];
+    if (p.color.mode === 'hsi') {
+      sliders.push(slider('Hue (tono)', { min: 0, max: 360, get: function () { return p.color.hue; }, set: function (v) { p.color.hue = v; }, fmt: function (v) { return Math.round(v) + '°'; }, cls: 'hue', live: function () { changed(); } }));
+      sliders.push(slider('Saturation', { min: 0, max: 100, get: function () { return p.color.sat; }, set: function (v) { p.color.sat = v; }, fmt: pct, live: function () { changed(); } }));
+    } else {
+      sliders.push(slider('Temperature', { min: 2000, max: 10000, step: 50, get: function () { return p.color.kelvin; }, set: function (v) { p.color.kelvin = v; }, fmt: function (v) { return Math.round(v) + ' K'; }, cls: 'kelvin', live: function () { changed(); } }));
+      sliders.push(slider('Tint (verde ↔ magenta)', { min: -100, max: 100, get: function () { return p.color.tint; }, set: function (v) { p.color.tint = v; }, fmt: function (v) { return (v > 0 ? '+' : '') + v; }, cls: 'tint', live: function () { changed(); } }));
+    }
+    var wasOver = p.intensity > 100;
+    sliders.push(slider('Intensity', { min: 0, max: 200, get: function () { return p.intensity; }, set: function (v) { p.intensity = v; }, fmt: pct,
+      live: function () { pushFast(); drawStage(); },
+      commit: function (v) { if (hasMap(p) && (v > 100 || wasOver)) pushShape(); wasOver = v > 100; } }));
+    sliders.forEach(function (s) { panel.appendChild(s); });
+    panel.appendChild(el('p', { cls: 'note', text: 'Por encima de 100 % la luz no se vuelve más opaca: su núcleo a plena potencia se agranda, como al subir la potencia de una lámpara.' }));
+    function syncColorSliders() { sliders.forEach(function (s) { s._input.value = s._get(); s._out.textContent = s._fmt(s._get()); }); }
+    panel.appendChild(el('h3', { text: 'Presets de color' }));
+    var chips = el('div', { cls: 'chips' });
+    E.COLOR_PRESETS.forEach(function (c) {
+      var col = E.lightColor(c);
+      chips.appendChild(el('button', { onclick: function () { p.color = E.clone(c); delete p.color.name; renderAll(); pushFast(); } },
+        [el('i', { style: 'background:' + E.rgbToHex(col) }), c.name]));
+    });
+    panel.appendChild(chips);
+    panel.appendChild(el('h3', { text: 'Mis colores' }));
+    var mine = el('div', { cls: 'chips' });
+    USER.colors.forEach(function (c, i) {
+      var b = el('button', { title: 'Clic: usar · Clic derecho: borrar', onclick: function () { p.color = E.clone(c.color); renderAll(); pushFast(); } },
+        [el('i', { style: 'background:' + E.rgbToHex(E.lightColor(c.color)) }), c.name]);
+      b.addEventListener('contextmenu', function (e) { e.preventDefault(); USER.colors.splice(i, 1); saveUser(); renderAll(); });
+      mine.appendChild(b);
+    });
+    mine.appendChild(el('button', { onclick: function () {
+      USER.colors.push({ name: hexOf(p).toUpperCase(), color: E.clone(p.color) }); saveUser(); renderAll(); status('Color guardado.', 'ok');
+    } }, ['＋ Guardar color actual']));
+    panel.appendChild(mine);
+  }
+
+  // ---- BRUSH
+  var TOOLS = [
+    { id: 'paint', name: 'Paint Light', hint: 'Pinta luz (blanco en «Pintura»)' },
+    { id: 'erase', name: 'Erase Light', hint: 'Quita luz pintada o de la forma' },
+    { id: 'shadow', name: 'Paint Shadow', hint: 'Pinta sombra en una capa de sombra' },
+    { id: 'protect', name: 'Light Mask', hint: 'Protege zonas: la luz no llega' },
+    { id: 'unprotect', name: 'Unprotect', hint: 'Quita la protección pintada' },
+    { id: 'dodge', name: 'Dodge', hint: 'Aclara (capa Dodge & Burn)' },
+    { id: 'burn', name: 'Burn', hint: 'Oscurece (capa Dodge & Burn)' }
+  ];
+  function activateTool(tool) {
+    var b = st.brush;
+    return run('Preparando pincel', function () {
+      var chain = Promise.resolve(), id = st.sel, p = cur();
+      if (tool === 'shadow') {
+        if (p && p.type === 'shadow') { /* pintar sobre esta sombra */ }
+        else chain = createLight('shadow').then(function () { id = st.sel; });
+      } else if (tool !== 'dodge' && tool !== 'burn' && id == null) {
+        return Promise.reject(new Error('Crea o selecciona una luz primero.'));
+      }
+      return chain.then(function () {
+        var t = tool === 'shadow' ? 'paint' : tool;
+        return jsx('lumen_brush', [id == null ? -1 : st.sel, t, b.size, b.hardness, b.opacity, b.flow]);
+      }).then(function (r) {
+        b.tool = tool; renderAll();
+        var w = r.warnings && r.warnings.length ? ' (ajusta a mano: ' + r.warnings.join(', ') + ')' : '';
+        return 'Pincel listo sobre ' + r.target + '. Pinta en la foto en Photoshop' + w + '.';
+      });
+    });
+  }
+  function renderBrush(panel) {
+    if (!st.doc) { panel.appendChild(el('p', { cls: 'empty', text: 'Abre una foto en Photoshop y pulsa ↻.' })); return; }
+    panel.appendChild(el('h3', { text: 'Herramientas' }));
+    var tools = el('div', { cls: 'tools' });
+    TOOLS.forEach(function (t) {
+      tools.appendChild(el('button', { cls: 'btn' + (st.brush.tool === t.id ? ' on' : ''), onclick: function () { activateTool(t.id); } },
+        [t.name, el('small', { text: t.hint })]));
+    });
+    panel.appendChild(tools);
+    panel.appendChild(el('p', { cls: 'note', text: 'Al elegir una herramienta, LUMEN prepara el pincel de Photoshop sobre la máscara correcta. Pintas directamente sobre la foto y ves la luz al instante; cada trazo se deshace con Ctrl+Z.' }));
+    panel.appendChild(el('h3', { text: 'Pincel' }));
+    var b = st.brush;
+    function reapply() { if (b.tool) activateTool(b.tool); }
+    var maxSize = Math.max(50, Math.round(Math.min(st.doc.w, st.doc.h) * 0.8));
+    panel.appendChild(slider('Brush Size', { min: 1, max: maxSize, get: function () { return b.size; }, set: function (v) { b.size = v; }, fmt: function (v) { return v + ' px'; }, commit: reapply }));
+    panel.appendChild(slider('Hardness (borde)', { min: 0, max: 100, get: function () { return b.hardness; }, set: function (v) { b.hardness = v; }, fmt: pct, commit: reapply }));
+    panel.appendChild(slider('Opacity', { min: 1, max: 100, get: function () { return b.opacity; }, set: function (v) { b.opacity = v; }, fmt: pct, commit: reapply }));
+    panel.appendChild(slider('Flow', { min: 1, max: 100, get: function () { return b.flow; }, set: function (v) { b.flow = v; }, fmt: pct, commit: reapply }));
+    panel.appendChild(el('h3', { text: 'Light Spread' }));
+    panel.appendChild(el('p', { cls: 'note', text: 'Expande y suaviza lo que pintaste para que la luz se derrame de forma natural.' }));
+    panel.appendChild(slider('Radio de suavizado', { min: 1, max: 400, get: function () { return st.spread; }, set: function (v) { st.spread = v; }, fmt: function (v) { return v + ' px'; } }));
+    panel.appendChild(el('button', { cls: 'btn', text: 'Suavizar lo pintado de la luz seleccionada', onclick: function () {
+      if (st.sel == null) return status('Selecciona una luz.', 'err');
+      run('Suavizando', function () { return jsx('lumen_mask', [st.sel, 'paint', 'blur:' + st.spread]); });
+    } }));
+  }
+
+  // ---- SHAPE
+  var shapeSliders = [];
+  function syncShapeInputs() {
+    shapeSliders.forEach(function (s) { s._input.value = s._get(); s._out.textContent = s._fmt(s._get()); });
+  }
+  function renderShape(panel) {
+    shapeSliders = [];
+    var p = needLight(panel); if (!p) return;
+    var t = typeOf(p);
+    function add(s) { shapeSliders.push(s); panel.appendChild(s); }
+    var live = function () { drawStage(); }, commit = function () { pushShape(); };
+    if (t.shape === 'painted') {
+      panel.appendChild(el('p', { cls: 'note', text: 'Esta luz no tiene forma calculada: se pinta con «Paint Light» en BRUSH. Usa «Light Spread» para suavizarla.' }));
+      return;
+    }
+    if (t.shape === 'rim') {
+      panel.appendChild(el('h3', { text: 'Luz de contorno' }));
+      panel.appendChild(el('p', { cls: 'note', text: 'LUMEN detecta el sujeto (Seleccionar sujeto) y dibuja el borde que da hacia la luz. También puedes girar la flecha en el escenario.' }));
+      add(slider('Dirección de la luz', { min: 0, max: 359, get: function () { return p.rimAngle; }, set: function (v) { p.rimAngle = v; }, fmt: function (v) { return v + '°'; }, live: live, commit: commit }));
+      add(slider('Ancho del contorno', { min: 0.2, max: 6, step: 0.1, get: function () { return p.rimWidth; }, set: function (v) { p.rimWidth = v; }, fmt: function (v) { return Number(v).toFixed(1) + ' %'; }, commit: commit }));
+      add(slider('Suavidad', { min: 0, max: 1, step: 0.01, get: function () { return p.softness; }, set: function (v) { p.softness = v; }, fmt: function (v) { return Math.round(v * 100) + '%'; }, commit: commit }));
+      panel.appendChild(el('button', { cls: 'btn', text: 'Recalcular contorno', onclick: pushShape }));
+      return;
+    }
+    panel.appendChild(el('h3', { text: 'Light Positioning' }));
+    panel.appendChild(el('p', { cls: 'note', text: 'En el escenario: arrastra el punto para mover, el borde punteado para el tamaño y el punto blanco para girar. Clic en otro sitio: la luz salta ahí.' }));
+    if (t.shape !== 'ambient') {
+      add(slider('Posición X', { min: -20, max: 120, get: function () { return Math.round(p.x * 100); }, set: function (v) { p.x = v / 100; }, fmt: pct, live: live, commit: commit }));
+      add(slider('Posición Y', { min: -20, max: 120, get: function () { return Math.round(p.y * 100); }, set: function (v) { p.y = v / 100; }, fmt: pct, live: live, commit: commit }));
+      add(slider('Tamaño', { min: 3, max: 250, get: function () { return Math.round(p.size * 100); }, set: function (v) { p.size = v / 100; }, fmt: pct, live: live, commit: commit }));
+      add(slider(t.shape === 'tube' ? 'Grosor del tubo' : 'Proporción (ancho/alto)', t.shape === 'tube'
+        ? { min: 2, max: 60, get: function () { return Math.round(p.aspect * 100); }, set: function (v) { p.aspect = v / 100; }, fmt: pct, live: live, commit: commit }
+        : { min: 20, max: 300, get: function () { return Math.round(p.aspect * 100); }, set: function (v) { p.aspect = v / 100; }, fmt: function (v) { return (v / 100).toFixed(2); }, live: live, commit: commit }));
+      add(slider('Dirección (ángulo)', { min: -180, max: 180, get: function () { return p.angle; }, set: function (v) { p.angle = v; }, fmt: function (v) { return v + '°'; }, live: live, commit: commit }));
+    }
+    panel.appendChild(el('h3', { text: 'Light Falloff' }));
+    add(slider('Suavidad del borde', { min: 0, max: 100, get: function () { return Math.round(p.softness * 100); }, set: function (v) { p.softness = v / 100; }, fmt: pct, live: live, commit: commit }));
+    add(slider('Caída (falloff)', { min: 20, max: 300, get: function () { return Math.round(p.falloff * 100); }, set: function (v) { p.falloff = v / 100; }, fmt: function (v) { return (v / 100).toFixed(2); }, live: live, commit: commit }));
+    if (t.shape !== 'ambient') {
+      add(slider('Distancia aparente', { min: 25, max: 400, get: function () { return Math.round(p.distance * 100); }, set: function (v) { p.distance = v / 100; }, fmt: function (v) { return (v / 100).toFixed(2) + '×'; }, live: live, commit: commit }));
+      panel.appendChild(el('p', { cls: 'note', text: 'Más lejos = luz más grande, más suave y menos intensa (cuadrado inverso suavizado).' }));
+    }
+    if (t.shape === 'ambient') return;
+    panel.appendChild(el('h3', { text: 'Modifiers' }));
+    var mod = el('select');
+    E.MODIFIERS.forEach(function (m) { mod.appendChild(el('option', { value: m.id, text: m.name })); });
+    mod.value = p.modifier;
+    var mh = el('p', { cls: 'note', text: (E.MODIFIERS.filter(function (m) { return m.id === p.modifier; })[0] || {}).hint || '' });
+    mod.addEventListener('change', function () { p.modifier = mod.value; renderAll(); pushShape(); });
+    panel.appendChild(mod); panel.appendChild(mh);
+    if (p.modifier === 'barn_doors') add(slider('Apertura de viseras', { min: 5, max: 100, get: function () { return Math.round(p.barn * 100); }, set: function (v) { p.barn = v / 100; }, fmt: pct, live: live, commit: commit }));
+    if (p.modifier === 'fresnel' || t.shape === 'fresnel') add(slider('Enfoque (spot ↔ flood)', { min: 0, max: 100, get: function () { return Math.round(p.focus * 100); }, set: function (v) { p.focus = v / 100; }, fmt: pct, live: live, commit: commit }));
+  }
+
+  // ---- MASKS
+  function maskBtn(text, which, op, hint) {
+    return el('button', { cls: 'btn', title: hint || '', text: text, onclick: function () {
+      if (st.sel == null) return status('Selecciona una luz.', 'err');
+      run(text, function () { return jsx('lumen_mask', [st.sel, which, typeof op === 'function' ? op() : op]).then(function () { return text + ': listo.'; }); });
+    } });
+  }
+  function renderMask(panel) {
+    var p = needLight(panel); if (!p) return;
+    panel.appendChild(el('h3', { text: 'Light Occlusion · protección' }));
+    panel.appendChild(el('p', { cls: 'note', text: 'Define a qué partes de la foto NO llega esta luz. Usa la detección de sujeto de Photoshop o tu propia selección.' }));
+    panel.appendChild(el('div', { cls: 'grid2' }, [
+      maskBtn('Proteger el sujeto', 'protect', 'notsubject', 'La luz sólo afecta al fondo'),
+      maskBtn('Sólo el sujeto', 'protect', 'subject', 'La luz sólo afecta al sujeto'),
+      maskBtn('Limitar a la selección', 'protect', 'selection', 'La luz sólo dentro de tu selección activa'),
+      maskBtn('Invertir protección', 'protect', 'invert'),
+      maskBtn('Quitar protección', 'protect', 'show')]));
+    panel.appendChild(slider('Suavizar el borde', { min: 1, max: 200, get: function () { return st.protectBlur; }, set: function (v) { st.protectBlur = v; }, fmt: function (v) { return v + ' px'; } }));
+    panel.appendChild(maskBtn('Suavizar protección', 'protect', function () { return 'blur:' + st.protectBlur; }));
+    panel.appendChild(el('div', { cls: 'row' }, [
+      el('button', { cls: 'btn', text: '🖌 Pintar protección', onclick: function () { st.tab = 'brush'; activateTool('protect'); } }),
+      el('button', { cls: 'btn', text: '🖌 Quitar con pincel', onclick: function () { st.tab = 'brush'; activateTool('unprotect'); } })]));
+    panel.appendChild(el('h3', { text: 'Pintura de la luz' }));
+    panel.appendChild(el('p', { cls: 'note', text: typeOf(p).shape === 'painted'
+      ? 'En esta luz, la pintura es la luz: blanco = luz.'
+      : 'Recorta o añade sobre la forma: negro = sin luz, blanco = luz. Mover la luz no borra lo pintado.' }));
+    panel.appendChild(el('div', { cls: 'grid2' }, [
+      maskBtn('Llenar (todo con luz)', 'paint', 'show'),
+      maskBtn('Vaciar (sin luz)', 'paint', 'hide'),
+      maskBtn('Invertir', 'paint', 'invert'),
+      maskBtn('Desde la selección', 'paint', 'selection')]));
+  }
+
+  // ---- LAYERS
+  function renderLayers(panel) {
+    if (!st.doc) { panel.appendChild(el('p', { cls: 'empty', text: 'Abre una foto en Photoshop y pulsa ↻.' })); return; }
+    panel.appendChild(el('h3', { text: 'Light Stacking · ' + st.lights.length + ' luz(es)' }));
+    if (!st.lights.length) panel.appendChild(el('p', { cls: 'empty', text: 'Todavía no hay luces. Crea una en LIGHTS o aplica un preset.' }));
+    st.lights.forEach(function (l) {
+      var p = PARAMS[l.id];
+      panel.appendChild(el('div', { cls: 'layer' + (l.id === st.sel ? ' sel' : '') }, [
+        el('button', { cls: 'eye', title: 'Encender / apagar', text: l.visible ? '●' : '○', onclick: function () {
+          run('Cambiando visibilidad', function () {
+            return jsx('lumen_visible', [l.id, String(!l.visible)]).then(function () { l.visible = !l.visible; p.visible = l.visible; renderAll(); return l.visible ? 'Luz encendida.' : 'Luz apagada.'; });
+          });
+        } }),
+        el('i', { cls: 'sw', style: 'background:' + hexOf(p) + ';box-shadow:0 0 8px ' + hexOf(p) }),
+        el('div', { cls: 'nm', onclick: function () { selectLight(l.id); } }, [l.name, el('small', { text: typeOf(p).name + ' · ' + Math.round(p.intensity) + '% · ' + E.BLENDS[p.blend].name.split(' (')[0] })]),
+        el('button', { cls: 'x', title: 'Solo: apaga las demás', text: '◎', onclick: function () { solo(l.id); } }),
+        el('button', { cls: 'x', title: 'Duplicar', text: '⧉', onclick: function () { st.sel = l.id; duplicateSel(); } }),
+        el('button', { cls: 'x', title: 'Borrar', text: '✕', onclick: function () { deleteSel(l.id); } })]));
+    });
+    panel.appendChild(el('p', { cls: 'note', text: 'Cada luz es un grupo «LUMEN · …» en el panel Capas de Photoshop: puedes moverlo, agruparlo o cambiar su opacidad también desde allí. La foto original nunca se modifica.' }));
+    panel.appendChild(el('p', { cls: 'note', text: 'Dodge & Burn: ' + (st.doc.dodgeBurn ? 'capa creada.' : 'se crea al usar Dodge o Burn.') }));
+  }
+  function solo(id) {
+    run('Solo', function () {
+      var chain = Promise.resolve();
+      st.lights.forEach(function (l) {
+        var want = l.id === id;
+        if (l.visible !== want) chain = chain.then(function () { return jsx('lumen_visible', [l.id, String(want)]); }).then(function () { l.visible = want; PARAMS[l.id].visible = want; });
+      });
+      return chain.then(function () { renderAll(); return 'Sólo «' + PARAMS[id].name + '» encendida.'; });
+    });
+  }
+
+  // ---- PRESETS
+  function applySetup(name, list) {
+    return run('Aplicando ' + name, function () {
+      var chain = Promise.resolve();
+      list.forEach(function (lp) {
+        chain = chain.then(function () {
+          var over = E.clone(lp); var type = over.type; delete over.type;
+          return createLight(type, over).catch(function (e) { status(lp.name + ': ' + e.message, 'err'); });
+        });
+      });
+      return chain.then(function () { return 'Preset «' + name + '» aplicado: cada luz es editable.'; });
+    });
+  }
+  function renderPresets(panel) {
+    if (!st.doc) { panel.appendChild(el('p', { cls: 'empty', text: 'Abre una foto en Photoshop y pulsa ↻.' })); return; }
+    panel.appendChild(el('h3', { text: 'Presets cinematográficos' }));
+    panel.appendChild(el('p', { cls: 'note', text: 'Crean varias luces editables (no son filtros). Los que llevan contorno usan la detección de sujeto.' }));
+    E.SETUPS.forEach(function (s) {
+      panel.appendChild(el('button', { cls: 'btn', style: 'width:100%;text-align:left;margin-bottom:6px', onclick: function () { applySetup(s.name, s.lights()); } },
+        [el('b', { text: s.name }), el('div', { cls: 'note', style: 'margin:2px 0 0', text: s.desc })]));
+    });
+    panel.appendChild(el('h3', { text: 'Mis presets' }));
+    var nm = el('input', { type: 'text', placeholder: 'Nombre del preset' });
+    panel.appendChild(el('div', { cls: 'row' }, [el('div', { cls: 'grow' }, [nm]), el('button', { cls: 'btn primary', text: 'Guardar luces actuales', onclick: function () {
+      if (!st.lights.length) return status('No hay luces que guardar.', 'err');
+      var name = nm.value.trim() || ('Preset ' + (USER.setups.length + 1));
+      var lights = st.lights.slice().reverse().map(function (l) { return E.clone(PARAMS[l.id]); });
+      USER.setups.push({ name: name, lights: lights }); saveUser(); renderAll();
+      status('Preset «' + name + '» guardado en Documentos › LUMEN STUDIO.', 'ok');
+    } })]));
+    if (!USER.setups.length) panel.appendChild(el('p', { cls: 'note', text: 'Guarda aquí tus esquemas de luces para reutilizarlos en otras fotos.' }));
+    USER.setups.forEach(function (s, i) {
+      panel.appendChild(el('div', { cls: 'row' }, [
+        el('button', { cls: 'btn grow', style: 'text-align:left', text: s.name + ' · ' + s.lights.length + ' luz(es)', onclick: function () { applySetup(s.name, s.lights); } }),
+        el('button', { cls: 'btn danger', text: '✕', title: 'Borrar preset', onclick: function () { USER.setups.splice(i, 1); saveUser(); renderAll(); } })]));
+    });
+  }
+
+  // ------------------------------------------------------------------ arranque
+  Array.prototype.forEach.call(document.querySelectorAll('#tabs button'), function (b) {
+    b.addEventListener('click', function () { st.tab = b.getAttribute('data-tab'); renderAll(); });
+  });
+  $('btnSync').addEventListener('click', function () { run('Leyendo Photoshop', function () { return sync(true); }); });
+  window.addEventListener('focus', function () { if (CEP && !drag) run('Sincronizando', function () { return sync(false); }); });
+  loadUser();
+  renderAll();
+  if (CEP) run('Conectando con Photoshop', function () { return jsx('lumen_ping').then(function () { return sync(true); }); });
+  else status('Abre este panel dentro de Photoshop: Ventana › Extensiones › LUMEN STUDIO.', 'err');
+})();
