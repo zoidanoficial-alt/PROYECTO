@@ -21,6 +21,7 @@
     lumen_list: function () { return ok({ open: true, name: 'retrato.psd', w: 6000, h: 4000, dodgeBurn: S.db || null,
       scene: S.scene, lights: S.lights.map(function (l) { return { id: l.id, name: l.name, visible: l.visible, opacity: l.opacity, params: l.params, corners: l.corners || null }; }) }); },
     lumen_preview: function () { return ok({ w: 720, h: 480 }); },
+    lumen_subjectmap: function (f, side) { S.subjectCalls = (S.subjectCalls || 0) + 1; return ok({ w: 1024, h: 683 }); },
     lumen_create: function (cfg) { cfg = JSON.parse(cfg); var id = S.nextId++;
       S.lights.unshift({ id: id, name: cfg.name, visible: true, opacity: cfg.opacity, params: cfg.params, hex: cfg.hex, blend: cfg.blend, tile: cfg.tile, painted: cfg.painted,
         corners: cfg.tile ? corners(cfg.cx, cfg.cy, cfg.tw, cfg.th, cfg.angle) : null });
@@ -72,7 +73,7 @@
   window.module = { exports: {} };
   // Node simulado: el mapa de emisión se «escribe» guardando su promedio para comprobarlo.
   window.require = function (m) {
-    if (m === 'fs') return { existsSync: function () { return false; }, mkdirSync: function () {}, readFileSync: function (f) { if (/\.jpg$/.test(f)) throw new Error('simulado'); return '{}'; },
+    if (m === 'fs') return { existsSync: function () { return false; }, mkdirSync: function () {}, readFileSync: function (f) { if (/\.(jpg|png)$/.test(f)) throw new Error('simulado'); return '{}'; },
       writeFileSync: function (f, data) { S.files[f] = data; } };
     if (m === 'os') return { tmpdir: function () { return '/tmp'; }, homedir: function () { return '/home/test'; } };
     if (m === 'path') return { join: function () { return Array.prototype.join.call(arguments, '/'); } };

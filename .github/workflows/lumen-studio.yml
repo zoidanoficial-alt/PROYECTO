@@ -26,6 +26,7 @@ jobs:
           node --check lumen-studio/com.fotoneando.lumen/client/js/main.js
           node --check lumen-studio/com.fotoneando.lumen/client/js/engine.js
           node --check lumen-studio/com.fotoneando.lumen/client/js/editor.js
+          node --check lumen-studio/com.fotoneando.lumen/client/js/scheme.js
           cp lumen-studio/com.fotoneando.lumen/host/lumen.jsx /tmp/lumen_host_check.js
           node --check /tmp/lumen_host_check.js
       - name: Empaquetar

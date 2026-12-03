@@ -7,7 +7,7 @@ function check(cond, msg) { if (!cond) { fails++; console.log('✗ ' + msg); } }
 for (const t of E.LIGHTS) {
   const L = E.newLight(t.id, { x: 0.5, y: 0.5 });
   const m = E.renderEmission(L, 300, 200, 3000, 2000);
-  if (t.shape === 'painted' || t.shape === 'rim') { check(m === null, t.id + ': no debe tener mapa calculado'); continue; }
+  if (t.shape === 'painted' || t.shape === 'rim' || t.shape === 'scheme') { check(m === null, t.id + ': no debe tener mapa calculado'); continue; }
   check(m && m.length === 300 * 200, t.id + ': tamaño del mapa');
   const center = m[100 * 300 + 150], corner = m[0];
   check(center > 60, t.id + ': luz en el centro (' + center + ')');
@@ -64,5 +64,23 @@ check(r45.lo < r45.hi && r90.hi < r45.hi && r90.lo < r45.lo && r90.lo >= 0, 'ran
 check(E.newLight('radial').protectHi === 45 && E.newLight('shadow').protectHi === 0, 'protección por defecto (no en sombras)');
 const ap = E.encodeAlphaPNG(new Uint8Array([0, 255]), 2, 1, zlib);
 check(ap[25] === 6, 'PNG con transparencia (RGBA)');
+// ---- Esquema de estudio: volumen a partir de la silueta y luz según el ángulo
+{
+  const SC = require('../com.fotoneando.lumen/client/js/scheme.js');
+  const w = 120, h = 160, mask = new Uint8Array(w * h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (((x - 60) / 40) ** 2 + ((y - 70) / 55) ** 2 < 1) mask[y * w + x] = 255;
+  const N = SC.buildNormals(mask, w, h);
+  check(N && N.box.cx > 0.45 && N.box.cx < 0.55, 'esquema: caja del sujeto centrada');
+  check(N.nx[70 * w + 25] < -0.3 && N.nx[70 * w + 95] > 0.3, 'esquema: normales hacia afuera en los costados');
+  const left = SC.renderLight({ mod: 'softbox', az: -90, el: 0, dist: 1 }, N), right = SC.renderLight({ mod: 'softbox', az: 90, el: 0, dist: 1 }, N);
+  check(left[70 * w + 30] > left[70 * w + 90] * 2, 'esquema: luz a −90° ilumina el lado izquierdo');
+  check(right[70 * w + 90] > right[70 * w + 30] * 2, 'esquema: luz a +90° ilumina el lado derecho');
+  const back = SC.renderLight({ mod: 'strip', az: 180, el: 20, dist: 1 }, N);
+  check(back[70 * w + 22] > back[70 * w + 60] * 3, 'esquema: contraluz sólo en el borde');
+  const sh = SC.renderShadow([{ sch: { mod: 'softbox', az: -90, el: 0, dist: 1 }, intensity: 90 }], N);
+  check(sh[70 * w + 90] > sh[70 * w + 30], 'esquema: sombra del lado contrario a la luz');
+  check(SC.SETUPS.every(s => s.lights.every(l => SC.MODS[l[1]])), 'esquema: modificadores válidos en todos los esquemas');
+  check(E.renderEmission(E.newLight('scheme', {}), 50, 50, 500, 500) === null, 'esquema: sin mapa geométrico propio');
+}
 console.log(fails ? fails + ' prueba(s) fallaron' : 'todas las pruebas del motor pasan');
 process.exit(fails ? 1 : 0);

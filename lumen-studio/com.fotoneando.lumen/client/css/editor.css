@@ -19,3 +19,7 @@ body.editor { display: flex; flex-direction: column; height: 100vh; overflow: hi
 .kbd { color: var(--muted); font-size: 10.5px; line-height: 1.6; }
 .kbd b { color: var(--fg); font-weight: 600; }
 .efoot select { width: auto; max-width: 270px; }
+.etabs { margin-bottom: 8px; }
+.etabs .btn { font-size: 11px; padding: 6px 4px; }
+.btn.setup { font-size: 10.5px; padding: 6px 4px; white-space: normal; line-height: 1.25; text-align: center; }
+canvas.plan { margin: 2px auto 6px; background: #15171b; }

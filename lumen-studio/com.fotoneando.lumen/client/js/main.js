@@ -91,7 +91,7 @@
   function cur() { return st.sel != null ? PARAMS[st.sel] : null; }
   function typeOf(p) { return E.LIGHTS_BY_ID[p.type] || E.LIGHTS[0]; }
   function hexOf(p) { return E.rgbToHex(E.lightColor(p.color)); }
-  function hasMap(p) { var s = typeOf(p).shape; return s !== 'painted' && s !== 'rim'; }
+  function hasMap(p) { var s = typeOf(p).shape; return s !== 'painted' && s !== 'rim' && s !== 'scheme'; }   // las del esquema se rehacen en el editor
   function uniqueName(base) {
     var names = st.lights.map(function (l) { return l.name; }), n = base, k = 2;
     while (names.indexOf(n) >= 0) n = base + ' ' + (k++);
@@ -451,7 +451,7 @@
     panel.appendChild(el('p', { cls: 'note', text: 'Haz clic en el escenario para elegir dónde va la luz y luego en una luminaria. Cada luz se crea como un grupo independiente en Photoshop.' }));
     var grid = el('div', { cls: 'grid2' });
     E.LIGHTS.forEach(function (t) {
-      if (t.fx) return;
+      if (t.fx || t.hidden) return;
       grid.appendChild(el('button', { cls: 'lightcard', title: t.hint, onclick: function () {
         run('Creando ' + t.name, function () { return createLight(t.id); });
       } }, [el('i', { cls: 'ico', style: 'background-image:url(' + lightIcon(t) + ')' }), el('b', { text: t.name }), el('span', { text: t.hint })]));
@@ -559,7 +559,7 @@
     var type = el('select');
     type.appendChild(el('option', { value: 'radial', text: 'Radial (como Camera Raw)' }));
     E.LIGHTS.forEach(function (t) {
-      if (!t.fx && ['radial', 'rim', 'painted', 'shadow', 'ambient'].indexOf(t.id) < 0) type.appendChild(el('option', { value: t.id, text: t.name }));
+      if (!t.fx && !t.hidden && ['radial', 'rim', 'painted', 'shadow', 'ambient'].indexOf(t.id) < 0) type.appendChild(el('option', { value: t.id, text: t.name }));
     });
     type.appendChild(el('option', { value: 'exact', text: 'Forma libre (Lazo)' }));
     type.value = DRAW.type;
@@ -711,7 +711,7 @@
       img.data[i] = rgb[0] * 255; img.data[i + 1] = rgb[1] * 255; img.data[i + 2] = rgb[2] * 255; img.data[i + 3] = 255;
     }
     g.putImageData(img, 0, 0);
-    var hsv = p.color.mode === 'cct' ? E.rgbToHsv.apply(null, E.lightColor(p.color)) : [p.color.hue, p.color.sat / 100, 1];
+    var hsv = p.color.mode !== 'hsi' ? E.rgbToHsv.apply(null, E.lightColor(p.color)) : [p.color.hue, p.color.sat / 100, 1];
     var a = hsv[0] * Math.PI / 180, rr = hsv[1] * (r0 - 2);
     g.strokeStyle = '#000'; g.lineWidth = 3 * dpr;
     g.beginPath(); g.arc(r0 + Math.cos(a) * rr, r0 - Math.sin(a) * rr, 6 * dpr, 0, Math.PI * 2); g.stroke();
@@ -763,7 +763,7 @@
     if (p.color.mode === 'hsi') {
       sliders.push(slider('Hue (tono)', { min: 0, max: 360, get: function () { return p.color.hue; }, set: function (v) { p.color.hue = v; }, fmt: function (v) { return Math.round(v) + '°'; }, cls: 'hue', live: function () { changed(); } }));
       sliders.push(slider('Saturation', { min: 0, max: 100, get: function () { return p.color.sat; }, set: function (v) { p.color.sat = v; }, fmt: pct, live: function () { changed(); } }));
-    } else {
+    } else if (p.color.mode === 'cct') {
       sliders.push(slider('Temperature', { min: 2000, max: 10000, step: 50, get: function () { return p.color.kelvin; }, set: function (v) { p.color.kelvin = v; }, fmt: function (v) { return Math.round(v) + ' K'; }, cls: 'kelvin', live: function () { changed(); } }));
       sliders.push(slider('Tint (verde ↔ magenta)', { min: -100, max: 100, get: function () { return p.color.tint; }, set: function (v) { p.color.tint = v; }, fmt: function (v) { return (v > 0 ? '+' : '') + v; }, cls: 'tint', live: function () { changed(); } }));
     }

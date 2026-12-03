@@ -54,6 +54,9 @@
       shape: 'painted', size: 1, aspect: 1, softness: 0.5, falloff: 1, blend: 'surface' },
     { id: 'shadow', name: 'Sombra pintada', hint: 'Reduce la luz: pinta sombras orgánicas sobre la foto.',
       shape: 'painted', size: 1, aspect: 1, softness: 0.5, falloff: 1, blend: 'shadow', shadow: true },
+    // Luz calculada por el «Esquema de estudio» (editor): su forma depende del sujeto, no se dibuja a mano.
+    { id: 'scheme', name: 'Luz de esquema', hint: 'Calculada sobre el volumen del sujeto (Esquema de estudio).', hidden: true,
+      shape: 'scheme', size: 1, aspect: 1, softness: 0.5, falloff: 1, blend: 'surface' },
     { id: 'glow_paint', name: 'Pincel de brillo', hint: 'Brillo que se suma donde pintas (halo luminoso a mano).', fx: true,
       shape: 'painted', size: 1, aspect: 1, softness: 0.5, falloff: 1, blend: 'air' },
     // Efectos luminosos (pestaña FX): se colocan con clics y se suman a la luz («Aire y brillo»).
@@ -122,6 +125,7 @@
   // Color final de una luz. mode 'hsi': tono + saturación. mode 'cct': temperatura + matiz verde/magenta.
   function lightColor(c) {
     var rgb;
+    if (c.mode === 'rgb') return [clamp(c.r, 0, 1), clamp(c.g, 0, 1), clamp(c.b, 0, 1)];   // color exacto (sombras del esquema)
     if (c.mode === 'cct') {
       rgb = kelvinToRgb(c.kelvin);
       var t = clamp(c.tint || 0, -100, 100) / 100;      // + magenta / − verde
@@ -288,7 +292,7 @@
     var out = new Uint8Array(w * h), t = LIGHTS_BY_ID[L.type] || LIGHTS[0];
     var s = effectiveShape(L);
     docW = docW || w; docH = docH || h;
-    if (t.shape === 'painted' || t.shape === 'rim') return null;     // se pintan o se calculan en Photoshop
+    if (t.shape === 'painted' || t.shape === 'rim' || t.shape === 'scheme') return null;     // se pintan o se calculan en Photoshop
     var ar = docW / docH;                       // las distancias se miden sin deformarse por la proporción
     var cx = L.x, cy = L.y, ang = L.angle * Math.PI / 180, ca = Math.cos(ang), sa = Math.sin(ang);
     var R = Math.max(0.01, s.size) * 0.5 * Math.sqrt(1 + 1 / (ar * ar));   // radio relativo al ancho
@@ -352,7 +356,7 @@
   // Píxeles de la tesela (alfa 0–255). maxPx: lado mayor en píxeles de la imagen generada.
   function renderTile(L, maxPx, docW, docH) {
     var t = LIGHTS_BY_ID[L.type] || LIGHTS[0];
-    if (t.shape === 'painted' || t.shape === 'rim') return null;
+    if (t.shape === 'painted' || t.shape === 'rim' || t.shape === 'scheme') return null;
     var sz = tileSize(L, docW, docH);
     var k = (maxPx || 1024) / Math.max(sz.tw, sz.th);
     var w = Math.max(8, Math.round(sz.tw * k)), h = Math.max(8, Math.round(sz.th * k));

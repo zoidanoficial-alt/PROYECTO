@@ -78,6 +78,24 @@ Una **ventana flotante grande** dentro de Photoshop con tu foto. Se abre con **�
 
 Las luces pintadas y de contorno aparecen en la lista, pero se ajustan desde el panel.
 
+### Esquema de estudio (vista cenital)
+
+Arriba de la barra derecha del editor, pestaña **«Esquema de estudio»**. Es la forma de trabajar de los diagramas de iluminación de retrato (Rembrandt, split, loop, mariposa, 3 puntos…): decides **desde dónde** llega cada luz y **con cuánta intensidad**, no dónde pintarla.
+
+1. Al entrar, LUMEN usa **Seleccionar sujeto** de Photoshop en una copia de la foto. Con esa silueta calcula un volumen aproximado del sujeto. Tu documento no se toca.
+2. **Esquemas listos**: Rembrandt (softbox, panal, paraguas), Rembrandt short y broad, split, split con relleno, loop (cerca y lejos), mariposa, clamshell, 3 puntos, octabox + gel al fondo, octabox + luz de pelo y estudio cálido.
+3. **Vista cenital**: el sujeto está al centro y la cámara abajo. **Arrastra cada luz**:
+   - el ángulo alrededor del sujeto (0° = desde la cámara, 90° = de lado, 180° = detrás, contraluz);
+   - la distancia (más cerca = luz más envolvente y suave).
+   - **Mayús** da saltos de 15°.
+4. Por luz: modificador (softbox, octabox, paraguas, beauty dish, strip, panal, spot, reflector, gel al fondo), intensidad, ángulo, altura, distancia, color y protección de altas luces.
+5. **Profundidad de sombras**: una capa «SOMBRAS DEL ESQUEMA» (Multiplicar) oscurece donde no llega ninguna luz. Se recalcula con cada luz.
+6. **+ Luz**, **+ Gel al fondo** e **↔ Invertir** (pasa todo el esquema al otro lado).
+
+Al aplicar, cada luz del esquema es una capa de luz más dentro de RELIGHT, o se hornea en el clon iluminado según «Resultado». Se vuelve a editar abriendo el editor: entra directo en el esquema.
+
+Limitación honesta: es **relieve 2.5D**, no 3D real. Funciona bien para el lado iluminado, el paso a la sombra, el contraluz en el borde y el color del fondo. Pero la nariz no proyecta su triángulo exacto, y el resultado depende de que «Seleccionar sujeto» recorte bien a la persona (requiere Photoshop CC 2018 **19.1** o posterior).
+
 ## El panel
 
 | Sección | Qué hace |
@@ -154,6 +172,8 @@ lumen-studio/
 │   ├── client/index.html, css/  ← interfaz
 │   ├── client/js/engine.js      ← motor: luminarias, formas, color, modificadores, presets, PNG
 │   ├── client/js/main.js        ← panel: escenario, pestañas, llamadas a Photoshop
+│   ├── client/js/editor.js      ← ventana «Editor de luz» (luces libres y esquema de estudio)
+│   ├── client/js/scheme.js      ← esquema de estudio: volumen del sujeto, luz por ángulo, sombras
 │   └── host/lumen.jsx           ← Photoshop: capas, máscaras, pincel, sujeto, rim
 ├── install/                     ← instaladores Windows y Mac
 └── tests/

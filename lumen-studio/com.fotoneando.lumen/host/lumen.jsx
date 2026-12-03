@@ -1177,3 +1177,49 @@ function lumenDetailImpl(doc, amount, radius) {
     if (amount > 0) L.opacity = Math.min(100, amount);
     return { amount: amount, radius: radius };
 }
+
+// ================================================================== silueta del sujeto (para el Esquema de estudio)
+// En una copia de la foto (sin capas de LUMEN): Seleccionar sujeto → blanco dentro, negro fuera → PNG.
+function lumen_subjectmap(path, maxSide) {
+    var doc = null, dup = null, dlg = app.displayDialogs;
+    try {
+        doc = needDoc();
+        app.displayDialogs = DialogModes.NO;
+        dup = doc.duplicate("lumen_sujeto", false);
+        for (var i = dup.layers.length - 1; i >= 0; i--) {
+            var L = dup.layers[i];
+            if (isLumen(L) || (L.typename === "ArtLayer" && L.name === "Luz" && L.kind === LayerKind.SOLIDFILL)) L.remove();
+        }
+        dup.flatten();
+        if (dup.bitsPerChannel !== BitsPerChannelType.EIGHT) dup.bitsPerChannel = BitsPerChannelType.EIGHT;
+        if (dup.mode !== DocumentMode.RGB) dup.changeMode(ChangeMode.RGB);
+        var w = dup.width.as("px"), h = dup.height.as("px"), k = Math.min(1, Number(maxSide) / Math.max(w, h));
+        if (k < 1) dup.resizeImage(UnitValue(Math.round(w * k), "px"), UnitValue(Math.round(h * k), "px"), null, ResampleMethod.BICUBIC);
+        try {
+            try { autoCutout(false); } catch (e0) { autoCutout(true); }
+        } catch (e1) {
+            throw new Error("«Seleccionar sujeto» no está disponible en esta versión de Photoshop (requiere CC 2018 19.1 o posterior).");
+        }
+        if (!hasSelection(dup)) throw new Error("Photoshop no encontró un sujeto en la foto.");
+        var sel = dup.channels.add();
+        dup.selection.store(sel);
+        var black = new SolidColor(), white = new SolidColor();
+        black.rgb.red = black.rgb.green = black.rgb.blue = 0;
+        white.rgb.red = white.rgb.green = white.rgb.blue = 255;
+        dup.selection.selectAll();
+        dup.selection.fill(black);
+        dup.selection.load(sel);
+        dup.selection.fill(white);
+        dup.selection.deselect();
+        var o = new PNGSaveOptions();
+        dup.saveAs(new File(path), o, true, Extension.LOWERCASE);
+        var res = { w: dup.width.as("px"), h: dup.height.as("px") };
+        dup.close(SaveOptions.DONOTSAVECHANGES); dup = null;
+        app.activeDocument = doc;
+        return ok(res);
+    } catch (e) {
+        if (dup) try { dup.close(SaveOptions.DONOTSAVECHANGES); } catch (e2) {}
+        if (doc) try { app.activeDocument = doc; } catch (e3) {}
+        return fail(e);
+    } finally { app.displayDialogs = dlg; }
+}
