@@ -100,7 +100,7 @@
     var s = E.mapSize(st.doc.w, st.doc.h, 1600);
     var m = E.renderEmission(p, s.w, s.h, st.doc.w, st.doc.h);
     var f = path.join(os.tmpdir(), 'lumen_' + Date.now() + '_' + Math.floor(Math.random() * 1e6) + '.png');
-    fs.writeFileSync(f, E.encodeGrayPNG(m, s.w, s.h, zlib));
+    fs.writeFileSync(f, E.encodeGrayPNG(m, s.w, s.h, zlib, true));
     return f.replace(/\\/g, '/');
   }
   function fillHex(p) { return E.rgbToHex(E.fillColor(p)); }

@@ -46,9 +46,19 @@ function lumenParse(s) { return eval("(" + s + ")"); }
 var LUMEN_A = null, LUMEN_R = null, LUMEN_E = null;
 function hist(name, fn, args) {
     LUMEN_A = { fn: fn, args: args || [] }; LUMEN_R = null; LUMEN_E = null;
-    app.activeDocument.suspendHistory(name, "try { LUMEN_R = LUMEN_A.fn.apply(null, LUMEN_A.args); } catch (e) { LUMEN_E = e; }");
+    var dlg = app.displayDialogs;
+    app.displayDialogs = DialogModes.NO;          // sin preguntas: perfil que falta, avisos, etc.
+    try {
+        app.activeDocument.suspendHistory(name, "try { LUMEN_R = LUMEN_A.fn.apply(null, LUMEN_A.args); } catch (e) { LUMEN_E = e; }");
+    } finally { app.displayDialogs = dlg; }
     if (LUMEN_E) throw LUMEN_E;
     return LUMEN_R;
+}
+// Abre un archivo sin que Photoshop pregunte por su perfil de color.
+function openQuiet(f) {
+    var dlg = app.displayDialogs, pol = null;
+    app.displayDialogs = DialogModes.NO;
+    try { return app.open(f); } finally { app.displayDialogs = dlg; }
 }
 function layerId(L) {
     try { if (L.id !== undefined) return L.id; } catch (e) {}
@@ -199,7 +209,7 @@ function setFillColor(hex) {
 function applyMapToMask(doc, fillLayer, pngPath) {
     var f = new File(pngPath);
     if (!f.exists) throw new Error("No se encontró el mapa de la luz: " + pngPath);
-    var tmp = app.open(f);
+    var tmp = openQuiet(f);
     var tmpName = tmp.name;
     tmp.resizeImage(UnitValue(doc.width.as("px"), "px"), UnitValue(doc.height.as("px"), "px"), null,
         ResampleMethod.BICUBICSMOOTHER);
@@ -561,12 +571,13 @@ function lumenRimImpl(doc, id, angle, width, feather) {
 // Miniatura de la foto para el panel (JPEG en la ruta indicada).
 function lumen_preview(path, maxSide, hideLights) {
     try {
-        var doc = needDoc();
+        var doc = needDoc(), dlg = app.displayDialogs;
+        app.displayDialogs = DialogModes.NO;
         var dup = doc.duplicate("lumen_preview", false);     // la copia no toca el historial de la foto
         if (hideLights === "true") {
             for (var i = dup.layers.length - 1; i >= 0; i--) {
                 var L = dup.layers[i];
-                if (isLight(L) || L.name === LUMEN_DB_NAME) L.remove();
+                if (isLight(L) || L.name === LUMEN_DB_NAME || (L.typename === "ArtLayer" && L.name === "Luz" && L.kind === LayerKind.SOLIDFILL)) L.remove();
             }
         }
         dup.flatten();
@@ -580,6 +591,7 @@ function lumen_preview(path, maxSide, hideLights) {
         var res = { w: dup.width.as("px"), h: dup.height.as("px") };
         dup.close(SaveOptions.DONOTSAVECHANGES);
         app.activeDocument = doc;
+        app.displayDialogs = dlg;
         return ok(res);
     } catch (e) { return fail(e); }
 }

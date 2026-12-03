@@ -288,11 +288,17 @@
     for (var i = 0; i < buf.length; i++) crc = CRC_TABLE[(crc ^ buf[i]) & 255] ^ (crc >>> 8);
     return (crc ^ -1) >>> 0;
   }
-  function encodeGrayPNG(pix, w, h, zlib) {
-    var raw = Buffer.alloc((w + 1) * h);
+  // asRGB: guarda el mapa como RGB con el bloque sRGB, para que Photoshop no pregunte por el perfil al abrirlo.
+  function encodeGrayPNG(pix, w, h, zlib, asRGB) {
+    var ch = asRGB ? 3 : 1, stride = w * ch + 1;
+    var raw = Buffer.alloc(stride * h);
     for (var j = 0; j < h; j++) {
-      raw[j * (w + 1)] = 0;
-      for (var i = 0; i < w; i++) raw[j * (w + 1) + 1 + i] = pix[j * w + i];
+      raw[j * stride] = 0;
+      for (var i = 0; i < w; i++) {
+        var v = pix[j * w + i], o = j * stride + 1 + i * ch;
+        raw[o] = v;
+        if (asRGB) { raw[o + 1] = v; raw[o + 2] = v; }
+      }
     }
     var idat = zlib.deflateSync(raw, { level: 6 });
     function chunk(type, data) {
@@ -303,9 +309,11 @@
     }
     var ihdr = Buffer.alloc(13);
     ihdr.writeUInt32BE(w, 0); ihdr.writeUInt32BE(h, 4);
-    ihdr[8] = 8; ihdr[9] = 0; ihdr[10] = 0; ihdr[11] = 0; ihdr[12] = 0;   // 8 bits, escala de grises
-    return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', idat),
-      chunk('IEND', Buffer.alloc(0))]);
+    ihdr[8] = 8; ihdr[9] = asRGB ? 2 : 0; ihdr[10] = 0; ihdr[11] = 0; ihdr[12] = 0;
+    var parts = [Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr)];
+    if (asRGB) parts.push(chunk('sRGB', Buffer.from([0])));
+    parts.push(chunk('IDAT', idat), chunk('IEND', Buffer.alloc(0)));
+    return Buffer.concat(parts);
   }
 
   // ------------------------------------------------------------------ presets cinematográficos
