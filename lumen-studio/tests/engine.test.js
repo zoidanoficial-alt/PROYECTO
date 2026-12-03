@@ -50,6 +50,13 @@ const Lc = E.newLight('softbox', { x: .3, y: .6, angle: 0 }), sz = E.tileSize(Lc
 for (const [px, py] of [[-sz.tw, -sz.th], [sz.tw, -sz.th], [sz.tw, sz.th], [-sz.tw, sz.th]]) co.push(1500 + px * Math.cos(a) - py * Math.sin(a), 800 + px * Math.sin(a) + py * Math.cos(a));
 const s0 = Lc.size; E.fromCorners(Lc, co, 3000, 2000);
 check(Math.abs(Lc.x - .5) < 1e-6 && Math.abs(Lc.y - .4) < 1e-6 && Math.abs(Lc.angle - 40) < .1 && Math.abs(Lc.size / s0 - 2) < 1e-6, 'esquinas → posición, ángulo y tamaño');
+// 8) efectos luminosos: tesela con borde transparente, núcleo con luz, modo «aire» y color cálido
+for (const t of E.LIGHTS.filter(l => l.fx && l.shape !== 'painted')) {
+  const L = E.newLight(t.id, { x: .5, y: .5 }), tl = E.renderTile(L, 256, 3000, 2000);
+  check(tl.pix[0] === 0 && tl.pix[tl.pix.length - 1] === 0, t.id + ': el efecto termina transparente');
+  check(Math.max.apply(null, Array.from(tl.pix)) > 200, t.id + ': el efecto tiene brillo');
+  check(L.blend === 'air' && L.color.kelvin === 4200, t.id + ': aire y brillo, 4200 K');
+}
 const ap = E.encodeAlphaPNG(new Uint8Array([0, 255]), 2, 1, zlib);
 check(ap[25] === 6, 'PNG con transparencia (RGBA)');
 console.log(fails ? fails + ' prueba(s) fallaron' : 'todas las pruebas del motor pasan');

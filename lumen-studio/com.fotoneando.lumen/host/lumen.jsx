@@ -20,6 +20,9 @@ var LUMEN_PREFIX = "LUMEN · ";
 var LUMEN_NS = "http://fotoneando.mx/lumen/1.0/";
 var LUMEN_DB_NAME = "LUMEN · Dodge & Burn";
 var LUMEN_PAINT = "Pintura";
+var LUMEN_RELIGHT = "LUMEN · RELIGHT";          // grupo editable que contiene todas las luces
+var LUMEN_DIM = "Atenuar escena";               // relleno negro Multiplicar al fondo del grupo Relight
+var LUMEN_TONES = { recover: "LUMEN · Recuperar luces", open: "LUMEN · Abrir sombras" };
 
 function cTID(s) { return charIDToTypeID(s); }
 function sTID(s) { return stringIDToTypeID(s); }
@@ -177,7 +180,21 @@ function getMeta(layer) {
 }
 
 // ------------------------------------------------------------------ estructura de una luz
-function isLight(layer) { return layer.typename === "LayerSet" && layer.name.indexOf(LUMEN_PREFIX) === 0 && layer.name !== LUMEN_DB_NAME; }
+function isLight(layer) {
+    return layer.typename === "LayerSet" && layer.name.indexOf(LUMEN_PREFIX) === 0 && layer.name !== LUMEN_DB_NAME && layer.name !== LUMEN_RELIGHT;
+}
+function isLumen(layer) { return layer.name.indexOf(LUMEN_PREFIX) === 0; }
+function findRelight(doc) {
+    for (var i = 0; i < doc.layerSets.length; i++) if (doc.layerSets[i].name === LUMEN_RELIGHT) return doc.layerSets[i];
+    return null;
+}
+// Todas las luces: las del grupo Relight y las sueltas (documentos de versiones anteriores).
+function allLights(doc) {
+    var out = [], rl = findRelight(doc), i;
+    if (rl) for (i = 0; i < rl.layers.length; i++) if (isLight(rl.layers[i])) out.push(rl.layers[i]);
+    for (i = 0; i < doc.layers.length; i++) if (isLight(doc.layers[i])) out.push(doc.layers[i]);
+    return out;
+}
 function findLight(id) {
     var g = selectLayerById(id);
     if (!isLight(g)) throw new Error("La capa seleccionada no es una luz de LUMEN.");
@@ -372,7 +389,7 @@ function applyMapToMask(doc, fillLayer, pngPath) {
 function selectPhotoLayer(doc) {
     for (var i = 0; i < doc.layers.length; i++) {
         var L = doc.layers[i];
-        if (!L.visible || isLight(L) || L.name === LUMEN_DB_NAME) continue;
+        if (!L.visible || isLumen(L) || L.name === "Luz") continue;
         doc.activeLayer = L;
         return L;
     }
@@ -411,17 +428,16 @@ function lumen_doc() {
 function lumen_list() {
     try {
         if (!hasDoc()) return ok({ open: false, lights: [] });
-        var d = app.activeDocument, out = [], db = null;
-        for (var i = 0; i < d.layers.length; i++) {
-            var L = d.layers[i];
-            if (L.name === LUMEN_DB_NAME) db = layerId(L);
-            if (!isLight(L)) continue;
+        var d = app.activeDocument, out = [], db = null, lights = allLights(d);
+        for (var j = 0; j < d.artLayers.length; j++) if (d.artLayers[j].name === LUMEN_DB_NAME) db = layerId(d.artLayers[j]);
+        for (var i = 0; i < lights.length; i++) {
+            var L = lights[i];
             var op = 100, corners = null;
             try { var F = fillOf(L); op = F.opacity; corners = cornersOf(F); } catch (e) {}
             out.push({ id: layerId(L), name: L.name.substr(LUMEN_PREFIX.length), visible: L.visible, opacity: op,
                 params: getMeta(L), corners: corners });
         }
-        return ok({ open: true, lights: out, dodgeBurn: db, w: d.width.as("px"), h: d.height.as("px"), name: d.name });
+        return ok({ open: true, lights: out, dodgeBurn: db, w: d.width.as("px"), h: d.height.as("px"), name: d.name, scene: sceneInfo(d) });
     } catch (e) { return fail(e); }
 }
 
@@ -440,7 +456,16 @@ function lumenCreateImpl(doc, cfg) {
         doc.selection.store(saved);
         doc.selection.deselect();
     }
-    try { return lumenCreateInner(doc, cfg); }
+    try {
+        var res = lumenCreateInner(doc, cfg);
+        if (cfg.relight !== false) {
+            var rl = ensureRelight(doc);
+            var g = selectLayerById(res.id);
+            if (g.parent !== rl) g.move(rl, ElementPlacement.PLACEATBEGINNING);
+            selectLayerById(res.id);
+        }
+        return res;
+    }
     finally {
         if (saved) { try { doc.selection.load(saved); } catch (e) {} try { saved.remove(); } catch (e2) {} }
     }
@@ -814,7 +839,7 @@ function lumen_preview(path, maxSide, hideLights) {
         if (hideLights === "true") {
             for (var i = dup.layers.length - 1; i >= 0; i--) {
                 var L = dup.layers[i];
-                if (isLight(L) || L.name === LUMEN_DB_NAME || (L.typename === "ArtLayer" && L.name === "Luz" && L.kind === LayerKind.SOLIDFILL)) L.remove();
+                if (isLumen(L) || (L.typename === "ArtLayer" && L.name === "Luz" && L.kind === LayerKind.SOLIDFILL)) L.remove();
             }
         }
         dup.flatten();
@@ -831,4 +856,201 @@ function lumen_preview(path, maxSide, hideLights) {
         app.displayDialogs = dlg;
         return ok(res);
     } catch (e) { return fail(e); }
+}
+
+// ================================================================== capa RELIGHT editable
+// Un grupo «LUMEN · RELIGHT» (Pasar a través) con todas las luces dentro:
+//   opacidad del grupo = intensidad general · ojo = antes/después · «Atenuar escena» = relleno negro
+//   Multiplicar al fondo del grupo, para oscurecer la foto y que las luces nuevas manden.
+function ensureRelight(doc) {
+    var rl = findRelight(doc);
+    if (rl) return rl;
+    doc.activeLayer = doc.layers[0];
+    rl = doc.layerSets.add();
+    rl.name = LUMEN_RELIGHT;
+    rl.blendMode = BlendMode.PASSTHROUGH;
+    rl.move(doc, ElementPlacement.PLACEATBEGINNING);
+    // las luces sueltas (creadas antes) entran al grupo conservando su orden
+    var loose = [];
+    for (var i = 0; i < doc.layers.length; i++) if (isLight(doc.layers[i])) loose.push(doc.layers[i]);
+    for (var k = loose.length - 1; k >= 0; k--) loose[k].move(rl, ElementPlacement.PLACEATBEGINNING);
+    return rl;
+}
+function dimOf(rl) {
+    for (var i = 0; i < rl.artLayers.length; i++) if (rl.artLayers[i].name === LUMEN_DIM) return rl.artLayers[i];
+    return null;
+}
+function toneOf(doc, kind) {
+    for (var i = 0; i < doc.artLayers.length; i++) if (doc.artLayers[i].name === LUMEN_TONES[kind]) return doc.artLayers[i];
+    return null;
+}
+function sceneInfo(doc) {
+    var rl = findRelight(doc), out = { relight: false, tones: {} };
+    if (rl) {
+        var dim = dimOf(rl);
+        out.relight = true; out.opacity = Math.round(rl.opacity); out.visible = rl.visible;
+        out.dim = dim && dim.visible ? Math.round(dim.opacity) : 0;
+    }
+    for (var k in LUMEN_TONES) {
+        var t = toneOf(doc, k);
+        out.tones[k] = t && t.visible ? Math.round(t.opacity) : 0;
+    }
+    return out;
+}
+// op: create | opacity | visible | dim · value: número o "true"/"false"
+function lumen_relight(op, value) {
+    try {
+        var doc = needDoc();
+        return ok(hist("LUMEN · Relight", lumenRelightImpl, [doc, op, value]));
+    } catch (e) { return fail(e); }
+}
+function lumenRelightImpl(doc, op, value) {
+    var rl = ensureRelight(doc), v = Number(value);
+    if (op === "opacity") rl.opacity = Math.max(0, Math.min(100, v));
+    else if (op === "visible") rl.visible = String(value) === "true";
+    else if (op === "dim") {
+        var dim = dimOf(rl);
+        if (v <= 0) { if (dim) dim.visible = false; }
+        else {
+            if (!dim) {
+                if (hasSelection(doc)) doc.selection.deselect();
+                // se crea encima de la última capa del grupo y se baja al fondo del grupo
+                var last = rl.layers.length ? rl.layers[rl.layers.length - 1] : null;
+                if (last) doc.activeLayer = last; else doc.activeLayer = rl;
+                dim = makeSolidFill(doc, { hex: "#000000", blend: "multiply", opacity: v });
+                dim.name = LUMEN_DIM;
+                if (dim.parent !== rl) dim.move(rl, ElementPlacement.PLACEATEND);
+                else if (last) dim.move(last, ElementPlacement.PLACEAFTER);
+            }
+            dim.visible = true;
+            dim.opacity = Math.min(100, v);
+        }
+    } else if (op !== "create") throw new Error("Operación Relight desconocida: " + op);
+    return sceneInfo(doc);
+}
+
+// ================================================================== clics y zonas en la foto
+// «Clic para colocar»: se activa el Muestreador de color; cada clic deja una muestra que el panel
+// lee (lumen_clickinfo) y borra enseguida. Así se sabe dónde hizo clic el usuario en la foto.
+function lumen_clicktool() {
+    try {
+        var doc = needDoc();
+        if (hasSelection(doc)) doc.selection.deselect();
+        try { doc.colorSamplers.removeAll(); } catch (e0) {}
+        var t = new ActionDescriptor(), tr = new ActionReference();
+        tr.putClass(sTID("colorSamplerTool"));
+        t.putReference(cTID("null"), tr);
+        executeAction(cTID("slct"), t, DialogModes.NO);
+        return ok({ tool: "colorSampler" });
+    } catch (e) { return fail(e); }
+}
+function lumen_clickinfo() {
+    try {
+        if (!hasDoc()) return ok({ click: false });
+        var doc = app.activeDocument, n = doc.colorSamplers.length;
+        if (!n) return ok({ click: false });
+        var pos = doc.colorSamplers[n - 1].position;
+        var x = pos[0].as("px"), y = pos[1].as("px");
+        doc.colorSamplers.removeAll();
+        return ok({ click: true, x: x, y: y, w: doc.width.as("px"), h: doc.height.as("px") });
+    } catch (e) { return ok({ click: false, error: e.message }); }
+}
+// «Elegir zonas con el mouse»: Selección rápida sobre la foto (se pinta sobre lo que quieres bañar de luz).
+function lumen_quicktool() {
+    try {
+        var doc = needDoc();
+        if (hasSelection(doc)) doc.selection.deselect();
+        var t = new ActionDescriptor(), tr = new ActionReference();
+        tr.putClass(sTID("quickSelectTool"));
+        t.putReference(cTID("null"), tr);
+        executeAction(cTID("slct"), t, DialogModes.NO);
+        selectPhotoLayer(doc);
+        return ok({ tool: "quickSelect" });
+    } catch (e) { return fail(e); }
+}
+
+// ================================================================== máscaras de luminosidad
+// range: lights | darks | mids · level: 1..3 (más alto = más restringido)
+// target: selection (deja la selección activa) | protect | paint (aplica a la máscara de una luz)
+function lumen_lumsel(range, level, target, id) {
+    try {
+        var doc = needDoc();
+        if (target === "selection") { buildLumSelection(doc, range, Number(level)); return ok({ sel: hasSelection(doc) }); }
+        return ok(hist("LUMEN · Máscara de luminosidad", function (d, r, l, t, i) {
+            buildLumSelection(d, r, l);
+            if (!hasSelection(d)) throw new Error("Esa máscara de luminosidad quedó vacía en esta foto.");
+            return lumenMaskImpl(d, i, t, "selection");
+        }, [doc, range, Number(level), target, id]));
+    } catch (e) { return fail(e); }
+}
+// La luminosidad se lee de la foto sin luces ni ajustes de LUMEN (se ocultan un momento).
+function buildLumSelection(doc, range, level) {
+    var hidden = [], i;
+    for (i = 0; i < doc.layers.length; i++) {
+        var L = doc.layers[i];
+        if (L.visible && isLumen(L)) { L.visible = false; hidden.push(L); }
+    }
+    var lum = null, tmp = null;
+    try {
+        if (hasSelection(doc)) doc.selection.deselect();
+        var d = new ActionDescriptor(), r = new ActionReference(), r2 = new ActionReference();
+        r.putProperty(cTID("Chnl"), cTID("fsel"));
+        d.putReference(cTID("null"), r);
+        r2.putEnumerated(cTID("Chnl"), cTID("Chnl"), cTID("RGB "));
+        d.putReference(cTID("T   "), r2);
+        executeAction(cTID("setd"), d, DialogModes.NO);           // Ctrl+clic en RGB = luces 1
+        lum = doc.channels.add(); lum.name = "LUMEN lum";
+        doc.selection.store(lum);
+        if (range === "darks" || range === "mids") {
+            doc.selection.selectAll();
+            doc.selection.load(lum, SelectionType.DIMINISH);      // sombras 1 = 1 − luces 1
+        }
+        if (range === "mids") {
+            // medios = todo − luces 2 − sombras 2
+            var dk = doc.channels.add(); doc.selection.store(dk);
+            doc.selection.load(dk, SelectionType.INTERSECT);
+            tmp = doc.channels.add(); doc.selection.store(tmp);   // sombras 2
+            doc.selection.load(lum); doc.selection.load(lum, SelectionType.INTERSECT);
+            var l2 = doc.channels.add(); doc.selection.store(l2); // luces 2
+            doc.selection.selectAll();
+            doc.selection.load(l2, SelectionType.DIMINISH);
+            doc.selection.load(tmp, SelectionType.DIMINISH);
+            dk.remove(); l2.remove();
+        } else {
+            var base = doc.channels.add(); doc.selection.store(base);
+            for (var k = 1; k < Math.max(1, Math.min(3, level)); k++) doc.selection.load(base, SelectionType.INTERSECT);
+            base.remove();
+        }
+    } finally {
+        if (tmp) try { tmp.remove(); } catch (e1) {}
+        if (lum) try { lum.remove(); } catch (e2) {}
+        for (i = 0; i < hidden.length; i++) hidden[i].visible = true;
+    }
+}
+
+// ================================================================== control selectivo de luces y sombras
+// recover: relleno negro Multiplicar limitado a las luces (máscara luces 2) → recupera altas luces.
+// open:    relleno blanco Trama limitado a las sombras (máscara sombras 2) → abre sombras.
+// opacity 0 = apagado. refresh = "true" recalcula la máscara con la foto actual.
+function lumen_tone(kind, opacity, refresh) {
+    try {
+        var doc = needDoc();
+        if (!LUMEN_TONES[kind]) throw new Error("Ajuste desconocido: " + kind);
+        return ok(hist("LUMEN · " + (kind === "recover" ? "Recuperar luces" : "Abrir sombras"), lumenToneImpl, [doc, kind, Number(opacity), String(refresh) === "true"]));
+    } catch (e) { return fail(e); }
+}
+function lumenToneImpl(doc, kind, opacity, refresh) {
+    var L = toneOf(doc, kind);
+    if (L && refresh) { L.remove(); L = null; }
+    if (!L) {
+        if (opacity <= 0) return sceneInfo(doc);
+        buildLumSelection(doc, kind === "recover" ? "lights" : "darks", 2);
+        selectPhotoLayer(doc);                               // justo encima de la foto, debajo de las luces
+        L = makeSolidFill(doc, { hex: kind === "recover" ? "#000000" : "#FFFFFF", blend: kind === "recover" ? "multiply" : "screen", opacity: opacity });
+        if (hasSelection(doc)) doc.selection.deselect();
+        L.name = LUMEN_TONES[kind];
+    }
+    L.visible = opacity > 0;
+    if (opacity > 0) L.opacity = Math.min(100, opacity);
+    return sceneInfo(doc);
 }

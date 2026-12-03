@@ -59,6 +59,10 @@
   };
   var PARAMS = {};        // id de la luz → parámetros
   var DRAW = { type: 'radial', feather: 50, invert: false, active: null };   // dibujar la luz en la foto
+  var CLICK = { active: null };          // «clic para colocar»: luces o efectos con clics en la foto
+  var QUICK = { active: false };         // «elegir zonas con el mouse» (Selección rápida)
+  var FX = { type: 'fx_star', size: 100, intensity: 90, color: { mode: 'cct', kelvin: 4200, tint: 0 }, diffusion: 50 };
+  var TONE = { range: 'lights', level: 2, recover: 30, open: 30 };
   var USER = { setups: [], colors: [] };
   var DATA_DIR = (os && path) ? path.join(os.homedir(), 'Documents', 'LUMEN STUDIO') : null;
 
@@ -135,6 +139,7 @@
       }
       var changed = !st.doc || st.doc.name !== r.name || st.doc.w !== r.w || st.doc.h !== r.h;
       st.doc = { name: r.name, w: r.w, h: r.h, dodgeBurn: r.dodgeBurn };
+      st.scene = r.scene || { relight: false, tones: {} };
       $('docName').textContent = r.name + ' · ' + r.w + '×' + r.h;
       st.lights = r.lights.map(function (l) {
         var p = null;
@@ -168,7 +173,7 @@
   }
 
   // ------------------------------------------------------------------ acciones sobre luces
-  function createLight(typeId, over) {
+  function createLight(typeId, over, opt) {
     if (!st.doc) return Promise.reject(new Error('Abre una foto en Photoshop y pulsa ↻.'));
     var p = E.newLight(typeId, over);
     if (!over || over.x === undefined) {
@@ -182,7 +187,8 @@
       st.lights.unshift({ id: res.id, name: p.name, visible: true, opacity: Math.min(100, p.intensity) });
       var chain = Promise.resolve();
       if (typeOf(p).shape === 'rim') chain = jsx('lumen_rim', rimArgs(res.id, p));
-      else if (hasMap(p)) chain = jsx('lumen_select', [res.id]);
+      else if (hasMap(p) && !(opt && opt.keepTool)) chain = jsx('lumen_select', [res.id]);
+      if (st.scene) st.scene.relight = true;
       return chain.then(function () {
         renderAll();
         var how = typeOf(p).shape === 'painted' ? '. Elige «Paint Light» en BRUSH y pinta sobre la foto.'
@@ -415,7 +421,7 @@
     });
     var panel = $('panel'); panel.innerHTML = '';
     ({ lights: renderLights, color: renderColor, brush: renderBrush, shape: renderShape, mask: renderMask,
-      layers: renderLayers, presets: renderPresets })[st.tab](panel);
+      fx: renderFx, tones: renderTones, layers: renderLayers, presets: renderPresets })[st.tab](panel);
     drawStage();
   }
 
@@ -423,6 +429,7 @@
   function lightIcon(t) {
     if (iconCache[t.id]) return iconCache[t.id];
     var w = 120, h = 34, p = E.newLight(t.id, { x: 0.5, y: 0.5, angle: t.id === 'led_tube' ? 0 : 0 });
+    if (t.fx) p.size = t.shape === 'streak' ? 0.9 : t.shape === 'sparkle' || t.shape === 'star' ? 0.32 : 0.2;   // que el efecto se vea en el icono
     var c = document.createElement('canvas'); c.width = w; c.height = h;
     var g = c.getContext('2d'), img = g.createImageData(w, h);
     var m = t.shape === 'painted' || t.shape === 'rim' ? null : E.renderEmission(p, w, h, w * 6, h * 6);
@@ -444,6 +451,7 @@
     panel.appendChild(el('p', { cls: 'note', text: 'Haz clic en el escenario para elegir dónde va la luz y luego en una luminaria. Cada luz se crea como un grupo independiente en Photoshop.' }));
     var grid = el('div', { cls: 'grid2' });
     E.LIGHTS.forEach(function (t) {
+      if (t.fx) return;
       grid.appendChild(el('button', { cls: 'lightcard', title: t.hint, onclick: function () {
         run('Creando ' + t.name, function () { return createLight(t.id); });
       } }, [el('i', { cls: 'ico', style: 'background-image:url(' + lightIcon(t) + ')' }), el('b', { text: t.name }), el('span', { text: t.hint })]));
@@ -531,6 +539,8 @@
   }
   function renderDraw(panel) {
     panel.appendChild(el('h3', { text: 'Dibujar la luz en la foto' }));
+    if (CLICK.active) return renderClickActive(panel);
+    if (QUICK.active) return renderQuickActive(panel);
     if (DRAW.active) {
       panel.appendChild(el('p', { cls: 'note warn', text: DRAW.type === 'exact'
         ? 'Dibuja con el Lazo sobre la foto la zona que quieres iluminar. Al soltar, LUMEN crea la luz.'
@@ -542,7 +552,7 @@
     var type = el('select');
     type.appendChild(el('option', { value: 'radial', text: 'Radial (como Camera Raw)' }));
     E.LIGHTS.forEach(function (t) {
-      if (['radial', 'rim', 'painted', 'shadow', 'ambient'].indexOf(t.id) < 0) type.appendChild(el('option', { value: t.id, text: t.name }));
+      if (!t.fx && ['radial', 'rim', 'painted', 'shadow', 'ambient'].indexOf(t.id) < 0) type.appendChild(el('option', { value: t.id, text: t.name }));
     });
     type.appendChild(el('option', { value: 'exact', text: 'Forma libre (Lazo)' }));
     type.value = DRAW.type;
@@ -555,8 +565,112 @@
     inv.addEventListener('change', function () { DRAW.invert = inv.checked; renderAll(); });
     panel.appendChild(el('label', { cls: 'chk' }, [inv, 'Invertir: iluminar todo menos lo dibujado']));
     panel.appendChild(el('button', { cls: 'btn primary', style: 'width:100%;margin-top:8px', text: '◯  Dibujar luz en la foto', onclick: startDraw }));
+    panel.appendChild(el('div', { cls: 'grid2', style: 'margin-top:6px' }, [
+      el('button', { cls: 'btn', text: '✋ Elegir zonas con el mouse', title: 'Pinta con Selección rápida lo que quieres bañar de luz', onclick: startQuick }),
+      el('button', { cls: 'btn', text: '📍 Clic para colocar luces', title: 'Cada clic en la foto pone una luz ahí', onclick: function () { startClick('light'); } })]));
     var c = cur();
     if (c) panel.appendChild(el('p', { cls: 'note', text: 'La nueva luz usará el color de «' + c.name + '». Elige otro en COLOR antes de dibujar si quieres.' }));
+  }
+
+  // ---- «Clic para colocar»: el Muestreador de color de Photoshop marca dónde hiciste clic
+  function clickType(c) {
+    if (c.kind === 'fx') return FX.type;
+    return DRAW.type === 'exact' ? 'radial' : DRAW.type;
+  }
+  function startClick(kind) {
+    if (!st.doc) return status('Abre una foto en Photoshop y pulsa ↻.', 'err');
+    run('Preparando los clics', function () {
+      return jsx('lumen_clicktool').then(function () {
+        CLICK.active = { kind: kind, t0: Date.now(), n: 0 };
+        renderAll();
+        setTimeout(pollClick, 300);
+        return 'Haz clic en la foto donde quieres ' + (kind === 'fx' ? 'el efecto' : 'la luz') + '. Cada clic crea uno. «Terminar» para salir.';
+      });
+    });
+  }
+  function stopClick(msg, kind) {
+    CLICK.active = null; renderAll();
+    if (msg) status(msg, kind || '');
+  }
+  function pollClick() {
+    var c = CLICK.active;
+    if (!c) return;
+    if (Date.now() - c.t0 > 300000) return stopClick('Se terminó el modo clic: 5 minutos sin clics.');
+    jsx('lumen_clickinfo').then(function (r) {
+      if (CLICK.active !== c) return;
+      if (!r.click) return setTimeout(pollClick, 300);
+      c.t0 = Date.now();
+      placeAt(c, r.x / r.w, r.y / r.h).then(function () { if (CLICK.active === c) setTimeout(pollClick, 300); });
+    }).catch(function (e) { stopClick(e.message, 'err'); });
+  }
+  function fxOver() {
+    var t = E.LIGHTS_BY_ID[FX.type];
+    return { color: E.clone(FX.color), intensity: FX.intensity, size: t.size * FX.size / 100, softness: FX.diffusion / 100 };
+  }
+  function placeAt(c, x, y) {
+    st.lastPoint = { x: x, y: y };
+    return run('Colocando', function () {
+      var type = clickType(c), over;
+      if (c.kind === 'fx') over = fxOver();
+      else { over = {}; var col = colorForNew(); if (col) over.color = col; if (type === 'radial') over.softness = DRAW.feather / 100; }
+      over.x = x; over.y = y;
+      return createLight(type, over, { keepTool: true }).then(function () {
+        c.n++;
+        return jsx('lumen_clicktool');      // vuelve al Muestreador para el siguiente clic
+      }).then(function () {
+        renderAll();
+        return (c.kind === 'fx' ? 'Efecto colocado' : 'Luz colocada') + ' (' + c.n + ' en total). Sigue haciendo clic o pulsa «Terminar».';
+      });
+    });
+  }
+  function renderClickActive(panel) {
+    var c = CLICK.active, t = E.LIGHTS_BY_ID[clickType(c)];
+    panel.appendChild(el('p', { cls: 'note warn', text: 'Modo clic: cada clic en la foto de Photoshop crea «' + t.name + '» en ese punto (' + c.n + ' hasta ahora). Ajusta cada una después en COLOR y SHAPE, o muévela con Mover (V).' }));
+    panel.appendChild(el('button', { cls: 'btn primary', style: 'width:100%', text: '✔ Terminar', onclick: function () {
+      stopClick('Listo: ' + c.n + ' creada(s).', 'ok');
+      run('Volviendo a Mover', function () { return st.sel != null ? jsx('lumen_select', [st.sel]).then(function () { return 'Puedes mover la última con Mover (V).'; }) : null; });
+    } }));
+  }
+
+  // ---- «Elegir zonas con el mouse»: Selección rápida y «Bañar con luz»
+  function startQuick() {
+    if (!st.doc) return status('Abre una foto en Photoshop y pulsa ↻.', 'err');
+    run('Preparando Selección rápida', function () {
+      return jsx('lumen_quicktool').then(function () {
+        QUICK.active = true; renderAll();
+        return 'Pinta en la foto sobre lo que quieres bañar de luz (Alt resta). Luego pulsa «Bañar con luz».';
+      });
+    });
+  }
+  function batheSelection() {
+    run('Bañando con luz', function () {
+      return jsx('lumen_selinfo').then(function (r) {
+        if (!r.sel) throw new Error('No hay zona elegida: pinta sobre la foto con la Selección rápida primero.');
+        var b = r.b, minSide = Math.min(b[2] - b[0], b[3] - b[1]);
+        var feather = Math.round(DRAW.feather / 100 * 0.25 * minSide);
+        var over = { name: DRAW.invert ? 'FUERA DE LA ZONA' : 'ZONA' }, col = colorForNew();
+        if (col) over.color = col;
+        return createLight('painted', over).then(function () {
+          return jsx('lumen_mask', [st.sel, 'paint', 'selection:' + feather]);
+        }).then(function () {
+          return DRAW.invert ? jsx('lumen_mask', [st.sel, 'paint', 'invert']) : null;
+        }).then(function () { return jsx('lumen_quicktool'); })     // listo para elegir otra zona
+          .then(function () { renderAll(); return 'Zona bañada con luz. Elige otra zona o pulsa «Terminar». Color e intensidad en COLOR.'; });
+      });
+    });
+  }
+  function renderQuickActive(panel) {
+    panel.appendChild(el('p', { cls: 'note warn', text: 'Pinta con la Selección rápida (W) sobre la foto lo que quieres iluminar: arrastra para sumar, Alt para restar, [ y ] cambian el tamaño. Puedes elegir varias zonas a la vez.' }));
+    panel.appendChild(slider('Suavizar (borde)', { min: 0, max: 100, get: function () { return DRAW.feather; }, set: function (v) { DRAW.feather = v; }, fmt: String }));
+    var inv = el('input', { type: 'checkbox' }); inv.checked = DRAW.invert;
+    inv.addEventListener('change', function () { DRAW.invert = inv.checked; });
+    panel.appendChild(el('label', { cls: 'chk' }, [inv, 'Invertir: iluminar todo menos la zona']));
+    panel.appendChild(el('div', { cls: 'row' }, [
+      el('button', { cls: 'btn primary grow', text: '✔ Bañar con luz', onclick: batheSelection }),
+      el('button', { cls: 'btn', text: 'Terminar', onclick: function () {
+        QUICK.active = false; renderAll();
+        run('Terminando', function () { return jsx('lumen_deselect').then(function () { return 'Modo zonas terminado.'; }); });
+      } })]));
   }
 
   function duplicateSel() {
@@ -769,7 +883,7 @@
       add(slider('Dirección (ángulo)', { min: -180, max: 180, get: function () { return Math.round(p.angle); }, set: function (v) { p.angle = v; }, fmt: function (v) { return Math.round(v) + '°'; }, live: live, commit: move }));
     }
     panel.appendChild(el('h3', { text: 'Light Falloff' }));
-    add(slider('Suavidad del borde', { min: 0, max: 100, get: function () { return Math.round(p.softness * 100); }, set: function (v) { p.softness = v / 100; }, fmt: pct, live: live, commit: commit }));
+    add(slider('Difusión (suavidad del borde)', { min: 0, max: 100, get: function () { return Math.round(p.softness * 100); }, set: function (v) { p.softness = v / 100; }, fmt: pct, live: live, commit: commit }));
     add(slider('Caída (falloff)', { min: 20, max: 300, get: function () { return Math.round(p.falloff * 100); }, set: function (v) { p.falloff = v / 100; }, fmt: function (v) { return (v / 100).toFixed(2); }, live: live, commit: commit }));
     if (t.shape !== 'ambient') {
       add(slider('Distancia aparente', { min: 25, max: 400, get: function () { return Math.round(p.distance * 100); }, set: function (v) { p.distance = v / 100; }, fmt: function (v) { return (v / 100).toFixed(2) + '×'; }, live: live, commit: commit }));
@@ -820,9 +934,139 @@
       maskBtn('Desde la selección', 'paint', 'selection')]));
   }
 
+  // ---- FX: pincel de efectos luminosos
+  function renderFx(panel) {
+    if (!st.doc) { panel.appendChild(el('p', { cls: 'empty', text: 'Abre una foto en Photoshop y pulsa ↻.' })); return; }
+    if (CLICK.active) { panel.appendChild(el('h3', { text: 'Colocando efectos' })); return renderClickActive(panel); }
+    panel.appendChild(el('h3', { text: 'Efecto' }));
+    var grid = el('div', { cls: 'grid3' });
+    E.LIGHTS.forEach(function (t) {
+      if (!t.fx || t.shape === 'painted') return;
+      grid.appendChild(el('button', { cls: 'lightcard' + (FX.type === t.id ? ' on' : ''), title: t.hint, style: FX.type === t.id ? 'border-color:var(--lamp)' : '',
+        onclick: function () { FX.type = t.id; renderAll(); } },
+        [el('i', { cls: 'ico', style: 'background-image:url(' + lightIcon(t) + ')' }), el('b', { text: t.name })]));
+    });
+    panel.appendChild(grid);
+    panel.appendChild(el('p', { cls: 'note', text: E.LIGHTS_BY_ID[FX.type].hint }));
+    panel.appendChild(el('h3', { text: 'Color' }));
+    var chips = el('div', { cls: 'chips' });
+    E.COLOR_PRESETS.forEach(function (c) {
+      var hex = E.rgbToHex(E.lightColor(c)), on = JSON.stringify(c) === JSON.stringify(FX.colorSrc);
+      chips.appendChild(el('button', { style: on ? 'border-color:var(--lamp)' : '', onclick: function () {
+        FX.color = E.clone(c); delete FX.color.name; FX.colorSrc = c; renderAll();
+      } }, [el('i', { style: 'background:' + hex }), c.name]));
+    });
+    var p = cur();
+    if (p) chips.appendChild(el('button', { onclick: function () { FX.color = E.clone(p.color); FX.colorSrc = null; renderAll(); } },
+      [el('i', { style: 'background:' + hexOf(p) }), 'Como «' + p.name + '»']));
+    panel.appendChild(chips);
+    panel.appendChild(el('div', { cls: 'row' }, [el('i', { cls: 'sw', style: 'width:16px;height:16px;border-radius:50%;background:' + E.rgbToHex(E.lightColor(FX.color)) + ';box-shadow:0 0 10px ' + E.rgbToHex(E.lightColor(FX.color)) }),
+      el('span', { cls: 'note', text: 'Color de los próximos efectos' })]));
+    panel.appendChild(slider('Opacidad (intensidad)', { min: 5, max: 100, get: function () { return FX.intensity; }, set: function (v) { FX.intensity = v; }, fmt: pct }));
+    panel.appendChild(slider('Tamaño', { min: 20, max: 400, get: function () { return FX.size; }, set: function (v) { FX.size = v; }, fmt: pct }));
+    panel.appendChild(slider('Difusión', { min: 0, max: 100, get: function () { return FX.diffusion; }, set: function (v) { FX.diffusion = v; }, fmt: pct }));
+    panel.appendChild(el('button', { cls: 'btn primary', style: 'width:100%;margin-top:6px', text: '📍 Colocar con clics en la foto', onclick: function () { startClick('fx'); } }));
+    panel.appendChild(el('button', { cls: 'btn', style: 'width:100%;margin-top:6px', text: 'Añadir en el punto marcado del escenario', onclick: function () {
+      var over = fxOver();
+      if (st.lastPoint) { over.x = st.lastPoint.x; over.y = st.lastPoint.y; }
+      run('Creando efecto', function () { return createLight(FX.type, over); });
+    } }));
+    panel.appendChild(el('p', { cls: 'note', text: 'Cada efecto es una capa propia dentro de RELIGHT (modo «Aire y brillo»): se mueve con Mover (V), se escala y gira con Ctrl+T, y su color e intensidad se cambian en COLOR.' }));
+    panel.appendChild(el('h3', { text: 'Pincel de brillo' }));
+    panel.appendChild(el('p', { cls: 'note', text: 'Pinta brillo y halos a mano (contornos de luz, reflejos, ventanas). Usa el color, la opacidad y el tamaño de pincel de BRUSH.' }));
+    panel.appendChild(el('button', { cls: 'btn', style: 'width:100%', text: '🖌 Pintar brillo con el pincel', onclick: function () {
+      run('Creando pincel de brillo', function () {
+        return createLight('glow_paint', { color: E.clone(FX.color), intensity: FX.intensity }).then(function () {
+          st.tab = 'brush'; activateTool('paint'); return 'Capa de brillo lista.';
+        });
+      });
+    } }));
+  }
+
+  // ---- TONES: máscaras de luminosidad, Dodge & Burn y control selectivo
+  function needScene() { return st.scene || { relight: false, tones: {} }; }
+  function renderTones(panel) {
+    if (!st.doc) { panel.appendChild(el('p', { cls: 'empty', text: 'Abre una foto en Photoshop y pulsa ↻.' })); return; }
+    var sc = needScene();
+    panel.appendChild(el('h3', { text: 'Control selectivo de luces y sombras' }));
+    function tone(kind, label, hint) {
+      panel.appendChild(slider(label, { min: 0, max: 100, get: function () { return sc.tones[kind] || 0; }, set: function (v) { sc.tones[kind] = v; }, fmt: pct,
+        commit: function (v) {
+          run(label, function () { return jsx('lumen_tone', [kind, v, 'false']).then(function (r) { st.scene = r; return v ? label + ': ' + v + '%.' : label + ': apagado.'; }); });
+        } }));
+      panel.appendChild(el('p', { cls: 'note', text: hint }));
+    }
+    tone('recover', 'Recuperar luces', 'Oscurece sólo las zonas claras (máscara de luces 2): cielos, piel quemada, ventanas.');
+    tone('open', 'Abrir sombras', 'Aclara sólo las zonas oscuras (máscara de sombras 2) sin tocar las luces.');
+    panel.appendChild(el('button', { cls: 'btn', text: 'Recalcular máscaras con la foto actual', onclick: function () {
+      run('Recalculando', function () {
+        var chain = Promise.resolve();
+        ['recover', 'open'].forEach(function (k) {
+          if (sc.tones[k]) chain = chain.then(function () { return jsx('lumen_tone', [k, sc.tones[k], 'true']).then(function (r) { st.scene = r; }); });
+        });
+        return chain.then(function () { return 'Máscaras recalculadas.'; });
+      });
+    } }));
+
+    panel.appendChild(el('h3', { text: 'Máscaras de luminosidad' }));
+    panel.appendChild(el('p', { cls: 'note', text: 'Se calculan con la foto sin luces de LUMEN. Nivel 1 = amplio, 3 = sólo lo más extremo.' }));
+    var range = el('select');
+    [['lights', 'Luces'], ['mids', 'Medios tonos'], ['darks', 'Sombras']].forEach(function (o) { range.appendChild(el('option', { value: o[0], text: o[1] })); });
+    range.value = TONE.range;
+    range.addEventListener('change', function () { TONE.range = range.value; renderAll(); });
+    var lvl = el('select');
+    [1, 2, 3].forEach(function (n) { lvl.appendChild(el('option', { value: n, text: 'Nivel ' + n })); });
+    lvl.value = TONE.level; lvl.disabled = TONE.range === 'mids';
+    lvl.addEventListener('change', function () { TONE.level = Number(lvl.value); });
+    panel.appendChild(el('div', { cls: 'row' }, [el('div', { cls: 'grow' }, [range]), el('div', { cls: 'grow' }, [lvl])]));
+    function lum(target, text) {
+      return el('button', { cls: 'btn', text: text, onclick: function () {
+        if (target !== 'selection' && st.sel == null) return status('Selecciona una luz.', 'err');
+        run(text, function () {
+          return jsx('lumen_lumsel', [TONE.range, TONE.level, target, st.sel == null ? -1 : st.sel]).then(function () {
+            return target === 'selection' ? 'Selección cargada en Photoshop: úsala con cualquier ajuste o pinta dentro.' : text + ': listo.';
+          });
+        });
+      } });
+    }
+    panel.appendChild(el('div', { cls: 'grid2' }, [
+      lum('selection', 'Cargar como selección'),
+      lum('protect', 'Luz sólo en ese rango'),
+      lum('paint', 'Pintura de la luz = rango')]));
+    var p = cur();
+    panel.appendChild(el('p', { cls: 'note', text: p ? '«Luz sólo en ese rango» limita «' + p.name + '» a esos tonos (p. ej. luz sólo en las sombras).' : 'Selecciona una luz para limitarla a un rango de tonos.' }));
+
+    panel.appendChild(el('h3', { text: 'Dodge & Burn' }));
+    panel.appendChild(el('div', { cls: 'grid2' }, [
+      el('button', { cls: 'btn' + (st.brush.tool === 'dodge' ? ' on' : ''), text: '☀ Dodge (aclarar)', onclick: function () { activateTool('dodge'); } }),
+      el('button', { cls: 'btn' + (st.brush.tool === 'burn' ? ' on' : ''), text: '☾ Burn (oscurecer)', onclick: function () { activateTool('burn'); } })]));
+    panel.appendChild(el('p', { cls: 'note', text: 'Pinta en la capa «LUMEN · Dodge & Burn» (gris 50 % en Luz suave). Tamaño y opacidad del pincel en BRUSH; para D&B fino usa opacidad 5–15 %.' }));
+  }
+
   // ---- LAYERS
+  function renderRelight(panel) {
+    var sc = needScene();
+    panel.appendChild(el('h3', { text: 'Capa RELIGHT' }));
+    if (!sc.relight) {
+      panel.appendChild(el('p', { cls: 'note', text: 'Todas las luces y efectos van dentro de un grupo editable «LUMEN · RELIGHT». Se crea solo con la primera luz.' }));
+      panel.appendChild(el('button', { cls: 'btn', text: 'Crear capa Relight (y meter las luces actuales)', onclick: function () {
+        run('Creando Relight', function () { return jsx('lumen_relight', ['create', 0]).then(function (r) { st.scene = r; return sync(false); }); });
+      } }));
+      return;
+    }
+    function rl(op, v, msg) { run('Relight', function () { return jsx('lumen_relight', [op, v]).then(function (r) { st.scene = r; renderAll(); return msg; }); }); }
+    panel.appendChild(el('div', { cls: 'row' }, [
+      el('button', { cls: 'btn' + (sc.visible ? ' on' : ''), text: sc.visible ? '● Relight encendido' : '○ Relight apagado', title: 'Antes / después',
+        onclick: function () { rl('visible', String(!sc.visible), sc.visible ? 'Relight apagado (foto original).' : 'Relight encendido.'); } })]));
+    panel.appendChild(slider('Intensidad general', { min: 0, max: 100, get: function () { return sc.opacity; }, set: function (v) { sc.opacity = v; }, fmt: pct,
+      commit: function (v) { rl('opacity', v, 'Intensidad general: ' + v + '%.'); } }));
+    panel.appendChild(slider('Atenuar escena', { min: 0, max: 90, get: function () { return sc.dim || 0; }, set: function (v) { sc.dim = v; }, fmt: pct,
+      commit: function (v) { rl('dim', v, v ? 'Escena atenuada ' + v + '%: tus luces resaltan más.' : 'Escena sin atenuar.'); } }));
+    panel.appendChild(el('p', { cls: 'note', text: 'Atenuar oscurece la foto bajo las luces (como bajar la luz ambiente del set) para que la iluminación nueva mande.' }));
+  }
   function renderLayers(panel) {
     if (!st.doc) { panel.appendChild(el('p', { cls: 'empty', text: 'Abre una foto en Photoshop y pulsa ↻.' })); return; }
+    renderRelight(panel);
     panel.appendChild(el('h3', { text: 'Light Stacking · ' + st.lights.length + ' luz(es)' }));
     if (!st.lights.length) panel.appendChild(el('p', { cls: 'empty', text: 'Todavía no hay luces. Crea una en LIGHTS o aplica un preset.' }));
     st.lights.forEach(function (l) {
@@ -839,7 +1083,7 @@
         el('button', { cls: 'x', title: 'Duplicar', text: '⧉', onclick: function () { st.sel = l.id; duplicateSel(); } }),
         el('button', { cls: 'x', title: 'Borrar', text: '✕', onclick: function () { deleteSel(l.id); } })]));
     });
-    panel.appendChild(el('p', { cls: 'note', text: 'Cada luz es un grupo «LUMEN · …» en el panel Capas de Photoshop: puedes moverlo, agruparlo o cambiar su opacidad también desde allí. La foto original nunca se modifica.' }));
+    panel.appendChild(el('p', { cls: 'note', text: 'Cada luz es un grupo «LUMEN · …» dentro de «LUMEN · RELIGHT» en el panel Capas de Photoshop: puedes moverlo, agruparlo o cambiar su opacidad también desde allí. La foto original nunca se modifica.' }));
     panel.appendChild(el('p', { cls: 'note', text: 'Dodge & Burn: ' + (st.doc.dodgeBurn ? 'capa creada.' : 'se crea al usar Dodge o Burn.') }));
   }
   function solo(id) {
@@ -899,7 +1143,7 @@
   // Al volver al panel sólo se leen las luces (rápido). La miniatura duplica el documento, así que
   // se rehace únicamente con ↻ o al cambiar de foto: hacerlo seguido interfiere con Generator de Photoshop.
   window.addEventListener('focus', function () {
-    if (!CEP || drag || DRAW.active) return;
+    if (!CEP || drag || DRAW.active || CLICK.active || QUICK.active) return;
     run('Sincronizando', function () { return sync(false); });
   });
   loadUser();

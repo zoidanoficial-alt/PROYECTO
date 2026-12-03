@@ -53,7 +53,22 @@
     { id: 'painted', name: 'Luz pintada', hint: 'Sin forma: la luz aparece sólo donde pintas con «Pintar luz».',
       shape: 'painted', size: 1, aspect: 1, softness: 0.5, falloff: 1, blend: 'surface' },
     { id: 'shadow', name: 'Sombra pintada', hint: 'Reduce la luz: pinta sombras orgánicas sobre la foto.',
-      shape: 'painted', size: 1, aspect: 1, softness: 0.5, falloff: 1, blend: 'shadow', shadow: true }
+      shape: 'painted', size: 1, aspect: 1, softness: 0.5, falloff: 1, blend: 'shadow', shadow: true },
+    { id: 'glow_paint', name: 'Pincel de brillo', hint: 'Brillo que se suma donde pintas (halo luminoso a mano).', fx: true,
+      shape: 'painted', size: 1, aspect: 1, softness: 0.5, falloff: 1, blend: 'air' },
+    // Efectos luminosos (pestaña FX): se colocan con clics y se suman a la luz («Aire y brillo»).
+    { id: 'fx_star', name: 'Destello estrella', hint: 'Núcleo brillante con rayos en cruz y en diagonal.', fx: true,
+      shape: 'star', size: 0.22, aspect: 1, softness: 0.5, falloff: 1, blend: 'air' },
+    { id: 'fx_halo', name: 'Halo', hint: 'Anillo de luz alrededor de un núcleo suave.', fx: true,
+      shape: 'halo', size: 0.18, aspect: 1, softness: 0.5, falloff: 1, blend: 'air' },
+    { id: 'fx_bokeh', name: 'Bokeh', hint: 'Disco desenfocado con el borde más brillante.', fx: true,
+      shape: 'bokeh', size: 0.08, aspect: 1, softness: 0.3, falloff: 1, blend: 'air' },
+    { id: 'fx_orb', name: 'Orbe de brillo', hint: 'Bola de luz difusa: lámparas, velas, faros.', fx: true,
+      shape: 'orb', size: 0.12, aspect: 1, softness: 0.6, falloff: 1, blend: 'air' },
+    { id: 'fx_streak', name: 'Destello anamórfico', hint: 'Línea horizontal de luz de lente anamórfica.', fx: true,
+      shape: 'streak', size: 0.5, aspect: 1, softness: 0.5, falloff: 1, blend: 'air' },
+    { id: 'fx_sparkle', name: 'Chispa', hint: 'Brillo de cuatro puntas, fino (joyas, ojos, metal).', fx: true,
+      shape: 'sparkle', size: 0.06, aspect: 1, softness: 0.4, falloff: 1, blend: 'air' }
   ];
   var LIGHTS_BY_ID = {};
   LIGHTS.forEach(function (l) { LIGHTS_BY_ID[l.id] = l; });
@@ -155,8 +170,8 @@
     var L = {
       type: t.id, name: t.name.toUpperCase(),
       // color
-      color: t.shadow ? { mode: 'hsi', hue: 230, sat: 45 } : { mode: 'cct', kelvin: 5600, tint: 0 },
-      intensity: t.shadow ? 60 : 75,          // 0–200 %
+      color: t.shadow ? { mode: 'hsi', hue: 230, sat: 45 } : (t.fx ? { mode: 'cct', kelvin: 4200, tint: 0 } : { mode: 'cct', kelvin: 5600, tint: 0 }),
+      intensity: t.shadow ? 60 : (t.fx ? 90 : 75),          // 0–200 %
       blend: t.blend,
       // forma y posición (fracciones del documento)
       x: 0.35, y: 0.35, size: t.size, aspect: t.aspect, angle: 0,
@@ -232,6 +247,34 @@
         r = Math.sqrt(u * u + v * v);
         return (0.8 + 0.2 * Math.exp(-Math.pow((r - 0.75) / 0.12, 2))) * (1 - smoothstep(1 - soft * 0.7, 1.15, r)) *
           (1 - 0.2 * Math.pow(Math.min(r, 1), 2 * fo));
+      // ---- efectos luminosos
+      case 'star': {
+        r = Math.sqrt(u * u + v * v);
+        var w0 = 0.012 + 0.03 * soft, core = Math.exp(-Math.pow(r / 0.07, 2)) + 0.5 * Math.exp(-Math.pow(r / 0.25, 2));
+        var main = Math.exp(-Math.pow(v / w0, 2)) * Math.exp(-Math.abs(u) * 3.2 / fo) + Math.exp(-Math.pow(u / w0, 2)) * Math.exp(-Math.abs(v) * 3.2 / fo);
+        var d1 = (u + v) * 0.7071, d2 = (u - v) * 0.7071;
+        var diag = 0.55 * (Math.exp(-Math.pow(d2 / w0, 2)) * Math.exp(-Math.abs(d1) * 6 / fo) + Math.exp(-Math.pow(d1 / w0, 2)) * Math.exp(-Math.abs(d2) * 6 / fo));
+        return Math.min(1, core + main + diag);
+      }
+      case 'halo':
+        r = Math.sqrt(u * u + v * v);
+        return Math.min(1, 0.85 * Math.exp(-Math.pow((r - 0.72) / (0.035 + 0.06 * soft), 2)) + 0.6 * Math.exp(-Math.pow(r / 0.22, 2)) +
+          0.12 * Math.exp(-Math.pow(r / 0.7, 2)));
+      case 'bokeh':
+        r = Math.sqrt(u * u + v * v);
+        return (0.55 + 0.45 * Math.exp(-Math.pow((r - 0.93) / 0.05, 2))) * (1 - smoothstep(1 - 0.04 - soft * 0.1, 1, r));
+      case 'orb':
+        r = Math.sqrt(u * u + v * v);
+        return Math.min(1, Math.exp(-Math.pow(r / (0.25 + 0.2 * soft), 2)) + 0.35 * Math.exp(-Math.pow(r / 0.8, 2) * fo));
+      case 'streak':
+        return Math.min(1, Math.exp(-Math.pow(v / (0.015 + 0.02 * soft), 2)) * Math.exp(-Math.pow(Math.abs(u) / 0.75, 1.3) * fo) +
+          0.8 * Math.exp(-Math.pow(u / 0.05, 2) - Math.pow(v / 0.05, 2)) + 0.25 * Math.exp(-Math.pow(v / 0.08, 2)) * Math.exp(-Math.pow(u / 0.35, 2)));
+      case 'sparkle': {
+        r = Math.sqrt(u * u + v * v);
+        var w1 = 0.02 + 0.02 * soft;
+        return Math.min(1, Math.exp(-Math.pow(r / 0.06, 2)) + Math.exp(-Math.pow(v / w1, 2)) * Math.pow(Math.max(0, 1 - Math.abs(u)), 3) +
+          Math.exp(-Math.pow(u / w1, 2)) * Math.pow(Math.max(0, 1 - Math.abs(v)), 3));
+      }
       default:
         return 0;
     }
@@ -279,6 +322,9 @@
     var w = Math.max(0.02, s.aspect), soft = clamp(s.softness, 0.02, 1);
     switch (shape) {
       case 'radial': return { eu: 1.03, ev: 1.03 };
+      case 'star': case 'halo': case 'orb': case 'sparkle': return { eu: 1.05, ev: 1.05 };
+      case 'bokeh': return { eu: 1.04, ev: 1.04 };
+      case 'streak': return { eu: 1.05, ev: 0.22 };
       case 'monolight': return { eu: 2.25, ev: 2.25 };
       case 'softbox': return { eu: 1 + soft * 0.35 + 0.08, ev: 1 + soft * 0.35 + 0.08 };
       case 'spot': return { eu: 1.6, ev: 1.6 };

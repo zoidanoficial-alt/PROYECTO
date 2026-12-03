@@ -1,7 +1,7 @@
 /* Photoshop simulado SÓLO para las pruebas del panel en un navegador (no se instala con el plugin).
    Registra cada llamada que hace el panel y mantiene una lista de luces como lo haría lumen.jsx. */
 (function () {
-  var S = { nextId: 100, lights: [], calls: [], files: {} };
+  var S = { nextId: 100, lights: [], calls: [], files: {}, clicks: [], scene: { relight: false, tones: { recover: 0, open: 0 } } };
   window.__LUMEN_TEST__ = S;
   function args(call) {
     var m = /^(\w+)\((.*)\)$/.exec(call);
@@ -19,16 +19,26 @@
   var H = {
     lumen_ping: function () { return ok({ version: '1.0.0', ps: '19.1.0' }); },
     lumen_list: function () { return ok({ open: true, name: 'retrato.psd', w: 6000, h: 4000, dodgeBurn: S.db || null,
-      lights: S.lights.map(function (l) { return { id: l.id, name: l.name, visible: l.visible, opacity: l.opacity, params: l.params, corners: l.corners || null }; }) }); },
+      scene: S.scene, lights: S.lights.map(function (l) { return { id: l.id, name: l.name, visible: l.visible, opacity: l.opacity, params: l.params, corners: l.corners || null }; }) }); },
     lumen_preview: function () { return ok({ w: 720, h: 480 }); },
     lumen_create: function (cfg) { cfg = JSON.parse(cfg); var id = S.nextId++;
       S.lights.unshift({ id: id, name: cfg.name, visible: true, opacity: cfg.opacity, params: cfg.params, hex: cfg.hex, blend: cfg.blend, tile: cfg.tile, painted: cfg.painted,
         corners: cfg.tile ? corners(cfg.cx, cfg.cy, cfg.tw, cfg.th, cfg.angle) : null });
+      if (!S.scene.relight) { S.scene.relight = true; S.scene.opacity = 100; S.scene.visible = true; S.scene.dim = 0; }
       return ok({ id: id, fillId: id + 1000, method: 'aplicar imagen', warning: '' }); },
     lumen_update: function (id, cfg) { cfg = JSON.parse(cfg); var l = find(id); if (!l) return JSON.stringify({ ok: false, error: 'no existe' });
       ['name', 'hex', 'blend', 'opacity', 'params', 'map'].forEach(function (k) { if (cfg[k] !== undefined && cfg[k] !== '') l[k] = cfg[k]; });
       return ok({ id: l.id }); },
-    lumen_select: function (id) { return ok({ id: Number(id) }); },
+    lumen_select: function (id) { S.tool = 'move'; return ok({ id: Number(id) }); },
+    lumen_clicktool: function () { S.tool = 'colorSampler'; return ok({ tool: 'colorSampler' }); },
+    lumen_clickinfo: function () { var c = S.tool === 'colorSampler' ? S.clicks.shift() : null;
+      return ok(c ? { click: true, x: c[0], y: c[1], w: 6000, h: 4000 } : { click: false }); },
+    lumen_quicktool: function () { S.tool = 'quickSelect'; S.selection = null; return ok({ tool: 'quickSelect' }); },
+    lumen_relight: function (op, v) { var sc = S.scene; sc.relight = true; if (sc.opacity === undefined) { sc.opacity = 100; sc.visible = true; sc.dim = 0; }
+      if (op === 'opacity') sc.opacity = Number(v); else if (op === 'visible') sc.visible = v === 'true'; else if (op === 'dim') sc.dim = Number(v);
+      return ok(sc); },
+    lumen_lumsel: function (range, level, target, id) { S.lumsel = [range, Number(level), target, Number(id)]; return ok({ sel: true }); },
+    lumen_tone: function (kind, op, refresh) { S.scene.tones[kind] = Number(op); S.toneCalls = (S.toneCalls || 0) + 1; return ok(S.scene); },
     lumen_visible: function (id, on) { find(id).visible = on === 'true'; return ok({}); },
     lumen_delete: function (id) { S.lights = S.lights.filter(function (l) { return l.id !== Number(id); }); return ok({}); },
     lumen_duplicate: function (id, name, params) { var l = find(id), nid = S.nextId++;

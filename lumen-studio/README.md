@@ -63,13 +63,38 @@ Las luces pintadas y el Rim Light usan un relleno de color sólido con máscara,
 | Sección | Qué hace |
 |---|---|
 | **Escenario** | Miniatura de la foto con la vista previa de las luces. También puedes arrastrar aquí el punto para mover la luz, el borde punteado para cambiar el tamaño y el punto blanco para girarla (**Light Positioning**). Lo más fluido, de todos modos, es moverla directamente en la foto. |
-| **LIGHTS** | **Dibujar luz en la foto** (óvalo o lazo, con suavizado e invertir) y catálogo: Radial, RGB Monolight, Softbox, Softbox + Grid, LED Tube, Spotlight, Fresnel, Rim Light, Beauty Dish, Ring Light, Ambient Light, Luz pintada, Sombra pintada. También nombre, modo de la luz, duplicar y borrar. |
+| **LIGHTS** | **Dibujar luz en la foto** (óvalo o lazo, con suavizado e invertir), **✋ Elegir zonas con el mouse** (Selección rápida sobre la foto y «Bañar con luz»), **📍 Clic para colocar luces** (cada clic en la foto crea una luz ahí) y catálogo: Radial, RGB Monolight, Softbox, Softbox + Grid, LED Tube, Spotlight, Fresnel, Rim Light, Beauty Dish, Ring Light, Ambient Light, Luz pintada, Sombra pintada. También nombre, modo de la luz, duplicar y borrar. |
 | **COLOR** | Rueda de 360°, Hue, Saturation, modo temperatura de 2000–10000 K con Tint verde-magenta, Intensity de 0–200 %, HEX, presets de color y colores guardados. |
 | **BRUSH** | Paint Light, Erase Light, Paint Shadow, Light Mask (proteger), Unprotect, Dodge, Burn. Ajusta el pincel de Photoshop (tamaño, dureza, opacidad, flujo) y apunta a la máscara correcta. **Light Spread** suaviza y expande lo pintado. |
 | **SHAPE** | Posición, tamaño, proporción, ángulo, suavidad, **Light Falloff** (caída), distancia aparente y modificadores: Softbox, Grid, Snoot, Barn Doors, Diffuser, Reflector, Fresnel. |
 | **MASKS** | **Light Occlusion**: proteger el sujeto (la luz sólo afecta al fondo), sólo el sujeto, limitar a tu selección, invertir, suavizar. Usa «Seleccionar sujeto» de Photoshop. |
-| **LAYERS** | **Light Stacking**: todas las luces, con encender/apagar, solo, duplicar y borrar. |
+| **FX** | Efectos luminosos: Destello estrella, Halo, Bokeh, Orbe de brillo, Destello anamórfico y Chispa, con color, opacidad, tamaño y difusión; se colocan con clics en la foto. **Pincel de brillo**: halos y reflejos pintados a mano. |
+| **TONES** | **Control selectivo**: «Recuperar luces» y «Abrir sombras» (rellenos limitados por máscaras de luminosidad). **Máscaras de luminosidad** Luces/Medios/Sombras nivel 1–3: como selección o para limitar una luz a un rango de tonos. **Dodge & Burn**. |
+| **LAYERS** | **Capa RELIGHT**: intensidad general, «Atenuar escena» y antes/después. **Light Stacking**: todas las luces, con encender/apagar, solo, duplicar y borrar. |
 | **PRESETS** | Hollywood Lighting, Teal & Orange, Cyberpunk, Neon Blue, Neon Red, Golden Hour, Cold Moon, Dramatic Portrait, Beauty Lighting, Editorial Fashion. Crean luces editables, no filtros. Puedes guardar tus propios esquemas: se guardan en `Documentos/LUMEN STUDIO/lumen.json`. |
+
+### Capa RELIGHT
+
+Todas las luces y efectos se crean dentro del grupo **«LUMEN · RELIGHT»** (modo Pasar a través), que sigue siendo editable:
+
+- su opacidad es la **intensidad general** de toda la iluminación;
+- su ojo es el **antes/después**;
+- **«Atenuar escena»** añade al fondo del grupo un relleno negro en Multiplicar, para oscurecer la foto y que tus luces manden.
+
+Los documentos con luces de versiones anteriores siguen funcionando: al crear la capa Relight, las luces sueltas entran en el grupo.
+
+### Clics y zonas en la foto
+
+- **Clic para colocar**: LUMEN activa el **Muestreador de color** de Photoshop. Cada clic deja una muestra; el panel la lee, crea la luz o el efecto en ese punto y la borra. Por eso, al entrar en este modo, se borran los puntos de muestra que tuvieras.
+- **Elegir zonas**: LUMEN activa la **Selección rápida** (W). Pintas sobre lo que quieres iluminar y pulsas **«Bañar con luz»**. Se crea una luz pintada con esa zona suavizada, y puedes seguir eligiendo más zonas.
+
+### Máscaras de luminosidad
+
+Se calculan desde la foto (Ctrl+clic en RGB) con las capas de LUMEN ocultas un momento:
+
+- Luces 1 = luminosidad; Luces 2 y 3 = intersecciones sucesivas.
+- Sombras = lo inverso.
+- Medios = todo − Luces 2 − Sombras 2.
 
 ### Cómo actúa cada luz (modo de fusión)
 
@@ -92,6 +117,7 @@ Usa **Seleccionar sujeto** de Photoshop sobre tu foto (la capa visible más alta
 
 - Photoshop no conoce la geometría 3D, la profundidad ni los materiales de la foto. LUMEN simula la luz con capas, máscaras, formas calculadas y modos de fusión, no con una simulación física.
 - Un panel CEP no puede pintar dentro del lienzo de Photoshop. Por eso los pinceles de LUMEN preparan el **pincel de Photoshop** sobre la máscara correcta, y tú pintas en la foto como siempre.
+- Photoshop no avisa a un panel de los clics en el lienzo. LUMEN los detecta por el punto de muestra del Muestreador de color (revisa unas 3 veces por segundo).
 - La vista previa del escenario es aproximada. El resultado real es el que ves en Photoshop.
 
 ## Archivos
