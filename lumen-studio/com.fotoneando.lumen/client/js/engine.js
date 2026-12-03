@@ -9,10 +9,12 @@
  *
  * Funciona en el panel (CEP, con Node) y en Node para las pruebas.
  */
-(function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory();
-  else root.LumenEngine = factory();
-})(this, function () {
+(function (factory) {
+  // En el panel de Photoshop (CEP con Node) existen a la vez «window» y «module»: hay que publicar en los dos.
+  var api = factory();
+  if (typeof window !== 'undefined') window.LumenEngine = api;
+  if (typeof module === 'object' && module && module.exports) module.exports = api;
+})(function () {
   'use strict';
 
   // ------------------------------------------------------------------ utilidades

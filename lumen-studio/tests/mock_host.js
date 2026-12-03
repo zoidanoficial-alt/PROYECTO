@@ -33,6 +33,8 @@
     var c = args(call); S.calls.push(c);
     setTimeout(function () { cb(H[c.fn] ? H[c.fn].apply(null, c.a) : 'EvalScript error.'); }, 5);
   } };
+  // Como en CEP con Node: existen «module» y «require» además de «window».
+  window.module = { exports: {} };
   // Node simulado: el mapa de emisión se «escribe» guardando su promedio para comprobarlo.
   window.require = function (m) {
     if (m === 'fs') return { existsSync: function () { return false; }, mkdirSync: function () {}, readFileSync: function () { return '{}'; },
