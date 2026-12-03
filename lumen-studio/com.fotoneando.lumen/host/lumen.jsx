@@ -319,18 +319,27 @@ function applyMapToMask(doc, fillLayer, pngPath) {
     return method;
 }
 
-// Selecciona la capa más baja (la foto) para que «Seleccionar sujeto» analice la imagen original.
-function selectBaseLayer(doc) {
-    var bottom = doc.layers[doc.layers.length - 1];
-    doc.activeLayer = bottom;
-    return bottom;
+// La foto: la capa visible más alta que no es de LUMEN (no el «Fondo» blanco de debajo).
+function selectPhotoLayer(doc) {
+    for (var i = 0; i < doc.layers.length; i++) {
+        var L = doc.layers[i];
+        if (!L.visible || isLight(L) || L.name === LUMEN_DB_NAME) continue;
+        doc.activeLayer = L;
+        return L;
+    }
+    doc.activeLayer = doc.layers[doc.layers.length - 1];
+    return doc.activeLayer;
+}
+function autoCutout(all) {
+    var d = new ActionDescriptor();
+    d.putBoolean(sTID("sampleAllLayers"), !!all);
+    executeAction(sTID("autoCutout"), d, DialogModes.NO);
 }
 function selectSubject(doc) {
-    selectBaseLayer(doc);
+    var photo = selectPhotoLayer(doc);
     try {
-        var d = new ActionDescriptor();
-        d.putBoolean(sTID("sampleAllLayers"), false);
-        executeAction(sTID("autoCutout"), d, DialogModes.NO);
+        try { autoCutout(false); } catch (e0) { autoCutout(true); }
+        if (!hasSelection(doc)) autoCutout(true);
     } catch (e) {
         throw new Error("«Seleccionar sujeto» no está disponible en esta versión de Photoshop (requiere CC 2018 19.1 o posterior). " +
             "Haz una selección a mano y usa «Desde la selección».");
@@ -376,6 +385,18 @@ function lumen_create(cfgJSON) {
     } catch (e) { return fail(e); }
 }
 function lumenCreateImpl(doc, cfg) {
+    var saved = null;
+    if (hasSelection(doc)) {                            // se guarda y se recupera al final
+        saved = doc.channels.add(); saved.name = "LUMEN selección";
+        doc.selection.store(saved);
+        doc.selection.deselect();
+    }
+    try { return lumenCreateInner(doc, cfg); }
+    finally {
+        if (saved) { try { doc.selection.load(saved); } catch (e) {} try { saved.remove(); } catch (e2) {} }
+    }
+}
+function lumenCreateInner(doc, cfg) {
     doc.activeLayer = doc.layers[0];                    // la luz se crea arriba de todo
     var fill;
     if (cfg.tile) {
@@ -620,8 +641,10 @@ function lumenMaskImpl(doc, id, which, op) {
     if (op === "subject" || op === "notsubject") {
         selectSubject(doc);
         sel = op;
-    } else if (op === "selection") {
+    } else if (op === "selection" || op.indexOf("selection:") === 0) {
         if (!hasSelection(doc)) throw new Error("No hay ninguna selección activa en Photoshop.");
+        var fr = op.indexOf(":") > 0 ? Number(op.split(":")[1]) : 0;
+        if (fr > 0) doc.selection.feather(UnitValue(fr, "px"));
         sel = "selection";
     }
     var stored = null;
@@ -697,6 +720,35 @@ function lumenRimImpl(doc, id, angle, width, feather) {
     targetComposite();
     if (empty) throw new Error("El contorno quedó vacío: aumenta el «Ancho del contorno».");
     return { id: layerId(g) };
+}
+
+// Prepara el dibujo de una luz en la foto: quita la selección y elige el Marco elíptico (o el Lazo).
+function lumen_tool(tool) {
+    try {
+        var doc = needDoc();
+        if (hasSelection(doc)) doc.selection.deselect();
+        var cls = tool === "lasso" ? sTID("lassoTool") : sTID("marqueeEllipTool");
+        var t = new ActionDescriptor(), tr = new ActionReference();
+        tr.putClass(cls);
+        t.putReference(cTID("null"), tr);
+        executeAction(cTID("slct"), t, DialogModes.NO);
+        selectPhotoLayer(doc);
+        return ok({ tool: tool });
+    } catch (e) { return fail(e); }
+}
+// Límites de la selección activa (o sel: false).
+function lumen_selinfo() {
+    try {
+        if (!hasDoc()) return ok({ sel: false });
+        var doc = app.activeDocument;
+        if (!hasSelection(doc)) return ok({ sel: false });
+        var b = doc.selection.bounds;
+        return ok({ sel: true, b: [b[0].as("px"), b[1].as("px"), b[2].as("px"), b[3].as("px")] });
+    } catch (e) { return ok({ sel: false }); }
+}
+function lumen_deselect() {
+    try { if (hasDoc() && hasSelection(app.activeDocument)) app.activeDocument.selection.deselect(); return ok({}); }
+    catch (e) { return fail(e); }
 }
 
 // Miniatura de la foto para el panel (JPEG en la ruta indicada).

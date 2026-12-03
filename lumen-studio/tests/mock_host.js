@@ -36,6 +36,9 @@
     lumen_brush: function (id, tool) { if (tool === 'dodge' || tool === 'burn') S.db = 999; return ok({ target: tool + ' en ' + id, warnings: [] }); },
     lumen_mask: function (id, which, op) { return ok({ id: Number(id) }); },
     lumen_rim: function (id) { return ok({ id: Number(id) }); },
+    lumen_tool: function (tool) { S.tool = tool; S.selection = null; return ok({ tool: tool }); },
+    lumen_selinfo: function () { return ok(S.selection ? { sel: true, b: S.selection } : { sel: false }); },
+    lumen_deselect: function () { S.selection = null; return ok({}); },
     lumen_reshape: function (id, cfg) { cfg = JSON.parse(cfg); var l = find(id); l.tile = cfg.tile; l.params = cfg.params;
       l.corners = corners(cfg.cx, cfg.cy, cfg.tw, cfg.th, cfg.angle); return ok({ id: l.id }); },
     lumen_move: function (id, dx, dy, sc, da) { var l = find(id), c = l.corners, cx = (c[0] + c[4]) / 2, cy = (c[1] + c[5]) / 2;

@@ -58,6 +58,7 @@
     lastPoint: null
   };
   var PARAMS = {};        // id de la luz → parámetros
+  var DRAW = { type: 'radial', feather: 50, invert: false, active: null };   // dibujar la luz en la foto
   var USER = { setups: [], colors: [] };
   var DATA_DIR = (os && path) ? path.join(os.homedir(), 'Documents', 'LUMEN STUDIO') : null;
 
@@ -438,6 +439,7 @@
     return iconCache[t.id];
   }
   function renderLights(panel) {
+    if (st.doc) renderDraw(panel);
     panel.appendChild(el('h3', { text: 'Catálogo de luminarias' }));
     panel.appendChild(el('p', { cls: 'note', text: 'Haz clic en el escenario para elegir dónde va la luz y luego en una luminaria. Cada luz se crea como un grupo independiente en Photoshop.' }));
     var grid = el('div', { cls: 'grid2' });
@@ -469,6 +471,94 @@
       el('button', { cls: 'btn', text: 'Duplicar', onclick: duplicateSel }),
       el('button', { cls: 'btn danger', text: 'Borrar', onclick: deleteSel })]));
   }
+  // ---- dibujar la luz en la foto (como el filtro radial de Camera Raw)
+  function colorForNew() { var p = cur(); return p ? E.clone(p.color) : null; }
+  function startDraw() {
+    if (!st.doc) return status('Abre una foto en Photoshop y pulsa ↻.', 'err');
+    var tool = DRAW.type === 'exact' ? 'lasso' : 'ellipse';
+    run('Preparando el dibujo', function () {
+      return jsx('lumen_tool', [tool]).then(function () {
+        DRAW.active = { t0: Date.now(), last: null, stable: 0 };
+        renderAll();
+        setTimeout(pollDraw, 400);
+        return tool === 'lasso' ? 'Dibuja con el Lazo la zona que quieres iluminar…' : 'Arrastra un óvalo sobre la foto donde quieres la luz…';
+      });
+    });
+  }
+  function cancelDraw(msg) { DRAW.active = null; renderAll(); status(msg || 'Dibujo cancelado.', ''); }
+  function pollDraw() {
+    var d = DRAW.active;
+    if (!d) return;
+    if (Date.now() - d.t0 > 120000) return cancelDraw('Se canceló el dibujo: pasaron 2 minutos sin óvalo.');
+    jsx('lumen_selinfo').then(function (r) {
+      if (DRAW.active !== d) return;
+      if (r.sel) {
+        var key = r.b.map(Math.round).join(',');
+        if (key === d.last) d.stable++; else { d.last = key; d.stable = 0; }
+        if (d.stable >= 2) { DRAW.active = null; finishDraw(r.b); return; }   // el óvalo dejó de cambiar
+      }
+      setTimeout(pollDraw, 350);
+    }).catch(function (e) { cancelDraw(e.message); });
+  }
+  function finishDraw(b) {
+    var W = st.doc.w, H = st.doc.h, col = colorForNew();
+    var minSide = Math.min(b[2] - b[0], b[3] - b[1]);
+    if (DRAW.type === 'exact' || DRAW.invert) {
+      // forma exacta de la selección (o invertida): luz con la selección suavizada como pintura
+      var feather = Math.round(DRAW.feather / 100 * 0.35 * minSide);
+      run('Creando la luz desde tu dibujo', function () {
+        var over = { name: DRAW.invert ? 'FUERA DEL ÓVALO' : 'SELECCIÓN' };
+        if (col) over.color = col;
+        return createLight('painted', over).then(function () {
+          return jsx('lumen_mask', [st.sel, 'paint', 'selection:' + feather]);
+        }).then(function () {
+          return DRAW.invert ? jsx('lumen_mask', [st.sel, 'paint', 'invert']) : null;
+        }).then(function () { return jsx('lumen_deselect'); })
+          .then(function () { renderAll(); return 'Luz creada desde tu dibujo. Ajusta color e intensidad en COLOR.'; });
+      });
+      return;
+    }
+    run('Creando la luz en el óvalo', function () {
+      return jsx('lumen_deselect').then(function () {
+        var p = E.newLight(DRAW.type);
+        if (DRAW.type === 'radial') p.softness = DRAW.feather / 100;
+        E.fitToBounds(p, b, W, H);
+        var over = { x: p.x, y: p.y, size: p.size, aspect: p.aspect, angle: p.angle, softness: p.softness };
+        if (col) over.color = col;
+        return createLight(DRAW.type, over);
+      });
+    });
+  }
+  function renderDraw(panel) {
+    panel.appendChild(el('h3', { text: 'Dibujar la luz en la foto' }));
+    if (DRAW.active) {
+      panel.appendChild(el('p', { cls: 'note warn', text: DRAW.type === 'exact'
+        ? 'Dibuja con el Lazo sobre la foto la zona que quieres iluminar. Al soltar, LUMEN crea la luz.'
+        : 'Arrastra un óvalo sobre la foto (Mayús = círculo, Alt = desde el centro). Al soltar, LUMEN crea la luz.' }));
+      panel.appendChild(el('button', { cls: 'btn', text: 'Cancelar', onclick: function () { cancelDraw(); } }));
+      return;
+    }
+    panel.appendChild(el('p', { cls: 'note', text: 'Como el filtro radial de Camera Raw: dibuja sobre la foto la zona que quieres iluminar. Después la ajustas ahí mismo con Ctrl+T.' }));
+    var type = el('select');
+    type.appendChild(el('option', { value: 'radial', text: 'Radial (como Camera Raw)' }));
+    E.LIGHTS.forEach(function (t) {
+      if (['radial', 'rim', 'painted', 'shadow', 'ambient'].indexOf(t.id) < 0) type.appendChild(el('option', { value: t.id, text: t.name }));
+    });
+    type.appendChild(el('option', { value: 'exact', text: 'Forma libre (Lazo)' }));
+    type.value = DRAW.type;
+    type.addEventListener('change', function () { DRAW.type = type.value; renderAll(); });
+    panel.appendChild(el('div', { cls: 'row' }, [el('span', { text: 'Luz' }), el('div', { cls: 'grow' }, [type])]));
+    if (DRAW.type === 'radial' || DRAW.type === 'exact' || DRAW.invert) {
+      panel.appendChild(slider('Suavizar (borde)', { min: 0, max: 100, get: function () { return DRAW.feather; }, set: function (v) { DRAW.feather = v; }, fmt: String }));
+    }
+    var inv = el('input', { type: 'checkbox' }); inv.checked = DRAW.invert;
+    inv.addEventListener('change', function () { DRAW.invert = inv.checked; renderAll(); });
+    panel.appendChild(el('label', { cls: 'chk' }, [inv, 'Invertir: iluminar todo menos lo dibujado']));
+    panel.appendChild(el('button', { cls: 'btn primary', style: 'width:100%;margin-top:8px', text: '◯  Dibujar luz en la foto', onclick: startDraw }));
+    var c = cur();
+    if (c) panel.appendChild(el('p', { cls: 'note', text: 'La nueva luz usará el color de «' + c.name + '». Elige otro en COLOR antes de dibujar si quieres.' }));
+  }
+
   function duplicateSel() {
     var id = st.sel, p = cur(); if (id == null) return;
     var q = E.clone(p); q.name = uniqueName(p.name + ' COPIA');
@@ -491,7 +581,7 @@
   var wheelCanvas = null;
   function drawWheel(p) {
     var c = wheelCanvas; if (!c) return;
-    var dpr = window.devicePixelRatio || 1, S = 150 * dpr; c.width = S; c.height = S;
+    var dpr = window.devicePixelRatio || 1, S = Math.round(150 * dpr); c.width = S; c.height = S;
     var g = c.getContext('2d'), img = g.createImageData(S, S), r0 = S / 2;
     for (var y = 0; y < S; y++) for (var x = 0; x < S; x++) {
       var dx = x - r0, dy = y - r0, d = Math.sqrt(dx * dx + dy * dy) / (r0 - 2), i = (y * S + x) * 4;
@@ -806,7 +896,13 @@
     b.addEventListener('click', function () { st.tab = b.getAttribute('data-tab'); renderAll(); });
   });
   $('btnSync').addEventListener('click', function () { run('Leyendo Photoshop', function () { return sync(true); }); });
-  window.addEventListener('focus', function () { if (CEP && !drag) run('Sincronizando', function () { return sync(false); }); });
+  var lastThumb = 0;
+  window.addEventListener('focus', function () {
+    if (!CEP || drag || DRAW.active) return;
+    var thumb = Date.now() - lastThumb > 4000;
+    if (thumb) lastThumb = Date.now();
+    run('Sincronizando', function () { return sync(thumb); });
+  });
   loadUser();
   renderAll();
   if (CEP) run('Conectando con Photoshop', function () { return jsx('lumen_ping').then(function () { return sync(true); }); });

@@ -28,6 +28,8 @@
   // ------------------------------------------------------------------ catálogo de luminarias
   // shape: forma de la emisión. Los valores por defecto son el punto de partida editable de cada lámpara.
   var LIGHTS = [
+    { id: 'radial', name: 'Radial', hint: 'Como el filtro radial de Camera Raw: ilumina un óvalo con el borde suavizado («Suavidad»).',
+      shape: 'radial', size: 0.4, aspect: 1, softness: 0.5, falloff: 1.0, blend: 'surface' },
     { id: 'monolight', name: 'RGB Monolight', hint: 'Cabeza RGB con reflector estándar: centro intenso y halo amplio (tipo Godox RS60R).',
       shape: 'monolight', size: 0.42, aspect: 1, softness: 0.55, falloff: 1.0, blend: 'surface' },
     { id: 'softbox', name: 'Softbox', hint: 'Luz grande y envolvente, transiciones muy suaves.',
@@ -195,6 +197,9 @@
   function profile(shape, u, v, s) {
     var r, soft = clamp(s.softness, 0.02, 1), fo = Math.max(0.1, s.falloff);
     switch (shape) {
+      case 'radial':
+        r = Math.sqrt(u * u + v * v);
+        return 1 - smoothstep(1 - soft * 0.95 - 0.02, 1, r);
       case 'monolight':
         r = Math.sqrt(u * u + v * v);
         return Math.min(1, 0.75 * Math.exp(-Math.pow(r / 0.45, 2) * fo) + 0.4 * Math.exp(-r * r * fo * 1.1)) *
@@ -273,6 +278,7 @@
   function extent(shape, s) {
     var w = Math.max(0.02, s.aspect), soft = clamp(s.softness, 0.02, 1);
     switch (shape) {
+      case 'radial': return { eu: 1.03, ev: 1.03 };
       case 'monolight': return { eu: 2.25, ev: 2.25 };
       case 'softbox': return { eu: 1 + soft * 0.35 + 0.08, ev: 1 + soft * 0.35 + 0.08 };
       case 'spot': return { eu: 1.6, ev: 1.6 };
@@ -350,6 +356,21 @@
       if (t.shape === 'tube') { L.size *= kw; L.aspect *= kh / kw; }
       else { L.size *= kh; L.aspect *= kw / kh; }
     }
+    return L;
+  }
+
+  // Coloca una luz para que su núcleo llene el rectángulo b = [izq, arriba, der, abajo] (en px del documento).
+  function fitToBounds(L, b, docW, docH) {
+    var t = LIGHTS_BY_ID[L.type] || LIGHTS[0];
+    var w = Math.max(4, b[2] - b[0]), h = Math.max(4, b[3] - b[1]), ar = docW / docH;
+    L.x = (b[0] + b[2]) / 2 / docW; L.y = (b[1] + b[3]) / 2 / docH; L.angle = 0;
+    var Rwant, k = 0.5 * Math.sqrt(1 + 1 / (ar * ar)) * docW;
+    if (t.shape === 'tube') {
+      if (h > w) { L.angle = 90; var tmp = w; w = h; h = tmp; }
+      Rwant = w / 2; L.aspect = clamp(h / w, 0.02, 0.6);
+    } else { Rwant = h / 2; L.aspect = clamp(w / h, 0.1, 4); }
+    var eff = effectiveShape(L).size / Math.max(1e-6, L.size);       // modificadores y distancia
+    L.size = clamp(Rwant / k / eff, 0.01, 4);
     return L;
   }
 
@@ -484,6 +505,6 @@
     SETUPS: SETUPS, newLight: newLight, effectiveShape: effectiveShape, renderEmission: renderEmission, mapSize: mapSize,
     lightColor: lightColor, fillColor: fillColor, kelvinToRgb: kelvinToRgb, hsvToRgb: hsvToRgb, rgbToHsv: rgbToHsv, rgbToHex: rgbToHex,
     hexToRgb: hexToRgb, encodeGrayPNG: encodeGrayPNG, encodeAlphaPNG: encodeAlphaPNG,
-    renderTile: renderTile, tileSize: tileSize, fromCorners: fromCorners, radiusPx: radiusPx, crc32: crc32, clamp: clamp, clone: clone
+    renderTile: renderTile, tileSize: tileSize, fitToBounds: fitToBounds, fromCorners: fromCorners, radiusPx: radiusPx, crc32: crc32, clamp: clamp, clone: clone
   };
 });

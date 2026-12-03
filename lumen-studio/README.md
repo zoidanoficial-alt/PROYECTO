@@ -30,6 +30,16 @@ LUMEN · KEY LIGHT        ← máscara de PROTECCIÓN (negro = la luz no llega)
                            modo de fusión = cómo actúa · opacidad = intensidad
 ```
 
+**Dibujar la luz en la foto (como el filtro radial de Camera Raw).** En LIGHTS, pulsa **«◯ Dibujar luz en la foto»**:
+1. LUMEN activa el **Marco elíptico** de Photoshop.
+2. Arrastras un óvalo sobre la zona que quieres iluminar (Mayús = círculo, Alt = desde el centro).
+3. Al soltar, la luz aparece llenando ese óvalo, con borde suavizado («Suavizar», como en Camera Raw).
+
+Opciones:
+- Elegir otra luminaria para el óvalo (Monolight, Softbox, Spot…).
+- **Forma libre (Lazo)**: la luz toma la forma exacta que dibujas.
+- **Invertir**: ilumina todo menos lo dibujado.
+
 **La luz se manipula directamente en la foto.** Al crear o seleccionar una luz, LUMEN deja activa la herramienta **Mover**:
 - Arrastra la luz sobre la imagen para moverla.
 - Pulsa **Ctrl+T** (o activa «Mostrar controles de transformación» en la barra de opciones) para escalarla, estirarla y girarla con las asas.
@@ -52,7 +62,7 @@ Las luces pintadas y el Rim Light usan un relleno de color sólido con máscara,
 | Sección | Qué hace |
 |---|---|
 | **Escenario** | Miniatura de la foto con la vista previa de las luces. También puedes arrastrar aquí el punto para mover la luz, el borde punteado para cambiar el tamaño y el punto blanco para girarla (**Light Positioning**). Lo más fluido, de todos modos, es moverla directamente en la foto. |
-| **LIGHTS** | Catálogo: RGB Monolight, Softbox, Softbox + Grid, LED Tube, Spotlight, Fresnel, Rim Light, Beauty Dish, Ring Light, Ambient Light, Luz pintada, Sombra pintada. También nombre, modo de la luz, duplicar y borrar. |
+| **LIGHTS** | **Dibujar luz en la foto** (óvalo o lazo, con suavizado e invertir) y catálogo: Radial, RGB Monolight, Softbox, Softbox + Grid, LED Tube, Spotlight, Fresnel, Rim Light, Beauty Dish, Ring Light, Ambient Light, Luz pintada, Sombra pintada. También nombre, modo de la luz, duplicar y borrar. |
 | **COLOR** | Rueda de 360°, Hue, Saturation, modo temperatura de 2000–10000 K con Tint verde-magenta, Intensity de 0–200 %, HEX, presets de color y colores guardados. |
 | **BRUSH** | Paint Light, Erase Light, Paint Shadow, Light Mask (proteger), Unprotect, Dodge, Burn. Ajusta el pincel de Photoshop (tamaño, dureza, opacidad, flujo) y apunta a la máscara correcta. **Light Spread** suaviza y expande lo pintado. |
 | **SHAPE** | Posición, tamaño, proporción, ángulo, suavidad, **Light Falloff** (caída), distancia aparente y modificadores: Softbox, Grid, Snoot, Barn Doors, Diffuser, Reflector, Fresnel. |
@@ -73,7 +83,7 @@ Las luces pintadas y el Rim Light usan un relleno de color sólido con máscara,
 
 ### Rim Light
 
-Usa **Seleccionar sujeto** de Photoshop. Calcula el borde del sujeto que da hacia la luz: toma la silueta, la desplaza en la dirección contraria a la luz y se queda con la franja que sobra. Ajustas la dirección, el ancho y la suavidad.
+Usa **Seleccionar sujeto** de Photoshop sobre tu foto (la capa visible más alta que no es de LUMEN, no el fondo). Calcula el borde del sujeto que da hacia la luz: toma la silueta, la desplaza en la dirección contraria a la luz y se queda con la franja que sobra. Ajustas la dirección, el ancho y la suavidad.
 
 «Seleccionar sujeto» llegó en Photoshop CC 2018 19.1 (enero de 2018). En la 19.0, LUMEN te avisa y puedes usar tu propia selección.
 
