@@ -15,18 +15,21 @@
 
   // Modificadores: envoltura (suavidad del paso luz→sombra), dureza, foco en la cabeza, derrame al fondo.
   var MODS = {
-    softbox:   { name: 'Softbox',            wrap: 0.45, pow: 1.0, spot: 0,    spill: 0.30, blend: 'surface' },
-    octabox:   { name: 'Octabox',            wrap: 0.55, pow: 1.0, spot: 0,    spill: 0.32, blend: 'surface' },
-    brolly:    { name: 'Paraguas',           wrap: 0.60, pow: 1.0, spot: 0,    spill: 0.45, blend: 'surface' },
-    dish:      { name: 'Beauty dish',        wrap: 0.25, pow: 1.3, spot: 0,    spill: 0.20, blend: 'surface' },
-    strip:     { name: 'Strip / tubo',       wrap: 0.35, pow: 1.2, spot: 0,    spill: 0.15, blend: 'screen' },
-    grid:      { name: 'Panal (rejilla)',    wrap: 0.18, pow: 1.6, spot: 0.32, spill: 0.04, blend: 'surface' },
-    spot:      { name: 'Spot / snoot',       wrap: 0.05, pow: 2.2, spot: 0.22, spill: 0.02, blend: 'surface' },
-    reflector: { name: 'Reflector (relleno)', wrap: 0.75, pow: 1.0, spot: 0,   spill: 0.10, blend: 'screen' },
-    background:{ name: 'Gel al fondo',        wrap: 0,    pow: 1,   spot: 0,   spill: 1,    blend: 'shadow' },
+    softbox:   { name: 'Softbox',            wrap: 0.45, pow: 1.0, spot: 0,    spill: 0.30, blend: 'soft' },
+    octabox:   { name: 'Octabox',            wrap: 0.55, pow: 1.0, spot: 0,    spill: 0.32, blend: 'soft' },
+    brolly:    { name: 'Paraguas',           wrap: 0.60, pow: 1.0, spot: 0,    spill: 0.45, blend: 'soft' },
+    dish:      { name: 'Beauty dish',        wrap: 0.25, pow: 1.3, spot: 0,    spill: 0.20, blend: 'soft' },
+    strip:     { name: 'Strip / tubo',       wrap: 0.35, pow: 1.2, spot: 0,    spill: 0.15, blend: 'soft' },
+    grid:      { name: 'Panal (rejilla)',    wrap: 0.18, pow: 1.6, spot: 0.32, spill: 0.04, blend: 'soft' },
+    spot:      { name: 'Spot / snoot',       wrap: 0.05, pow: 2.2, spot: 0.22, spill: 0.02, blend: 'soft' },
+    reflector: { name: 'Reflector (relleno)', wrap: 0.75, pow: 1.0, spot: 0,   spill: 0.10, blend: 'soft' },
+    background:{ name: 'Gel al fondo',        wrap: 0,    pow: 1,   spot: 0,   spill: 1,    blend: 'soft' },
     shadow:    { name: 'Sombras del esquema', wrap: 0,    pow: 1,   spot: 0,   spill: 0,    blend: 'shadow' }
   };
-  var SHADOW_COLOR = { mode: 'rgb', r: 0.07, g: 0.08, b: 0.11 };
+  // Las luces actúan en «Luz suave»: aclaran como un Dodge & Burn y conservan la textura y el color de la piel
+// (con Sobreexponer color la piel quedaba plana, quemada y con brillo de plástico).
+// Las sombras: Multiplicar con gris neutro = bajar exposición sin ensuciar ni teñir.
+var SHADOW_COLOR = { mode: 'rgb', r: 0.24, g: 0.24, b: 0.25 };
 
   // ------------------------------------------------------------------ volumen a partir de la silueta
   // mask: valores 0–255 (w*h). Devuelve normales, máscara suave y caja del sujeto.
@@ -154,7 +157,7 @@
         var d = N.nx[i] * L[0] + N.ny[i] * L[1] + N.nz[i] * L[2];
         v = Math.max(0, (d + wrap) / (1 + wrap));
         if (M.pow !== 1) v = Math.pow(v, M.pow);
-        if (back) v *= Math.pow(1 - N.nz[i], 0.6) * 2.2;                   // contraluz: sólo el borde
+        if (back) v *= Math.pow(1 - N.nz[i], 1.4) * 2.6;                   // contraluz: sólo un borde fino
         if (sgs) { var ex = (x / w - hx) * ar2, ey = y / h - hy; v *= Math.exp(-(ex * ex + ey * ey) / (2 * sgs * sgs)); }
         v *= m;
       }
@@ -185,6 +188,9 @@
   // Alfa 0–255 de una luz del esquema (p con p.sch); all = todas las luces del esquema (para las sombras).
   function renderAlpha(p, all, N) {
     var a = p.sch.mod === 'shadow' ? renderShadow(all, N) : renderLight(p.sch, N);
+    // la luz real no tiene escalones: se suaviza ~1,2 % del lado mayor (3 pasadas ≈ gaussiana)
+    var r = Math.max(1, Math.round(0.007 * Math.max(N.w, N.h)));
+    a = boxBlur(boxBlur(boxBlur(a, N.w, N.h, r), N.w, N.h, r), N.w, N.h, r);
     var pix = new Uint8Array(a.length);
     for (var i = 0; i < a.length; i++) pix[i] = Math.round(a[i] * 255);
     return pix;

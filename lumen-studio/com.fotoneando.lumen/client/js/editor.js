@@ -517,10 +517,16 @@
   function schLight(name, mod, az, elev, dist, intensity, color) {
     var p = E.newLight('scheme', { x: 0.5, y: 0.5, name: name, intensity: intensity });
     p.color = E.clone(color || { mode: 'cct', kelvin: 5600, tint: 0 });
-    p.angle = 0; p.sch = { mod: mod, az: az, el: elev, dist: dist };
+    p.angle = 0; p.sch = { mod: mod, az: az, el: elev, dist: dist, v: 2 };
     p.blend = SC.MODS[mod].blend;
-    if (p.blend === 'shadow') p.protectHi = 0;
+    p.protectHi = 0;                 // «Luz suave» no quema; «Fusionar si» cortaba la luz con bordes duros
     return p;
+  }
+  // Esquemas aplicados con la versión anterior (Sobreexponer color, sombra azulada): se pasan al modo natural.
+  function upgradeSch(p) {
+    p.blend = (SC.MODS[p.sch.mod] || SC.MODS.softbox).blend;
+    if (p.sch.mod === 'shadow') p.color = E.clone(SC.SHADOW_COLOR);
+    if (p.sch.v !== 2) { p.protectHi = 0; p.sch.v = 2; }
   }
   function shadowLight(depth) { return schLight('SOMBRAS DEL ESQUEMA', 'shadow', 0, 0, 1, depth, SC.SHADOW_COLOR); }
   function dropScheme() {
@@ -702,7 +708,6 @@
     mod.value = p.sch.mod;
     mod.addEventListener('change', function () {
       pushUndo(); p.sch.mod = mod.value; p.blend = SC.MODS[mod.value].blend;
-      if (p.blend === 'shadow') p.protectHi = 0; else if (!p.protectHi) p.protectHi = 45;
       renderSide(); draw();
     });
     side.appendChild(el('div', { cls: 'row' }, [el('span', { text: 'Modificador' }), el('div', { cls: 'grow' }, [mod])]));
@@ -746,8 +751,11 @@
           if (!p) p = E.newLight('painted', { name: l.name });
           p.name = l.name; p.visible = l.visible;
           if (l.corners && editable(p)) E.fromCorners(p, l.corners, r.w, r.h);   // pudo moverse en Photoshop
+          var before = JSON.stringify(p);
+          if (isSch(p)) upgradeSch(p);          // si cambia, al aplicar se rehace con el modo nuevo
           ED.lights.push({ uid: ED.nextUid++, id: l.id, p: p });
-          ED.orig[l.id] = JSON.stringify(p);
+          ED.orig[l.id] = before;
+          if (before !== JSON.stringify(p)) ED.dirty = true;
         });
         ED.sel = ED.lights.length ? ED.lights[0].uid : null;
         ED.schSig0 = JSON.stringify(schInputs());
