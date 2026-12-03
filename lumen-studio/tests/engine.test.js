@@ -40,5 +40,17 @@ const raw = zlib.inflateSync(png.slice(idat + 4, idat + 4 + len));
 check(raw.length === 6 && raw[1] === 0 && raw[2] === 128 && raw[4] === 255, 'datos del PNG');
 // 6) presets: todas las luces existen en el catálogo
 for (const st of E.SETUPS) for (const L of st.lights()) check(E.LIGHTS_BY_ID[L.type], st.id + ': tipo ' + L.type);
+// 7) teselas (objeto inteligente): borde transparente, centro con luz, y lectura de esquinas
+for (const id of ['monolight', 'softbox', 'led_tube', 'spot', 'fresnel', 'beauty_dish', 'ring']) {
+  const t = E.renderTile(E.newLight(id, { x: .5, y: .5 }), 256, 3000, 2000);
+  check(t.pix[0] === 0 && t.pix[t.pix.length - 1] === 0, id + ': la tesela termina transparente');
+  check(t.pix[(t.h >> 1) * t.w + (t.w >> 1)] > 120, id + ': centro iluminado');
+}
+const Lc = E.newLight('softbox', { x: .3, y: .6, angle: 0 }), sz = E.tileSize(Lc, 3000, 2000), a = 40 * Math.PI / 180, co = [];
+for (const [px, py] of [[-sz.tw, -sz.th], [sz.tw, -sz.th], [sz.tw, sz.th], [-sz.tw, sz.th]]) co.push(1500 + px * Math.cos(a) - py * Math.sin(a), 800 + px * Math.sin(a) + py * Math.cos(a));
+const s0 = Lc.size; E.fromCorners(Lc, co, 3000, 2000);
+check(Math.abs(Lc.x - .5) < 1e-6 && Math.abs(Lc.y - .4) < 1e-6 && Math.abs(Lc.angle - 40) < .1 && Math.abs(Lc.size / s0 - 2) < 1e-6, 'esquinas → posición, ángulo y tamaño');
+const ap = E.encodeAlphaPNG(new Uint8Array([0, 255]), 2, 1, zlib);
+check(ap[25] === 6, 'PNG con transparencia (RGBA)');
 console.log(fails ? fails + ' prueba(s) fallaron' : 'todas las pruebas del motor pasan');
 process.exit(fails ? 1 : 0);

@@ -266,6 +266,93 @@
     return out;
   }
 
+  // ------------------------------------------------------------------ «tesela» de la luz (objeto inteligente)
+  // La luz se coloca en Photoshop como un objeto inteligente: una imagen blanca cuya transparencia es la
+  // emisión, sin rotar ni posicionar. Photoshop la mueve, escala y gira con su transformación nativa.
+  // Extensión de cada forma en unidades del radio (hasta dónde llega la luz).
+  function extent(shape, s) {
+    var w = Math.max(0.02, s.aspect), soft = clamp(s.softness, 0.02, 1);
+    switch (shape) {
+      case 'monolight': return { eu: 2.25, ev: 2.25 };
+      case 'softbox': return { eu: 1 + soft * 0.35 + 0.08, ev: 1 + soft * 0.35 + 0.08 };
+      case 'spot': return { eu: 1.6, ev: 1.6 };
+      case 'fresnel': return { eu: 1.35, ev: 1.35 };
+      case 'dish': return { eu: 1.65, ev: 1.65 };
+      case 'ring': return { eu: 1.2, ev: 1.2 };
+      case 'tube': { var g = w * (2 + 4 * soft) * 2.2; return { eu: 1 + g, ev: g }; }
+      default: return { eu: 1, ev: 1 };
+    }
+  }
+  // Radio de la luz en píxeles del documento.
+  function radiusPx(L, docW, docH) {
+    var s = effectiveShape(L), ar = docW / docH;
+    return Math.max(0.01, s.size) * 0.5 * Math.sqrt(1 + 1 / (ar * ar)) * docW;
+  }
+  // Tamaño (en píxeles del documento) que debe tener la tesela sin rotar.
+  function tileSize(L, docW, docH) {
+    var t = LIGHTS_BY_ID[L.type] || LIGHTS[0], s = effectiveShape(L);
+    if (t.shape === 'ambient') return { tw: docW, th: docH };
+    var e = extent(t.shape, s), R = radiusPx(L, docW, docH);
+    var asp = t.shape === 'tube' ? 1 : Math.max(0.1, s.aspect);
+    return { tw: Math.max(4, 2 * e.eu * R * asp), th: Math.max(4, 2 * e.ev * R) };
+  }
+  // Píxeles de la tesela (alfa 0–255). maxPx: lado mayor en píxeles de la imagen generada.
+  function renderTile(L, maxPx, docW, docH) {
+    var t = LIGHTS_BY_ID[L.type] || LIGHTS[0];
+    if (t.shape === 'painted' || t.shape === 'rim') return null;
+    var sz = tileSize(L, docW, docH);
+    var k = (maxPx || 1024) / Math.max(sz.tw, sz.th);
+    var w = Math.max(8, Math.round(sz.tw * k)), h = Math.max(8, Math.round(sz.th * k));
+    if (t.shape === 'ambient') {
+      var amb = E_ambient(L, w, h);
+      return { pix: amb, w: w, h: h, tw: sz.tw, th: sz.th };
+    }
+    var s = effectiveShape(L), out = new Uint8Array(w * h);
+    var tube = t.shape === 'tube', asp = tube ? 1 : Math.max(0.1, s.aspect);
+    var e = extent(t.shape, s);
+    for (var j = 0; j < h; j++) {
+      var v = ((j + 0.5) / h * 2 - 1) * e.ev;                 // en unidades de radio
+      for (var i = 0; i < w; i++) {
+        var u = ((i + 0.5) / w * 2 - 1) * e.eu;               // ya dividido por la proporción
+        var val = profile(t.shape, u, v, s);
+        if (s.barn) {
+          var lim = s.barn * 1.05;
+          val *= (1 - smoothstep(lim - 0.08, lim + 0.08, Math.abs(v))) * (1 - smoothstep(lim * 1.4 - 0.1, lim * 1.4 + 0.1, Math.abs(u)));
+        }
+        // la orilla de la tesela siempre llega a 0: sin bordes cortados
+        var edge = Math.min(1, (1 - Math.abs(u) / e.eu) * 12, (1 - Math.abs(v) / e.ev) * 12);
+        val *= s.gain * Math.max(0, edge);
+        out[j * w + i] = val >= 1 ? 255 : (val <= 0 ? 0 : (val * 255 + 0.5) | 0);
+      }
+    }
+    return { pix: out, w: w, h: h, tw: sz.tw, th: sz.th };
+  }
+  function E_ambient(L, w, h) {
+    var s = effectiveShape(L), out = new Uint8Array(w * h);
+    for (var j = 0; j < h; j++) {
+      var py = (j + 0.5) / h;
+      var val = Math.min(1, (0.65 + 0.35 * (1 - py) * (0.6 + 0.4 * s.falloff)) * s.gain);
+      for (var i = 0; i < w; i++) out[j * w + i] = (val * 255 + 0.5) | 0;
+    }
+    return out;
+  }
+  // Ajusta posición/tamaño/ángulo/proporción a partir de las 4 esquinas del objeto inteligente
+  // (cuando el usuario lo movió o transformó directamente en Photoshop).
+  function fromCorners(L, c, docW, docH) {
+    var t = LIGHTS_BY_ID[L.type] || LIGHTS[0];
+    if (!c || c.length < 8 || t.shape === 'ambient') return L;
+    var cx = (c[0] + c[2] + c[4] + c[6]) / 4, cy = (c[1] + c[3] + c[5] + c[7]) / 4;
+    var w = Math.hypot(c[2] - c[0], c[3] - c[1]), h = Math.hypot(c[4] - c[2], c[5] - c[3]);
+    var ang = Math.atan2(c[3] - c[1], c[2] - c[0]) * 180 / Math.PI;
+    var sz = tileSize(L, docW, docH), kw = w / sz.tw, kh = h / sz.th;
+    L.x = cx / docW; L.y = cy / docH; L.angle = Math.round(ang * 10) / 10;
+    if (Math.abs(kw - 1) > 0.002 || Math.abs(kh - 1) > 0.002) {
+      if (t.shape === 'tube') { L.size *= kw; L.aspect *= kh / kw; }
+      else { L.size *= kh; L.aspect *= kw / kh; }
+    }
+    return L;
+  }
+
   // Tamaño del mapa: Photoshop lo amplía al tamaño del documento.
   function mapSize(docW, docH, maxSide) {
     maxSide = maxSide || 1600;
@@ -314,6 +401,30 @@
     if (asRGB) parts.push(chunk('sRGB', Buffer.from([0])));
     parts.push(chunk('IDAT', idat), chunk('IEND', Buffer.alloc(0)));
     return Buffer.concat(parts);
+  }
+
+  // Tesela: blanco con la emisión en el canal alfa (RGBA, con sRGB).
+  function encodeAlphaPNG(pix, w, h, zlib) {
+    var stride = w * 4 + 1, raw = Buffer.alloc(stride * h);
+    for (var j = 0; j < h; j++) {
+      raw[j * stride] = 0;
+      for (var i = 0; i < w; i++) {
+        var o = j * stride + 1 + i * 4;
+        raw[o] = raw[o + 1] = raw[o + 2] = 255; raw[o + 3] = pix[j * w + i];
+      }
+    }
+    var idat = zlib.deflateSync(raw, { level: 6 });
+    function chunk(type, data) {
+      var len = Buffer.alloc(4); len.writeUInt32BE(data.length, 0);
+      var td = Buffer.concat([Buffer.from(type, 'ascii'), data]);
+      var crc = Buffer.alloc(4); crc.writeUInt32BE(crc32(td), 0);
+      return Buffer.concat([len, td, crc]);
+    }
+    var ihdr = Buffer.alloc(13);
+    ihdr.writeUInt32BE(w, 0); ihdr.writeUInt32BE(h, 4);
+    ihdr[8] = 8; ihdr[9] = 6; ihdr[10] = 0; ihdr[11] = 0; ihdr[12] = 0;
+    return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('sRGB', Buffer.from([0])),
+      chunk('IDAT', idat), chunk('IEND', Buffer.alloc(0))]);
   }
 
   // ------------------------------------------------------------------ presets cinematográficos
@@ -372,6 +483,7 @@
     LIGHTS: LIGHTS, LIGHTS_BY_ID: LIGHTS_BY_ID, BLENDS: BLENDS, MODIFIERS: MODIFIERS, COLOR_PRESETS: COLOR_PRESETS,
     SETUPS: SETUPS, newLight: newLight, effectiveShape: effectiveShape, renderEmission: renderEmission, mapSize: mapSize,
     lightColor: lightColor, fillColor: fillColor, kelvinToRgb: kelvinToRgb, hsvToRgb: hsvToRgb, rgbToHsv: rgbToHsv, rgbToHex: rgbToHex,
-    hexToRgb: hexToRgb, encodeGrayPNG: encodeGrayPNG, crc32: crc32, clamp: clamp, clone: clone
+    hexToRgb: hexToRgb, encodeGrayPNG: encodeGrayPNG, encodeAlphaPNG: encodeAlphaPNG,
+    renderTile: renderTile, tileSize: tileSize, fromCorners: fromCorners, radiusPx: radiusPx, crc32: crc32, clamp: clamp, clone: clone
   };
 });

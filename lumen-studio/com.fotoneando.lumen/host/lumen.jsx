@@ -4,9 +4,11 @@
 //
 //   LUMEN · KEY LIGHT          ← grupo; su MÁSCARA es la PROTECCIÓN (negro = la luz no llega)
 //     └── Pintura              ← grupo; su MÁSCARA es lo PINTADO con «Pintar luz» / «Borrar luz»
-//           └── Luz            ← relleno de color sólido = el color de la luz
+//           └── Luz            ← OBJETO INTELIGENTE con la forma de la luz (blanco + transparencia),
+//                                 coloreado con el estilo «Superposición de colores».
+//                                 Se mueve, escala y gira directamente en la foto (V o Ctrl+T).
 //                                 modo de fusión = cómo actúa la luz; opacidad = intensidad
-//                                 su MÁSCARA = la FORMA de la emisión (la calcula el panel)
+//                                 (Las luces pintadas y el Rim Light usan un relleno de color sólido.)
 //
 // Así mover o cambiar la forma de una luz no borra lo pintado, y la protección se respeta siempre.
 //
@@ -179,7 +181,8 @@ function paintOf(group) {
 function fillOf(group) {
     var inner = paintOf(group);
     for (var i = 0; i < inner.artLayers.length; i++) {
-        if (inner.artLayers[i].kind === LayerKind.SOLIDFILL) return inner.artLayers[i];
+        var k = inner.artLayers[i].kind;
+        if (k === LayerKind.SOLIDFILL || k === LayerKind.SMARTOBJECT) return inner.artLayers[i];
     }
     throw new Error("La luz «" + group.name + "» no tiene su capa de color (¿se borró?).");
 }
@@ -203,6 +206,73 @@ function setFillColor(hex) {
     sc.putObject(cTID("Clr "), cTID("RGBC"), colorDesc(hex));
     d.putObject(cTID("T   "), sTID("solidColorLayer"), sc);
     executeAction(cTID("setd"), d, DialogModes.NO);
+}
+
+// Coloca la tesela (PNG con transparencia) como objeto inteligente, con su tamaño, centro y ángulo.
+function placeTile(doc, pngPath, cx, cy, tw, th, angle) {
+    var f = new File(pngPath);
+    if (!f.exists) throw new Error("No se encontró la forma de la luz: " + pngPath);
+    var d = new ActionDescriptor();
+    d.putPath(cTID("null"), f);
+    d.putEnumerated(cTID("FTcs"), cTID("QCSt"), cTID("Qcsa"));
+    var o = new ActionDescriptor();
+    o.putUnitDouble(cTID("Hrzn"), cTID("#Pxl"), 0);
+    o.putUnitDouble(cTID("Vrtc"), cTID("#Pxl"), 0);
+    d.putObject(cTID("Ofst"), cTID("Ofst"), o);
+    executeAction(cTID("Plc "), d, DialogModes.NO);
+    var L = doc.activeLayer;
+    var b = L.bounds, bw = b[2].as("px") - b[0].as("px"), bh = b[3].as("px") - b[1].as("px");
+    L.resize(Number(tw) / bw * 100, Number(th) / bh * 100, AnchorPosition.MIDDLECENTER);
+    b = L.bounds;
+    var mx = (b[0].as("px") + b[2].as("px")) / 2, my = (b[1].as("px") + b[3].as("px")) / 2;
+    L.translate(UnitValue(Number(cx) - mx, "px"), UnitValue(Number(cy) - my, "px"));
+    if (Number(angle)) L.rotate(Number(angle), AnchorPosition.MIDDLECENTER);
+    try { f.remove(); } catch (e) {}
+    return L;
+}
+// Color de la luz en un objeto inteligente: estilo de capa «Superposición de colores».
+function setOverlay(hex) {
+    var d = new ActionDescriptor(), r = new ActionReference();
+    r.putProperty(cTID("Prpr"), cTID("Lefx"));
+    r.putEnumerated(cTID("Lyr "), cTID("Ordn"), cTID("Trgt"));
+    d.putReference(cTID("null"), r);
+    var fx = new ActionDescriptor(), so = new ActionDescriptor();
+    fx.putUnitDouble(cTID("Scl "), cTID("#Prc"), 100);
+    so.putBoolean(cTID("enab"), true);
+    so.putEnumerated(cTID("Md  "), cTID("BlnM"), cTID("Nrml"));
+    so.putObject(cTID("Clr "), cTID("RGBC"), colorDesc(hex));
+    so.putUnitDouble(cTID("Opct"), cTID("#Prc"), 100);
+    fx.putObject(cTID("SoFi"), cTID("SoFi"), so);
+    d.putObject(cTID("T   "), cTID("Lefx"), fx);
+    executeAction(cTID("setd"), d, DialogModes.NO);
+}
+function setLightColor(fill, hex) {
+    selectLayerById(layerId(fill));
+    if (fill.kind === LayerKind.SMARTOBJECT) setOverlay(hex); else setFillColor(hex);
+}
+// Las 4 esquinas (x1,y1…x4,y4) del objeto inteligente, para saber dónde quedó la luz.
+function cornersOf(fill) {
+    try {
+        if (fill.kind !== LayerKind.SMARTOBJECT) return null;
+        var r = new ActionReference();
+        r.putIdentifier(cTID("Lyr "), layerId(fill));
+        var so = executeActionGet(r).getObjectValue(sTID("smartObjectMore"));
+        var t = so.getList(sTID("transform")), out = [];
+        for (var i = 0; i < t.count; i++) out.push(t.getDouble(i));
+        return out;
+    } catch (e) {
+        try {
+            var b = fill.bounds;
+            var l = b[0].as("px"), tp = b[1].as("px"), rt = b[2].as("px"), bt = b[3].as("px");
+            return [l, tp, rt, tp, rt, bt, l, bt];
+        } catch (e2) { return null; }
+    }
+}
+function selectMoveTool() {
+    var t = new ActionDescriptor(), tr = new ActionReference();
+    tr.putClass(cTID("Mv  "));
+    t.putReference(cTID("null"), tr);
+    try { executeAction(cTID("slct"), t, DialogModes.NO); } catch (e) {}
 }
 
 // Lleva un mapa de emisión (PNG en grises) a la máscara de la capa de color de la luz.
@@ -288,9 +358,10 @@ function lumen_list() {
             var L = d.layers[i];
             if (L.name === LUMEN_DB_NAME) db = layerId(L);
             if (!isLight(L)) continue;
-            var op = 100;
-            try { op = fillOf(L).opacity; } catch (e) {}
-            out.push({ id: layerId(L), name: L.name.substr(LUMEN_PREFIX.length), visible: L.visible, opacity: op, params: getMeta(L) });
+            var op = 100, corners = null;
+            try { var F = fillOf(L); op = F.opacity; corners = cornersOf(F); } catch (e) {}
+            out.push({ id: layerId(L), name: L.name.substr(LUMEN_PREFIX.length), visible: L.visible, opacity: op,
+                params: getMeta(L), corners: corners });
         }
         return ok({ open: true, lights: out, dodgeBurn: db, w: d.width.as("px"), h: d.height.as("px"), name: d.name });
     } catch (e) { return fail(e); }
@@ -306,7 +377,21 @@ function lumen_create(cfgJSON) {
 }
 function lumenCreateImpl(doc, cfg) {
     doc.activeLayer = doc.layers[0];                    // la luz se crea arriba de todo
-    // 1) Capa de relleno de color sólido
+    var fill;
+    if (cfg.tile) {
+        // 1) Forma de la luz como objeto inteligente, coloreado con un estilo de capa
+        fill = placeTile(doc, cfg.tile, cfg.cx, cfg.cy, cfg.tw, cfg.th, cfg.angle);
+        fill.name = "Luz";
+        setOverlay(cfg.hex);
+        fill.blendMode = LUMEN_BLENDS[cfg.blend] || BlendMode.COLORDODGE;
+        fill.opacity = cfg.opacity;
+    } else {
+        fill = makeSolidFill(doc, cfg);
+    }
+    return groupLight(doc, fill, cfg);
+}
+function makeSolidFill(doc, cfg) {
+    // Relleno de color sólido (luces pintadas y Rim Light)
     var d = new ActionDescriptor(), r = new ActionReference();
     r.putClass(sTID("contentLayer"));
     d.putReference(cTID("null"), r);
@@ -320,9 +405,10 @@ function lumenCreateImpl(doc, cfg) {
     if (!hasUserMask()) addRevealMask();
     fill.blendMode = LUMEN_BLENDS[cfg.blend] || BlendMode.COLORDODGE;
     fill.opacity = cfg.opacity;
-    // 2) Forma de la emisión (máscara de la capa de color). Sin mapa = emite en toda la imagen.
+    return fill;
+}
+function groupLight(doc, fill, cfg) {
     var method = "";
-    if (cfg.map) method = applyMapToMask(doc, fill, cfg.map);
     // 3) Grupo «Pintura»: máscara de lo pintado. Las luces pintadas empiezan vacías (negro).
     selectLayerById(layerId(fill));
     var inner = groupActive(LUMEN_PAINT);
@@ -351,18 +437,63 @@ function lumenUpdateImpl(doc, id, cfg) {
     if (cfg.name) group.name = LUMEN_PREFIX + cfg.name;
     if (cfg.visible !== undefined) group.visible = !!cfg.visible;
     selectLayerById(layerId(fill));
-    if (cfg.hex) setFillColor(cfg.hex);
+    if (cfg.hex) setLightColor(fill, cfg.hex);
     if (cfg.blend) fill.blendMode = LUMEN_BLENDS[cfg.blend] || BlendMode.COLORDODGE;
     if (cfg.opacity !== undefined) fill.opacity = cfg.opacity;
-    if (cfg.map) method = applyMapToMask(doc, fill, cfg.map);
     var warn = "";
     if (cfg.params) { try { setMeta(group, cfg.params); } catch (e) { warn = "XMP: " + e.message; } }
     selectLayerById(layerId(group));
     return { id: layerId(group), method: method, warning: warn };
 }
 
+// Selecciona la forma de la luz y la herramienta Mover: así se arrastra directamente sobre la foto.
 function lumen_select(id) {
-    try { needDoc(); var g = findLight(id); return ok({ id: layerId(g) }); } catch (e) { return fail(e); }
+    try {
+        needDoc();
+        var g = findLight(id), F = fillOf(g), movable = F.kind === LayerKind.SMARTOBJECT;
+        selectLayerById(layerId(movable ? F : g));
+        if (movable) selectMoveTool();
+        return ok({ id: layerId(g), movable: movable });
+    } catch (e) { return fail(e); }
+}
+// Cambia la forma (suavidad, caída, modificador…) sustituyendo el objeto inteligente por uno nuevo
+// con la misma posición, tamaño y ángulo. Lo pintado y la protección no se tocan.
+function lumen_reshape(id, cfgJSON) {
+    try {
+        var doc = needDoc(), cfg = lumenParse(cfgJSON);
+        return ok(hist("LUMEN · Forma de la luz", lumenReshapeImpl, [doc, id, cfg]));
+    } catch (e) { return fail(e); }
+}
+function lumenReshapeImpl(doc, id, cfg) {
+    var g = findLight(id), old = fillOf(g);
+    if (old.kind !== LayerKind.SMARTOBJECT) throw new Error("Esta luz no tiene una forma que cambiar.");
+    var vis = old.visible;
+    selectLayerById(layerId(old));
+    var L = placeTile(doc, cfg.tile, cfg.cx, cfg.cy, cfg.tw, cfg.th, cfg.angle);   // queda justo encima, dentro de «Pintura»
+    L.name = "Luz";
+    setOverlay(cfg.hex);
+    L.blendMode = LUMEN_BLENDS[cfg.blend] || BlendMode.COLORDODGE;
+    L.opacity = cfg.opacity;
+    L.visible = vis;
+    old.remove();
+    try { setMeta(g, cfg.params); } catch (e) {}
+    selectLayerById(layerId(L));
+    return { id: layerId(g) };
+}
+// Mueve/escala/gira la luz respecto a donde está (desde el escenario o los deslizadores del panel).
+function lumen_move(id, dx, dy, scale, dAngle) {
+    try {
+        var doc = needDoc();
+        return ok(hist("LUMEN · Mover luz", function (i, x, y, sc, a) {
+            var F = fillOf(findLight(i));
+            if (F.kind !== LayerKind.SMARTOBJECT) throw new Error("Esta luz no se coloca: se pinta.");
+            if (sc && Math.abs(sc - 100) > 0.01) F.resize(sc, sc, AnchorPosition.MIDDLECENTER);
+            if (a && Math.abs(a) > 0.01) F.rotate(a, AnchorPosition.MIDDLECENTER);
+            if (x || y) F.translate(UnitValue(x, "px"), UnitValue(y, "px"));
+            selectLayerById(layerId(F));
+            return { corners: cornersOf(F) };
+        }, [id, Number(dx), Number(dy), Number(scale), Number(dAngle)]));
+    } catch (e) { return fail(e); }
 }
 function lumen_visible(id, on) {
     try { needDoc(); var g = findLight(id); g.visible = on === "true"; return ok({ id: layerId(g) }); } catch (e) { return fail(e); }

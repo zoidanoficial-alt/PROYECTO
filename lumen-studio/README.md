@@ -25,10 +25,20 @@ Cada luz es un grupo independiente en el panel Capas:
 ```
 LUMEN · KEY LIGHT        ← máscara de PROTECCIÓN (negro = la luz no llega)
   └── Pintura            ← máscara de lo PINTADO con «Paint Light» / «Erase Light»
-        └── Luz          ← relleno de color = color de la luz
+        └── Luz          ← OBJETO INTELIGENTE con la forma de la luz
+                           color = estilo «Superposición de colores»
                            modo de fusión = cómo actúa · opacidad = intensidad
-                           máscara = FORMA de la emisión (la calcula LUMEN)
 ```
+
+**La luz se manipula directamente en la foto.** Al crear o seleccionar una luz, LUMEN deja activa la herramienta **Mover**:
+- Arrastra la luz sobre la imagen para moverla.
+- Pulsa **Ctrl+T** (o activa «Mostrar controles de transformación» en la barra de opciones) para escalarla, estirarla y girarla con las asas.
+
+Es la transformación nativa de Photoshop: fluida y sin recalcular nada. Al volver al panel, LUMEN lee dónde quedó la luz.
+
+El panel sólo recalcula la forma cuando cambias la suavidad, la caída, la proporción, la distancia o un modificador. Entonces cambia el objeto inteligente por uno nuevo en la misma posición, sin tocar lo pintado ni la protección.
+
+Las luces pintadas y el Rim Light usan un relleno de color sólido con máscara, porque su forma se pinta o se calcula a partir del sujeto.
 
 - Puedes cambiar el color, la intensidad, la forma o la posición después de pintar.
 - Mover o cambiar la forma de una luz **no borra lo pintado**.
@@ -41,7 +51,7 @@ LUMEN · KEY LIGHT        ← máscara de PROTECCIÓN (negro = la luz no llega)
 
 | Sección | Qué hace |
 |---|---|
-| **Escenario** | Miniatura de la foto con la vista previa de las luces. Arrastra el punto para mover la luz, el borde punteado para cambiar el tamaño y el punto blanco para girarla (**Light Positioning**). Al soltar, se aplica en Photoshop. |
+| **Escenario** | Miniatura de la foto con la vista previa de las luces. También puedes arrastrar aquí el punto para mover la luz, el borde punteado para cambiar el tamaño y el punto blanco para girarla (**Light Positioning**). Lo más fluido, de todos modos, es moverla directamente en la foto. |
 | **LIGHTS** | Catálogo: RGB Monolight, Softbox, Softbox + Grid, LED Tube, Spotlight, Fresnel, Rim Light, Beauty Dish, Ring Light, Ambient Light, Luz pintada, Sombra pintada. También nombre, modo de la luz, duplicar y borrar. |
 | **COLOR** | Rueda de 360°, Hue, Saturation, modo temperatura de 2000–10000 K con Tint verde-magenta, Intensity de 0–200 %, HEX, presets de color y colores guardados. |
 | **BRUSH** | Paint Light, Erase Light, Paint Shadow, Light Mask (proteger), Unprotect, Dodge, Burn. Ajusta el pincel de Photoshop (tamaño, dureza, opacidad, flujo) y apunta a la máscara correcta. **Light Spread** suaviza y expande lo pintado. |

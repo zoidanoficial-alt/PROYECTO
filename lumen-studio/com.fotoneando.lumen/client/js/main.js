@@ -93,22 +93,30 @@
     return n;
   }
 
-  // Escribe el mapa de emisión en un PNG temporal y devuelve su ruta (o '' si la luz no tiene forma calculada).
-  function writeMap(p) {
-    if (!hasMap(p)) return '';
+  // Escribe la forma de la luz (blanco + transparencia) en un PNG temporal para colocarla como objeto inteligente.
+  function writeTile(p) {
     if (!fs) throw new Error('Este panel necesita Node (CEP) para crear las formas de luz.');
-    var s = E.mapSize(st.doc.w, st.doc.h, 1600);
-    var m = E.renderEmission(p, s.w, s.h, st.doc.w, st.doc.h);
+    var t = E.renderTile(p, 1024, st.doc.w, st.doc.h);
     var f = path.join(os.tmpdir(), 'lumen_' + Date.now() + '_' + Math.floor(Math.random() * 1e6) + '.png');
-    fs.writeFileSync(f, E.encodeGrayPNG(m, s.w, s.h, zlib, true));
-    return f.replace(/\\/g, '/');
+    fs.writeFileSync(f, E.encodeAlphaPNG(t.pix, t.w, t.h, zlib));
+    return { path: f.replace(/\\/g, '/'), tw: t.tw, th: t.th };
   }
+  var lastGeom = {};     // dónde está cada luz en Photoshop (para mover con deltas)
+  function geomOf(p) { return { cx: p.x * st.doc.w, cy: p.y * st.doc.h, size: p.size, angle: p.angle }; }
   function fillHex(p) { return E.rgbToHex(E.fillColor(p)); }
-  function cfgFor(p, withMap) {
-    return {
+  function cfgFor(p, withShape) {
+    var c = {
       name: p.name, hex: fillHex(p), blend: E.BLENDS[p.blend].ps, opacity: Math.round(Math.min(100, p.intensity)),
-      painted: typeOf(p).shape === 'painted', map: withMap ? writeMap(p) : '', params: JSON.stringify(p)
+      painted: typeOf(p).shape === 'painted', params: JSON.stringify(p)
     };
+    if (withShape && hasMap(p)) {
+      var t = writeTile(p);
+      c.tile = t.path; c.tw = t.tw; c.th = t.th;
+      c.cx = typeOf(p).shape === 'ambient' ? st.doc.w / 2 : p.x * st.doc.w;
+      c.cy = typeOf(p).shape === 'ambient' ? st.doc.h / 2 : p.y * st.doc.h;
+      c.angle = typeOf(p).shape === 'ambient' ? 0 : p.angle;
+    }
+    return c;
   }
   function rimArgs(id, p) {
     var w = Math.max(2, p.rimWidth / 100 * Math.min(st.doc.w, st.doc.h));
@@ -132,7 +140,9 @@
         try { p = l.params ? JSON.parse(l.params) : null; } catch (e) { p = null; }
         if (!p) p = PARAMS[l.id] || E.newLight('painted', { name: l.name });
         p.name = l.name; p.visible = l.visible;
+        if (l.corners && hasMap(p)) E.fromCorners(p, l.corners, r.w, r.h);   // el usuario pudo moverla en la foto
         PARAMS[l.id] = p;
+        lastGeom[l.id] = { cx: p.x * r.w, cy: p.y * r.h, size: p.size, angle: p.angle };
         return { id: l.id, name: l.name, visible: l.visible, opacity: l.opacity };
       });
       if (st.sel != null && !PARAMS[st.sel]) st.sel = null;
@@ -166,14 +176,17 @@
     p.name = uniqueName((over && over.name) || p.name);
     return jsx('lumen_create', [JSON.stringify(cfgFor(p, true))]).then(function (res) {
       PARAMS[res.id] = p;
+      lastGeom[res.id] = geomOf(p);
       st.sel = res.id;
       st.lights.unshift({ id: res.id, name: p.name, visible: true, opacity: Math.min(100, p.intensity) });
       var chain = Promise.resolve();
       if (typeOf(p).shape === 'rim') chain = jsx('lumen_rim', rimArgs(res.id, p));
+      else if (hasMap(p)) chain = jsx('lumen_select', [res.id]);
       return chain.then(function () {
         renderAll();
-        return 'Luz «' + p.name + '» creada' + (res.warning ? ' (' + res.warning + ')' : '') +
-          (typeOf(p).shape === 'painted' ? '. Elige «Pintar luz» en BRUSH y pinta sobre la foto.' : '.');
+        var how = typeOf(p).shape === 'painted' ? '. Elige «Paint Light» en BRUSH y pinta sobre la foto.'
+          : typeOf(p).shape === 'rim' ? '.' : '. Muévela directamente en la foto (herramienta Mover); Ctrl+T para escalar y girar.';
+        return 'Luz «' + p.name + '» creada' + (res.warning ? ' (' + res.warning + ')' : '') + how;
       });
     });
   }
@@ -195,16 +208,43 @@
     if (id == null || !p) return;
     clearTimeout(fastTimer);
     run('Aplicando forma', function () {
-      var c = cfgFor(p, true);
-      return jsx('lumen_update', [id, JSON.stringify(c)]).then(function () {
-        if (typeOf(p).shape === 'rim') return jsx('lumen_rim', rimArgs(id, p));
-      }).then(function () { return 'Forma aplicada.'; });
+      if (typeOf(p).shape === 'rim') {
+        var c0 = cfgFor(p, false);
+        return jsx('lumen_update', [id, JSON.stringify(c0)]).then(function () { return jsx('lumen_rim', rimArgs(id, p)); })
+          .then(function () { return 'Contorno recalculado.'; });
+      }
+      if (!hasMap(p)) {
+        return jsx('lumen_update', [id, JSON.stringify(cfgFor(p, false))]).then(function () { return 'Luz actualizada.'; });
+      }
+      return jsx('lumen_reshape', [id, JSON.stringify(cfgFor(p, true))]).then(function () {
+        lastGeom[id] = geomOf(p); return 'Forma aplicada (lo pintado y la protección se conservan).';
+      });
+    });
+  }
+  // Mueve, escala o gira la luz en Photoshop sin recalcular su forma (rápido).
+  function pushMove() {
+    var id = st.sel, p = cur();
+    if (id == null || !p || !hasMap(p) || typeOf(p).shape === 'ambient') return;
+    var g0 = lastGeom[id] || geomOf(p), g1 = geomOf(p);
+    var dx = g1.cx - g0.cx, dy = g1.cy - g0.cy, sc = g0.size ? g1.size / g0.size * 100 : 100, da = g1.angle - g0.angle;
+    if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5 && Math.abs(sc - 100) < 0.05 && Math.abs(da) < 0.05) return;
+    lastGeom[id] = g1;
+    run('Moviendo la luz', function () {
+      return jsx('lumen_move', [id, dx.toFixed(2), dy.toFixed(2), sc.toFixed(3), da.toFixed(2)]).then(function (r) {
+        if (r && r.corners) E.fromCorners(p, r.corners, st.doc.w, st.doc.h);
+        lastGeom[id] = geomOf(p);
+        return 'Luz movida.';
+      });
     });
   }
   function selectLight(id) {
     st.sel = id;
     renderAll();
-    run('Seleccionando', function () { return jsx('lumen_select', [id]).then(function () { return 'Luz «' + PARAMS[id].name + '» seleccionada.'; }); });
+    run('Seleccionando', function () {
+      return jsx('lumen_select', [id]).then(function (r) {
+        return 'Luz «' + PARAMS[id].name + '» seleccionada' + (r && r.movable ? ': arrástrala en la foto (Mover) o Ctrl+T para escalar y girar.' : '.');
+      });
+    });
   }
 
   // ------------------------------------------------------------------ escenario (posición de las luces)
@@ -338,7 +378,7 @@
   }
   stage.addEventListener('pointermove', onDrag);
   stage.addEventListener('pointerup', function () {
-    if (drag && drag.moved) pushShape();
+    if (drag && drag.moved) { if (drag.mode === 'rim') pushShape(); else pushMove(); }
     drag = null;
   });
   window.addEventListener('resize', drawStage);
@@ -612,7 +652,7 @@
     var p = needLight(panel); if (!p) return;
     var t = typeOf(p);
     function add(s) { shapeSliders.push(s); panel.appendChild(s); }
-    var live = function () { drawStage(); }, commit = function () { pushShape(); };
+    var live = function () { drawStage(); }, commit = function () { pushShape(); }, move = function () { pushMove(); };
     if (t.shape === 'painted') {
       panel.appendChild(el('p', { cls: 'note', text: 'Esta luz no tiene forma calculada: se pinta con «Paint Light» en BRUSH. Usa «Light Spread» para suavizarla.' }));
       return;
@@ -627,15 +667,16 @@
       return;
     }
     panel.appendChild(el('h3', { text: 'Light Positioning' }));
-    panel.appendChild(el('p', { cls: 'note', text: 'En el escenario: arrastra el punto para mover, el borde punteado para el tamaño y el punto blanco para girar. Clic en otro sitio: la luz salta ahí.' }));
+    panel.appendChild(el('p', { cls: 'note', text: 'Lo más fluido: mueve la luz directamente en la foto con la herramienta Mover (V) y usa Ctrl+T para escalar y girar; al volver al panel se actualiza solo. También puedes arrastrarla aquí en el escenario.' }));
+    panel.appendChild(el('button', { cls: 'btn', text: '✥ Mover esta luz en la foto', onclick: function () { selectLight(st.sel); } }));
     if (t.shape !== 'ambient') {
-      add(slider('Posición X', { min: -20, max: 120, get: function () { return Math.round(p.x * 100); }, set: function (v) { p.x = v / 100; }, fmt: pct, live: live, commit: commit }));
-      add(slider('Posición Y', { min: -20, max: 120, get: function () { return Math.round(p.y * 100); }, set: function (v) { p.y = v / 100; }, fmt: pct, live: live, commit: commit }));
-      add(slider('Tamaño', { min: 3, max: 250, get: function () { return Math.round(p.size * 100); }, set: function (v) { p.size = v / 100; }, fmt: pct, live: live, commit: commit }));
+      add(slider('Posición X', { min: -20, max: 120, get: function () { return Math.round(p.x * 100); }, set: function (v) { p.x = v / 100; }, fmt: pct, live: live, commit: move }));
+      add(slider('Posición Y', { min: -20, max: 120, get: function () { return Math.round(p.y * 100); }, set: function (v) { p.y = v / 100; }, fmt: pct, live: live, commit: move }));
+      add(slider('Tamaño', { min: 3, max: 250, get: function () { return Math.round(p.size * 100); }, set: function (v) { p.size = v / 100; }, fmt: pct, live: live, commit: move }));
       add(slider(t.shape === 'tube' ? 'Grosor del tubo' : 'Proporción (ancho/alto)', t.shape === 'tube'
         ? { min: 2, max: 60, get: function () { return Math.round(p.aspect * 100); }, set: function (v) { p.aspect = v / 100; }, fmt: pct, live: live, commit: commit }
         : { min: 20, max: 300, get: function () { return Math.round(p.aspect * 100); }, set: function (v) { p.aspect = v / 100; }, fmt: function (v) { return (v / 100).toFixed(2); }, live: live, commit: commit }));
-      add(slider('Dirección (ángulo)', { min: -180, max: 180, get: function () { return p.angle; }, set: function (v) { p.angle = v; }, fmt: function (v) { return v + '°'; }, live: live, commit: commit }));
+      add(slider('Dirección (ángulo)', { min: -180, max: 180, get: function () { return Math.round(p.angle); }, set: function (v) { p.angle = v; }, fmt: function (v) { return Math.round(v) + '°'; }, live: live, commit: move }));
     }
     panel.appendChild(el('h3', { text: 'Light Falloff' }));
     add(slider('Suavidad del borde', { min: 0, max: 100, get: function () { return Math.round(p.softness * 100); }, set: function (v) { p.softness = v / 100; }, fmt: pct, live: live, commit: commit }));

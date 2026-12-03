@@ -7,15 +7,23 @@
     var m = /^(\w+)\((.*)\)$/.exec(call);
     return { fn: m[1], a: m[2] ? JSON.parse('[' + m[2] + ']') : [] };
   }
+  function corners(cx, cy, w, h, ang) {
+    var a = ang * Math.PI / 180, out = [];
+    [[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]].forEach(function (q) {
+      out.push(cx + q[0] * Math.cos(a) - q[1] * Math.sin(a), cy + q[0] * Math.sin(a) + q[1] * Math.cos(a)); });
+    return out;
+  }
+  S.corners = corners;
   function ok(d) { return JSON.stringify({ ok: true, data: d }); }
   function find(id) { return S.lights.filter(function (l) { return l.id === Number(id); })[0]; }
   var H = {
     lumen_ping: function () { return ok({ version: '1.0.0', ps: '19.1.0' }); },
     lumen_list: function () { return ok({ open: true, name: 'retrato.psd', w: 6000, h: 4000, dodgeBurn: S.db || null,
-      lights: S.lights.map(function (l) { return { id: l.id, name: l.name, visible: l.visible, opacity: l.opacity, params: l.params }; }) }); },
+      lights: S.lights.map(function (l) { return { id: l.id, name: l.name, visible: l.visible, opacity: l.opacity, params: l.params, corners: l.corners || null }; }) }); },
     lumen_preview: function () { return ok({ w: 720, h: 480 }); },
     lumen_create: function (cfg) { cfg = JSON.parse(cfg); var id = S.nextId++;
-      S.lights.unshift({ id: id, name: cfg.name, visible: true, opacity: cfg.opacity, params: cfg.params, hex: cfg.hex, blend: cfg.blend, map: cfg.map, painted: cfg.painted });
+      S.lights.unshift({ id: id, name: cfg.name, visible: true, opacity: cfg.opacity, params: cfg.params, hex: cfg.hex, blend: cfg.blend, tile: cfg.tile, painted: cfg.painted,
+        corners: cfg.tile ? corners(cfg.cx, cfg.cy, cfg.tw, cfg.th, cfg.angle) : null });
       return ok({ id: id, fillId: id + 1000, method: 'aplicar imagen', warning: '' }); },
     lumen_update: function (id, cfg) { cfg = JSON.parse(cfg); var l = find(id); if (!l) return JSON.stringify({ ok: false, error: 'no existe' });
       ['name', 'hex', 'blend', 'opacity', 'params', 'map'].forEach(function (k) { if (cfg[k] !== undefined && cfg[k] !== '') l[k] = cfg[k]; });
@@ -27,7 +35,13 @@
       S.lights.unshift({ id: nid, name: name, visible: true, opacity: l.opacity, params: params, hex: l.hex, blend: l.blend }); return ok({ id: nid }); },
     lumen_brush: function (id, tool) { if (tool === 'dodge' || tool === 'burn') S.db = 999; return ok({ target: tool + ' en ' + id, warnings: [] }); },
     lumen_mask: function (id, which, op) { return ok({ id: Number(id) }); },
-    lumen_rim: function (id) { return ok({ id: Number(id) }); }
+    lumen_rim: function (id) { return ok({ id: Number(id) }); },
+    lumen_reshape: function (id, cfg) { cfg = JSON.parse(cfg); var l = find(id); l.tile = cfg.tile; l.params = cfg.params;
+      l.corners = corners(cfg.cx, cfg.cy, cfg.tw, cfg.th, cfg.angle); return ok({ id: l.id }); },
+    lumen_move: function (id, dx, dy, sc, da) { var l = find(id), c = l.corners, cx = (c[0] + c[4]) / 2, cy = (c[1] + c[5]) / 2;
+      var w = Math.hypot(c[2] - c[0], c[3] - c[1]) * sc / 100, h = Math.hypot(c[4] - c[2], c[5] - c[3]) * sc / 100;
+      var a = Math.atan2(c[3] - c[1], c[2] - c[0]) * 180 / Math.PI + Number(da);
+      l.corners = corners(cx + Number(dx), cy + Number(dy), w, h, a); S.moves = (S.moves || 0) + 1; return ok({ corners: l.corners }); }
   };
   window.__adobe_cep__ = { evalScript: function (call, cb) {
     var c = args(call); S.calls.push(c);
@@ -46,5 +60,6 @@
   document.addEventListener('DOMContentLoaded', function () {
     // el PNG real se prueba en Node; aquí se guarda el promedio del mapa
     window.LumenEngine.encodeGrayPNG = function (pix) { var s = 0; for (var i = 0; i < pix.length; i++) s += pix[i]; return { mean: s / pix.length }; };
+    window.LumenEngine.encodeAlphaPNG = function (pix, w, h) { var s = 0; for (var i = 0; i < pix.length; i++) s += pix[i]; return { mean: s / pix.length, w: w, h: h }; };
   });
 })();
