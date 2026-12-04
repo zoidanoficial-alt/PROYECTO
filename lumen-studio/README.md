@@ -107,7 +107,10 @@ La tercera pestaña del editor, **Máscaras**, funciona como el panel de máscar
 
 | Máscara | Qué selecciona |
 |---|---|
-| **Sujeto** / **Fondo** | La persona (o todo lo demás), con «Seleccionar sujeto» de Photoshop |
+| **Sujeto** / **Fondo** | La persona (o todo lo demás), con «Seleccionar sujeto» de Photoshop. **Refinar bordes** (50 % por defecto) pega el contorno a los bordes reales de la foto con un filtro guiado |
+| **Cielo** | Lo calcula LUMEN, sin Photoshop: zonas lisas, claras o azules unidas al borde de arriba, con un modelo de color por altura (azul arriba, claro en el horizonte), y también entre ramas o torres. Si no hay cielo, lo dice |
+| **Persona: Rostro, Piel, Ropa** | Dentro del sujeto. La piel se reconoce por su color, aprendido de la propia foto (sirve para cualquier tono de piel); el rostro es la zona de piel más grande arriba del sujeto (puede incluir el cuello); la ropa es el sujeto menos la piel (incluye el pelo) |
+| **Rango de profundidad** | Profundidad **estimada**: una foto JPG/RAW de cámara no trae datos de distancia, así que LUMEN la calcula (sujeto = cerca, cielo = lejos, lo desenfocado y lo alto = más lejos). Desde / Hasta eligen lo cercano o lo lejano |
 | **Foto completa** | Toda la foto: el ajuste general que se hace primero (como el panel Editar) |
 | **Pincel** | Lo que pintes. Rueda = tamaño, Alt = borrar. Con **Densidad** y **Máscara automática**: el pincel sólo pinta donde el color se parece al del centro, así no se sale de la piel, la ropa o el cielo |
 | **Degradado lineal** | Arrastra de dónde empieza a dónde termina |
@@ -115,7 +118,7 @@ La tercera pestaña del editor, **Máscaras**, funciona como el panel de máscar
 | **Rango de luminancia** | Sólo las luces, medios o sombras que elijas |
 | **Rango de color** | Haz clic en la foto sobre el color (p. ej. un vestido rojo) |
 
-Cada máscara se puede **invertir** y refinar con **«+ Añadir con pincel / − Borrar con pincel»**. Como en Lightroom, también se puede componer con otras formas: **Añadir / Restar / Intersecar** (por ejemplo, Sujeto − Degradado lineal para que la luz no baje a las piernas). Cada componente se selecciona y se edita en la foto por separado. La **superposición roja** (tecla **O**) muestra qué zona está tomada. Cada una lleva sus ajustes:
+Cada máscara se puede **invertir** y refinar con el pincel: **Añadir / Restar → Pincel** en el menú de componentes, o la tecla **B** (Alt = borrar). Como en Lightroom, también se puede componer con otras formas: **Añadir / Restar / Intersecar** (por ejemplo, Sujeto − Degradado lineal para que la luz no baje a las piernas). Cada componente se selecciona y se edita en la foto por separado. La **superposición roja** (tecla **O**) muestra qué zona está tomada. Cada una lleva sus ajustes:
 
 - **Luz:** exposición, contraste, altas luces, sombras, blancos, negros.
 - **Color:** temperatura, matiz, intensidad, saturación.
@@ -123,9 +126,11 @@ Cada máscara se puede **invertir** y refinar con **«+ Añadir con pincel / −
 - **Cantidad:** escala todos los ajustes de la máscara (0–200 %).
 - **Curva de puntos:** RGB, R, G y B. Clic = punto, arrastrar = mover, doble clic o sacarlo = borrar.
 - **Recetas:** varias máscaras de un clic, que luego se editan una a una. «Atardecer dramático» es el flujo típico de los tutoriales de Lightroom: oscurecer toda la foto con una curva, bajar el fondo, levantar al sujeto y meter un rayo de sol cálido en diagonal. «Retrato que resalta» baja y apaga el fondo, aclara al sujeto, suaviza la piel y pone luz en la cara.
-- **Ajustes rápidos:** Iluminar sujeto, Oscurecer fondo, Piel suave, Detalle y punch, Cálido dorado, Frío cinematográfico, Recuperar cielo, Abrir sombras.
+**Valores exactos:** doble clic en el **número** de un control para escribirlo (acepta coma o punto; Enter = aceptar, Esc = cancelar, flechas = ±paso, Mayús+flecha = ±10 pasos). Doble clic en el **nombre** lo devuelve a 0. Funciona igual en el panel.
 
-Doble clic en un deslizador lo devuelve a 0.
+**Cómo se mezcla una máscara:** cada píxel tiene un valor de 0 a 1 y el resultado es `final = original + máscara × (editado − original)`: 100 % recibe todo el ajuste, 50 % la mitad, 0 % nada. Por eso los bordes son transiciones y no cortes. Añadir = el máximo de las dos, Restar = × (1 − la otra), Intersecar = × la otra, Invertir = 1 − máscara.
+
+**Velocidad:** al mover un control sólo se recalcula esa máscara y las de encima (las de debajo quedan guardadas), y mientras arrastras la vista se calcula a menor resolución; al soltar se redibuja a calidad completa. En una prueba con 4 máscaras, cada movimiento tarda unos 1–3 ms en la máscara de arriba y 5–12 ms en la de abajo (una pantalla se refresca cada 16 ms).
 
 #### Revelado: ver en el plugin, exportar una foto
 
@@ -227,6 +232,8 @@ Se calculan desde la foto (Ctrl+clic en RGB) con las capas de LUMEN ocultas un m
 ### Que la luz no queme: protección y nitidez
 
 - **Proteger altas luces** (en cada luz, COLOR y editor; 45 % por defecto): aplica **«Fusionar si › Capa subyacente»** a la luz. La luz es plena en sombras y medios tonos y se retira sola donde la foto ya es clara, así no quema la piel ni el cielo y se conserva la textura. 0 % = sin protección.
+- **Proteger sombras** (0 % por defecto): el lado negro del mismo «Fusionar si». La luz no levanta lo que ya es oscuro, así se conservan las sombras y el volumen originales.
+- **Rebote de esta luz** (editor, luz seleccionada): crea una luz compañera real, del mismo color y centro, 2,6 veces más grande, muy suave y al 35 % de intensidad, debajo de la principal. Simula la luz que rebota en paredes y objetos cercanos y tiñe el entorno.
 - **Nitidez / detalle** (TONES y editor): crea «LUMEN · Nitidez», una copia de la foto con **Paso alto** en **Superponer** encima de las luces. Devuelve la textura que la luz aplana. Se ajusta con Cantidad (opacidad) y Radio (fino ↔ grueso). Al hornear en una capa, entra en el clon.
 
 ### Cómo actúa cada luz (modo de fusión)

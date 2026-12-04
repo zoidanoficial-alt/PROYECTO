@@ -184,24 +184,26 @@ function getMeta(layer) {
 
 // «Fusionar si» (capa subyacente, canal gris): la capa se desvanece entre lo y hi y desaparece sobre hi.
 // Así la luz no quema lo que ya es claro y se conserva la textura. a = 0 lo quita.
-function setBlendIf(layer, a) {
-    a = Math.max(0, Math.min(100, Number(a) || 0));
+// b = proteger sombras: la luz se desvanece donde la foto es oscura (conserva las sombras originales).
+function setBlendIf(layer, a, b) {
+    a = Math.max(0, Math.min(100, Number(a) || 0)); b = Math.max(0, Math.min(100, Number(b) || 0));
     var lo = a > 0 ? Math.round(255 - a * 1.6) : 255, hi = a > 0 ? Math.round(255 - a * 0.6) : 255;
+    var b0 = b > 0 ? Math.round(b * 0.6) : 0, b1 = b > 0 ? Math.round(b * 1.6) : 0;
     selectLayerById(layerId(layer));
     var d = new ActionDescriptor(), r = new ActionReference(), l = new ActionDescriptor(), list = new ActionList(), br = new ActionDescriptor();
     r.putEnumerated(cTID("Lyr "), cTID("Ordn"), cTID("Trgt"));
     d.putReference(cTID("null"), r);
     br.putEnumerated(cTID("Chnl"), cTID("Chnl"), cTID("Gry "));
     br.putInteger(cTID("SrcB"), 0); br.putInteger(cTID("Srcl"), 0); br.putInteger(cTID("SrcW"), 255); br.putInteger(cTID("Srcm"), 255);
-    br.putInteger(cTID("DstB"), 0); br.putInteger(cTID("Dstl"), 0); br.putInteger(cTID("DstW"), lo); br.putInteger(cTID("Dstt"), hi);
+    br.putInteger(cTID("DstB"), b0); br.putInteger(cTID("Dstl"), b1); br.putInteger(cTID("DstW"), lo); br.putInteger(cTID("Dstt"), hi);
     list.putObject(cTID("Blnd"), br);
     l.putList(cTID("Blnd"), list);
     d.putObject(cTID("T   "), cTID("Lyr "), l);
     executeAction(cTID("setd"), d, DialogModes.NO);
 }
 function protectFromParams(cfg) {
-    if (cfg.protectHi !== undefined) return cfg.protectHi;
-    try { var p = lumenParse(cfg.params); return p.protectHi; } catch (e) { return undefined; }
+    if (cfg.protectHi !== undefined) return { hi: cfg.protectHi, lo: cfg.protectLo || 0 };
+    try { var p = lumenParse(cfg.params); return p.protectHi === undefined && !p.protectLo ? undefined : { hi: p.protectHi || 0, lo: p.protectLo || 0 }; } catch (e) { return undefined; }
 }
 
 // ------------------------------------------------------------------ estructura de una luz
@@ -543,7 +545,7 @@ function lumenCreateInner(doc, cfg) {
         fill = makeSolidFill(doc, cfg);
     }
     var ph = protectFromParams(cfg);
-    if (ph !== undefined && cfg.blend !== "multiply") try { setBlendIf(fill, ph); } catch (eb) {}
+    if (ph !== undefined && cfg.blend !== "multiply") try { setBlendIf(fill, ph.hi, ph.lo); } catch (eb) {}
     return groupLight(doc, fill, cfg);
 }
 function makeSolidFill(doc, cfg) {
@@ -598,7 +600,7 @@ function lumenUpdateImpl(doc, id, cfg) {
     if (cfg.blend) fill.blendMode = LUMEN_BLENDS[cfg.blend] || BlendMode.COLORDODGE;
     if (cfg.opacity !== undefined) fill.opacity = cfg.opacity;
     var ph = protectFromParams(cfg);
-    if (ph !== undefined && cfg.params) try { setBlendIf(fill, ph); } catch (eb) {}
+    if (ph !== undefined && cfg.params) try { setBlendIf(fill, ph.hi, ph.lo); } catch (eb) {}
     var warn = "";
     if (cfg.params) { try { setMeta(group, cfg.params); } catch (e) { warn = "XMP: " + e.message; } }
     selectLayerById(layerId(group));
@@ -638,7 +640,7 @@ function lumenReshapeImpl(doc, id, cfg) {
     L.opacity = cfg.opacity;
     L.visible = vis;
     var ph = protectFromParams(cfg);
-    if (ph !== undefined) try { setBlendIf(L, ph); } catch (eb) {}
+    if (ph !== undefined) try { setBlendIf(L, ph.hi, ph.lo); } catch (eb) {}
     old.remove();
     try { setMeta(g, cfg.params); } catch (e) {}
     selectLayerById(layerId(L));

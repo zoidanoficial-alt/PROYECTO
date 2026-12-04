@@ -79,3 +79,8 @@ body.winmini .etop { border-bottom: 0; }
 .ekcols th { text-align: left; color: var(--accent, #f5b544); padding: 8px 0 4px; font-weight: 600; }
 .ekcols td { padding: 2px 10px 2px 0; }
 .ekcols td:first-child { font-family: monospace; color: #fff; white-space: nowrap; }
+/* ---- máscaras de persona (LUMEN) */
+.mpeople { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin: 2px 0 8px; }
+.mpeople > span { color: var(--muted); font-size: 11px; margin-right: 2px; }
+.mpeople .btn { display: inline-flex; align-items: center; gap: 4px; padding: 3px 7px; font-size: 11px; }
+.mpeople .micon svg { width: 14px; height: 14px; }

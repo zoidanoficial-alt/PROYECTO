@@ -28,7 +28,13 @@
     linear:     { name: 'Degradado lineal',    hint: 'Arrastra sobre la foto: efecto completo donde empiezas, nada donde sueltas.' },
     radial:     { name: 'Degradado radial',    hint: 'Arrastra sobre la foto para dibujar la elipse.' },
     luminance:  { name: 'Rango de luminancia', hint: 'Sólo las zonas con cierto brillo (luces, medios o sombras).' },
-    color:      { name: 'Rango de color',      hint: 'Haz clic en la foto sobre el color que quieres ajustar.' }
+    color:      { name: 'Rango de color',      hint: 'Haz clic en la foto sobre el color que quieres ajustar.' },
+    // segmentación propia de LUMEN (no usa Photoshop): se calcula sobre la foto
+    sky:        { name: 'Cielo',               hint: 'LUMEN busca el cielo: zonas lisas, claras o azules unidas al borde de arriba (también entre ramas).' },
+    depth:      { name: 'Rango de profundidad', hint: 'Profundidad ESTIMADA (la foto no trae datos de distancia): sujeto cerca, cielo lejos; el resto por desenfoque y altura.' },
+    skin:       { name: 'Piel',                hint: 'La piel del sujeto (cara, cuello, brazos), por su color, aprendido de la propia foto.' },
+    face:       { name: 'Rostro',              hint: 'La zona de piel más grande arriba del sujeto (puede incluir el cuello).' },
+    clothes:    { name: 'Ropa',                hint: 'El sujeto menos la piel (ropa, accesorios y también el pelo).' }
   };
   var ADJ = [
     // clave, nombre, mín, máx, paso, sección
@@ -79,6 +85,8 @@
     if (type === 'radial') return { cx: 0.5, cy: 0.45, rx: 0.22, ry: 0.3, feather: 50 };
     if (type === 'luminance') return { lo: 60, hi: 100, smooth: 35 };
     if (type === 'color') return { r: -1, g: -1, b: -1, tol: 22 };
+    if (type === 'depth') return { near: 0, far: 35, smooth: 30 };
+    if (type === 'subject' || type === 'background') return { refine: 50 };
     return {};
   }
   function newCurve() { return { rgb: [[0, 0], [255, 255]], r: [[0, 0], [255, 255]], g: [[0, 0], [255, 255]], b: [[0, 0], [255, 255]] }; }
@@ -100,6 +108,7 @@
     ADJ.forEach(function (a) { if (m.adj[a[0]] == null) m.adj[a[0]] = 0; });
     if (!m.strokes) m.strokes = [];
     if (!m.geo) m.geo = defGeo(m.type);
+    [m].concat(m.parts).forEach(function (q) { if ((q.type === 'subject' || q.type === 'background') && q.geo && q.geo.refine == null) q.geo.refine = 0; });   // las antiguas, como estaban
     return m;
   }
   // Ajustes efectivos = ajustes × Cantidad.
@@ -303,6 +312,12 @@
     else if (mk.type === 'subject' || mk.type === 'background') {
       if (ctx.subject) {
         var s = resample(ctx.subject.a, ctx.subject.w, ctx.subject.h, W, H);
+        if (g.refine > 0 && ctx.photo) {                 // refinar bordes: el contorno sigue a la foto (filtro guiado)
+          var sg0 = ctx.seg || (ctx.seg = {}), rk = 'subjR' + g.refine + '_' + W + 'x' + H;
+          if (!sg0[rk]) { var gk = 'gray' + W + 'x' + H; if (!sg0[gk]) sg0[gk] = lumaOf(ctx.photo, W * H);
+            sg0[rk] = guided(sg0[gk], s, W, H, Math.max(1, Math.round(Math.max(W, H) / 260 * g.refine / 50)), 0.0016); }
+          s = sg0[rk];
+        }
         for (i = 0; i < n; i++) m[i] = mk.type === 'subject' ? s[i] : 1 - s[i];
       }
     } else if (mk.type === 'linear') {
@@ -327,16 +342,201 @@
       }
       m = gaussian(m, W, H, Math.max(1, Math.round(Math.max(W, H) / 900)));
     }
+    else if (SEG_TYPES[mk.type] && ctx.photo) {
+      var sg = segment(mk.type, ctx, W, H);
+      if (sg) {
+        if (mk.type === 'depth') {
+          var nr = g.near / 100, fr = g.far / 100, ed = Math.max(0.01, g.smooth / 100 * 0.3);
+          for (i = 0; i < n; i++) { var dd = sg[i]; m[i] = (nr <= 0 ? 1 : smooth(nr - ed, nr, dd)) * (fr >= 1 ? 1 : 1 - smooth(fr, fr + ed, dd)); }
+        } else m.set(sg);
+      }
+    }
     if (mk.invert) for (i = 0; i < n; i++) m[i] = 1 - m[i];
     return m;
+  }
+
+  // ------------------------------------------------------------------ segmentación propia de LUMEN
+  // 1) analiza la foto a ~512 px (color, brillo, saturación, textura); 2) reconoce la zona; 3) hace un mapa suave 0–1;
+  // 4) refina los bordes a la resolución pedida con un filtro guiado por la propia foto (sigue pelo, ramas, contornos).
+  var SEG_TYPES = { sky: 1, depth: 1, skin: 1, face: 1, clothes: 1 };
+  var SEG_NEEDS_SUBJECT = { depth: 1, skin: 1, face: 1, clothes: 1 };
+  function segBase(ctx, W, H) {
+    var seg = ctx.seg || (ctx.seg = {}), key = 'base' + W + 'x' + H;
+    if (seg[key]) return seg[key];
+    var P = ctx.photo, k = Math.min(1, 512 / Math.max(W, H)), w = Math.max(8, Math.round(W * k)), h = Math.max(8, Math.round(H * k)), n = w * h;
+    var R = new Float32Array(n), G = new Float32Array(n), B = new Float32Array(n), C = new Float32Array(n), x, y, i;
+    for (y = 0; y < H; y++) {
+      var row = Math.min(h - 1, Math.floor(y * h / H)) * w;
+      for (x = 0; x < W; x++) { var q = row + Math.min(w - 1, Math.floor(x * w / W)), j = (y * W + x) * 4; R[q] += P[j]; G[q] += P[j + 1]; B[q] += P[j + 2]; C[q]++; }
+    }
+    var Y = new Float32Array(n), Cb = new Float32Array(n), Cr = new Float32Array(n), S = new Float32Array(n), gr = new Float32Array(n);
+    for (i = 0; i < n; i++) {
+      var c = Math.max(1, C[i]) * 255, r = R[i] / c, gg = G[i] / c, b = B[i] / c; R[i] = r; G[i] = gg; B[i] = b;
+      Y[i] = 0.299 * r + 0.587 * gg + 0.114 * b; Cb[i] = 0.5 + (b - Y[i]) * 0.564; Cr[i] = 0.5 + (r - Y[i]) * 0.713;
+      var mx = Math.max(r, gg, b), mn = Math.min(r, gg, b); S[i] = mx > 0 ? (mx - mn) / mx : 0;
+    }
+    for (y = 0; y < h; y++) for (x = 0; x < w; x++) {
+      var a = y * w + x, dx = Y[y * w + Math.min(w - 1, x + 1)] - Y[y * w + Math.max(0, x - 1)], dy = Y[Math.min(h - 1, y + 1) * w + x] - Y[Math.max(0, y - 1) * w + x];
+      gr[a] = Math.sqrt(dx * dx + dy * dy) * 0.5;
+    }
+    var T = boxBlur(gr, w, h, 2), subj = ctx.subject ? resample(ctx.subject.a, ctx.subject.w, ctx.subject.h, w, h) : null;
+    return (seg[key] = { w: w, h: h, n: n, R: R, G: G, B: B, Y: Y, Cb: Cb, Cr: Cr, S: S, T: T, subj: subj });
+  }
+  // Filtro guiado (He et al.): el mapa toma los bordes de la foto. I = gris de la foto a W×H.
+  function guided(I, p, W, H, r, eps) {
+    var n = W * H, Ip = new Float32Array(n), II = new Float32Array(n), i;
+    for (i = 0; i < n; i++) { Ip[i] = I[i] * p[i]; II[i] = I[i] * I[i]; }
+    var mI = boxBlur(I, W, H, r), mP = boxBlur(p, W, H, r), mIp = boxBlur(Ip, W, H, r), mII = boxBlur(II, W, H, r);
+    for (i = 0; i < n; i++) { var a = (mIp[i] - mI[i] * mP[i]) / (mII[i] - mI[i] * mI[i] + eps); Ip[i] = a; II[i] = mP[i] - a * mI[i]; }
+    var mA = boxBlur(Ip, W, H, r), mB = boxBlur(II, W, H, r), o = new Float32Array(n);
+    for (i = 0; i < n; i++) o[i] = clamp(mA[i] * I[i] + mB[i], 0, 1);
+    return o;
+  }
+  function refine(small, sw, sh, ctx, W, H, strength) {
+    var up = resample(small, sw, sh, W, H);
+    var seg = ctx.seg, gk = 'gray' + W + 'x' + H;
+    if (!seg[gk]) seg[gk] = lumaOf(ctx.photo, W * H);
+    var r = Math.max(2, Math.round(Math.max(W, H) / 260 * (strength || 1)));
+    return guided(seg[gk], up, W, H, r, 0.0016);
+  }
+  // Recorre en anchura desde las semillas por los píxeles que acepta ok(i).
+  function grow(seed, w, h, ok) {
+    var n = w * h, out = new Uint8Array(n), qu = new Int32Array(n), qh = 0, qt = 0, i;
+    for (i = 0; i < n; i++) if (seed[i]) { out[i] = 1; qu[qt++] = i; }
+    while (qh < qt) {
+      var a = qu[qh++], x = a % w, nb = [x > 0 ? a - 1 : -1, x < w - 1 ? a + 1 : -1, a - w, a + w];
+      for (var k = 0; k < 4; k++) { var b = nb[k]; if (b < 0 || b >= n || out[b] || !ok(b, a)) continue; out[b] = 1; qu[qt++] = b; }
+    }
+    return out;
+  }
+  function info(ctx, k, v) { (ctx.seg.info || (ctx.seg.info = {}))[k] = v; }
+  function skySmall(B, ctx) {
+    var w = B.w, h = B.h, n = B.n, i, cand = new Uint8Array(n), seed = new Uint8Array(n);
+    for (i = 0; i < n; i++) {
+      var r = B.R[i], g = B.G[i], b = B.B[i], Y = B.Y[i];
+      var blue = b > r * 1.06 && b >= g * 0.92 && (Y > 0.22 || (b > r * 1.35 && Y > 0.06)), over = Y > 0.72 && B.S[i] < 0.13;
+      cand[i] = (blue || over) && B.T[i] < 0.045 ? 1 : 0;
+    }
+    for (i = 0; i < w; i++) if (cand[i]) seed[i] = 1;
+    var reg = grow(seed, w, h, function (b2, a2) {
+      if (cand[b2]) return true;
+      var d = Math.abs(B.Y[b2] - B.Y[a2]) + 2 * (Math.abs(B.Cb[b2] - B.Cb[a2]) + Math.abs(B.Cr[b2] - B.Cr[a2]));
+      return B.T[b2] < 0.03 && d < 0.035;
+    });
+    // modelo del cielo POR FILA (el cielo cambia de color con la altura: azul arriba, claro o naranja en el horizonte)
+    var cnt = 0, nBlue = 0, sumY = 0, rows = [], rc = new Float32Array(h), rY = new Float32Array(h), rB = new Float32Array(h), rR = new Float32Array(h), y, x;
+    for (i = 0; i < n; i++) if (reg[i]) {
+      y = (i / w) | 0; cnt++; sumY += B.Y[i]; rows.push(y); rc[y]++; rY[y] += B.Y[i]; rB[y] += B.Cb[i]; rR[y] += B.Cr[i];
+      if (B.B[i] > B.R[i] * 1.06) nBlue++;
+    }
+    if (cnt < n * 0.015) { info(ctx, 'sky', 'none'); return null; }
+    // gris neutro y no muy claro (un fondo de estudio, una pared) no es cielo: un cielo nublado es casi blanco
+    if (nBlue < cnt * 0.3 && sumY / cnt < 0.8) { info(ctx, 'sky', 'none'); return null; }
+    var last = -1;
+    for (y = 0; y < h; y++) if (rc[y] >= 3) { rY[y] /= rc[y]; rB[y] /= rc[y]; rR[y] /= rc[y]; last = y; } else if (last >= 0) { rY[y] = rY[last]; rB[y] = rB[last]; rR[y] = rR[last]; rc[y] = 0; } else rc[y] = -1;
+    var first = -1; for (y = 0; y < h; y++) if (rc[y] !== -1) { first = y; break; }
+    for (y = 0; y < first; y++) { rY[y] = rY[first]; rB[y] = rB[first]; rR[y] = rR[first]; }
+    var vY = 0, vB = 0, vR = 0;
+    for (i = 0; i < n; i++) if (reg[i]) { y = (i / w) | 0; vY += Math.pow(B.Y[i] - rY[y], 2); vB += Math.pow(B.Cb[i] - rB[y], 2); vR += Math.pow(B.Cr[i] - rR[y], 2); }
+    var sY = Math.max(0.05, Math.sqrt(vY / cnt) * 1.5), sB = Math.max(0.015, Math.sqrt(vB / cnt) * 1.5), sR = Math.max(0.015, Math.sqrt(vR / cnt) * 1.5);
+    rows.sort(function (a, b) { return a - b; });
+    var hor = rows[Math.floor(rows.length * 0.97)] + h * 0.03, out = new Float32Array(n);
+    var near = new Float32Array(n); for (i = 0; i < n; i++) near[i] = reg[i];
+    near = boxBlur(near, w, h, Math.max(3, Math.round(Math.max(w, h) / 50)));          // sólo cerca del cielo encontrado (huecos entre ramas)
+    for (i = 0; i < n; i++) {
+      if (reg[i]) { out[i] = 1; continue; }
+      y = (i / w) | 0;
+      var d = Math.sqrt(Math.pow((B.Y[i] - rY[y]) / sY, 2) + Math.pow((B.Cb[i] - rB[y]) / sB, 2) + Math.pow((B.Cr[i] - rR[y]) / sR, 2));
+      out[i] = (1 - smooth(1.6, 3, d)) * (1 - smooth(0.02, 0.06, B.T[i])) * (1 - smooth(hor, hor + h * 0.06, y)) * smooth(0.02, 0.12, near[i]);
+    }
+    info(ctx, 'sky', Math.round(cnt / n * 100));
+    return out;
+  }
+  function skinSmall(B, ctx) {
+    if (!B.subj) return null;
+    var n = B.n, i, c = 0, mB = 0, mR = 0, mY = 0, ns = 0;
+    var ok = function (i2) { var Y8 = B.Y[i2] * 255, cb = B.Cb[i2] * 255, cr = B.Cr[i2] * 255; return B.subj[i2] > 0.4 && Y8 > 30 && cb >= 77 && cb <= 127 && cr >= 133 && cr <= 173 && B.T[i2] < 0.03; };   // el modelo se aprende de piel lisa (no del pelo)
+    for (i = 0; i < n; i++) { if (B.subj[i] > 0.4) ns++; if (ok(i)) { c++; mB += B.Cb[i]; mR += B.Cr[i]; mY += B.Y[i]; } }
+    if (c < Math.max(20, ns * 0.01)) { info(ctx, 'skin', 'none'); return null; }
+    mB /= c; mR /= c; mY /= c;
+    var vB = 0, vR = 0, vY = 0;
+    for (i = 0; i < n; i++) if (ok(i)) { vB += Math.pow(B.Cb[i] - mB, 2); vR += Math.pow(B.Cr[i] - mR, 2); vY += Math.pow(B.Y[i] - mY, 2); }
+    var sB = Math.max(0.012, Math.sqrt(vB / c)), sR = Math.max(0.012, Math.sqrt(vR / c)), sY = Math.max(0.09, Math.sqrt(vY / c) * 1.6), out = new Float32Array(n);
+    for (i = 0; i < n; i++) {
+      // color de piel aprendido de la foto (Cb, Cr y brillo) y piel = lisa (el pelo y las telas tienen más textura)
+      var d = Math.sqrt(Math.pow((B.Cb[i] - mB) / sB, 2) + Math.pow((B.Cr[i] - mR) / sR, 2) + Math.pow((B.Y[i] - mY) / sY, 2));
+      out[i] = (1 - smooth(1.8, 3.2, d)) * smooth(0.25, 0.55, B.subj[i]) * smooth(0.04, 0.1, B.Y[i]) * (1 - smooth(0.035, 0.08, B.T[i]));
+    }
+    return boxBlur(out, B.w, B.h, 1);
+  }
+  function bbox(subj, w, h) {
+    var y0 = h, y1 = -1;
+    for (var i = 0; i < subj.length; i++) if (subj[i] > 0.5) { var y = (i / w) | 0; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    return y1 < 0 ? null : { y0: y0, y1: y1 };
+  }
+  function faceSmall(B, ctx, skin) {
+    if (!skin) return null;
+    var w = B.w, h = B.h, n = B.n, bb = bbox(B.subj, w, h), lab = new Int32Array(n), best = 0, bestS = 0, id = 0, i;
+    if (!bb) return null;
+    var top = bb.y0 + (bb.y1 - bb.y0) * 0.55;
+    for (i = 0; i < n; i++) {
+      if (lab[i] || skin[i] < 0.5) continue;
+      id++; var st = [i], sz = 0, sy = 0; lab[i] = id;
+      while (st.length) {
+        var a = st.pop(), x = a % w; sz++; sy += (a / w) | 0;
+        [x > 0 ? a - 1 : -1, x < w - 1 ? a + 1 : -1, a - w, a + w].forEach(function (b2) { if (b2 >= 0 && b2 < n && !lab[b2] && skin[b2] >= 0.5) { lab[b2] = id; st.push(b2); } });
+      }
+      var sc = sz * (sy / sz <= top ? 1 : 0.15);
+      if (sc > bestS) { bestS = sc; best = id; }
+    }
+    if (!best) { info(ctx, 'face', 'none'); return null; }
+    var ind = new Float32Array(n);
+    for (i = 0; i < n; i++) if (lab[i] === best) ind[i] = 1;
+    ind = boxBlur(ind, w, h, 3);
+    for (i = 0; i < n; i++) ind[i] = skin[i] * Math.min(1, ind[i] * 2.5);
+    return ind;
+  }
+  function depthSmall(B, ctx, sky) {
+    var w = B.w, h = B.h, n = B.n, i, E = boxBlur(boxBlur(B.T, w, h, 6), w, h, 6), srt = Array.prototype.slice.call(E).sort(function (a, b) { return a - b; });
+    var p95 = Math.max(1e-4, srt[Math.floor(n * 0.95)]), d = new Float32Array(n);
+    for (i = 0; i < n; i++) {
+      var y = ((i / w) | 0) / h, sharp = clamp(E[i] / p95, 0, 1);
+      var v = 0.55 * (1 - y) + 0.45 * (1 - sharp);
+      if (B.subj) v = v * (1 - B.subj[i]) + 0.12 * B.subj[i];
+      if (sky) v = Math.max(v, sky[i]);
+      d[i] = v;
+    }
+    return boxBlur(boxBlur(d, w, h, 3), w, h, 3);
+  }
+  function segment(type, ctx, W, H) {
+    if (SEG_NEEDS_SUBJECT[type] && type !== 'depth' && !ctx.subject) return null;
+    var seg = ctx.seg || (ctx.seg = {}), key = type + W + 'x' + H;
+    if (seg[key] !== undefined) return seg[key];
+    var B = segBase(ctx, W, H), sm = seg.small || (seg.small = {});
+    function get(t) {
+      if (sm[t] !== undefined) return sm[t];
+      var r = null;
+      if (t === 'sky') r = skySmall(B, ctx);
+      else if (t === 'skin') r = skinSmall(B, ctx);
+      else if (t === 'face') r = faceSmall(B, ctx, get('skin'));
+      else if (t === 'clothes') {
+        var sk = get('skin');
+        r = new Float32Array(B.n);
+        for (var i = 0; i < B.n; i++) r[i] = smooth(0.3, 0.6, B.subj[i]) * (1 - (sk ? sk[i] : 0));
+      } else if (t === 'depth') r = depthSmall(B, ctx, get('sky'));
+      return (sm[t] = r);
+    }
+    var small = get(type);
+    if (!small) return (seg[key] = null);
+    return (seg[key] = refine(small, B.w, B.h, ctx, W, H, type === 'depth' ? 3 : 1));
   }
   function toBytes(m) { var o = new Uint8Array(m.length); for (var i = 0; i < m.length; i++) o[i] = Math.round(m[i] * 255); return o; }
 
   // ------------------------------------------------------------------ aplicar (vista previa)
   // src: RGBA original (W×H). layers: [{ adj, a: Float32 máscara }] de ABAJO hacia ARRIBA. scale = W / ancho del documento.
   // cache: objeto para guardar el gris y los pasos altos entre llamadas.
-  function apply(src, W, H, layers, docLong, scale, cache) {
-    var n = W * H, out = new Uint8ClampedArray(src), R = radii(docLong);
+  function apply(src, W, H, layers, docLong, scale, cache, base) {
+    var n = W * H, out = new Uint8ClampedArray(base || src), R = radii(docLong);
     cache = cache || {};
     if (!cache.gray || cache.w !== W || cache.h !== H) { cache.gray = lumaOf(src, n); cache.w = W; cache.h = H; cache.hp = {}; }
     function hp(kind) {
@@ -498,5 +698,5 @@
   return { TYPES: TYPES, ADJ: ADJ, PRESETS: PRESETS, RECIPES: RECIPES, fromRecipe: fromRecipe, newMask: newMask, newPart: newPart, normalize: normalize,
     effAdj: effAdj, maskNeutral: maskNeutral, autoTone: autoTone, whiteBalance: whiteBalance, remapMask: remapMask, applyRegion: applyRegion, stripPad: stripPad, curveLUT: curveLUT, curveNeutral: curveNeutral, newCurve: newCurve, neutralAdj: neutralAdj, isNeutral: isNeutral, clone: clone,
     toneCurve: toneCurve, channelLUTs: channelLUTs, curvesNeutral: curvesNeutral, radii: radii, renderMask: renderMask, toBytes: toBytes,
-    resample: resample, apply: apply, histogram: histogram, highPass: highPass, radialAt: radialAt };
+    resample: resample, apply: apply, SEG_TYPES: SEG_TYPES, SEG_NEEDS_SUBJECT: SEG_NEEDS_SUBJECT, guided: guided, histogram: histogram, highPass: highPass, radialAt: radialAt };
 });

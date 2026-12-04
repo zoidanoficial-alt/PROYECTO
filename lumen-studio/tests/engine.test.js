@@ -182,5 +182,42 @@ check(ap[25] === 6, 'PNG con transparencia (RGBA)');
   check(sd(run('noise', 100)) < sd(src) * 0.6, 'reducción de ruido: suaviza el grano');
   const sh = run('sharpness', 100); check(sh[(30 * W + 39) * 4] < src[(30 * W + 39) * 4] - 3 || sh[(30 * W + 40) * 4] > src[(30 * W + 40) * 4] + 3, 'nitidez: realza el borde');
 }
+// 11) segmentación de LUMEN: cielo, piel, ropa, profundidad; refinar bordes; fusión de la máscara; proteger sombras
+{
+  const M = require('../com.fotoneando.lumen/client/js/masks.js');
+  const W = 160, H = 120, n = W * H, photo = new Uint8ClampedArray(n * 4), subj = new Float32Array(n);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = y * W + x; let c;
+    if (y < 50) c = [90 + y, 140 + y, 230, 255];                                   // cielo azul con degradado
+    else c = [60 + ((x * 13 + y * 7) % 40), 90 + ((x * 29 + y * 3) % 50), 40, 255];  // hierba con textura
+    const inS = Math.abs(x - 80) < 18 && y > 30;
+    if (inS) { subj[i] = 1; c = y < 60 && Math.abs(x - 80) < 10 ? [200, 150, 120, 255] : [30, 40, 160, 255]; }   // cara + ropa azul
+    photo.set(c, i * 4);
+  }
+  const ctx = { photo, subject: { a: subj, w: W, h: H }, seg: {} };
+  const at = (a, x, y) => a[y * W + x];
+  const sky = M.renderMask(M.newMask('sky'), W, H, ctx);
+  check(at(sky, 20, 10) > 0.9 && at(sky, 20, 100) < 0.1, 'cielo: arriba sí, hierba no');
+  const skin = M.renderMask(M.newMask('skin'), W, H, ctx), clo = M.renderMask(M.newMask('clothes'), W, H, ctx);
+  check(at(skin, 80, 45) > 0.6 && at(skin, 80, 100) < 0.1 && at(skin, 20, 100) < 0.05, 'piel: la cara sí, la ropa y el fondo no');
+  check(at(clo, 80, 100) > 0.6 && at(clo, 80, 45) < 0.4, 'ropa: el sujeto menos la piel');
+  const dm = M.newMask('depth'); dm.geo.near = 0; dm.geo.far = 30;
+  const dep = M.renderMask(dm, W, H, ctx); check(at(dep, 80, 100) > 0.6 && at(dep, 20, 10) < 0.1, 'profundidad: el sujeto cerca, el cielo lejos');
+  const ctx2 = { photo: new Uint8ClampedArray(n * 4).fill(120), seg: {} };
+  M.renderMask(M.newMask('sky'), W, H, ctx2); check(ctx2.seg.info.sky === 'none', 'cielo: avisa si no hay');
+  const step = new Float32Array(n), gray = new Float32Array(n), soft = new Float32Array(n);
+  for (let i = 0; i < n; i++) { const x = i % W; gray[i] = x < 83 ? 0.2 : 0.8; soft[i] = x < 80 ? 0 : 1; }
+  const g = M.guided(gray, soft, W, H, 4, 0.0016); check(at(g, 83, 60) - at(g, 82, 60) > 0.25 && at(g, 84, 60) > 0.95, 'refinar bordes: el salto de la máscara se pega al borde de la foto');
+  // fusión: final = original + M·(editado − original)
+  const src = new Uint8ClampedArray([100, 100, 100, 255, 100, 100, 100, 255]), gm = M.newMask('global'); gm.adj.exposure = 1;
+  const full = M.apply(src, 2, 1, [{ adj: M.effAdj(gm), curve: gm.curve, amount: 100, a: new Float32Array([1, 1]) }], 100, 1, {});
+  const half = M.apply(src, 2, 1, [{ adj: M.effAdj(gm), curve: gm.curve, amount: 100, a: new Float32Array([0.5, 0]) }], 100, 1, {});
+  check(Math.abs(half[0] - (100 + 0.5 * (full[0] - 100))) <= 1 && half[4] === 100, 'máscara al 50 % = medio ajuste; 0 % = nada');
+  const base = M.apply(src, 2, 1, [{ adj: M.effAdj(gm), curve: gm.curve, amount: 100, a: new Float32Array([1, 1]) }], 100, 1, {});
+  const two = M.apply(src, 2, 1, [{ adj: M.effAdj(gm), curve: gm.curve, amount: 100, a: new Float32Array([1, 1]) }, { adj: M.effAdj(gm), curve: gm.curve, amount: 100, a: new Float32Array([1, 1]) }], 100, 1, {});
+  const stacked = M.apply(src, 2, 1, [{ adj: M.effAdj(gm), curve: gm.curve, amount: 100, a: new Float32Array([1, 1]) }], 100, 1, {}, base);
+  check(two.every((v, i) => v === stacked[i]), 'caché de capas: aplicar sobre la anterior = pila entera');
+  const pl = E.protectRangeLo(50); check(pl.lo === 30 && pl.hi === 80 && E.protectRangeLo(0) === null, 'proteger sombras: rango de Fusionar si');
+}
 console.log(fails ? fails + ' prueba(s) fallaron' : 'todas las pruebas del motor pasan');
 process.exit(fails ? 1 : 0);

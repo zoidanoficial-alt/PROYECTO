@@ -402,6 +402,31 @@
       if (o.live) o.live(x);
     });
     inp.addEventListener('change', function () { if (o.commit) o.commit(Number(inp.value)); });
+    out.title = 'Doble clic para escribir el valor';
+    out.addEventListener('dblclick', function (e) {           // escribir el valor exacto (Enter / Esc / flechas)
+      e.preventDefault();
+      var nb = el('input', { type: 'text', cls: 'ctlnum', value: String(Math.round(o.get() * 1000) / 1000) }), done = false;
+      out.style.display = 'none'; out.parentNode.appendChild(nb); nb.focus(); nb.select();
+      function finish(save) {
+        if (done) return; done = true;
+        var x = parseFloat(nb.value.replace(',', '.').replace(/[^0-9.+\-]/g, ''));
+        if (save && isFinite(x)) {
+          var stp = Number(o.step || 1); x = Math.round(x / stp) * stp;
+          x = Number(Math.min(Number(o.max), Math.max(Number(o.min), x)).toFixed(4));
+          if (x !== o.get()) { o.set(x); inp.value = x; if (o.live) o.live(x); if (o.commit) o.commit(x); }
+        }
+        out.textContent = (o.fmt || String)(o.get()); out.style.display = ''; if (nb.parentNode) nb.parentNode.removeChild(nb);
+      }
+      nb.addEventListener('keydown', function (ev) {
+        ev.stopPropagation();
+        if (ev.key === 'Enter') finish(true); else if (ev.key === 'Escape') finish(false);
+        else if (ev.key === 'ArrowUp' || ev.key === 'ArrowDown') {
+          ev.preventDefault(); var v2 = parseFloat(nb.value.replace(',', '.')) || 0, s2 = Number(o.step || 1) * (ev.shiftKey ? 10 : 1);
+          nb.value = String(Number((v2 + (ev.key === 'ArrowUp' ? s2 : -s2)).toFixed(4)));
+        }
+      });
+      nb.addEventListener('blur', function () { finish(true); });
+    });
     var box = el('div', { cls: 'ctl' }, [el('div', { cls: 'lbl' }, [el('span', { text: label }), out]), inp]);
     box._input = inp; box._out = out; box._fmt = o.fmt || String; box._get = o.get;
     return box;
@@ -781,8 +806,10 @@
       commit: function (v) { if (hasMap(p) && (v > 100 || wasOver)) pushShape(); wasOver = v > 100; } }));
     if (p.blend !== 'shadow') sliders.push(slider('Proteger altas luces (no quemar)', { min: 0, max: 100, get: function () { return p.protectHi || 0; }, set: function (v) { p.protectHi = v; }, fmt: pct,
       commit: function () { pushFast(); } }));
+    if (p.blend !== 'shadow') sliders.push(slider('Proteger sombras (conservarlas)', { min: 0, max: 100, get: function () { return p.protectLo || 0; }, set: function (v) { p.protectLo = v; }, fmt: pct,
+      commit: function () { pushFast(); } }));
     sliders.forEach(function (s) { panel.appendChild(s); });
-    panel.appendChild(el('p', { cls: 'note', text: '«Proteger altas luces» hace que la luz se desvanezca donde la foto ya es clara (Fusionar si): no quema la piel ni pierde textura. 0 = sin protección.' }));
+    panel.appendChild(el('p', { cls: 'note', text: '«Proteger altas luces» hace que la luz se desvanezca donde la foto ya es clara (Fusionar si): no quema la piel ni pierde textura. «Proteger sombras» hace lo contrario: no levanta lo oscuro, así conservas el volumen y las sombras originales. 0 = sin protección.' }));
     panel.appendChild(el('p', { cls: 'note', text: 'Por encima de 100 % la luz no se vuelve más opaca: su núcleo a plena potencia se agranda, como al subir la potencia de una lámpara.' }));
     function syncColorSliders() { sliders.forEach(function (s) { s._input.value = s._get(); s._out.textContent = s._fmt(s._get()); }); }
     panel.appendChild(el('h3', { text: 'Presets de color' }));
