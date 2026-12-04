@@ -158,5 +158,29 @@ check(ap[25] === 6, 'PNG con transparencia (RGBA)');
   const raw = zlib.inflateSync(png.slice(41, 41 + png.readUInt32BE(33)));
   check(raw.length === (W * 3 + 1) * H && raw[1 + 3 * 10] === out[40] && raw[(W * 3 + 1) * 5 + 1 + 3 * 7 + 2] === out[(5 * W + 7) * 4 + 2], 'revelado: píxeles del PNG');
 }
+// 10) atajos de revelado: tono automático, balance de blancos, girar/recortar máscaras, nitidez y ruido
+{
+  const M = require('../com.fotoneando.lumen/client/js/masks.js');
+  const n = 64 * 64, dark = new Uint8ClampedArray(n * 4), bright = new Uint8ClampedArray(n * 4);
+  for (let i = 0; i < n; i++) { const v = (i % 64) * 1.2; dark.set([v, v, v, 255], i * 4); bright.set([180 + v, 180 + v, 180 + v, 255], i * 4); }
+  check(M.autoTone(dark, n).exposure > 0.3 && M.autoTone(bright, n).exposure < 0, 'tono automático: sube lo oscuro y baja lo claro');
+  const adj = M.neutralAdj(), wb = M.whiteBalance(adj, 150, 128, 100);
+  const L = M.channelLUTs(Object.assign(M.neutralAdj(), { temp: wb.temp, tint: wb.tint }));
+  check(wb.temp < 0 && Math.max(L.r[150], L.g[128], L.b[100]) - Math.min(L.r[150], L.g[128], L.b[100]) < 10, 'balance de blancos: neutraliza un gris cálido');
+  const r = M.newMask('radial'); r.geo.cx = 0.2; r.geo.cy = 0.3;
+  const cw = M.remapMask(M.clone(r), { rot: 'cw' }, 300, 200);
+  check(Math.abs(cw.geo.cx - 0.7) < 1e-9 && Math.abs(cw.geo.cy - 0.2) < 1e-9, 'girar: el centro de la máscara se reubica');
+  const back = M.remapMask(M.remapMask(M.clone(r), { rot: 'cw' }, 300, 200), { rot: 'ccw' }, 200, 300);
+  check(Math.abs(back.geo.cx - 0.2) < 1e-9 && Math.abs(back.geo.cy - 0.3) < 1e-9, 'girar a la derecha y a la izquierda = igual');
+  const cr = M.remapMask(M.clone(r), { crop: { x: 0.1, y: 0.1, w: 0.5, h: 0.5 } }, 300, 200);
+  check(Math.abs(cr.geo.cx - 0.2) < 1e-9 && Math.abs(cr.geo.cy - 0.4) < 1e-9, 'recortar: la máscara sigue sobre lo mismo');
+  const W = 80, H = 60, src = new Uint8ClampedArray(W * H * 4);
+  for (let i = 0; i < W * H; i++) { const v = ((i % W) < 40 ? 60 : 190) + ((i * 7919) % 23) - 11; src.set([v, v, v, 255], i * 4); }
+  const g = M.newMask('global'), a1 = new Float32Array(W * H).fill(1);
+  const run = (k, v) => { g.adj = M.neutralAdj(); g.adj[k] = v; return M.apply(src, W, H, [{ adj: M.effAdj(g), curve: g.curve, amount: 100, a: a1, mw: W, mh: H }], 2000, 1, {}); };
+  const sd = (o) => { let s = 0, s2 = 0, c = 0; for (let y = 20; y < 40; y++) for (let x = 5; x < 30; x++) { const v = o[(y * W + x) * 4]; s += v; s2 += v * v; c++; } return Math.sqrt(s2 / c - (s / c) * (s / c)); };
+  check(sd(run('noise', 100)) < sd(src) * 0.6, 'reducción de ruido: suaviza el grano');
+  const sh = run('sharpness', 100); check(sh[(30 * W + 39) * 4] < src[(30 * W + 39) * 4] - 3 || sh[(30 * W + 40) * 4] > src[(30 * W + 40) * 4] + 3, 'nitidez: realza el borde');
+}
 console.log(fails ? fails + ' prueba(s) fallaron' : 'todas las pruebas del motor pasan');
 process.exit(fails ? 1 : 0);

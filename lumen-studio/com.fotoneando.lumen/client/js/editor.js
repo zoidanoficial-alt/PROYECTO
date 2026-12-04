@@ -106,10 +106,31 @@
   function layout() {
     var box = $('eview'), w = box.clientWidth || 800, h = box.clientHeight || 600;
     if (!ED.doc) return { w: w, h: h, s: 1, ox: 0, oy: 0, vw: 0, vh: 0 };
-    var pad = 24, s = Math.min((w - 2 * pad) / ED.doc.w, (h - 2 * pad) / ED.doc.h);
-    var vw = ED.doc.w * s, vh = ED.doc.h * s;
-    return { w: w, h: h, s: s, ox: Math.round((w - vw) / 2), oy: Math.round((h - vh) / 2), vw: vw, vh: vh };
+    var pad = w < 520 ? 6 : 24, fit = Math.max(0.0001, Math.min((w - 2 * pad) / ED.doc.w, (h - 2 * pad) / ED.doc.h));
+    var z = ED.zoom || 1, s = fit * z, vw = ED.doc.w * s, vh = ED.doc.h * s, ox, oy;
+    if (z <= 1.0001) { ox = Math.round((w - vw) / 2); oy = Math.round((h - vh) / 2); }
+    else {
+      var c = ED.center || { x: ED.doc.w / 2, y: ED.doc.h / 2 };
+      c.x = E.clamp(c.x, 0, ED.doc.w); c.y = E.clamp(c.y, 0, ED.doc.h); ED.center = c;
+      ox = Math.round(w / 2 - c.x * s); oy = Math.round(h / 2 - c.y * s);
+    }
+    // resolución de trabajo de la vista previa: la de la pantalla, con tope (al acercar se usa hasta 2400 px)
+    var kb = Math.min(1, (z > 1.0001 ? 2400 : 1300) / Math.max(vw, vh)) ;
+    return { w: w, h: h, s: s, fit: fit, ox: ox, oy: oy, vw: vw, vh: vh, bw: vw * kb, bh: vh * kb };
   }
+  // ---- zoom (Ctrl+rueda, Ctrl +/−/0, Espacio) y desplazamiento (Espacio + arrastrar)
+  function zoomTo(z, vx, vy) {
+    if (!ED.doc || !VIEW) return;
+    z = E.clamp(z, 1, 16);
+    if (vx == null) { vx = VIEW.w / 2; vy = VIEW.h / 2; }
+    var dx = (vx - VIEW.ox) / VIEW.s, dy = (vy - VIEW.oy) / VIEW.s, s2 = VIEW.fit * z;
+    ED.zoom = z;
+    ED.center = z > 1.0001 ? { x: (VIEW.w / 2 - (vx - dx * s2)) / s2, y: (VIEW.h / 2 - (vy - dy * s2)) / s2 } : null;
+    draw(); showZoom();
+  }
+  function zoomLabel() { return VIEW ? Math.round(VIEW.fit * (ED.zoom || 1) * 100) + ' %' : ''; }
+  var zoomT = null;
+  function showZoom() { ED.zoomBadge = Date.now(); clearTimeout(zoomT); zoomT = setTimeout(draw, 1300); }
   function toView(x, y) { return { x: VIEW.ox + x * VIEW.s, y: VIEW.oy + y * VIEW.s }; }
   function toDoc(e) {
     var r = cv.getBoundingClientRect();
@@ -118,7 +139,7 @@
   var COMP = { surface: 'color-dodge', air: 'lighter', screen: 'screen', soft: 'soft-light', tint: 'color', shadow: 'multiply' };
   var cache = {};
   function lightLayer(L, q) {
-    var p = L.p, pw = Math.max(16, Math.round(VIEW.vw / q)), ph = Math.max(16, Math.round(VIEW.vh / q));
+    var p = L.p, pw = Math.max(16, Math.round(VIEW.bw / q)), ph = Math.max(16, Math.round(VIEW.bh / q));
     var key = JSON.stringify(p) + '|' + pw + 'x' + ph;
     if (cache[L.uid] && cache[L.uid].key === key) return cache[L.uid].c;
     var m = E.renderEmission(p, pw, ph, ED.doc.w, ED.doc.h);
@@ -200,6 +221,13 @@
     g.fillStyle = '#1b1d22'; g.fillRect(0, 0, VIEW.w, VIEW.h);
     if (!ED.doc) return;
     $('ehint').style.display = ED.img ? 'none' : 'block';
+    if (ED.showOrig && ED.img) {                                   // F4: la foto original, sin nada
+      g.drawImage(ED.img, VIEW.ox, VIEW.oy, VIEW.vw, VIEW.vh);
+      if (ED.clip) drawClipping();
+      if (ED.crop) drawCrop();
+      badge('ORIGINAL (F4)');
+      return;
+    }
     var masked = ED.img && ED.preview ? maskedCanvas() : null;
     if (ED.img) g.drawImage(masked || ED.img, VIEW.ox, VIEW.oy, VIEW.vw, VIEW.vh);
     else { g.fillStyle = '#3a3d44'; g.fillRect(VIEW.ox, VIEW.oy, VIEW.vw, VIEW.vh); }
@@ -216,13 +244,51 @@
         g.globalCompositeOperation = 'source-over';
       }
     }
-    if (ED.mode === 'masks') {
+    if (ED.split && ED.img) drawSplit();
+    if (ED.clip) drawClipping();
+    if (ED.crop) { drawCrop(); drawHisto(); }
+    else if (ED.mode === 'masks') {
       var X = curMask();
-      if (X && ED.moverlay && ED.img) g.drawImage(maskOverlayCanvas(X), VIEW.ox, VIEW.oy, VIEW.vw, VIEW.vh);
+      if (X && ED.moverlay && ED.img && !ED.split) g.drawImage(maskOverlayCanvas(X), VIEW.ox, VIEW.oy, VIEW.vw, VIEW.vh);
       if (ED.overlay) drawMaskGuides();
       drawHisto();
     } else if (ED.overlay) drawOverlay();
-    if (ED.mode === 'scheme') drawPlan();
+    if (ED.mode === 'scheme' && !ED.crop) drawPlan();
+    var tags = [];
+    if (ED.clip) tags.push('RECORTE: luces rojo · sombras azul (J)');
+    if (ED.mtool === 'wb') tags.push('BALANCE DE BLANCOS: clic en algo gris o blanco (Esc = salir)');
+    if (ED.zoomBadge && Date.now() - ED.zoomBadge < 1200) tags.push('ZOOM ' + zoomLabel());
+    if (tags.length) badge(tags.join('   ·   '));
+  }
+  function badge(t) {
+    g.save(); g.font = '600 11px sans-serif';
+    var w = g.measureText(t).width + 18;
+    g.fillStyle = 'rgba(10,11,13,.78)'; g.fillRect(VIEW.w / 2 - w / 2, 8, w, 22);
+    g.fillStyle = '#f5a524'; g.textAlign = 'center'; g.fillText(t, VIEW.w / 2, 23); g.restore();
+  }
+  // «\»: antes | después con divisor (izquierda = original)
+  function drawSplit() {
+    var x = VIEW.ox + VIEW.vw * (ED.splitX == null ? 0.5 : ED.splitX);
+    g.save(); g.beginPath(); g.rect(VIEW.ox, VIEW.oy, x - VIEW.ox, VIEW.vh); g.clip();
+    g.drawImage(ED.img, VIEW.ox, VIEW.oy, VIEW.vw, VIEW.vh); g.restore();
+    g.save(); g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.shadowColor = 'rgba(0,0,0,.7)'; g.shadowBlur = 3;
+    g.beginPath(); g.moveTo(x, Math.max(0, VIEW.oy)); g.lineTo(x, Math.min(VIEW.h, VIEW.oy + VIEW.vh)); g.stroke();
+    g.font = '600 11px sans-serif'; g.fillStyle = '#fff'; g.textAlign = 'right'; g.fillText('ANTES', x - 8, Math.max(VIEW.oy, 0) + 46);
+    g.textAlign = 'left'; g.fillText('DESPUÉS', x + 8, Math.max(VIEW.oy, 0) + 46); g.restore();
+  }
+  // «J»: píxeles quemados (algún canal en 255) en rojo y negros empastados (todos ≤ 2) en azul, sobre lo que se ve
+  function drawClipping() {
+    var dpr = window.devicePixelRatio || 1;
+    var x0 = Math.max(0, Math.floor(VIEW.ox * dpr)), y0 = Math.max(0, Math.floor(VIEW.oy * dpr));
+    var x1 = Math.min(cv.width, Math.ceil((VIEW.ox + VIEW.vw) * dpr)), y1 = Math.min(cv.height, Math.ceil((VIEW.oy + VIEW.vh) * dpr));
+    if (x1 - x0 < 2 || y1 - y0 < 2) return;
+    var id = g.getImageData(x0, y0, x1 - x0, y1 - y0), d = id.data, hi = 0, lo = 0;
+    for (var i = 0; i < d.length; i += 4) {
+      if (d[i] >= 254 || d[i + 1] >= 254 || d[i + 2] >= 254) { d[i] = 255; d[i + 1] = 30; d[i + 2] = 30; hi++; }
+      else if (d[i] <= 2 && d[i + 1] <= 2 && d[i + 2] <= 2) { d[i] = 40; d[i + 1] = 90; d[i + 2] = 255; lo++; }
+    }
+    g.putImageData(id, x0, y0);
+    ED.clipStat = { hi: hi / (d.length / 4), lo: lo / (d.length / 4) };
   }
   function handles(L) {
     var k = geom(L.p), c = toView(k.cx, k.cy), a = k.a * Math.PI / 180, ru = k.ru * VIEW.s, rv = k.rv * VIEW.s;
@@ -284,6 +350,42 @@
     return { mode: 'create' };
   }
   function lastColor() { var S = cur(); return S ? E.clone(S.p.color) : null; }
+  // Estos van primero: Espacio/botón central = mover la vista; recorte; antes|después (arrastrar el divisor).
+  var pan = null, cdrag = null, sdrag = false;
+  cv.addEventListener('pointerdown', function (e) {
+    if (!ED.doc || !VIEW) return;
+    var r = cv.getBoundingClientRect(), vx = e.clientX - r.left, vy = e.clientY - r.top;
+    if (ED.space || e.button === 1) {
+      if (ED.space) ED.space.moved = true;
+      pan = { vx: vx, vy: vy, c: { x: (VIEW.w / 2 - VIEW.ox) / VIEW.s, y: (VIEW.h / 2 - VIEW.oy) / VIEW.s } };
+      cv.setPointerCapture(e.pointerId); cv.style.cursor = 'grabbing'; e.preventDefault(); e.stopImmediatePropagation(); return;
+    }
+    if (e.button !== 0) return;
+    if (ED.crop) { cropDown(e, vx, vy); cv.setPointerCapture(e.pointerId); e.stopImmediatePropagation(); return; }
+    if (ED.split && Math.abs(vx - (VIEW.ox + VIEW.vw * (ED.splitX == null ? 0.5 : ED.splitX))) < 8) { sdrag = true; cv.setPointerCapture(e.pointerId); e.stopImmediatePropagation(); return; }
+    if (ED.mtool === 'wb') { pickWB(e); e.stopImmediatePropagation(); return; }
+  });
+  cv.addEventListener('pointermove', function (e) {
+    if (!VIEW) return;
+    var r = cv.getBoundingClientRect(), vx = e.clientX - r.left, vy = e.clientY - r.top;
+    ED.vmouse = { x: vx, y: vy };
+    if (pan) {
+      if (ED.zoom > 1.0001) { ED.center = { x: pan.c.x - (vx - pan.vx) / VIEW.s, y: pan.c.y - (vy - pan.vy) / VIEW.s }; draw(); }
+      e.stopImmediatePropagation(); return;
+    }
+    if (sdrag) { ED.splitX = E.clamp((vx - VIEW.ox) / VIEW.vw, 0.02, 0.98); draw(); e.stopImmediatePropagation(); return; }
+    if (ED.crop) { cropMove(e, vx, vy); e.stopImmediatePropagation(); return; }
+    if (ED.space) { cv.style.cursor = 'grab'; e.stopImmediatePropagation(); return; }
+    if (ED.mtool === 'wb') { cv.style.cursor = 'crosshair'; e.stopImmediatePropagation(); return; }
+  });
+  function interceptUp(e) {
+    if (pan) { pan = null; cv.style.cursor = ED.space ? 'grab' : 'crosshair'; e.stopImmediatePropagation(); return; }
+    if (sdrag) { sdrag = false; e.stopImmediatePropagation(); return; }
+    if (cdrag) { cdrag = null; renderSide(); draw(); e.stopImmediatePropagation(); return; }
+    if (ED.crop) e.stopImmediatePropagation();
+  }
+  cv.addEventListener('pointerup', interceptUp);
+  cv.addEventListener('pointercancel', interceptUp);
   cv.addEventListener('pointerdown', function (e) {
     if (!ED.doc || busy || e.button !== 0) return;
     if (ED.mode === 'masks') { maskDown(e); return; }
@@ -357,6 +459,13 @@
   var wheelT = 0;
   cv.addEventListener('pointerleave', function () { if (ED.mode === 'masks' && !mdrag) { ED.mouse = null; draw(); } });
   cv.addEventListener('wheel', function (e) {
+    if (e.ctrlKey || e.metaKey || ED.space) {                       // Ctrl + rueda: acercar / alejar donde está el ratón
+      e.preventDefault();
+      var r = cv.getBoundingClientRect();
+      zoomTo((ED.zoom || 1) * Math.pow(1.0018, -e.deltaY), e.clientX - r.left, e.clientY - r.top);
+      return;
+    }
+    if (ED.crop) return;
     if (ED.mode === 'masks') {
       if (!brushOn()) return;
       e.preventDefault();
@@ -372,18 +481,268 @@
     draw(); syncSide();
   }, { passive: false });
   window.addEventListener('resize', draw);
+  // ------------------------------------------------------------------ atajos de teclado (como Lightroom)
+  function isKey(e, chars, codes) { return chars.indexOf(e.key) >= 0 || (codes || []).indexOf(e.code) >= 0; }
   window.addEventListener('keydown', function (e) {
-    if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) return;
-    var k = e.key.toLowerCase();
-    if ((e.ctrlKey || e.metaKey) && k === 'z') { e.preventDefault(); if (e.shiftKey) redo(); else undo(); }
-    else if (k === 'delete' || k === 'backspace') { e.preventDefault(); if (ED.mode === 'masks') removeMask(); else removeSel(); }
+    if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'TEXTAREA')) return;
+    var k = (e.key || '').toLowerCase(), ctrl = e.ctrlKey || e.metaKey;
+    if (KEYS.open) { if (k === 'escape' || k === '?') { e.preventDefault(); toggleKeys(); } return; }
+    if (k === ' ' || e.code === 'Space') { e.preventDefault(); if (!ED.space) { ED.space = { moved: false }; cv.style.cursor = 'grab'; } return; }
+    // --- ventana y paneles
+    if (k === 'tab') { e.preventDefault(); togglePanels(e.shiftKey ? 'all' : 'side'); return; }
+    if (k === 'f' && !ctrl && !e.altKey) { e.preventDefault(); winSize(WIN.state === 'full' ? WIN.prev || 'normal' : 'full'); return; }
+    if (k === '?' || (k === '/' && e.shiftKey)) { e.preventDefault(); toggleKeys(); return; }
+    // --- deshacer / zoom / girar
+    if (ctrl && k === 'z') { e.preventDefault(); if (e.shiftKey) redo(); else undo(); return; }
+    if (ctrl && (k === '+' || k === '=' || e.code === 'NumpadAdd')) { e.preventDefault(); zoomTo((ED.zoom || 1) * 1.5); return; }
+    if (ctrl && (k === '-' || e.code === 'NumpadSubtract')) { e.preventDefault(); zoomTo((ED.zoom || 1) / 1.5); return; }
+    if (ctrl && k === '0') { e.preventDefault(); zoomTo(1); return; }
+    if (ctrl && isKey(e, ['['], ['BracketLeft'])) { e.preventDefault(); geomOp({ op: 'rotate', dir: 'ccw' }); return; }
+    if (ctrl && isKey(e, [']'], ['BracketRight'])) { e.preventDefault(); geomOp({ op: 'rotate', dir: 'cw' }); return; }
+    if (ctrl) return;
+    // --- recorte activo
+    if (ED.crop) {
+      if (k === 'enter') { e.preventDefault(); applyCrop(); }
+      else if (k === 'escape' || k === 'c') { e.preventDefault(); endCrop(); }
+      else if (k === 'x') { e.preventDefault(); flipCrop(); }
+      return;
+    }
+    // --- vistas
+    if (isKey(e, ['\\', 'º'], ['Backslash', 'IntlBackslash'])) { e.preventDefault(); ED.split = !ED.split; ED.showOrig = false; status(ED.split ? 'Antes | después: arrastra la línea para comparar. «\\» lo quita.' : 'Vista normal.', 'ok'); draw(); return; }
+    if (k === 'f4') { e.preventDefault(); ED.showOrig = !ED.showOrig; ED.split = false; draw(); return; }
+    if (k === 'j') { ED.clip = !ED.clip; draw(); if (ED.clip) setTimeout(function () { if (ED.clipStat) status('Recorte: ' + (ED.clipStat.hi * 100).toFixed(1) + ' % quemado (rojo) · ' + (ED.clipStat.lo * 100).toFixed(1) + ' % negro puro (azul).', 'ok'); }, 60); return; }
+    // --- revelado
+    if (k === 'e' && e.shiftKey) { e.preventDefault(); apply(); return; }
+    if (k === 'a' && e.shiftKey) { e.preventDefault(); autoToneKey(); return; }
+    if (k === 'e') { devPanel('Luz'); return; }
+    if (k === 'd') { devPanel('Detalle'); return; }
+    if (k === 'w') { startWB(); return; }
+    if (k === 'v') { toggleBW(); return; }
+    if (k === 'c') { startCrop(); return; }
+    // --- los de siempre
+    if (k === 'delete' || k === 'backspace') { e.preventDefault(); if (ED.mode === 'masks') removeMask(); else removeSel(); }
     else if (k === 'o' && ED.mode === 'masks') { ED.moverlay = !ED.moverlay; renderSide(); draw(); }
-    else if (k === 'b' && ED.mode === 'masks' && curMask()) { ED.mtool = ED.mtool ? null : 'add'; renderSide(); draw(); }
+    else if (k === 'b' && ED.mode === 'masks' && curMask()) { ED.mtool = ED.mtool === 'add' ? null : 'add'; renderSide(); draw(); }
     else if (k === 'h') { ED.overlay = !ED.overlay; $('optOverlay').checked = ED.overlay; draw(); }
     else if (k === 'p') { ED.preview = !ED.preview; $('optPreview').checked = ED.preview; draw(); }
-    else if (k === 'escape') cancel();
+    else if (k === 'escape') { if (ED.mtool === 'wb') { ED.mtool = null; draw(); status('Balance de blancos cancelado.', ''); } else if (ED.split || ED.showOrig) { ED.split = ED.showOrig = false; draw(); } else cancel(); }
     else if (k === 'enter') apply();
   });
+  window.addEventListener('keyup', function (e) {
+    if (!(e.key === ' ' || e.code === 'Space') || !ED.space) return;
+    var sp = ED.space; ED.space = null; cv.style.cursor = 'crosshair';
+    if (!sp.moved && VIEW) {                                // tocar Espacio: alternar encajar ↔ 100 % donde está el ratón
+      var m = ED.vmouse || { x: VIEW.w / 2, y: VIEW.h / 2 };
+      zoomTo((ED.zoom || 1) > 1.0001 ? 1 : 1 / VIEW.fit, m.x, m.y);
+    }
+  });
+
+  // ---- paneles y ventana (Tab, Mayús+Tab, F, tamaños)
+  function togglePanels(which) {
+    var b = document.body;
+    if (which === 'all') { var on = !b.classList.contains('nopanels'); b.classList.toggle('nopanels', on); b.classList.toggle('noside', on); }
+    else { b.classList.remove('nopanels'); b.classList.toggle('noside'); }
+    draw();
+  }
+  var WIN = { state: 'normal', prev: null, sizes: { mini: [560, 46], small: [760, 500], normal: [1280, 820] } };
+  function winSize(st) {
+    var sz = st === 'full' ? [screen.availWidth || 1920, screen.availHeight || 1080] : WIN.sizes[st];
+    if (st !== WIN.state) WIN.prev = WIN.state;
+    WIN.state = st;
+    var b = document.body;
+    b.classList.toggle('winmini', st === 'mini'); b.classList.toggle('winsmall', st === 'small');
+    try { window.__adobe_cep__.resizeContent(sz[0], sz[1]); } catch (e) { status('Esta versión de Photoshop no deja cambiar el tamaño desde el plugin: arrastra el borde de la ventana.', ''); }
+    ['winMini', 'winSmall', 'winNormal', 'winFull'].forEach(function (id) { var x = $(id); if (x) x.classList.toggle('on', id === { mini: 'winMini', small: 'winSmall', normal: 'winNormal', full: 'winFull' }[st]); });
+    setTimeout(draw, 50);
+  }
+  // ---- ayuda de atajos (?)
+  var KEYS = { open: false };
+  function toggleKeys() { KEYS.open = !KEYS.open; $('ekeys').style.display = KEYS.open ? 'flex' : 'none'; }
+
+  // ---- revelado: E, D, W, Mayús+A, V
+  // La máscara «Foto completa» de abajo del todo hace de panel Editar de Lightroom (ajuste general).
+  function globalMask() {
+    var X = null;
+    for (var i = ED.masks.length - 1; i >= 0; i--) { var m = ED.masks[i].m; if (m.type === 'global' && !m.parts.length && !m.invert) { X = ED.masks[i]; break; } }
+    if (!X) {
+      pushUndo();
+      var nm = LM.newMask('global'); nm.name = maskName('AJUSTE GENERAL');
+      X = { uid: ED.nextUid++, id: null, m: nm };
+      ED.masks.push(X);                                   // abajo del todo: se aplica primero
+    }
+    ED.msel = X.uid; ED.mpart = -1; ED.mtool = null;
+    if (ED.mode !== 'masks') setMode('masks');
+    return X;
+  }
+  function devPanel(section) {
+    globalMask(); renderSide(); draw();
+    var hs = $('eside').querySelectorAll('h3');
+    for (var i = 0; i < hs.length; i++) if (hs[i].textContent.toLowerCase() === section.toLowerCase()) { hs[i].scrollIntoView({ block: 'start' }); break; }
+    status(section === 'Detalle' ? 'Detalle: Nitidez y Reducción de ruido de toda la foto. Se ven mejor con zoom (Espacio).' : 'Editar: ajustes de toda la foto (máscara «Foto completa»).', 'ok');
+  }
+  function startWB() {
+    if (!ED.img) return;
+    globalMask(); ED.mtool = 'wb'; renderSide(); draw();
+    status('Balance de blancos: haz clic en algo que deba ser gris o blanco (Esc = salir).', 'ok');
+  }
+  function pickWB(e) {
+    var X = curMask(); if (!X) return;
+    var m = toDoc(e), sz = mpSize(), src = mpSrc(sz.w, sz.h);
+    if (!src || m.x < 0 || m.y < 0 || m.x >= ED.doc.w || m.y >= ED.doc.h) return;
+    var cx = Math.floor(m.x / ED.doc.w * MP.sw), cy = Math.floor(m.y / ED.doc.h * MP.sh), r = 0, gg = 0, b = 0, n = 0;
+    for (var y = cy - 2; y <= cy + 2; y++) for (var x = cx - 2; x <= cx + 2; x++) {
+      if (x < 0 || y < 0 || x >= MP.sw || y >= MP.sh) continue;
+      var j = (y * MP.sw + x) * 4; r += src[j]; gg += src[j + 1]; b += src[j + 2]; n++;
+    }
+    r = Math.round(r / n); gg = Math.round(gg / n); b = Math.round(b / n);
+    if (Math.max(r, gg, b) > 250 || Math.max(r, gg, b) < 8) { status('Ese punto está quemado o negro: elige un gris con detalle.', 'err'); return; }
+    pushUndo();
+    var wb = LM.whiteBalance(LM.effAdj(X.m), r, gg, b), k = (X.m.amount || 100) / 100;
+    X.m.adj.temp = Math.round(wb.temp / Math.max(0.01, k)); X.m.adj.tint = Math.round(wb.tint / Math.max(0.01, k));
+    X.m.adj.temp = E.clamp(X.m.adj.temp, -100, 100); X.m.adj.tint = E.clamp(X.m.adj.tint, -100, 100);
+    ED.mtool = null; renderSide(); draw();
+    status('Balance de blancos: temperatura ' + X.m.adj.temp + ', matiz ' + X.m.adj.tint + (wb.err > 6 ? ' (la dominante era muy fuerte: quedó lo más neutro posible).' : '.'), 'ok');
+  }
+  function autoToneKey() {
+    if (!ED.img) return;
+    var X = globalMask(), sz = mpSize(), src = mpSrc(sz.w, sz.h);
+    if (!src) return;
+    var a = LM.autoTone(src, sz.w * sz.h);
+    ['exposure', 'contrast', 'highlights', 'shadows', 'whites', 'blacks'].forEach(function (k) { X.m.adj[k] = a[k]; });
+    X.m.amount = 100;
+    renderSide(); draw();
+    status('Tono automático: exposición ' + (a.exposure > 0 ? '+' : '') + a.exposure.toFixed(2) + ', contraste ' + a.contrast + ', blancos ' + a.whites + ', negros ' + a.blacks + '.', 'ok');
+  }
+  function toggleBW() {
+    var X = globalMask(), a = X.m.adj;
+    pushUndo();
+    if (X.m.bw) { a.saturation = X.m.bw.saturation; a.vibrance = X.m.bw.vibrance; delete X.m.bw; status('Color.', 'ok'); }
+    else { X.m.bw = { saturation: a.saturation, vibrance: a.vibrance }; a.saturation = -100; a.vibrance = 0; status('Blanco y negro (V otra vez = color). Ajusta el tono con la Curva de puntos o con R/G/B.', 'ok'); }
+    renderSide(); draw();
+  }
+
+  // ---- recortar (C) y girar (Ctrl+[ / Ctrl+]): se aplican al documento de Photoshop (un paso de historial)
+  var ASPECTS = [['orig', 'Original'], ['free', 'Libre'], [1, '1:1'], [4 / 5, '4:5'], [2 / 3, '2:3'], [16 / 9, '16:9'], [9 / 16, '9:16']];
+  function cropRatio() {
+    var a = ED.crop.aspect;
+    if (a === 'free') return null;
+    if (a === 'orig') return ED.doc.w / ED.doc.h;
+    return a;
+  }
+  function startCrop() {
+    if (!ED.doc || !ED.img) return;
+    ED.crop = { x: 0, y: 0, w: 1, h: 1, aspect: 'orig' }; ED.mtool = null; ED.split = ED.showOrig = false;
+    renderSide(); draw();
+    status('Recortar: arrastra los bordes o las esquinas, o dibuja un rectángulo. X = vertical/horizontal · Enter = aplicar · Esc = salir.', 'ok');
+  }
+  function endCrop() { ED.crop = null; cdrag = null; renderSide(); draw(); }
+  function setAspect(a) {
+    var C = ED.crop; C.aspect = a;
+    var R = cropRatio(); if (!R) { draw(); renderSide(); return; }
+    var W = ED.doc.w, H = ED.doc.h, cx = (C.x + C.w / 2) * W, cy = (C.y + C.h / 2) * H, w = C.w * W, h = C.h * H;
+    if (w / h > R) w = h * R; else h = w / R;
+    fitCrop(cx - w / 2, cy - h / 2, w, h); renderSide(); draw();
+  }
+  function flipCrop() {
+    var C = ED.crop, W = ED.doc.w, H = ED.doc.h, cx = (C.x + C.w / 2) * W, cy = (C.y + C.h / 2) * H, w = C.h * H, h = C.w * W;
+    if (C.aspect === 'orig') C.aspect = H / W;
+    else if (typeof C.aspect === 'number') C.aspect = 1 / C.aspect;
+    var k = Math.min(1, W / w, H / h); fitCrop(cx - w * k / 2, cy - h * k / 2, w * k, h * k); renderSide(); draw();
+  }
+  function fitCrop(x, y, w, h) {                           // en píxeles del documento; lo mantiene dentro de la foto
+    var W = ED.doc.w, H = ED.doc.h;
+    var k = Math.min(1, W / w, H / h); w *= k; h *= k;
+    x = E.clamp(x, 0, W - w); y = E.clamp(y, 0, H - h);
+    ED.crop.x = x / W; ED.crop.y = y / H; ED.crop.w = w / W; ED.crop.h = h / H;
+  }
+  function cropRectV() { var C = ED.crop, a = toView(C.x * ED.doc.w, C.y * ED.doc.h), b = toView((C.x + C.w) * ED.doc.w, (C.y + C.h) * ED.doc.h); return { x0: a.x, y0: a.y, x1: b.x, y1: b.y }; }
+  function drawCrop() {
+    var R = cropRectV();
+    g.save(); g.fillStyle = 'rgba(0,0,0,.6)';
+    g.beginPath(); g.rect(0, 0, VIEW.w, VIEW.h); g.rect(R.x0, R.y0, R.x1 - R.x0, R.y1 - R.y0); g.fill('evenodd');
+    g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.strokeRect(R.x0, R.y0, R.x1 - R.x0, R.y1 - R.y0);
+    g.strokeStyle = 'rgba(255,255,255,.45)'; g.lineWidth = 1;
+    for (var i = 1; i < 3; i++) {
+      var x = R.x0 + (R.x1 - R.x0) * i / 3, y = R.y0 + (R.y1 - R.y0) * i / 3;
+      g.beginPath(); g.moveTo(x, R.y0); g.lineTo(x, R.y1); g.moveTo(R.x0, y); g.lineTo(R.x1, y); g.stroke();
+    }
+    g.fillStyle = '#fff';
+    cropHandles(R).forEach(function (h) { g.fillRect(h.x - 5, h.y - 5, 10, 10); });
+    var px = Math.round(ED.crop.w * ED.doc.w) + ' × ' + Math.round(ED.crop.h * ED.doc.h) + ' px';
+    g.font = '600 11px sans-serif'; g.fillStyle = '#fff'; g.fillText(px, R.x0 + 6, R.y1 - 8);
+    g.restore();
+  }
+  function cropHandles(R) {
+    var mx = (R.x0 + R.x1) / 2, my = (R.y0 + R.y1) / 2;
+    return [{ k: 'nw', x: R.x0, y: R.y0 }, { k: 'ne', x: R.x1, y: R.y0 }, { k: 'sw', x: R.x0, y: R.y1 }, { k: 'se', x: R.x1, y: R.y1 },
+      { k: 'n', x: mx, y: R.y0 }, { k: 's', x: mx, y: R.y1 }, { k: 'w', x: R.x0, y: my }, { k: 'e', x: R.x1, y: my }];
+  }
+  function cropDown(e, vx, vy) {
+    var R = cropRectV(), hit = null;
+    cropHandles(R).forEach(function (h) { if (!hit && Math.abs(h.x - vx) < 10 && Math.abs(h.y - vy) < 10) hit = h.k; });
+    var C = ED.crop, W = ED.doc.w, H = ED.doc.h, m = toDoc(e);
+    cdrag = { k: hit || (vx > R.x0 && vx < R.x1 && vy > R.y0 && vy < R.y1 ? 'move' : 'new'), x: C.x * W, y: C.y * H, w: C.w * W, h: C.h * H, mx: m.x, my: m.y };
+  }
+  function cropMove(e, vx, vy) {
+    var R0 = cropRectV(), over = null;
+    if (!cdrag) {
+      cropHandles(R0).forEach(function (h) { if (!over && Math.abs(h.x - vx) < 10 && Math.abs(h.y - vy) < 10) over = h.k; });
+      cv.style.cursor = over ? ({ n: 'ns-resize', s: 'ns-resize', e: 'ew-resize', w: 'ew-resize', nw: 'nwse-resize', se: 'nwse-resize', ne: 'nesw-resize', sw: 'nesw-resize' })[over]
+        : (vx > R0.x0 && vx < R0.x1 && vy > R0.y0 && vy < R0.y1 ? 'move' : 'crosshair');
+      return;
+    }
+    var d = cdrag, m = toDoc(e), W = ED.doc.w, H = ED.doc.h, R = cropRatio();
+    var X = E.clamp(m.x, 0, W), Y = E.clamp(m.y, 0, H);
+    if (d.k === 'move') { fitCrop(d.x + m.x - d.mx, d.y + m.y - d.my, d.w, d.h); draw(); return; }
+    var x0 = d.x, y0 = d.y, x1 = d.x + d.w, y1 = d.y + d.h;
+    if (d.k === 'new') { x0 = Math.min(d.mx, X); x1 = Math.max(d.mx, X); y0 = Math.min(d.my, Y); y1 = Math.max(d.my, Y); }
+    if (/w/.test(d.k)) x0 = Math.min(X, x1 - 8); if (/e/.test(d.k)) x1 = Math.max(X, x0 + 8);
+    if (/n/.test(d.k)) y0 = Math.min(Y, y1 - 8); if (/s/.test(d.k)) y1 = Math.max(Y, y0 + 8);
+    var w = Math.max(8, x1 - x0), h = Math.max(8, y1 - y0);
+    if (R) {
+      if (d.k === 'n' || d.k === 's') { w = h * R; x0 = (d.x + d.w / 2) - w / 2; }
+      else if (d.k === 'e' || d.k === 'w') { h = w / R; y0 = (d.y + d.h / 2) - h / 2; }
+      else {
+        if (w / h > R) h = w / R; else w = h * R;
+        if (/w/.test(d.k) || (d.k === 'new' && X < d.mx)) x0 = x1 - w;
+        if (/n/.test(d.k) || (d.k === 'new' && Y < d.my)) y0 = y1 - h;
+      }
+    }
+    fitCrop(x0, y0, w, h); draw();
+  }
+  function applyCrop() {
+    var C = ED.crop, W = ED.doc.w, H = ED.doc.h;
+    var l = Math.round(C.x * W), t = Math.round(C.y * H), r = Math.round((C.x + C.w) * W), b = Math.round((C.y + C.h) * H);
+    if (l <= 0 && t <= 0 && r >= W && b >= H) { endCrop(); status('El recorte es la foto entera: no hay nada que recortar.', ''); return; }
+    geomOp({ op: 'crop', l: l, t: t, r: r, b: b, frac: { x: l / W, y: t / H, w: (r - l) / W, h: (b - t) / H } });
+  }
+  function geomOp(o) {
+    if (!ED.doc || busy) return;
+    if (ED.dirty) { status('Antes de recortar o girar, aplica o exporta tus cambios (Mayús+E): el recorte se hace en el documento de Photoshop.', 'err'); return; }
+    if (ED.lights.some(function (L) { return L.id != null; })) { status('Esta foto tiene capas de luz de LUMEN: recórtala o gírala en Photoshop (sus luces no se reubican solas). Las máscaras y el revelado sí.', 'err'); return; }
+    var W = ED.doc.w, H = ED.doc.h, mop = o.op === 'rotate' ? { rot: o.dir } : { crop: o.frac };
+    var metas = [];
+    var dev = ED.masks.filter(function (X) { return X.id == null; }).map(function (X) { return LM.remapMask(LM.clone(X.m), mop, W, H); });
+    if (ED.devId != null) metas.push({ id: ED.devId, params: JSON.stringify({ v: 1, masks: dev }) });
+    ED.masks.forEach(function (X) { if (X.id != null) metas.push({ id: X.id, params: JSON.stringify(LM.remapMask(LM.clone(X.m), mop, W, H)) }); });
+    var done = null;
+    run(o.op === 'crop' ? 'Recortando en Photoshop' : 'Girando la foto en Photoshop', function () {
+      return jsx('lumen_geom', [JSON.stringify({ op: o.op, dir: o.dir, l: o.l, t: o.t, r: o.r, b: o.b, metas: metas })]).then(function (res) { done = res; return 'Listo.'; });
+    }).then(function () {
+      if (!done) return;                                    // Photoshop dio error: el mensaje ya está en la barra
+      ED.crop = null; ED.zoom = 1; ED.center = null; ED.N = null; ED.Np = null; ED.subj = 'none'; MP.masks = {}; MP.key = ''; MP.src = null; schCache = {}; cache = {};
+      var keep = null;
+      if (ED.devId == null) {                               // sin exportar aún: las máscaras se reubican aquí
+        keep = ED.masks.filter(function (X) { return X.id == null; });
+        keep.forEach(function (X) { LM.remapMask(X.m, mop, W, H); });
+      }
+      return load().then(function () {
+        if (keep && keep.length) { ED.masks = keep.concat(ED.masks); ED.msel = ED.masks[0].uid; ED.dirty = true; renderSide(); draw(); }
+        notifyPanel();
+        status((o.op === 'crop' ? 'Recortado' : o.dir === 'cw' ? 'Girado a la derecha' : 'Girado a la izquierda') + ' en Photoshop: ' + done.w + ' × ' + done.h + ' px. Ctrl+Z en Photoshop lo deshace.', 'ok');
+      });
+    });
+  }
 
   // ------------------------------------------------------------------ barra lateral
   var iconCache = {};
@@ -419,6 +778,7 @@
   var pct = function (v) { return Math.round(v) + '%'; };
   function renderSide() {
     var side = $('eside'); side.innerHTML = ''; sideSliders = [];
+    if (ED.crop) { renderCrop(side); return; }
     side.appendChild(el('div', { cls: 'row etabs' }, [
       el('button', { cls: 'btn grow' + (ED.mode === 'free' ? ' on' : ''), text: 'Luces libres', onclick: function () { setMode('free'); } }),
       el('button', { cls: 'btn grow' + (ED.mode === 'scheme' ? ' on' : ''), text: 'Esquema de estudio', onclick: function () { setMode('scheme'); } }),
@@ -428,6 +788,25 @@
     var L = cur();
     if (L) { if (isSch(L.p)) renderSchSelected(side, L); else renderSelected(side, L); }
     renderCommon(side);
+  }
+  function renderCrop(side) {
+    var C = ED.crop;
+    side.appendChild(el('h3', { text: 'Recortar y girar' }));
+    var grid = el('div', { cls: 'grid3' });
+    ASPECTS.forEach(function (a) {
+      var on = C.aspect === a[0] || (typeof a[0] === 'number' && typeof C.aspect === 'number' && (Math.abs(C.aspect - a[0]) < 1e-6 || Math.abs(C.aspect - 1 / a[0]) < 1e-6));
+      grid.appendChild(el('button', { cls: 'btn' + (on ? ' on' : ''), text: a[1], onclick: function () { setAspect(a[0]); } }));
+    });
+    side.appendChild(grid);
+    side.appendChild(el('div', { cls: 'row' }, [
+      el('button', { cls: 'btn grow', text: '⇄ Vertical / horizontal (X)', disabled: C.aspect === 'free' || C.aspect === 1, onclick: flipCrop })]));
+    side.appendChild(el('div', { cls: 'row' }, [
+      el('button', { cls: 'btn grow', text: '⟲ Girar izq. (Ctrl+[)', onclick: function () { endCrop(); geomOp({ op: 'rotate', dir: 'ccw' }); } }),
+      el('button', { cls: 'btn grow', text: '⟳ Girar der. (Ctrl+])', onclick: function () { endCrop(); geomOp({ op: 'rotate', dir: 'cw' }); } })]));
+    side.appendChild(el('p', { cls: 'kbd', text: 'Arrastra las esquinas o los bordes, mueve el recuadro desde dentro, o dibuja uno nuevo fuera. El recorte y el giro se hacen en el documento de Photoshop (un paso de historial: Ctrl+Z en Photoshop lo deshace) y tus máscaras se reubican solas.' }));
+    side.appendChild(el('div', { cls: 'row' }, [
+      el('button', { cls: 'btn grow primary', text: 'Aplicar recorte (Enter)', onclick: applyCrop }),
+      el('button', { cls: 'btn grow', text: 'Cancelar (Esc)', onclick: endCrop })]));
   }
   function renderFree(side) {
     side.appendChild(el('h3', { text: 'Luz para dibujar' }));
@@ -839,8 +1218,8 @@
   // ---- vista previa: la foto con las máscaras aplicadas (misma matemática que en Photoshop)
   var MP = { src: null, sw: 0, sh: 0, cache: {}, masks: {}, key: '', canvas: null, out: null, over: null, overKey: '' };
   function mpSize() {
-    var k = Math.min(1, 1300 / Math.max(VIEW.vw, VIEW.vh, 1)) / (mdrag || drag ? 1.8 : 1);
-    return { w: Math.max(16, Math.round(VIEW.vw * k)), h: Math.max(16, Math.round(VIEW.vh * k)) };
+    var k = 1 / (mdrag || drag ? 1.8 : 1);
+    return { w: Math.max(16, Math.round(VIEW.bw * k)), h: Math.max(16, Math.round(VIEW.bh * k)) };
   }
   function mpSrc(w, h) {
     if (!ED.img) return null;
@@ -1230,6 +1609,7 @@
     var a = LM.effAdj(X.m), R = LM.radii(longSide);
     return { name: X.m.name, mask: png, visible: X.m.visible !== false, curves: LM.curvesNeutral(a, X.m.curve) ? null : LM.channelLUTs(a, X.m.curve, X.m.amount),
       vibrance: a.vibrance || 0, saturation: a.saturation || 0, texture: a.texture || 0, clarity: a.clarity || 0,
+      sharpness: a.sharpness || 0, noise: a.noise || 0, rSharp: R.sharpness, rNoise: R.noise,
       rTexture: R.texture, rClarity: R.clarity, params: JSON.stringify(X.m) };
   }
   // Prepara a resolución de salida (hasta 3000 px) la foto y el sujeto si alguna máscara los necesita.
@@ -1313,7 +1693,7 @@
         if (ED.lights.some(function (L) { return isSch(L.p); }) && ED.mode === 'free') ED.mode = 'scheme';
         renderSide(); draw();
         return loadPhoto().then(function (msg) {
-          if (ED.mode === 'scheme' && !ED.N) setTimeout(function () { detectSubject(); }, 0);
+          if ((ED.mode === 'scheme' || ED.masks.some(function (X) { return needsSubject(X.m); })) && !ED.N) setTimeout(function () { detectSubject(); }, 0);
           return msg;
         });
       });
@@ -1536,6 +1916,14 @@
   $('optOverlay').addEventListener('change', function () { ED.overlay = this.checked; draw(); });
   $('optPreview').addEventListener('change', function () { ED.preview = this.checked; draw(); });
   $('btnUndo').addEventListener('click', undo);
+  $('btnKeys').addEventListener('click', toggleKeys);
+  $('btnKeysClose').addEventListener('click', toggleKeys);
+  $('ekeys').addEventListener('click', function (e) { if (e.target === $('ekeys')) toggleKeys(); });
+  $('btnPanels').addEventListener('click', function () { togglePanels('side'); });
+  $('winMini').addEventListener('click', function () { winSize('mini'); });
+  $('winSmall').addEventListener('click', function () { winSize('small'); });
+  $('winNormal').addEventListener('click', function () { winSize('normal'); });
+  $('winFull').addEventListener('click', function () { winSize('full'); });
   $('btnRedo').addEventListener('click', redo);
   $('btnReload').addEventListener('click', function () {
     if (ED.dirty && !window.confirm('Volver a leer Photoshop descarta los cambios sin aplicar. ¿Seguir?')) return;

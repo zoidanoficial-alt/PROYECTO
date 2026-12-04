@@ -1347,6 +1347,18 @@ function lumenMaskApplyImpl(doc, cfg, replaceId) {
     }
     var photo = selectPhotoLayer(doc), anchor = photo, made = [];
     function last() { return made.length ? made[made.length - 1] : anchor; }
+    // 0) Reducción de ruido: copia de la foto desenfocada en modo Luminosidad, debajo de todo
+    if (cfg.noise) {
+        var nz = photo.duplicate(anchor, ElementPlacement.PLACEBEFORE);
+        nz.name = "Reducción de ruido";
+        try { if (nz.isBackgroundLayer) nz.isBackgroundLayer = false; } catch (en0) {}
+        try { nz.rasterize(RasterizeType.ENTIRELAYER); } catch (en1) {}
+        nz.visible = true;
+        nz.applyGaussianBlur(cfg.rNoise);
+        nz.blendMode = BlendMode.LUMINOSITY;
+        nz.opacity = Math.min(100, cfg.noise * 0.85);
+        made.push(nz);
+    }
     // 1) Curvas
     if (cfg.curves) {
         selectLayerById(layerId(last()));
@@ -1370,6 +1382,7 @@ function lumenMaskApplyImpl(doc, cfg, replaceId) {
     // 3) Claridad y 4) Textura
     if (cfg.clarity) made.push(highPassLayer(doc, photo, last(), cfg.rClarity, cfg.clarity, "Claridad"));
     if (cfg.texture) made.push(highPassLayer(doc, photo, last(), cfg.rTexture, cfg.texture, "Textura"));
+    if (cfg.sharpness) made.push(highPassLayer(doc, photo, last(), cfg.rSharp, cfg.sharpness, "Nitidez"));
     if (!made.length) {                                   // sin ajustes todavía: Curvas neutras (la máscara queda guardada)
         selectLayerById(layerId(last()));
         made.push(makeAdjLayer(cTID("Crvs"), "Luz y color"));
@@ -1486,6 +1499,26 @@ function developPlaceImpl(doc, pngPath, cfg, replaceId) {
     try { new File(pngPath).remove(); } catch (e3) {}
     selectLayerById(layerId(L));
     return { id: layerId(L), name: L.name };
+}
+// Recortar o girar el documento (un paso de historial) y guardar los parámetros de máscaras ya reubicados.
+function lumen_geom(cfgJSON) {
+    try {
+        var doc = needDoc(), c = lumenParse(cfgJSON);
+        var r = hist(c.op === "crop" ? "LUMEN · Recortar" : "LUMEN · Girar", geomImpl, [c]);
+        return ok(r);
+    } catch (e) { return fail(e); }
+}
+function geomImpl(c) {
+    var doc = app.activeDocument, ru = app.preferences.rulerUnits;
+    app.preferences.rulerUnits = Units.PIXELS;
+    try {
+        if (c.op === "rotate") doc.rotateCanvas(c.dir === "cw" ? 90 : -90);
+        else doc.crop([UnitValue(c.l, "px"), UnitValue(c.t, "px"), UnitValue(c.r, "px"), UnitValue(c.b, "px")]);
+        for (var i = 0; i < (c.metas || []).length; i++) {
+            try { setMeta(selectLayerById(Number(c.metas[i].id)), c.metas[i].params); } catch (e) { /* capa ya no existe */ }
+        }
+        return { w: Math.round(doc.width.as("px")), h: Math.round(doc.height.as("px")) };
+    } finally { app.preferences.rulerUnits = ru; }
 }
 function lumen_develop_delete(id) {
     try {

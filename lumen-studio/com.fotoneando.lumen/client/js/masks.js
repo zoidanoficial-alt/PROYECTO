@@ -43,7 +43,9 @@
     ['vibrance', 'Intensidad', -100, 100, 1, 'Color'],
     ['saturation', 'Saturación', -100, 100, 1, 'Color'],
     ['texture', 'Textura', -100, 100, 1, 'Efectos'],
-    ['clarity', 'Claridad', -100, 100, 1, 'Efectos']
+    ['clarity', 'Claridad', -100, 100, 1, 'Efectos'],
+    ['sharpness', 'Nitidez', 0, 100, 1, 'Detalle'],
+    ['noise', 'Reducción de ruido', 0, 100, 1, 'Detalle']
   ];
   var PRESETS = [
     { name: 'Iluminar sujeto', adj: { exposure: 0.45, shadows: 20, texture: 10 } },
@@ -161,7 +163,9 @@
   // curve (opcional): curva de puntos que se aplica después (RGB y luego cada canal); amount la mezcla con la identidad.
   function channelLUTs(a, curve, amount) {
     var T = toneCurve(a), t = (a.temp || 0) / 100, m = (a.tint || 0) / 100;
-    var gam = { r: 1 - 0.22 * t + 0.06 * m, g: 1 + 0.18 * m, b: 1 + 0.22 * t + 0.06 * m };
+    // lineal en el centro (igual que antes) y más fuerte en los extremos, para poder neutralizar dominantes reales
+    var kt = 0.22 * t + 0.4 * t * t * t, km = m + 1.5 * m * m * m;
+    var gam = { r: 1 - kt + 0.06 * km, g: 1 + 0.18 * km, b: 1 + kt + 0.06 * km };
     var o = { r: [], g: [], b: [] }, k1 = amount == null ? 1 : amount / 100;
     var C = curve && !curveNeutral(curve) ? { rgb: curveLUT(curve.rgb), r: curveLUT(curve.r), g: curveLUT(curve.g), b: curveLUT(curve.b) } : null;
     ['r', 'g', 'b'].forEach(function (k) {
@@ -179,7 +183,19 @@
 
   // ------------------------------------------------------------------ textura / claridad (paso alto)
   // Radios en píxeles del DOCUMENTO (Photoshop) a partir de su lado mayor.
-  function radii(longSide) { return { texture: Math.max(1.5, +(0.0013 * longSide).toFixed(1)), clarity: Math.max(4, Math.round(0.009 * longSide)) }; }
+  function radii(longSide) {
+    return { texture: Math.max(1.5, +(0.0013 * longSide).toFixed(1)), clarity: Math.max(4, Math.round(0.009 * longSide)),
+      sharpness: Math.max(0.8, +(0.00025 * longSide).toFixed(1)), noise: Math.max(1, +(0.0006 * longSide).toFixed(1)) };
+  }
+  // Luminosidad como el modo «Luminosidad» de Photoshop (SetLum/ClipColor).
+  function lumOf(r, g, b) { return 0.3 * r + 0.59 * g + 0.11 * b; }
+  function setLum(r, g, b, L, o) {
+    var d = L - lumOf(r, g, b); r += d; g += d; b += d;
+    var l = lumOf(r, g, b), n = Math.min(r, g, b), x = Math.max(r, g, b);
+    if (n < 0) { r = l + (r - l) * l / (l - n); g = l + (g - l) * l / (l - n); b = l + (b - l) * l / (l - n); }
+    if (x > 1) { r = l + (r - l) * (1 - l) / (x - l); g = l + (g - l) * (1 - l) / (x - l); b = l + (b - l) * (1 - l) / (x - l); }
+    o[0] = r; o[1] = g; o[2] = b;
+  }
   function boxBlur(src, w, h, r) {
     var tmp = new Float32Array(w * h), out = new Float32Array(w * h), x, y, s, k = 1 / (2 * r + 1);
     for (y = 0; y < h; y++) {
@@ -328,27 +344,44 @@
       if (!cache.hp[key]) cache.hp[key] = highPass(cache.gray, W, H, r);
       return cache.hp[key];
     }
+    function blurLum() {                       // copia de la foto desenfocada (luminosidad 0.3/0.59/0.11)
+      var r = R.noise * scale, key = 'nz' + r.toFixed(2);
+      if (!cache.hp[key]) {
+        var L = new Float32Array(W * H);
+        for (var q = 0; q < W * H; q++) L[q] = lumOf(src[q * 4], src[q * 4 + 1], src[q * 4 + 2]) / 255;
+        cache.hp[key] = r < 0.6 ? L : gaussian(L, W, H, r);
+      }
+      return cache.hp[key];
+    }
+    var tmp3 = [0, 0, 0];
     layers.forEach(function (Ly) {
       var a = Ly.adj, M = Ly.a;
       if (isNeutral(a) && curveNeutral(Ly.curve)) return;
       var lut = curvesNeutral(a, Ly.curve) ? null : channelLUTs(a, Ly.curve, Ly.amount);
       var vib = (a.vibrance || 0) / 100, sat = (a.saturation || 0) / 100;
-      var tex = a.texture ? hp('texture') : null, cla = a.clarity ? hp('clarity') : null;
+      var tex = a.texture ? hp('texture') : null, cla = a.clarity ? hp('clarity') : null, shp = a.sharpness ? hp('sharpness') : null;
+      var nz = a.noise ? blurLum() : null, nk = Math.min(1, (a.noise || 0) / 100 * 0.85), so = Math.min(1, (a.sharpness || 0) / 100);
       var to = Math.abs(a.texture || 0) / 100, co = Math.abs(a.clarity || 0) / 100, ts = a.texture < 0 ? -1 : 1, cs = a.clarity < 0 ? -1 : 1;
       for (var i = 0; i < n; i++) {
         var k = M[i];
         if (k < 0.004) continue;
         var j = i * 4, r = out[j], g = out[j + 1], b = out[j + 2], r0 = r, g0 = g, b0 = b;
+        if (nz) {                                // reducción de ruido: debajo de todo, como la capa en Photoshop
+          setLum(r / 255, g / 255, b / 255, nz[i], tmp3);
+          r += (tmp3[0] * 255 - r) * nk; g += (tmp3[1] * 255 - g) * nk; b += (tmp3[2] * 255 - b) * nk;
+          r = r < 0 ? 0 : r > 255 ? 255 : Math.round(r); g = g < 0 ? 0 : g > 255 ? 255 : Math.round(g); b = b < 0 ? 0 : b > 255 ? 255 : Math.round(b);
+        }
         if (lut) { r = lut.r[r]; g = lut.g[g]; b = lut.b[b]; }
         if (vib || sat) {
           var mx = Math.max(r, g, b), mn = Math.min(r, g, b), Y = 0.299 * r + 0.587 * g + 0.114 * b, s = mx ? (mx - mn) / mx : 0;
           var f = (1 + sat) * (1 + vib * (vib > 0 ? (1 - s) * (1 - s) : 1));
           r = Y + (r - Y) * f; g = Y + (g - Y) * f; b = Y + (b - Y) * f;
         }
-        if (tex || cla) {
+        if (tex || cla || shp) {
           var rr = r / 255, gg = g / 255, bb = b / 255, h, o;
           if (tex) { h = clamp(0.5 + ts * tex[i], 0, 1); rr += (overlay(rr, h) - rr) * to; gg += (overlay(gg, h) - gg) * to; bb += (overlay(bb, h) - bb) * to; }
           if (cla) { h = clamp(0.5 + cs * cla[i], 0, 1); o = co; rr += (overlay(rr, h) - rr) * o; gg += (overlay(gg, h) - gg) * o; bb += (overlay(bb, h) - bb) * o; }
+          if (shp) { h = clamp(0.5 + shp[i], 0, 1); rr += (overlay(rr, h) - rr) * so; gg += (overlay(gg, h) - gg) * so; bb += (overlay(bb, h) - bb) * so; }
           r = rr * 255; g = gg * 255; b = bb * 255;
         }
         out[j] = r0 + (r - r0) * k; out[j + 1] = g0 + (g - g0) * k; out[j + 2] = b0 + (b - b0) * k;
@@ -361,7 +394,8 @@
   // Cada franja lleva un margen para que el paso alto (textura/claridad) sea idéntico al de la foto entera.
   function stripPad(layers, docLong) {
     var R = radii(docLong), r = 0;
-    layers.forEach(function (l) { if (l.adj.texture) r = Math.max(r, R.texture); if (l.adj.clarity) r = Math.max(r, R.clarity); });
+    layers.forEach(function (l) { if (l.adj.texture) r = Math.max(r, R.texture); if (l.adj.clarity) r = Math.max(r, R.clarity);
+      if (l.adj.sharpness) r = Math.max(r, R.sharpness); if (l.adj.noise) r = Math.max(r, R.noise); });
     return r ? 3 * Math.max(1, Math.round(r)) + 2 : 0;
   }
   function sampleRows(a, mw, mh, W, H, y0, rows) {
@@ -390,6 +424,68 @@
     return h;
   }
 
+  // ---- Tono automático (Mayús+A): exposición, contraste y extremos a partir del histograma de la foto.
+  function autoTone(rgba, n) {
+    var hist = new Float64Array(256), i, tot = 0;
+    for (i = 0; i < n; i += 2) { hist[Math.round(0.299 * rgba[i * 4] + 0.587 * rgba[i * 4 + 1] + 0.114 * rgba[i * 4 + 2])]++; tot++; }
+    function pct(p) { var acc = 0; for (var k = 0; k < 256; k++) { acc += hist[k]; if (acc >= p * tot) return k; } return 255; }
+    var med = pct(0.5), lo = pct(0.005), hi = pct(0.995), p05 = pct(0.05), p95 = pct(0.95);
+    var a = neutralAdj();
+    a.exposure = +clamp(0.75 * Math.log(0.18 / Math.max(0.002, DEC[med])) / Math.LN2, -1.5, 1.5).toFixed(2);
+    var T = toneCurve(a), spread = T[p95] - T[p05];
+    a.contrast = Math.round(clamp((0.72 - spread) * 90, -25, 25));
+    T = toneCurve(a);
+    if (T[hi] > 0.97) a.highlights = Math.round(clamp(-(T[hi] - 0.95) * 600, -60, 0));
+    if (T[p05] < 0.12) a.shadows = Math.round(clamp((0.14 - T[p05]) * 300, 0, 50));
+    T = toneCurve(a);
+    a.whites = Math.round(clamp((0.97 - T[hi]) / 0.1 * 100, -60, 60));
+    a.blacks = Math.round(clamp((0.025 - T[lo]) / 0.1 * 100, -60, 60));
+    return a;
+  }
+  // ---- Balance de blancos (W): temperatura y matiz que dejan neutro (gris) el color muestreado, con el resto de ajustes.
+  function whiteBalance(adj, r, g, b) {
+    function err(t, m) {
+      var a = clone(adj); a.temp = t; a.tint = m;
+      var L = channelLUTs(a), R = L.r[r], G = L.g[g], B = L.b[b], y = (R + G + B) / 3;
+      return (R - y) * (R - y) + (G - y) * (G - y) + (B - y) * (B - y);
+    }
+    var best = [0, 0], be = Infinity, step = 20, t, m;
+    for (t = -100; t <= 100; t += step) for (m = -100; m <= 100; m += step) { var e = err(t, m); if (e < be) { be = e; best = [t, m]; } }
+    for (step = 10; step >= 1; step = Math.floor(step / 2)) {
+      var c = best.slice();
+      for (t = c[0] - 2 * step; t <= c[0] + 2 * step; t += step) for (m = c[1] - 2 * step; m <= c[1] + 2 * step; m += step) {
+        if (t < -100 || t > 100 || m < -100 || m > 100) continue;
+        var e2 = err(t, m); if (e2 < be) { be = e2; best = [t, m]; }
+      }
+      if (step === 1) break;
+    }
+    return { temp: best[0], tint: best[1], err: Math.sqrt(be / 3) };
+  }
+  // ---- Recorte y giro: reubica la geometría de una máscara (fracciones de la foto).
+  // op: { rot: 'cw'|'ccw' } o { crop: {x, y, w, h} en fracciones }, W/H = tamaño ANTES.
+  function remapMask(m, op, W, H) {
+    function P(x, y) {
+      if (op.rot === 'cw') return [1 - y, x];
+      if (op.rot === 'ccw') return [y, 1 - x];
+      var c = op.crop; return [(x - c.x) / c.w, (y - c.y) / c.h];
+    }
+    var newLong = op.rot ? Math.max(W, H) : Math.max(op.crop.w * W, op.crop.h * H), kS = Math.max(W, H) / newLong;
+    function geo(q) {
+      var g = q.geo || {}, p;
+      if (q.type === 'linear') { p = P(g.x0, g.y0); g.x0 = p[0]; g.y0 = p[1]; p = P(g.x1, g.y1); g.x1 = p[0]; g.y1 = p[1]; }
+      if (q.type === 'radial') {
+        p = P(g.cx, g.cy); g.cx = p[0]; g.cy = p[1];
+        if (op.rot) { var t = g.rx; g.rx = g.ry; g.ry = t; } else { g.rx /= op.crop.w; g.ry /= op.crop.h; }
+      }
+      if (q.type === 'color' && g.px != null) { p = P(g.px, g.py); g.px = p[0]; g.py = p[1]; }
+    }
+    geo(m); (m.parts || []).forEach(geo);
+    (m.strokes || []).forEach(function (st) {
+      for (var k = 0; k < st.pts.length; k += 2) { var p = P(st.pts[k], st.pts[k + 1]); st.pts[k] = p[0]; st.pts[k + 1] = p[1]; }
+      st.size *= kS;
+    });
+    return m;
+  }
   function fromRecipe(r) {
     return r.masks.map(function (d) {
       var m = newMask(d.type, { name: d.name });
@@ -400,7 +496,7 @@
     });
   }
   return { TYPES: TYPES, ADJ: ADJ, PRESETS: PRESETS, RECIPES: RECIPES, fromRecipe: fromRecipe, newMask: newMask, newPart: newPart, normalize: normalize,
-    effAdj: effAdj, maskNeutral: maskNeutral, applyRegion: applyRegion, stripPad: stripPad, curveLUT: curveLUT, curveNeutral: curveNeutral, newCurve: newCurve, neutralAdj: neutralAdj, isNeutral: isNeutral, clone: clone,
+    effAdj: effAdj, maskNeutral: maskNeutral, autoTone: autoTone, whiteBalance: whiteBalance, remapMask: remapMask, applyRegion: applyRegion, stripPad: stripPad, curveLUT: curveLUT, curveNeutral: curveNeutral, newCurve: newCurve, neutralAdj: neutralAdj, isNeutral: isNeutral, clone: clone,
     toneCurve: toneCurve, channelLUTs: channelLUTs, curvesNeutral: curvesNeutral, radii: radii, renderMask: renderMask, toBytes: toBytes,
     resample: resample, apply: apply, histogram: histogram, highPass: highPass, radialAt: radialAt };
 });

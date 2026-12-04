@@ -157,6 +157,35 @@ Límites:
 - Textura y claridad son una copia estática de la foto: si después retocas la foto, vuelve a aplicar.
 - Sujeto/Fondo dependen de lo bien que «Seleccionar sujeto» recorte a la persona.
 
+### Atajos de teclado (como Lightroom)
+
+Pulsa **?** o el botón ⌨ del editor para verlos todos. Ninguno funciona mientras escribes en un campo.
+
+| Tecla | Qué hace |
+|---|---|
+| Ctrl+Z / Ctrl+Mayús+Z | Deshacer / rehacer (en el editor) |
+| Mayús+E | Exportar a Photoshop (igual que el botón) |
+| \\ | Antes / después dividido: izquierda = original. Arrastra la línea para comparar |
+| F4 | Ver el original completo |
+| J | Recorte de luces (rojo: algún canal en 255) y de sombras (azul: negro puro), con el porcentaje |
+| F | Ventana a tamaño completo de la pantalla (otra vez = tamaño anterior) |
+| Tab / Mayús+Tab | Ocultar el panel lateral / ocultar todos los paneles |
+| Ctrl+rueda, Ctrl + / − / 0 | Acercar / alejar hacia el ratón / encajar (hasta 16 veces el tamaño encajado) |
+| Espacio | Tocar: 100 % ↔ encajar. Mantener y arrastrar: mover la foto con zoom |
+| E / D | Editar / Detalle: abre la máscara «Foto completa» de abajo del todo (AJUSTE GENERAL, se crea si no existe) en Luz o en Detalle |
+| W | Balance de blancos: clic en algo que deba ser gris o blanco (promedio de 5×5 px). Ajusta Temperatura y Matiz del ajuste general |
+| Mayús+A | Tono automático: exposición, contraste, altas luces, sombras, blancos y negros según el histograma |
+| V | Blanco y negro (saturación −100; otra vez = recupera la saturación que tenías) |
+| C | Recortar: proporciones Original, Libre, 1:1, 4:5, 2:3, 16:9, 9:16; X = vertical/horizontal; Enter = aplicar; Esc = salir |
+| Ctrl+[ / Ctrl+] | Girar 90° a la izquierda / derecha |
+| B, O, H, P, Supr, Enter, Esc | Pincel, máscara en rojo, superposición, vista previa, borrar, aplicar, salir |
+
+**Recortar y girar** cambian el **documento de Photoshop** (un solo paso de historial: Ctrl+Z en Photoshop lo deshace) y las máscaras del revelado se reubican solas. Por eso piden que antes exportes o apliques lo pendiente (Mayús+E). Si la foto tiene capas de luz de LUMEN, recórtala en Photoshop: esas luces no se reubican solas.
+
+**Ventana:** los botones de arriba a la derecha la ponen **minimizada** (solo la barra del título, 560×46), **chiquita** (760×500, panel lateral más estrecho), **normal** (1280×820) o **completa** (lo que mide tu pantalla). Photoshop no deja que un plugin se minimice de verdad ni se mueva solo: «minimizar» es esa barra pequeña y en «completa» puede que tengas que arrastrar la ventana a la esquina. También puedes estirar el borde a mano.
+
+**El zoom** amplía la vista previa del editor (hasta 2400 px de lado), no la foto a resolución completa: para revisar nitidez al píxel, exporta y mira en Photoshop al 100 %.
+
 ## El panel
 
 | Sección | Qué hace |

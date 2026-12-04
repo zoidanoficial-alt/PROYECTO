@@ -75,8 +75,17 @@
       var a = Math.atan2(c[3] - c[1], c[2] - c[0]) * 180 / Math.PI + Number(da);
       l.corners = corners(cx + Number(dx), cy + Number(dy), w, h, a); S.moves = (S.moves || 0) + 1; return ok({ corners: l.corners }); }
   };
+  H.lumen_geom = function (cfg) { cfg = JSON.parse(cfg); S.geom = (S.geom || []).concat([cfg]);
+    var d = JSON.parse(H.lumen_list()).data, w = S.docW || d.w, h = S.docH || d.h;
+    if (cfg.op === 'rotate') { S.docW = h; S.docH = w; } else { S.docW = cfg.r - cfg.l; S.docH = cfg.b - cfg.t; }
+    (cfg.metas || []).forEach(function (m) { if (S.develop && S.develop.id === Number(m.id)) S.develop.params = m.params;
+      (S.masks || []).forEach(function (x) { if (x.id === Number(m.id)) x.params = m.params; }); });
+    return ok({ w: S.docW, h: S.docH }); };
+  var list0 = H.lumen_list;
+  H.lumen_list = function () { var r = JSON.parse(list0()); if (S.docW) { r.data.w = S.docW; r.data.h = S.docH; } return JSON.stringify(r); };
   window.__adobe_cep__ = {
     requestOpenExtension: function (id) { S.opened = id; },
+    resizeContent: function (w, h) { S.resized = (S.resized || []).concat([[w, h]]); },
     closeExtension: function () { S.closed = true; },
     dispatchEvent: function (ev) { S.events = (S.events || []).concat([ev.type]); },
     addEventListener: function (type, fn) { S.listeners = S.listeners || {}; S.listeners[type] = fn; },
