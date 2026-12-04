@@ -240,5 +240,12 @@ check(ap[25] === 6, 'PNG con transparencia (RGBA)');
   let same = true; for (let i = 0; i < n * 4; i++) { const x = (i >> 2) % W, y = Math.floor((i >> 2) / W); if (x >= 10 && x < 110 && y >= 5 && y < 85 && before[i] !== fullA[i]) { same = false; break; } }
   check(same, 'recalcular sólo un rectángulo = recalcular la foto entera (dentro del rectángulo)');
 }
+{
+  // 13. Todas las llamadas de LUMEN a Photoshop trabajan en píxeles (reglas en cm en Photoshop en español)
+  const jsx = require('fs').readFileSync(__dirname + '/../com.fotoneando.lumen/host/lumen.jsx', 'utf8');
+  const fns = [...new Set([...jsx.matchAll(/^function (lumen_\w+)/gm)].map(m => m[1]))].sort();
+  const list = JSON.parse(jsx.match(/var LUMEN_ENTRY = (\[[^\]]*\]);/)[1]).sort();
+  check(JSON.stringify(fns) === JSON.stringify(list), 'cada función lumen_ trabaja en píxeles (lista LUMEN_ENTRY completa: ' + fns.filter(f => !list.includes(f)).join(',') + ')');
+}
 console.log(fails ? fails + ' prueba(s) fallaron' : 'todas las pruebas del motor pasan');
 process.exit(fails ? 1 : 0);

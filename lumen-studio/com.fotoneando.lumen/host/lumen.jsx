@@ -74,6 +74,17 @@ function layerId(L) {
     app.activeDocument.activeLayer = L;
     return activeLayerId();
 }
+// Guarda un documento temporal (copia que luego se cierra) justo en «path». No se usa «guardar como copia»:
+// algunas versiones de Photoshop le añaden « copy» al nombre y LUMEN no encontraba el archivo.
+function saveTemp(dup, path, opts) {
+    var f = new File(path);
+    try { if (f.exists) f.remove(); } catch (e0) {}
+    dup.saveAs(f, opts, false, Extension.LOWERCASE);
+    if (new File(path).exists) return;
+    var dot = path.lastIndexOf("."), alt = new File(path.slice(0, dot) + " copy" + path.slice(dot));
+    if (alt.exists && alt.rename(f.name)) return;
+    throw new Error("Photoshop no guardó el archivo temporal: " + path);
+}
 function ok(v) { return lumenJSON({ ok: true, data: v }); }
 function fail(e) { return lumenJSON({ ok: false, error: (e && e.message) ? e.message + (e.line ? " (línea " + e.line + ")" : "") : String(e) }); }
 
@@ -915,7 +926,7 @@ function lumen_preview(path, maxSide, hideLights) {
         if (k < 1) dup.resizeImage(UnitValue(Math.round(w * k), "px"), UnitValue(Math.round(h * k), "px"), null, ResampleMethod.BICUBIC);
         var o = new JPEGSaveOptions();
         o.quality = 8;
-        dup.saveAs(new File(path), o, true, Extension.LOWERCASE);
+        saveTemp(dup, path, o);
         var res = { w: dup.width.as("px"), h: dup.height.as("px") };
         dup.close(SaveOptions.DONOTSAVECHANGES);
         app.activeDocument = doc;
@@ -1251,7 +1262,7 @@ function lumen_subjectmap(path, maxSide) {
         dup.selection.fill(white);
         dup.selection.deselect();
         var o = new PNGSaveOptions();
-        dup.saveAs(new File(path), o, true, Extension.LOWERCASE);
+        saveTemp(dup, path, o);
         var res = { w: dup.width.as("px"), h: dup.height.as("px") };
         dup.close(SaveOptions.DONOTSAVECHANGES); dup = null;
         app.activeDocument = doc;
@@ -1425,10 +1436,11 @@ function findDevelop(doc) {
 }
 // La foto tal cual, sin capas de LUMEN, a resolución completa: PNG de 8 bits RGB, sin convertir el perfil.
 function lumen_develop_source(path) {
-    var doc = null, dup = null, dlg = app.displayDialogs;
+    var doc = null, dup = null, dlg = app.displayDialogs, ru = app.preferences.rulerUnits;
     try {
         doc = needDoc();
         app.displayDialogs = DialogModes.NO;
+        app.preferences.rulerUnits = Units.PIXELS;              // con reglas en cm/pulgadas las medidas en px salen mal
         dup = doc.duplicate("lumen_revelado", false);
         for (var i = dup.layers.length - 1; i >= 0; i--) {
             var L = dup.layers[i];
@@ -1440,7 +1452,7 @@ function lumen_develop_source(path) {
         if (dup.mode !== DocumentMode.RGB) dup.changeMode(ChangeMode.RGB);
         var o = new PNGSaveOptions();
         try { o.compression = 1; } catch (e0) {}
-        dup.saveAs(new File(path), o, true, Extension.LOWERCASE);
+        saveTemp(dup, path, o);
         var res = { w: dup.width.as("px"), h: dup.height.as("px"), bits: bits };
         dup.close(SaveOptions.DONOTSAVECHANGES); dup = null;
         app.activeDocument = doc;
@@ -1449,58 +1461,91 @@ function lumen_develop_source(path) {
         if (dup) try { dup.close(SaveOptions.DONOTSAVECHANGES); } catch (e2) {}
         if (doc) try { app.activeDocument = doc; } catch (e3) {}
         return fail(e);
-    } finally { app.displayDialogs = dlg; }
+    } finally { app.displayDialogs = dlg; app.preferences.rulerUnits = ru; }
 }
 // cfg: { mode: "devlayer" | "devdoc", params: JSON de los ajustes, replaceId }
 function lumen_develop_place(pngPath, cfgJSON) {
-    var dlg = app.displayDialogs;
+    var dlg = app.displayDialogs, ru = app.preferences.rulerUnits;
     try {
         var doc = needDoc(), cfg = lumenParse(cfgJSON);
+        app.preferences.rulerUnits = Units.PIXELS;              // con reglas en cm/pulgadas las medidas en px salen mal
         if (!new File(pngPath).exists) throw new Error("No se encontró la foto revelada: " + pngPath);
+        var target = doc, rid = cfg.replaceId || "";
         if (cfg.mode === "devdoc") {
             app.displayDialogs = DialogModes.NO;
             var base = doc.name.replace(/\.[^.]+$/, "");
-            var nd = doc.duplicate(base + " revelado", false);      // documento aparte: la foto original no se toca
-            app.activeDocument = nd;
-            var old = findDevelop(nd);
-            copyDevelop(nd, pngPath);
-            var r = developPlaceImpl(nd, pngPath, cfg, old ? layerId(old) : "");
-            r.doc = nd.name;
-            return ok(r);
+            target = doc.duplicate(base + " revelado", false);     // documento aparte: la foto original no se toca
+            app.activeDocument = target;
+            var old = findDevelop(target);
+            rid = old ? layerId(old) : "";
         }
-        copyDevelop(doc, pngPath);
-        return ok(hist("LUMEN · Revelado", developPlaceImpl, [doc, pngPath, cfg, cfg.replaceId || ""]));
+        var r = placeDevelop(target, pngPath, cfg, rid);
+        if (cfg.mode === "devdoc") r.doc = target.name;
+        try { new File(pngPath).remove(); } catch (e3) {}
+        return ok(r);
     } catch (e) { return fail(e); }
-    finally { app.displayDialogs = dlg; }
+    finally { app.displayDialogs = dlg; app.preferences.rulerUnits = ru; }
+}
+// 1º copiar y pegar (un solo paso de historial). Si Photoshop no lo deja (portapapeles ocupado, memoria…),
+// 2º copiar la capa directamente de un documento a otro, sin portapapeles.
+function placeDevelop(doc, pngPath, cfg, rid) {
+    var e1 = null;
+    try {
+        copyDevelop(doc, pngPath);
+        return hist("LUMEN · Revelado", developPlaceImpl, [doc, cfg, rid, null]);
+    } catch (e) { e1 = e; }
+    try { app.activeDocument = doc; } catch (e0) {}
+    var lid;
+    try { lid = duplicateDevelop(doc, pngPath); }
+    catch (e2) { throw new Error("No se pudo poner la foto revelada en Photoshop: " + (e1 && e1.message ? e1.message : e1) + " / " + (e2 && e2.message ? e2.message : e2)); }
+    return hist("LUMEN · Revelado", developPlaceImpl, [doc, cfg, rid, lid]);
+}
+function checkSize(tmp, doc) {
+    if (Math.round(tmp.width.as("px")) !== Math.round(doc.width.as("px")) || Math.round(tmp.height.as("px")) !== Math.round(doc.height.as("px")))
+        throw new Error("La foto revelada (" + Math.round(tmp.width.as("px")) + "×" + Math.round(tmp.height.as("px")) + ") no mide lo mismo que el documento (" +
+            Math.round(doc.width.as("px")) + "×" + Math.round(doc.height.as("px")) + "). Pulsa ↻ en el editor y vuelve a exportar.");
 }
 // Abre el PNG revelado, le ASIGNA el perfil de la foto (no lo convierte: los números son los de la foto)
 // y lo copia al portapapeles. Se hace fuera del paso de historial porque abre otro documento.
 function copyDevelop(doc, pngPath) {
     var f = new File(pngPath), tmp = openQuiet(f);
     try {
-        if (tmp.width.as("px") !== doc.width.as("px") || tmp.height.as("px") !== doc.height.as("px"))
-            throw new Error("La foto revelada no mide lo mismo que el documento. Pulsa ↻ en el editor y vuelve a exportar.");
+        checkSize(tmp, doc);
         try { if (doc.colorProfileType !== ColorProfileType.NONE) tmp.colorProfileName = doc.colorProfileName; } catch (e1) {}
         tmp.selection.selectAll();
         tmp.selection.copy();
     } finally { tmp.close(SaveOptions.DONOTSAVECHANGES); app.activeDocument = doc; }
 }
-function developPlaceImpl(doc, pngPath, cfg, replaceId) {
+// Sin portapapeles: duplica la capa del PNG dentro del documento. Devuelve el id de la capa nueva.
+function duplicateDevelop(doc, pngPath) {
+    var tmp = openQuiet(new File(pngPath)), id;
+    try {
+        checkSize(tmp, doc);
+        try { if (doc.colorProfileType !== ColorProfileType.NONE) tmp.colorProfileName = doc.colorProfileName; } catch (e1) {}
+        app.activeDocument = tmp;
+        var L = tmp.artLayers[0].duplicate(doc, ElementPlacement.PLACEATBEGINNING);
+        app.activeDocument = doc;
+        id = layerId(L);
+    } finally { try { tmp.close(SaveOptions.DONOTSAVECHANGES); } catch (e2) {} app.activeDocument = doc; }
+    return id;
+}
+function developPlaceImpl(doc, cfg, replaceId, placedId) {
     if (hasSelection(doc)) doc.selection.deselect();
-    var old = null;
+    var old = null, L;
     if (replaceId) { try { old = selectLayerById(Number(replaceId)); } catch (e0) { old = null; } }
     if (!old) old = findDevelop(doc);
     var photo = selectPhotoLayer(doc);
-    var L = doc.paste();                                   // mismo tamaño que el lienzo: queda alineada
+    if (placedId) L = selectLayerById(placedId);           // ya copiada sin portapapeles
+    else L = doc.paste();                                   // mismo tamaño que el lienzo: queda alineada
     var b = L.bounds;
     if (b[0].as("px") !== 0 || b[1].as("px") !== 0) L.translate(UnitValue(-b[0].as("px"), "px"), UnitValue(-b[1].as("px"), "px"));
-    L.move(photo, ElementPlacement.PLACEBEFORE);
+    if (L !== photo) try { L.move(photo, ElementPlacement.PLACEBEFORE); } catch (e1) {}
     L.name = LUMEN_DEVELOP;
-    setMeta(L, cfg.params);
+    var metaOk = true;
+    try { setMeta(L, cfg.params); } catch (e4) { metaOk = false; }   // sin los ajustes guardados la foto igual queda
     if (old) try { old.remove(); } catch (e2) {}
-    try { new File(pngPath).remove(); } catch (e3) {}
     selectLayerById(layerId(L));
-    return { id: layerId(L), name: L.name };
+    return { id: layerId(L), name: L.name, meta: metaOk, via: placedId ? "duplicar" : "pegar" };
 }
 // Recortar o girar el documento (un paso de historial) y guardar los parámetros de máscaras ya reubicados.
 function lumen_geom(cfgJSON) {
@@ -1528,3 +1573,22 @@ function lumen_develop_delete(id) {
         return ok(hist("LUMEN · Quitar revelado", function (i) { selectLayerById(i).remove(); return {}; }, [Number(id)]));
     } catch (e) { return fail(e); }
 }
+
+// ------------------------------------------------------------------ medidas siempre en píxeles
+// Photoshop en español trae las reglas en centímetros: con fotos a 300 ppp, «ancho en px» sale mal y la foto
+// revelada «no mide lo mismo». Cada llamada de LUMEN trabaja en píxeles y deja las reglas del usuario como estaban.
+var LUMEN_ENTRY = ["lumen_bake","lumen_brush","lumen_clickinfo","lumen_clicktool","lumen_create","lumen_delete","lumen_deselect","lumen_detail","lumen_develop_delete","lumen_develop_place","lumen_develop_source","lumen_doc","lumen_duplicate","lumen_geom","lumen_list","lumen_lumsel","lumen_mask","lumen_mask_apply","lumen_mask_delete","lumen_mask_visible","lumen_move","lumen_ping","lumen_preview","lumen_quicktool","lumen_relight","lumen_reshape","lumen_rim","lumen_select","lumen_selinfo","lumen_subjectmap","lumen_tone","lumen_tool","lumen_update","lumen_visible"];
+(function () {
+    for (var i = 0; i < LUMEN_ENTRY.length; i++) (function (n) {
+        var f = $.global[n];
+        if (typeof f !== "function" || f.lumenPx) return;
+        var w = function () {
+            var ru = null;
+            try { ru = app.preferences.rulerUnits; if (ru !== Units.PIXELS) app.preferences.rulerUnits = Units.PIXELS; } catch (e0) { ru = null; }
+            try { return f.apply(this, arguments); }
+            finally { try { if (ru !== null && app.preferences.rulerUnits !== ru) app.preferences.rulerUnits = ru; } catch (e1) {} }
+        };
+        w.lumenPx = true;
+        $.global[n] = w;
+    })(LUMEN_ENTRY[i]);
+})();

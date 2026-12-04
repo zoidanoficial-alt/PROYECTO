@@ -178,6 +178,7 @@ Pulsa **?** o el botón ⌨ del editor para verlos todos. Ninguno funciona mient
 | F | Ventana a tamaño completo de la pantalla (otra vez = tamaño anterior) |
 | Tab / Mayús+Tab | Ocultar el panel lateral / ocultar todos los paneles |
 | Ctrl+rueda, Ctrl + / − / 0 | Acercar / alejar hacia el ratón / encajar (hasta 16 veces el tamaño encajado) |
+| Mayús (Shift)+rueda | Con zoom: subir / bajar la foto (rueda hacia ti = bajar) |
 | Espacio | Tocar: 100 % ↔ encajar. Mantener y arrastrar: mover la foto con zoom |
 | E / D | Editar / Detalle: abre la máscara «Foto completa» de abajo del todo (AJUSTE GENERAL, se crea si no existe) en Luz o en Detalle |
 | W | Balance de blancos: clic en algo que deba ser gris o blanco (promedio de 5×5 px). Ajusta Temperatura y Matiz del ajuste general |

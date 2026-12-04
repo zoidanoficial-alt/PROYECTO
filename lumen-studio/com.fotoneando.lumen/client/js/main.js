@@ -28,7 +28,7 @@
   function jsx(fn, args) {
     return new Promise(function (resolve, reject) {
       if (!CEP) return reject(new Error('Abre este panel dentro de Photoshop: Ventana › Extensiones › LUMEN STUDIO.'));
-      var call = fn + '(' + (args || []).map(function (a) { return JSON.stringify(String(a)); }).join(',') + ')';
+      var call = fn + '(' + (args || []).map(function (a) { return JSON.stringify(String(a)).replace(/[\u007f-\uffff]/g, function (ch) { return '\\u' + ('000' + ch.charCodeAt(0).toString(16)).slice(-4); }); }).join(',') + ')';   // acentos como \uXXXX
       window.__adobe_cep__.evalScript(call, function (res) {
         if (!res || res === 'EvalScript error.') return reject(new Error('Photoshop no respondió a ' + fn + '. Reinicia el panel.'));
         var r;

@@ -28,7 +28,8 @@
   function jsx(fn, args) {
     return new Promise(function (resolve, reject) {
       if (!CEP) return reject(new Error('Abre el editor desde Photoshop: panel LUMEN STUDIO › «Abrir editor».'));
-      var call = fn + '(' + (args || []).map(function (a) { return JSON.stringify(String(a)); }).join(',') + ')';
+      // acentos y ñ (rutas como C:/Users/José/…) como \uXXXX: así llegan intactos a Photoshop
+      var call = fn + '(' + (args || []).map(function (a) { return JSON.stringify(String(a)).replace(/[\u007f-\uffff]/g, function (ch) { return '\\u' + ('000' + ch.charCodeAt(0).toString(16)).slice(-4); }); }).join(',') + ')';
       window.__adobe_cep__.evalScript(call, function (res) {
         if (!res || res === 'EvalScript error.') return reject(new Error('Photoshop no respondió a ' + fn + '.'));
         var r;
@@ -469,6 +470,15 @@
       var r = cv.getBoundingClientRect();
       zoomTo((ED.zoom || 1) * Math.pow(1.0018, -e.deltaY), e.clientX - r.left, e.clientY - r.top);
       return;
+    }
+    if (e.shiftKey) {                                                // Shift + rueda: subir / bajar la foto con zoom
+      e.preventDefault();
+      if (!ED.doc || (ED.zoom || 1) <= 1.0001) return;               // sin zoom la foto ya se ve entera
+      var dy = e.deltaY || e.deltaX;                                  // Windows manda Shift+rueda como horizontal
+      if (e.deltaMode === 1) dy *= 40; else if (e.deltaMode === 2) dy *= VIEW.h;
+      var c0 = ED.center || { x: ED.doc.w / 2, y: ED.doc.h / 2 };
+      ED.center = { x: c0.x, y: c0.y + dy / VIEW.s };
+      draw(); return;
     }
     if (ED.crop) return;
     if (ED.mode === 'masks') {
@@ -2059,7 +2069,8 @@
   }
   function exportDevelop() {
     var act = ED.masks.filter(function (X) { return X.m.visible !== false && !LM.maskNeutral(X.m); });
-    var params = JSON.stringify({ v: 1, masks: ED.masks.map(function (X) { return X.m; }) });
+    // decimales recortados (los trazos del pincel pueden tener miles de puntos): menos datos dentro de la capa
+    var params = JSON.stringify({ v: 1, masks: ED.masks.map(function (X) { return X.m; }) }, function (k, v) { return typeof v === 'number' && v % 1 ? Math.round(v * 1e5) / 1e5 : v; });
     var mode = ED.moutput;
     if (!act.length) {
       if (mode === 'devlayer' && ED.devId != null) return jsx('lumen_develop_delete', [ED.devId]).then(function () { ED.devId = null; ED.devSig0 = devSig(); return 'Sin ajustes: se quitó la capa revelada.'; });
