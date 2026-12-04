@@ -130,7 +130,7 @@ Cada máscara se puede **invertir** y refinar con el pincel: **Añadir / Restar 
 
 **Cómo se mezcla una máscara:** cada píxel tiene un valor de 0 a 1 y el resultado es `final = original + máscara × (editado − original)`: 100 % recibe todo el ajuste, 50 % la mitad, 0 % nada. Por eso los bordes son transiciones y no cortes. Añadir = el máximo de las dos, Restar = × (1 − la otra), Intersecar = × la otra, Invertir = 1 − máscara.
 
-**Velocidad:** al mover un control sólo se recalcula esa máscara y las de encima (las de debajo quedan guardadas), y mientras arrastras la vista se calcula a menor resolución; al soltar se redibuja a calidad completa. En una prueba con 4 máscaras, cada movimiento tarda unos 1–3 ms en la máscara de arriba y 5–12 ms en la de abajo (una pantalla se refresca cada 16 ms).
+**Velocidad y calidad:** la vista previa se calcula **siempre a resolución completa**, también mientras arrastras: no hay grano ni pixelado. Si el equipo tiene tarjeta gráfica con WebGL, LUMEN hace la cuenta en la GPU (en pruebas, ~1 ms por movimiento con 3 máscaras, y además a la densidad real de la pantalla si Windows tiene la escala al 125–200 %); el resultado coincide con el de la CPU con diferencias de 1–3 niveles de 255, invisibles. Si no hay WebGL o sólo hay WebGL emulado por el procesador, se usa la CPU, también a resolución completa: sólo se recalcula la máscara que mueves y las de encima (en pruebas, 6–20 ms en la de arriba y hasta ~90 ms en la de abajo con 4 máscaras). La foto exportada la calcula siempre la CPU.
 
 #### Revelado: ver en el plugin, exportar una foto
 

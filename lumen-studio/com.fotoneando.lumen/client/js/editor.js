@@ -1265,11 +1265,14 @@
   // ---- vista previa: la foto con las máscaras aplicadas (misma matemática que en Photoshop)
   var MP = { sizes: {}, src: null, sw: 0, sh: 0, cache: {}, masks: {}, key: '', canvas: null, out: null, over: null, overKey: '' };
   function mpSize() {
-    var k = 1 / (ED.live ? (ED.liveK || 2) : mdrag || drag ? 2 : 1);
+    // Siempre a resolución completa (nada de grano ni pixelado al arrastrar). Con tarjeta gráfica, además a la
+    // densidad real de la pantalla (escala de Windows 125–200 %), con tope de 3000 px y sin pasar de la foto.
+    var k = 1, dpr = window.devicePixelRatio || 1;
+    if (dpr > 1 && gpu()) k = Math.max(1, Math.min(dpr, 3000 / Math.max(VIEW.bw, VIEW.bh), Math.max(ED.doc.w, ED.doc.h) / Math.max(VIEW.bw, VIEW.bh)));
     return { w: Math.max(16, Math.round(VIEW.bw * k)), h: Math.max(16, Math.round(VIEW.bh * k)) };
   }
-  // Un almacén por tamaño de vista previa (normal y «en vivo» a media resolución mientras arrastras),
-  // así cambiar de uno a otro no tira las máscaras ya calculadas.
+  // Un almacén por tamaño de vista previa (al cambiar el zoom o el tamaño de la ventana),
+  // así volver a un tamaño anterior no tira las máscaras ya calculadas.
   function mpStore(w, h) {
     var k = w + 'x' + h, S = MP.sizes[k];
     if (S) { S.t = Date.now(); return S; }
@@ -1289,21 +1292,23 @@
     MP.src = S.src; MP.sw = w; MP.sh = h; MP.cache = S.cache; MP.masks = S.masks;
     return S.src;
   }
-  // Cuando la vista está quieta, prepara las máscaras a la resolución «en vivo» para que el primer movimiento no espere.
-  var warmT = null;
-  function prewarmLive() {
-    if (warmT) clearTimeout(warmT);
-    warmT = setTimeout(function () {
-      warmT = null;
-      if (ED.live || mdrag || drag) return;
-      var keep = { key: MP.key, canvas: MP.canvas, out: MP.out, src: MP.src, sw: MP.sw, sh: MP.sh, cache: MP.cache, masks: MP.masks };
-      ED.live = true;
-      try { maskedCanvas(); } finally {
-        ED.live = false;
-        MP.key = keep.key; MP.canvas = keep.canvas; MP.out = keep.out; MP.src = keep.src; MP.sw = keep.sw; MP.sh = keep.sh; MP.cache = keep.cache; MP.masks = keep.masks;
-      }
-    }, 120);
+  // WebGL: se crea la primera vez; si no hay (o se pierde el contexto), se usa la CPU.
+  var GPUS = { g: null, tried: false, off: false, err: '' };
+  function gpu() {
+    if (GPUS.off || !window.LumenGPU) return null;
+    if (!GPUS.tried) {
+      GPUS.tried = true;
+      try { GPUS.g = window.LumenGPU.create(); } catch (e) { GPUS.g = null; GPUS.err = e.message; }
+      if (!GPUS.g) GPUS.off = true;
+      else if (GPUS.g.soft && !window.LUMEN_GPU_FORCE) { GPUS.off = true; GPUS.err = 'WebGL por software (' + GPUS.g.renderer + '): la CPU es más rápida'; }
+    }
+    if (GPUS.g && GPUS.g.lost()) { GPUS.off = true; return null; }
+    return GPUS.g;
   }
+  // Los píxeles del resultado (histograma, pruebas): de la GPU se leen sólo cuando hacen falta.
+  Object.defineProperty(MP, 'out', {
+    get: function () { if (MP.outFrom) { MP._out = MP.outFrom.read(); MP.outFrom = null; } return MP._out; },
+    set: function (v) { MP._out = v; MP.outFrom = null; }, enumerable: true, configurable: true });
   function mpReset() { MP.sizes = {}; MP.src = null; MP.masks = {}; MP.key = ''; MP.over = null; MP.canvas = null; }
   function maskKey(m) { return JSON.stringify([m.type, m.geo, m.invert, m.strokes, m.parts]); }
   function maskAlpha(X, w, h) {
@@ -1326,9 +1331,24 @@
     if (!act.length) { MP.out = src; MP.key = ''; return null; }
     var key = JSON.stringify(act.map(function (X) { return [maskKey(X.m), X.m.adj, X.m.amount, X.m.curve]; })) + sz.w + 'x' + sz.h + (ED.N ? 'N' : '');
     if (MP.key === key && MP.canvas) return MP.canvas;
+    var S = mpStore(sz.w, sz.h), ord = act.slice().reverse(), T0 = performance.now();
+    // GPU (WebGL): la pila entera a resolución completa en menos de 1 ms, sin bajar la calidad mientras arrastras.
+    var G = gpu();
+    if (G) {
+      try {
+        var XA = LM.aux(src, sz.w, sz.h, Math.max(ED.doc.w, ED.doc.h), sz.w / ED.doc.w, S.cache);
+        var cg0 = G.render(src, sz.w, sz.h, ord.map(function (X) {
+          return { id: X.uid, key: maskKey(X.m) + '|' + sz.w + 'x' + sz.h + (needsSubject(X.m) ? (ED.N ? '|N' : '|-') : ''), a: maskAlpha(X, sz.w, sz.h),
+            P: LM.layerParams({ adj: LM.effAdj(X.m), curve: X.m.curve, amount: X.m.amount }) };
+        }), XA);
+        MP.lastMs = performance.now() - T0; MP.canvas = cg0; MP.key = key; MP.outFrom = G; MP.engine = 'gpu';
+        return cg0;
+      } catch (e) { GPUS.off = true; GPUS.err = e.message || String(e); }   // algo falló: seguimos con la CPU
+    }
+    MP.engine = 'cpu';
     // Pila de capas en caché (de abajo hacia arriba): al mover un control sólo se recalcula esa máscara
     // y las de encima; las de debajo ya están hechas.
-    var S = mpStore(sz.w, sz.h), st = S.stack, ord = act.slice().reverse(), base = src, out = src, k0 = '', T0 = performance.now(), nre = 0;
+    var st = S.stack, base = src, out = src, k0 = '', nre = 0;
     for (var i = 0; i < ord.length; i++) {
       var X = ord[i];
       k0 += JSON.stringify([maskKey(X.m), X.m.adj, X.m.amount, X.m.curve, ED.N ? 1 : 0]) + '|';
@@ -1339,14 +1359,9 @@
       st.push({ key: k0, out: out }); base = out; nre++;
     }
     st.length = ord.length;
-    // Resolución adaptable mientras arrastras: si un cuadro tarda más de ~14 ms, la vista en vivo baja de resolución.
     var dt = performance.now() - T0;
-    if (!ED.live && !mdrag && !drag && nre) {
-      var full = dt * ord.length / nre;                    // lo que tardaría la pila entera a esta resolución
-      ED.liveK = full < 24 ? 2 : full < 60 ? 3 : 4;       // en vivo: ~1/4, 1/9 o 1/16 de los píxeles
-      prewarmLive();
-    }
-    var c = MP.canvas && MP.canvas.width === sz.w && MP.canvas.height === sz.h ? MP.canvas : document.createElement('canvas');
+    MP.lastMs = dt;
+    var c = MP.canvas && MP.canvas !== (GPUS.g && GPUS.g.canvas) && MP.canvas.width === sz.w && MP.canvas.height === sz.h ? MP.canvas : document.createElement('canvas');
     c.width = sz.w; c.height = sz.h;
     var cg = c.getContext('2d'), id = cg.createImageData(sz.w, sz.h);
     id.data.set(out); cg.putImageData(id, 0, 0);
@@ -1366,7 +1381,8 @@
   }
   var histo = null, histoKey = '';
   function drawHisto() {
-    if (!histo || !histo.parentNode || !MP.out) return;
+    if (!histo || !histo.parentNode || ED.live) return;                 // mientras arrastras no: se actualiza al soltar
+    if (!MP.out) return;
     var k = MP.key + '|' + MP.sw;
     if (k === histoKey && histo.width) return;
     histoKey = k;
@@ -2075,5 +2091,5 @@
   syncFoot();
   renderSide(); draw();
   if (CEP) load(); else status('Abre el editor desde Photoshop: panel LUMEN STUDIO › «Abrir editor».', 'err');
-  window.LumenEditor = { ED: ED, exportDevelop: exportDevelop, addMask: addMask, curMask: curMask, MP: MP, useSetup: useSetup, setMode: setMode, planPos: planPos, PL: PL, setGeom: setGeom, geom: geom, view: function () { return VIEW; }, handles: function () { var L = cur(); return L ? handles(L) : null; } };   // para las pruebas
+  window.LumenEditor = { ED: ED, exportDevelop: exportDevelop, addMask: addMask, curMask: curMask, MP: MP, useSetup: useSetup, setMode: setMode, planPos: planPos, PL: PL, setGeom: setGeom, geom: geom, view: function () { return VIEW; }, gpuState: function () { return GPUS; }, handles: function () { var L = cur(); return L ? handles(L) : null; } };   // para las pruebas
 })();

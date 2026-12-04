@@ -175,7 +175,7 @@
     // lineal en el centro (igual que antes) y más fuerte en los extremos, para poder neutralizar dominantes reales
     var kt = 0.22 * t + 0.4 * t * t * t, km = m + 1.5 * m * m * m;
     var gam = { r: 1 - kt + 0.06 * km, g: 1 + 0.18 * km, b: 1 + kt + 0.06 * km };
-    var o = { r: [], g: [], b: [] }, k1 = amount == null ? 1 : amount / 100;
+    var o = { r: new Uint8Array(256), g: new Uint8Array(256), b: new Uint8Array(256) }, k1 = amount == null ? 1 : amount / 100;
     var C = curve && !curveNeutral(curve) ? { rgb: curveLUT(curve.rgb), r: curveLUT(curve.r), g: curveLUT(curve.g), b: curveLUT(curve.b) } : null;
     ['r', 'g', 'b'].forEach(function (k) {
       for (var i = 0; i < 256; i++) {
@@ -535,9 +535,9 @@
   // ------------------------------------------------------------------ aplicar (vista previa)
   // src: RGBA original (W×H). layers: [{ adj, a: Float32 máscara }] de ABAJO hacia ARRIBA. scale = W / ancho del documento.
   // cache: objeto para guardar el gris y los pasos altos entre llamadas.
-  function apply(src, W, H, layers, docLong, scale, cache, base) {
-    var n = W * H, out = new Uint8ClampedArray(base || src), R = radii(docLong);
-    cache = cache || {};
+  // Datos auxiliares de la foto (pasos altos y luminosidad desenfocada), guardados en cache. Los usa la CPU y la GPU.
+  function aux(src, W, H, docLong, scale, cache) {
+    var n = W * H, R = radii(docLong);
     if (!cache.gray || cache.w !== W || cache.h !== H) { cache.gray = lumaOf(src, n); cache.w = W; cache.h = H; cache.hp = {}; }
     function hp(kind) {
       var r = R[kind] * scale, key = kind + r.toFixed(2);
@@ -553,6 +553,20 @@
       }
       return cache.hp[key];
     }
+    return { hp: hp, blurLum: blurLum, key: function (kind) { return kind === 'noise' ? 'nz' + (R.noise * scale).toFixed(2) : kind + (R[kind] * scale).toFixed(2); } };
+  }
+  // Parámetros de una capa, iguales para CPU y GPU.
+  function layerParams(Ly) {
+    var a = Ly.adj;
+    if (isNeutral(a) && curveNeutral(Ly.curve)) return null;
+    return { lut: curvesNeutral(a, Ly.curve) ? null : channelLUTs(a, Ly.curve, Ly.amount), vib: (a.vibrance || 0) / 100, sat: (a.saturation || 0) / 100,
+      tex: !!a.texture, cla: !!a.clarity, shp: !!a.sharpness, nz: !!a.noise, nk: Math.min(1, (a.noise || 0) / 100 * 0.85), so: Math.min(1, (a.sharpness || 0) / 100),
+      to: Math.abs(a.texture || 0) / 100, co: Math.abs(a.clarity || 0) / 100, ts: a.texture < 0 ? -1 : 1, cs: a.clarity < 0 ? -1 : 1 };
+  }
+  function apply(src, W, H, layers, docLong, scale, cache, base) {
+    var n = W * H, out = new Uint8ClampedArray(base || src);
+    cache = cache || {};
+    var X = aux(src, W, H, docLong, scale, cache), hp = X.hp, blurLum = X.blurLum;
     var tmp3 = [0, 0, 0];
     layers.forEach(function (Ly) {
       var a = Ly.adj, M = Ly.a;
@@ -562,6 +576,17 @@
       var tex = a.texture ? hp('texture') : null, cla = a.clarity ? hp('clarity') : null, shp = a.sharpness ? hp('sharpness') : null;
       var nz = a.noise ? blurLum() : null, nk = Math.min(1, (a.noise || 0) / 100 * 0.85), so = Math.min(1, (a.sharpness || 0) / 100);
       var to = Math.abs(a.texture || 0) / 100, co = Math.abs(a.clarity || 0) / 100, ts = a.texture < 0 ? -1 : 1, cs = a.clarity < 0 ? -1 : 1;
+      if (lut && !vib && !sat && !tex && !cla && !shp && !nz) {        // camino rápido: sólo luz/color/curva (lo más común al arrastrar)
+        var LR = lut.r, LG = lut.g, LB = lut.b;
+        for (var q = 0, jq = 0; q < n; q++, jq += 4) {
+          var kq = M[q];
+          if (kq < 0.004) continue;
+          var rq = out[jq], gq = out[jq + 1], bq = out[jq + 2];
+          if (kq === 1) { out[jq] = LR[rq]; out[jq + 1] = LG[gq]; out[jq + 2] = LB[bq]; }
+          else { out[jq] = rq + (LR[rq] - rq) * kq; out[jq + 1] = gq + (LG[gq] - gq) * kq; out[jq + 2] = bq + (LB[bq] - bq) * kq; }
+        }
+        return;
+      }
       for (var i = 0; i < n; i++) {
         var k = M[i];
         if (k < 0.004) continue;
@@ -698,5 +723,5 @@
   return { TYPES: TYPES, ADJ: ADJ, PRESETS: PRESETS, RECIPES: RECIPES, fromRecipe: fromRecipe, newMask: newMask, newPart: newPart, normalize: normalize,
     effAdj: effAdj, maskNeutral: maskNeutral, autoTone: autoTone, whiteBalance: whiteBalance, remapMask: remapMask, applyRegion: applyRegion, stripPad: stripPad, curveLUT: curveLUT, curveNeutral: curveNeutral, newCurve: newCurve, neutralAdj: neutralAdj, isNeutral: isNeutral, clone: clone,
     toneCurve: toneCurve, channelLUTs: channelLUTs, curvesNeutral: curvesNeutral, radii: radii, renderMask: renderMask, toBytes: toBytes,
-    resample: resample, apply: apply, SEG_TYPES: SEG_TYPES, SEG_NEEDS_SUBJECT: SEG_NEEDS_SUBJECT, guided: guided, histogram: histogram, highPass: highPass, radialAt: radialAt };
+    resample: resample, apply: apply, aux: aux, layerParams: layerParams, SEG_TYPES: SEG_TYPES, SEG_NEEDS_SUBJECT: SEG_NEEDS_SUBJECT, guided: guided, histogram: histogram, highPass: highPass, radialAt: radialAt };
 });
