@@ -143,5 +143,20 @@ check(ap[25] === 6, 'PNG con transparencia (RGBA)');
   M.normalize(old); check(old.parts.length === 0 && old.amount === 100 && old.curve.rgb.length === 2 && old.adj.contrast === 0, 'máscaras antiguas se completan');
   for (const R of M.RECIPES) { const ms = M.fromRecipe(R); check(ms.length === R.masks.length && ms.every(m => !M.maskNeutral(m)), 'receta ' + R.name); }
 }
+// 9) revelado a resolución completa: por franjas = foto entera; PNG RGB válido
+{
+  const M = require('../com.fotoneando.lumen/client/js/masks.js');
+  const W = 240, H = 160, src = new Uint8ClampedArray(W * H * 4);
+  for (let i = 0; i < W * H; i++) { const x = i % W, y = (i / W) | 0; src.set([(x * 7 + y * 3) & 255, (x * x + y) & 255, (y * 5) & 255, 255], i * 4); }
+  const m = M.newMask('radial'); m.adj.exposure = 0.6; m.adj.clarity = 50; m.adj.texture = -30; m.curve.rgb = [[0, 12], [128, 150], [255, 255]];
+  const a = M.renderMask(m, W, H, {}), L = { adj: M.effAdj(m), curve: m.curve, amount: 100, a: a, mw: W, mh: H };
+  const whole = M.apply(src, W, H, [L], W, 1, {}), out = new Uint8ClampedArray(W * H * 4);
+  for (let y = 0; y < H; y += 29) M.applyRegion(src, W, H, y, Math.min(H, y + 29), [L], W, out);
+  check(out.every((v, i) => v === whole[i]), 'revelado: por franjas igual que la foto entera');
+  const png = E.encodeRGBPNG(out, W, H, zlib);
+  check(png.slice(1, 4).toString() === 'PNG' && png.readUInt32BE(16) === W && png.readUInt32BE(20) === H && png[25] === 2, 'revelado: PNG RGB');
+  const raw = zlib.inflateSync(png.slice(41, 41 + png.readUInt32BE(33)));
+  check(raw.length === (W * 3 + 1) * H && raw[1 + 3 * 10] === out[40] && raw[(W * 3 + 1) * 5 + 1 + 3 * 7 + 2] === out[(5 * W + 7) * 4 + 2], 'revelado: píxeles del PNG');
+}
 console.log(fails ? fails + ' prueba(s) fallaron' : 'todas las pruebas del motor pasan');
 process.exit(fails ? 1 : 0);

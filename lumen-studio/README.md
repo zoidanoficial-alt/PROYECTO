@@ -127,7 +127,23 @@ Cada máscara se puede **invertir** y refinar con **«+ Añadir con pincel / −
 
 Doble clic en un deslizador lo devuelve a 0.
 
-Al aplicar, cada máscara se convierte en un grupo **«LUMEN · MÁSCARA · nombre»** encima de la foto. El grupo lleva la máscara de capa exacta que viste en el editor y, dentro:
+#### Revelado: ver en el plugin, exportar una foto
+
+Funciona como Lightroom: todo se ve y se ajusta **dentro del editor**, y el botón **«Exportar a Photoshop»** calcula la foto revelada a **resolución completa** con la misma matemática de la vista previa. Se abre directo desde el panel con **«◐ Revelado estilo Lightroom»** o con la pestaña Máscaras. El selector de abajo dice dónde va la foto:
+
+- **Capa revelada sobre la foto** (por defecto): una sola capa de píxeles **«LUMEN · REVELADO»** encima de tu foto, en un solo paso del historial (Ctrl+Z la quita). Tus máscaras y ajustes van **guardados dentro de esa capa**: al reabrir el editor vuelven tal cual, y al exportar otra vez se reemplaza la misma capa, siempre calculada desde la foto original (no se acumula). Las luces de RELIGHT siguen encima, editables.
+- **Foto nueva (documento aparte)**: duplica tu documento con la foto revelada dentro. El original no se toca.
+- **Grupos de capas de ajuste (como antes)**: el modo anterior, descrito abajo.
+
+Detalles:
+
+- La foto se lee **sin convertir su perfil de color**, y la capa revelada recibe el mismo perfil.
+- Se calcula en 8 bits por canal. En un documento de 16 bits, la capa revelada es de 8 bits convertida a 16.
+- Una foto de 24 MP con varias máscaras tarda unos segundos; el editor muestra el porcentaje.
+- Para colocarla, LUMEN usa el **portapapeles** de Photoshop (copiar y pegar), así que lo que tuvieras copiado se pierde.
+- Si el documento tenía grupos «LUMEN · MÁSCARA» de antes, al exportar sus ajustes pasan a la capa revelada y los grupos se borran, para que no se apliquen dos veces.
+
+Con **«Grupos de capas de ajuste»**, cada máscara se convierte en un grupo **«LUMEN · MÁSCARA · nombre»** encima de la foto. El grupo lleva la máscara de capa exacta que viste en el editor y, dentro:
 
 - una capa de **Curvas** con exposición, tono, temperatura, matiz y curva de puntos (256 valores por canal, la misma matemática que la vista previa);
 - una capa de **Intensidad**, si mueves intensidad o saturación;

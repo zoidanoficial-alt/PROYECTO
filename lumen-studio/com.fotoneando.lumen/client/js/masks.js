@@ -356,6 +356,34 @@
     });
     return out;
   }
+  // ---- revelado a resolución completa, por franjas (para no llenar la memoria con fotos de 24 MP)
+  // layers: [{ adj, curve, amount, a: máscara Float32 de mw×mh }] de abajo arriba. Escribe en out las filas y0..y1.
+  // Cada franja lleva un margen para que el paso alto (textura/claridad) sea idéntico al de la foto entera.
+  function stripPad(layers, docLong) {
+    var R = radii(docLong), r = 0;
+    layers.forEach(function (l) { if (l.adj.texture) r = Math.max(r, R.texture); if (l.adj.clarity) r = Math.max(r, R.clarity); });
+    return r ? 3 * Math.max(1, Math.round(r)) + 2 : 0;
+  }
+  function sampleRows(a, mw, mh, W, H, y0, rows) {
+    var o = new Float32Array(W * rows), xi = new Int32Array(W), xf = new Float32Array(W), x, y;
+    for (x = 0; x < W; x++) { var fx = clamp((x + 0.5) * mw / W - 0.5, 0, mw - 1); xi[x] = Math.min(mw - 2, Math.floor(fx)); xf[x] = fx - xi[x]; if (mw < 2) { xi[x] = 0; xf[x] = 0; } }
+    for (y = 0; y < rows; y++) {
+      var fy = clamp((y0 + y + 0.5) * mh / H - 0.5, 0, mh - 1), yi = mh < 2 ? 0 : Math.min(mh - 2, Math.floor(fy)), wy = mh < 2 ? 0 : fy - yi;
+      var r0 = yi * mw, r1 = (mh < 2 ? yi : yi + 1) * mw, row = y * W;
+      for (x = 0; x < W; x++) {
+        var i = xi[x], t = xf[x], j = mw < 2 ? i : i + 1;
+        var top = a[r0 + i] + (a[r0 + j] - a[r0 + i]) * t, bot = a[r1 + i] + (a[r1 + j] - a[r1 + i]) * t;
+        o[row + x] = top + (bot - top) * wy;
+      }
+    }
+    return o;
+  }
+  function applyRegion(src, W, H, y0, y1, layers, docLong, out) {
+    var pad = stripPad(layers, docLong), sy0 = Math.max(0, y0 - pad), sy1 = Math.min(H, y1 + pad), sh = sy1 - sy0;
+    var Ls = layers.map(function (l) { return { adj: l.adj, curve: l.curve, amount: l.amount, a: sampleRows(l.a, l.mw, l.mh, W, H, sy0, sh) }; });
+    var o = apply(src.subarray(sy0 * W * 4, sy1 * W * 4), W, sh, Ls, docLong, 1, {});
+    out.set(o.subarray((y0 - sy0) * W * 4, (y1 - sy0) * W * 4), y0 * W * 4);
+  }
   function histogram(rgba, n) {
     var h = { r: new Uint32Array(256), g: new Uint32Array(256), b: new Uint32Array(256) };
     for (var i = 0; i < n; i++) { h.r[rgba[i * 4]]++; h.g[rgba[i * 4 + 1]]++; h.b[rgba[i * 4 + 2]]++; }
@@ -372,7 +400,7 @@
     });
   }
   return { TYPES: TYPES, ADJ: ADJ, PRESETS: PRESETS, RECIPES: RECIPES, fromRecipe: fromRecipe, newMask: newMask, newPart: newPart, normalize: normalize,
-    effAdj: effAdj, maskNeutral: maskNeutral, curveLUT: curveLUT, curveNeutral: curveNeutral, newCurve: newCurve, neutralAdj: neutralAdj, isNeutral: isNeutral, clone: clone,
+    effAdj: effAdj, maskNeutral: maskNeutral, applyRegion: applyRegion, stripPad: stripPad, curveLUT: curveLUT, curveNeutral: curveNeutral, newCurve: newCurve, neutralAdj: neutralAdj, isNeutral: isNeutral, clone: clone,
     toneCurve: toneCurve, channelLUTs: channelLUTs, curvesNeutral: curvesNeutral, radii: radii, renderMask: renderMask, toBytes: toBytes,
     resample: resample, apply: apply, histogram: histogram, highPass: highPass, radialAt: radialAt };
 });

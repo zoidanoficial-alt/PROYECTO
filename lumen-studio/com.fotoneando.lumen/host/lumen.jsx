@@ -24,6 +24,7 @@ var LUMEN_RELIGHT = "LUMEN · RELIGHT";          // grupo editable que contiene 
 var LUMEN_DIM = "Atenuar escena";               // relleno negro Multiplicar al fondo del grupo Relight
 var LUMEN_DETAIL = "LUMEN · Nitidez";            // paso alto (Superponer) sobre las luces: devuelve la textura
 var LUMEN_MASKP = "LUMEN · MÁSCARA · ";        // grupo con máscara de capa + ajustes locales (editor › Máscaras)
+var LUMEN_DEVELOP = "LUMEN · REVELADO";       // la foto revelada por el editor (estilo Lightroom), con sus ajustes en XMP
 var LUMEN_TONES = { recover: "LUMEN · Recuperar luces", open: "LUMEN · Abrir sombras" };
 
 function cTID(s) { return charIDToTypeID(s); }
@@ -491,7 +492,8 @@ function lumen_list() {
         }
         var masks = allMasks(d), mo = [];
         for (var m = 0; m < masks.length; m++) mo.push({ id: layerId(masks[m]), name: masks[m].name.substr(LUMEN_MASKP.length), visible: masks[m].visible, params: getMeta(masks[m]) });
-        return ok({ open: true, lights: out, masks: mo, dodgeBurn: db, w: d.width.as("px"), h: d.height.as("px"), name: d.name, scene: sceneInfo(d) });
+        var dv = findDevelop(d), dev = dv ? { id: layerId(dv), visible: dv.visible, params: getMeta(dv) } : null;
+        return ok({ open: true, lights: out, masks: mo, develop: dev, dodgeBurn: db, w: d.width.as("px"), h: d.height.as("px"), name: d.name, scene: sceneInfo(d) });
     } catch (e) { return fail(e); }
 }
 
@@ -1149,7 +1151,7 @@ function lumenBakeImpl(doc) {
     var hidden = [];
     for (i = 0; i < photoIndex; i++) {
         var L = doc.layers[i];
-        if (!L.visible || isLight(L) || isMaskGroup(L) || (rl && layerId(L) === layerId(rl)) || L.name === LUMEN_DETAIL) continue;
+        if (!L.visible || isLight(L) || isMaskGroup(L) || (rl && layerId(L) === layerId(rl)) || L.name === LUMEN_DETAIL || L.name === LUMEN_DEVELOP) continue;
         L.visible = false; hidden.push(L);
     }
     var baked;
@@ -1164,6 +1166,8 @@ function lumenBakeImpl(doc) {
     }
     baked.name = photoName.replace(/ · iluminada( \d+)?$/, "") + " · iluminada";
     if (layerId(baked.parent) !== layerId(doc)) baked.move(photo, ElementPlacement.PLACEBEFORE);
+    var dvl = findDevelop(doc);
+    if (dvl) baked.move(dvl, ElementPlacement.PLACEBEFORE);       // la foto revelada queda debajo, ya incluida
     // fuera las capas de luz
     for (i = 0; i < lights.length; i++) try { lights[i].remove(); } catch (e1) {}
     for (i = 0; i < masks.length; i++) try { masks[i].remove(); } catch (e4) {}
@@ -1393,4 +1397,99 @@ function lumen_mask_delete(id) {
 function lumen_mask_visible(id, on) {
     try { needDoc(); var g = selectLayerById(id); if (!isMaskGroup(g)) throw new Error("No es una máscara de LUMEN."); g.visible = on === "true"; return ok({ id: layerId(g) }); }
     catch (e) { return fail(e); }
+}
+
+
+// ================================================================== revelado (estilo Lightroom)
+// El editor calcula la foto revelada a resolución completa y la deja como UNA capa de píxeles
+// «LUMEN · REVELADO» justo encima de la foto (o en un documento nuevo). Los ajustes viajan en su XMP:
+// al reabrir el editor vuelven las máscaras y se puede volver a exportar sobre la misma capa.
+function findDevelop(doc) {
+    for (var i = 0; i < doc.artLayers.length; i++) if (doc.artLayers[i].name === LUMEN_DEVELOP) return doc.artLayers[i];
+    return null;
+}
+// La foto tal cual, sin capas de LUMEN, a resolución completa: PNG de 8 bits RGB, sin convertir el perfil.
+function lumen_develop_source(path) {
+    var doc = null, dup = null, dlg = app.displayDialogs;
+    try {
+        doc = needDoc();
+        app.displayDialogs = DialogModes.NO;
+        dup = doc.duplicate("lumen_revelado", false);
+        for (var i = dup.layers.length - 1; i >= 0; i--) {
+            var L = dup.layers[i];
+            if (isLumen(L) || (L.typename === "ArtLayer" && L.name === "Luz" && L.kind === LayerKind.SOLIDFILL)) L.remove();
+        }
+        dup.flatten();
+        var bits = String(doc.bitsPerChannel);
+        if (dup.bitsPerChannel !== BitsPerChannelType.EIGHT) dup.bitsPerChannel = BitsPerChannelType.EIGHT;
+        if (dup.mode !== DocumentMode.RGB) dup.changeMode(ChangeMode.RGB);
+        var o = new PNGSaveOptions();
+        try { o.compression = 1; } catch (e0) {}
+        dup.saveAs(new File(path), o, true, Extension.LOWERCASE);
+        var res = { w: dup.width.as("px"), h: dup.height.as("px"), bits: bits };
+        dup.close(SaveOptions.DONOTSAVECHANGES); dup = null;
+        app.activeDocument = doc;
+        return ok(res);
+    } catch (e) {
+        if (dup) try { dup.close(SaveOptions.DONOTSAVECHANGES); } catch (e2) {}
+        if (doc) try { app.activeDocument = doc; } catch (e3) {}
+        return fail(e);
+    } finally { app.displayDialogs = dlg; }
+}
+// cfg: { mode: "devlayer" | "devdoc", params: JSON de los ajustes, replaceId }
+function lumen_develop_place(pngPath, cfgJSON) {
+    var dlg = app.displayDialogs;
+    try {
+        var doc = needDoc(), cfg = lumenParse(cfgJSON);
+        if (!new File(pngPath).exists) throw new Error("No se encontró la foto revelada: " + pngPath);
+        if (cfg.mode === "devdoc") {
+            app.displayDialogs = DialogModes.NO;
+            var base = doc.name.replace(/\.[^.]+$/, "");
+            var nd = doc.duplicate(base + " revelado", false);      // documento aparte: la foto original no se toca
+            app.activeDocument = nd;
+            var old = findDevelop(nd);
+            copyDevelop(nd, pngPath);
+            var r = developPlaceImpl(nd, pngPath, cfg, old ? layerId(old) : "");
+            r.doc = nd.name;
+            return ok(r);
+        }
+        copyDevelop(doc, pngPath);
+        return ok(hist("LUMEN · Revelado", developPlaceImpl, [doc, pngPath, cfg, cfg.replaceId || ""]));
+    } catch (e) { return fail(e); }
+    finally { app.displayDialogs = dlg; }
+}
+// Abre el PNG revelado, le ASIGNA el perfil de la foto (no lo convierte: los números son los de la foto)
+// y lo copia al portapapeles. Se hace fuera del paso de historial porque abre otro documento.
+function copyDevelop(doc, pngPath) {
+    var f = new File(pngPath), tmp = openQuiet(f);
+    try {
+        if (tmp.width.as("px") !== doc.width.as("px") || tmp.height.as("px") !== doc.height.as("px"))
+            throw new Error("La foto revelada no mide lo mismo que el documento. Pulsa ↻ en el editor y vuelve a exportar.");
+        try { if (doc.colorProfileType !== ColorProfileType.NONE) tmp.colorProfileName = doc.colorProfileName; } catch (e1) {}
+        tmp.selection.selectAll();
+        tmp.selection.copy();
+    } finally { tmp.close(SaveOptions.DONOTSAVECHANGES); app.activeDocument = doc; }
+}
+function developPlaceImpl(doc, pngPath, cfg, replaceId) {
+    if (hasSelection(doc)) doc.selection.deselect();
+    var old = null;
+    if (replaceId) { try { old = selectLayerById(Number(replaceId)); } catch (e0) { old = null; } }
+    if (!old) old = findDevelop(doc);
+    var photo = selectPhotoLayer(doc);
+    var L = doc.paste();                                   // mismo tamaño que el lienzo: queda alineada
+    var b = L.bounds;
+    if (b[0].as("px") !== 0 || b[1].as("px") !== 0) L.translate(UnitValue(-b[0].as("px"), "px"), UnitValue(-b[1].as("px"), "px"));
+    L.move(photo, ElementPlacement.PLACEBEFORE);
+    L.name = LUMEN_DEVELOP;
+    setMeta(L, cfg.params);
+    if (old) try { old.remove(); } catch (e2) {}
+    try { new File(pngPath).remove(); } catch (e3) {}
+    selectLayerById(layerId(L));
+    return { id: layerId(L), name: L.name };
+}
+function lumen_develop_delete(id) {
+    try {
+        needDoc();
+        return ok(hist("LUMEN · Quitar revelado", function (i) { selectLayerById(i).remove(); return {}; }, [Number(id)]));
+    } catch (e) { return fail(e); }
 }

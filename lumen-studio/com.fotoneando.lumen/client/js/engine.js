@@ -456,6 +456,26 @@
     return (crc ^ -1) >>> 0;
   }
   // asRGB: guarda el mapa como RGB con el bloque sRGB, para que Photoshop no pregunte por el perfil al abrirlo.
+  // Foto RGB (RGBA de un canvas) → PNG de 8 bits sin perfil: Photoshop le asigna el del documento al colocarla.
+  function encodeRGBPNG(rgba, w, h, zlib) {
+    var stride = w * 3 + 1, raw = Buffer.alloc(stride * h);
+    for (var j = 0; j < h; j++) {
+      var o = j * stride, s = j * w * 4;
+      raw[o++] = 0;
+      for (var i = 0; i < w; i++, s += 4) { raw[o++] = rgba[s]; raw[o++] = rgba[s + 1]; raw[o++] = rgba[s + 2]; }
+    }
+    var idat = zlib.deflateSync(raw, { level: 3 });
+    function chunk(type, data) {
+      var len = Buffer.alloc(4); len.writeUInt32BE(data.length, 0);
+      var td = Buffer.concat([Buffer.from(type, 'ascii'), data]);
+      var crc = Buffer.alloc(4); crc.writeUInt32BE(crc32(td), 0);
+      return Buffer.concat([len, td, crc]);
+    }
+    var ihdr = Buffer.alloc(13);
+    ihdr.writeUInt32BE(w, 0); ihdr.writeUInt32BE(h, 4);
+    ihdr[8] = 8; ihdr[9] = 2; ihdr[10] = 0; ihdr[11] = 0; ihdr[12] = 0;
+    return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', idat), chunk('IEND', Buffer.alloc(0))]);
+  }
   function encodeGrayPNG(pix, w, h, zlib, asRGB) {
     var ch = asRGB ? 3 : 1, stride = w * ch + 1;
     var raw = Buffer.alloc(stride * h);
@@ -563,7 +583,7 @@
     LIGHTS: LIGHTS, LIGHTS_BY_ID: LIGHTS_BY_ID, BLENDS: BLENDS, MODIFIERS: MODIFIERS, COLOR_PRESETS: COLOR_PRESETS,
     SETUPS: SETUPS, newLight: newLight, effectiveShape: effectiveShape, renderEmission: renderEmission, mapSize: mapSize,
     lightColor: lightColor, fillColor: fillColor, kelvinToRgb: kelvinToRgb, hsvToRgb: hsvToRgb, rgbToHsv: rgbToHsv, rgbToHex: rgbToHex,
-    hexToRgb: hexToRgb, encodeGrayPNG: encodeGrayPNG, encodeAlphaPNG: encodeAlphaPNG,
+    hexToRgb: hexToRgb, encodeGrayPNG: encodeGrayPNG, encodeRGBPNG: encodeRGBPNG, encodeAlphaPNG: encodeAlphaPNG,
     renderTile: renderTile, protectRange: protectRange, tileSize: tileSize, fitToBounds: fitToBounds, fromCorners: fromCorners, radiusPx: radiusPx, crc32: crc32, clamp: clamp, clone: clone
   };
 });

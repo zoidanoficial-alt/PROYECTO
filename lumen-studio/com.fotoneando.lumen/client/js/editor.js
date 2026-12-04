@@ -54,9 +54,11 @@
     overlay: true, preview: true, orig: {}, deleted: [], undo: [], redo: [], dirty: false, output: 'bake',
     mode: 'free', N: null, Np: null, subj: 'none', subjErr: '', schSig0: '[]',
     masks: [], msel: null, morig: {}, mdeleted: [], mtool: null, moverlay: true, mouse: null,
-    brush: { size: 0.04, feather: 60, flow: 70, density: 100, auto: false }, mpart: -1, mcurve: 'rgb'
+    brush: { size: 0.04, feather: 60, flow: 70, density: 100, auto: false }, mpart: -1, mcurve: 'rgb',
+    moutput: 'devlayer', devId: null, devSig0: '[]'
   };
   try { ED.output = localStorage.getItem('lumen-editor-output') || 'bake'; } catch (e) { /* sin almacenamiento */ }
+  try { ED.moutput = localStorage.getItem('lumen-editor-moutput') || 'devlayer'; } catch (e) { /* sin almacenamiento */ }
   var TOOLS = E.LIGHTS.filter(function (t) { return ['painted', 'rim', 'ambient', 'scheme'].indexOf(t.shape) < 0 && !t.shadow && !t.hidden; });
   function typeOf(p) { return E.LIGHTS_BY_ID[p.type] || E.LIGHTS[0]; }
   function editable(p) { var s = typeOf(p).shape; return s !== 'painted' && s !== 'rim' && s !== 'ambient' && s !== 'scheme'; }
@@ -524,6 +526,7 @@
       : m === 'masks' ? 'Máscaras: crea una a la derecha y ajústala · O = superposición · B = pincel · Alt = borrar'
       : 'Clic y arrastra sobre la foto para crear una luz · Mayús = círculo';
     cv.style.cursor = 'crosshair';
+    syncFoot();
     renderSide(); draw();
     if (m === 'scheme' && !ED.N && ED.subj !== 'loading') detectSubject();
   }
@@ -1294,6 +1297,17 @@
           ED.masks.push({ uid: ED.nextUid++, id: x.id, m: m });
           ED.morig[x.id] = JSON.stringify(m);
         });
+        // revelado (estilo Lightroom): las máscaras viven en el XMP de la capa «LUMEN · REVELADO»
+        ED.devId = null;
+        if (r.develop) {
+          try {
+            var dp = JSON.parse(r.develop.params || '{}');
+            (dp.masks || []).forEach(function (m) { if (!m || !LM.TYPES[m.type]) return; LM.normalize(m); ED.masks.push({ uid: ED.nextUid++, id: null, m: m }); });
+            ED.devId = r.develop.id;
+          } catch (e) { /* capa sin datos del editor */ }
+        }
+        ED.devSig0 = devSig();
+        if (r.develop && !ED.lights.length && ED.mode !== 'masks') setMode('masks');
         ED.msel = ED.masks.length ? ED.masks[0].uid : null;
         ED.schSig0 = JSON.stringify(schInputs());
         if (ED.lights.some(function (L) { return isSch(L.p); }) && ED.mode === 'free') ED.mode = 'scheme';
@@ -1349,8 +1363,12 @@
     for (var i = 0; i < keys.length; i++) if (JSON.stringify(a[keys[i]]) !== JSON.stringify(b[keys[i]])) return true;
     return (a.intensity > 100 || b.intensity > 100) && a.intensity !== b.intensity;
   }
+  function devSig() { return JSON.stringify(ED.masks.filter(function (X) { return X.id == null; }).map(function (X) { return X.m; })); }
   function apply() {
     if (!ED.doc || busy) return;
+    // Revelado: las máscaras se calculan aquí y salen como una foto (capa o documento nuevo), no como grupos.
+    var dev = ED.moutput !== 'groups';
+    var runDev = dev && (ED.mode === 'masks' || devSig() !== ED.devSig0 || ED.masks.some(function (X) { return X.id != null; }) || ED.mdeleted.length > 0);
     var todo = [], schMoved = JSON.stringify(schInputs()) !== ED.schSig0;
     ED.deleted.forEach(function (id) { todo.push({ kind: 'delete', id: id }); });
     // de abajo hacia arriba, para que las nuevas queden en el mismo orden que en la lista
@@ -1365,16 +1383,18 @@
     // máscaras: borrar, crear, rehacer (si cambió la forma o los ajustes) o sólo mostrar/ocultar
     var mtodo = [];
     ED.mdeleted.forEach(function (id) { mtodo.push({ kind: 'mdelete', id: id }); });
-    ED.masks.forEach(function (X) {
+    if (dev) ED.masks.forEach(function (X) { if (X.id != null) { mtodo.push({ kind: 'mdelete', id: X.id, X: X }); } });   // los grupos de antes pasan al revelado
+    else ED.masks.forEach(function (X) {
       if (X.id == null) { mtodo.push({ kind: 'mcreate', X: X }); return; }
       var now = JSON.stringify(X.m);
       if (now === ED.morig[X.id]) return;
       var o = JSON.parse(ED.morig[X.id]); o.visible = X.m.visible;
       mtodo.push({ kind: JSON.stringify(o) === now ? 'mvis' : 'mreplace', X: X });
     });
-    var bake = ED.output === 'bake' && (ED.lights.some(function (L) { return L.p.visible !== false; }) || ED.masks.some(function (X) { return X.m.visible !== false; }));
+    var bake = ED.output === 'bake' && (ED.lights.some(function (L) { return L.p.visible !== false; }) || (!dev && ED.masks.some(function (X) { return X.m.visible !== false; })));
+    if (ED.mode === 'masks') bake = bake && todo.length > 0;     // en Máscaras sólo se hornea si cambiaron las luces (el selector de luces no se ve aquí)
     var detailChanged = ED.detail !== ED.detail0 || (ED.detail > 0 && ED.detailRadius !== ED.radius0);
-    if (!todo.length && !mtodo.length && !bake && !detailChanged) { close(); return; }
+    if (!todo.length && !mtodo.length && !bake && !detailChanged && !runDev) { close(); return; }
     run('Aplicando ' + (todo.length + mtodo.length) + ' cambio(s) en Photoshop', function () {
       var chain = Promise.resolve(), done = 0, total = todo.length + mtodo.length;
       var render = mtodo.filter(function (t) { return t.kind === 'mcreate' || t.kind === 'mreplace'; }).map(function (t) { return t.X; });
@@ -1386,7 +1406,7 @@
       mtodo.forEach(function (t) {
         chain = chain.then(function () {
           status('Aplicando en Photoshop… ' + (++done) + ' de ' + total, 'busy');
-          if (t.kind === 'mdelete') return jsx('lumen_mask_delete', [t.id]);
+          if (t.kind === 'mdelete') return jsx('lumen_mask_delete', [t.id]).then(function () { if (t.X) { delete ED.morig[t.X.id]; t.X.id = null; } });
           if (t.kind === 'mvis') return jsx('lumen_mask_visible', [t.X.id, t.X.m.visible !== false ? 'true' : 'false']).then(function () { ED.morig[t.X.id] = JSON.stringify(t.X.m); });
           var cfg = maskCfg(t.X, writeMaskPNG(t.X, mctx), Math.max(ED.doc.w, ED.doc.h));
           return jsx('lumen_mask_apply', [JSON.stringify(cfg), t.kind === 'mreplace' ? t.X.id : '']).then(function (r) {
@@ -1414,17 +1434,92 @@
         status('Aplicando nitidez…', 'busy');
         return jsx('lumen_detail', [ED.detail, ED.detailRadius]).then(function () { ED.detail0 = ED.detail; ED.radius0 = ED.detailRadius; });
       });
+      var devMsg = null;
+      function devStep() { return exportDevelop().then(function (m) { devMsg = m; }); }
+      if (runDev && ED.moutput === 'devlayer') chain = chain.then(devStep);      // antes de hornear: queda debajo de la luz
       if (bake) chain = chain.then(function () {
         status('Combinando la luz con un clon de la foto…', 'busy');
         return jsx('lumen_bake').then(function (r) { ED.baked = r.name; });
       });
+      if (runDev && ED.moutput === 'devdoc') chain = chain.then(devStep);        // al final: copia el documento ya terminado
       return chain.then(function () {
         ED.deleted = []; ED.mdeleted = []; ED.dirty = false; ED.schSig0 = JSON.stringify(schInputs());
         notifyPanel();
-        setTimeout(close, 400);
+        setTimeout(close, devMsg ? 1500 : 400);
+        if (devMsg) return devMsg + (ED.baked ? ' Luz horneada en «' + ED.baked + '».' : '');
         return ED.baked ? 'Listo: capa «' + ED.baked + '» creada encima de tu foto.' : 'Aplicado en Photoshop.';
       });
     });
+  }
+  // ---- Revelado a resolución completa (como «Exportar» de Lightroom)
+  function loadImageBig(f, mime) {
+    return new Promise(function (resolve, reject) {
+      var img = new Image(), url = null;
+      img.onload = function () { resolve(img); if (url) setTimeout(function () { URL.revokeObjectURL(url); }, 0); };
+      img.onerror = function () { reject(new Error('No se pudo leer la foto a resolución completa.')); };
+      try { url = URL.createObjectURL(new Blob([fs.readFileSync(f)], { type: mime })); img.src = url; }
+      catch (e) { url = null; img.src = 'file:///' + f.replace(/^\//, '') + '?t=' + Date.now(); }
+    });
+  }
+  function developFull(src, W, H, layers) {
+    var out = new Uint8ClampedArray(src.length), long = Math.max(W, H), y = 0;
+    return new Promise(function (resolve, reject) {
+      (function next() {
+        try {
+          var t0 = Date.now();
+          while (y < H && Date.now() - t0 < 200) { var y1 = Math.min(H, y + 512); LM.applyRegion(src, W, H, y, y1, layers, long, out); y = y1; }
+          status('Revelando a resolución completa (' + W + '×' + H + ')… ' + Math.round(y / H * 100) + ' %', 'busy');
+          if (y < H) setTimeout(next, 0); else resolve(out);
+        } catch (e) { reject(e); }
+      })();
+    });
+  }
+  function exportDevelop() {
+    var act = ED.masks.filter(function (X) { return X.m.visible !== false && !LM.maskNeutral(X.m); });
+    var params = JSON.stringify({ v: 1, masks: ED.masks.map(function (X) { return X.m; }) });
+    var mode = ED.moutput;
+    if (!act.length) {
+      if (mode === 'devlayer' && ED.devId != null) return jsx('lumen_develop_delete', [ED.devId]).then(function () { ED.devId = null; ED.devSig0 = devSig(); return 'Sin ajustes: se quitó la capa revelada.'; });
+      return Promise.reject(new Error('No hay ajustes que exportar: crea una máscara y mueve algún control.'));
+    }
+    if (!fs) return Promise.reject(new Error('El editor necesita Node (CEP) para revelar la foto.'));
+    var f = path.join(os.tmpdir(), 'lumen_develop_src.png').replace(/\\/g, '/'), W, H, src, layers;
+    status('Leyendo la foto a resolución completa…', 'busy');
+    return jsx('lumen_develop_source', [f]).then(function () { return loadImageBig(f, 'image/png'); }).then(function (img) {
+      W = img.naturalWidth; H = img.naturalHeight;
+      var c = document.createElement('canvas'); c.width = W; c.height = H;
+      var q = c.getContext('2d'); q.drawImage(img, 0, 0);
+      src = q.getImageData(0, 0, W, H).data; c.width = c.height = 1;
+      try { fs.unlinkSync(f); } catch (e) { /* temporal */ }
+      status('Preparando las máscaras…', 'busy');
+      return maskOutputCtx(act);
+    }).then(function (ctx) {
+      layers = act.slice().reverse().map(function (X) {                        // de abajo hacia arriba
+        return { adj: LM.effAdj(X.m), curve: X.m.curve, amount: X.m.amount, a: LM.renderMask(X.m, ctx.W, ctx.H, ctx), mw: ctx.W, mh: ctx.H };
+      });
+      return developFull(src, W, H, layers);
+    }).then(function (out) {
+      status('Guardando la foto revelada…', 'busy');
+      var png = path.join(os.tmpdir(), 'lumen_revelado_' + Date.now() + '.png').replace(/\\/g, '/');
+      fs.writeFileSync(png, E.encodeRGBPNG(out, W, H, zlib));
+      src = null; layers = null;
+      status(mode === 'devdoc' ? 'Creando el documento nuevo en Photoshop…' : 'Colocando la capa revelada en Photoshop…', 'busy');
+      return jsx('lumen_develop_place', [png, JSON.stringify({ mode: mode, params: params, replaceId: mode === 'devlayer' && ED.devId != null ? ED.devId : '' })]);
+    }).then(function (r) {
+      ED.devSig0 = devSig();
+      if (mode === 'devlayer') { ED.devId = r.id; return 'Exportado: capa «' + r.name + '» encima de tu foto (' + act.length + ' máscara(s)). Reabre el editor para seguir ajustando.'; }
+      return 'Exportado: documento nuevo «' + r.doc + '». Tu foto original no se tocó.';
+    });
+  }
+  function syncFoot() {
+    var sel = $('optOutput'), m = ED.mode === 'masks';
+    var opts = m ? [['devlayer', 'Exportar: capa revelada sobre la foto'], ['devdoc', 'Exportar: foto nueva (documento aparte)'], ['groups', 'Grupos de capas de ajuste (como antes)']]
+      : [['bake', 'Resultado: una capa (foto iluminada)'], ['layers', 'Resultado: capas de luz editables']];
+    sel.innerHTML = '';
+    opts.forEach(function (o) { var op = document.createElement('option'); op.value = o[0]; op.textContent = o[1]; sel.appendChild(op); });
+    sel.value = m ? ED.moutput : ED.output;
+    sel.title = m ? 'Qué deja «Exportar» en Photoshop' : 'Qué deja «Aplicar» en Photoshop';
+    $('btnApply').textContent = m && ED.moutput !== 'groups' ? 'Exportar a Photoshop' : 'Aplicar';
   }
   function notifyPanel() {
     try { window.__adobe_cep__.dispatchEvent({ type: APPLIED_EVENT, scope: 'APPLICATION', appId: '', extensionId: '', data: '' }); } catch (e) { /* el panel se sincroniza al recibir el foco */ }
@@ -1446,8 +1541,16 @@
     if (ED.dirty && !window.confirm('Volver a leer Photoshop descarta los cambios sin aplicar. ¿Seguir?')) return;
     load();
   });
-  $('optOutput').value = ED.output;
   $('optOutput').addEventListener('change', function () {
+    if (ED.mode === 'masks') {
+      ED.moutput = this.value;
+      try { localStorage.setItem('lumen-editor-moutput', ED.moutput); } catch (e) { /* sin almacenamiento */ }
+      syncFoot();
+      status({ devlayer: 'Exportar deja UNA capa «LUMEN · REVELADO» con la foto revelada encima de tu foto. Tus ajustes van guardados dentro: reabre el editor para cambiarlos.',
+        devdoc: 'Exportar abre un documento nuevo con la foto revelada. El original no se toca.',
+        groups: 'Aplicar crea un grupo de capas de ajuste por máscara (Curvas, Intensidad, Paso alto).' }[ED.moutput], 'ok');
+      return;
+    }
     ED.output = this.value;
     try { localStorage.setItem('lumen-editor-output', ED.output); } catch (e) { /* sin almacenamiento */ }
     status(ED.output === 'bake' ? 'Al aplicar se creará UNA capa: un clon de tu foto con la luz ya puesta.'
@@ -1456,7 +1559,20 @@
   $('btnCancel').addEventListener('click', cancel);
   $('btnApply').addEventListener('click', apply);
 
+  // El panel puede pedir abrir directamente en una pestaña («Revelado» = Máscaras).
+  function wantedMode() {
+    try {
+      var f = path.join(os.tmpdir(), 'lumen_editor_mode.json'), o = JSON.parse(fs.readFileSync(f, 'utf8'));
+      fs.unlinkSync(f);
+      if (o && o.mode && Date.now() - o.t < 120000) return o.mode;
+    } catch (e) { /* sin petición */ }
+    return null;
+  }
+  var wm = fs ? wantedMode() : null;
+  if (wm) setMode(wm);
+  try { window.__adobe_cep__.addEventListener('com.fotoneando.lumen.editormode', function (ev) { if (ev && ev.data) { wantedMode(); setMode(String(ev.data)); } }); } catch (e) { /* fuera de CEP */ }
+  syncFoot();
   renderSide(); draw();
   if (CEP) load(); else status('Abre el editor desde Photoshop: panel LUMEN STUDIO › «Abrir editor».', 'err');
-  window.LumenEditor = { ED: ED, addMask: addMask, curMask: curMask, MP: MP, useSetup: useSetup, setMode: setMode, planPos: planPos, PL: PL, setGeom: setGeom, geom: geom, view: function () { return VIEW; }, handles: function () { var L = cur(); return L ? handles(L) : null; } };   // para las pruebas
+  window.LumenEditor = { ED: ED, exportDevelop: exportDevelop, addMask: addMask, curMask: curMask, MP: MP, useSetup: useSetup, setMode: setMode, planPos: planPos, PL: PL, setGeom: setGeom, geom: geom, view: function () { return VIEW; }, handles: function () { var L = cur(); return L ? handles(L) : null; } };   // para las pruebas
 })();

@@ -20,6 +20,7 @@
     lumen_ping: function () { return ok({ version: '1.0.0', ps: '19.1.0' }); },
     lumen_list: function () { return ok({ open: true, name: 'retrato.psd', w: 6000, h: 4000, dodgeBurn: S.db || null,
       masks: (S.masks || []).map(function (m) { return { id: m.id, name: m.name, visible: m.visible, params: m.params }; }),
+      develop: S.develop ? { id: S.develop.id, visible: true, params: S.develop.params } : null,
       scene: S.scene, lights: S.lights.map(function (l) { return { id: l.id, name: l.name, visible: l.visible, opacity: l.opacity, params: l.params, corners: l.corners || null }; }) }); },
     lumen_preview: function () { return ok({ w: 720, h: 480 }); },
     lumen_mask_apply: function (cfg, replaceId) { cfg = JSON.parse(cfg); S.masks = S.masks || []; var id = S.nextId++;
@@ -29,6 +30,12 @@
       return ok({ id: id, method: 'aplicar imagen', warning: '' }); },
     lumen_mask_delete: function (id) { S.masks = (S.masks || []).filter(function (m) { return m.id !== Number(id); }); return ok({}); },
     lumen_mask_visible: function (id, on) { (S.masks || []).forEach(function (m) { if (m.id === Number(id)) m.visible = on === 'true'; }); return ok({}); },
+    lumen_develop_source: function (f) { S.devSource = f; return ok({ w: 0, h: 0, bits: '8' }); },   // la prueba deja el PNG en /tmp/lumen_develop_src.png
+    lumen_develop_place: function (png, cfg) { cfg = JSON.parse(cfg); S.devPlaced = (S.devPlaced || []).concat([{ png: png, mode: cfg.mode, replaceId: cfg.replaceId }]);
+      if (cfg.mode === 'devdoc') { S.docs = (S.docs || 0) + 1; return ok({ id: 700 + S.docs, name: 'LUMEN · REVELADO', doc: 'retrato revelado' }); }
+      if (cfg.replaceId && (!S.develop || S.develop.id !== Number(cfg.replaceId))) return JSON.stringify({ ok: false, error: 'no existe' });
+      S.develop = { id: S.nextId++, params: cfg.params }; return ok({ id: S.develop.id, name: 'LUMEN · REVELADO' }); },
+    lumen_develop_delete: function (id) { S.develop = null; return ok({}); },
     lumen_subjectmap: function (f, side) { S.subjectCalls = (S.subjectCalls || 0) + 1; return ok({ w: 1024, h: 683 }); },
     lumen_create: function (cfg) { cfg = JSON.parse(cfg); var id = S.nextId++; if (cfg.exposure) S.exposure = (S.exposure || 0) + 1;
       S.lights.unshift({ id: id, name: cfg.name, visible: true, opacity: cfg.opacity, params: cfg.params, hex: cfg.hex, blend: cfg.blend, tile: cfg.tile, painted: cfg.painted,
@@ -90,6 +97,7 @@
   document.addEventListener('DOMContentLoaded', function () {
     // el PNG real se prueba en Node; aquí se guarda el promedio del mapa
     window.LumenEngine.encodeGrayPNG = function (pix) { var s = 0; for (var i = 0; i < pix.length; i++) s += pix[i]; return { mean: s / pix.length }; };
+    window.LumenEngine.encodeRGBPNG = function (rgba, w, h) { S.devOut = { pix: rgba, w: w, h: h }; return { rgb: true, w: w, h: h }; };
     window.LumenEngine.encodeAlphaPNG = function (pix, w, h) { var s = 0; for (var i = 0; i < pix.length; i++) s += pix[i]; return { mean: s / pix.length, w: w, h: h }; };
   });
 })();
