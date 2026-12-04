@@ -274,21 +274,31 @@
       if (erase) m[i] *= 1 - p; else if (m[i] < top) m[i] += (top - m[i]) * p;
     }
   }
-  function strokesInto(m, strokes, W, H, photo) {
-    var L = Math.max(W, H);
-    (strokes || []).forEach(function (s) {
-      var r = Math.max(1, s.size * L), pts = s.pts, step = Math.max(1, r / 4), px = null, py = null, ph = s.auto ? photo : null;
-      for (var k = 0; k < pts.length; k += 2) {
-        var x = pts[k] * W, y = pts[k + 1] * H;
-        if (px === null) stamp(m, W, H, x, y, r, s.feather, s.flow, s.mode === 'erase', s.density, ph);
-        else {
-          var d = Math.hypot(x - px, y - py), n = Math.floor(d / step);
-          for (var j = 1; j <= n; j++) stamp(m, W, H, px + (x - px) * j / n, py + (y - py) * j / n, r, s.feather, s.flow, s.mode === 'erase', s.density, ph);
-          if (!n) continue;
-        }
-        px = x; py = y;
+  // Un trazo, desde el punto st.k (estado para pintar poco a poco mientras arrastras: sólo lo nuevo).
+  // Devuelve el rectángulo tocado [x0, y0, x1, y1) o null. Pintar todo de una vez o a trozos da lo mismo.
+  function strokeRun(m, s, W, H, photo, st) {
+    var L = Math.max(W, H), r = Math.max(1, s.size * L), pts = s.pts, step = Math.max(1, r / 4), ph = s.auto ? photo : null;
+    var bx0 = 1e9, by0 = 1e9, bx1 = -1e9, by1 = -1e9;
+    function at(x, y) {
+      if (m) stamp(m, W, H, x, y, r, s.feather, s.flow, s.mode === 'erase', s.density, ph);   // m null: sólo avanzar el estado
+      if (x - r < bx0) bx0 = x - r; if (y - r < by0) by0 = y - r; if (x + r > bx1) bx1 = x + r; if (y + r > by1) by1 = y + r;
+    }
+    for (var k = st.k; k < pts.length; k += 2) {
+      var x = pts[k] * W, y = pts[k + 1] * H;
+      if (st.px === null) at(x, y);
+      else {
+        var d = Math.hypot(x - st.px, y - st.py), n = Math.floor(d / step);
+        for (var j = 1; j <= n; j++) at(st.px + (x - st.px) * j / n, st.py + (y - st.py) * j / n);
+        if (!n) continue;
       }
-    });
+      st.px = x; st.py = y;
+    }
+    st.k = pts.length;
+    if (bx1 < bx0) return null;
+    return [Math.max(0, Math.floor(bx0) - 1), Math.max(0, Math.floor(by0) - 1), Math.min(W, Math.ceil(bx1) + 2), Math.min(H, Math.ceil(by1) + 2)];
+  }
+  function strokesInto(m, strokes, W, H, photo) {
+    (strokes || []).forEach(function (s) { strokeRun(m, s, W, H, photo, { k: 0, px: null, py: null }); });
   }
   // ctx: { photo: RGBA W×H (rangos), subject: { a: Float32, w, h } (sujeto/fondo) }. Devuelve Float32 0–1.
   function renderMask(mk, W, H, ctx) {
@@ -563,8 +573,14 @@
       tex: !!a.texture, cla: !!a.clarity, shp: !!a.sharpness, nz: !!a.noise, nk: Math.min(1, (a.noise || 0) / 100 * 0.85), so: Math.min(1, (a.sharpness || 0) / 100),
       to: Math.abs(a.texture || 0) / 100, co: Math.abs(a.clarity || 0) / 100, ts: a.texture < 0 ? -1 : 1, cs: a.clarity < 0 ? -1 : 1 };
   }
-  function apply(src, W, H, layers, docLong, scale, cache, base) {
-    var n = W * H, out = new Uint8ClampedArray(base || src);
+  // rect [x0, y0, x1, y1) + into: recalcula sólo ese rectángulo dentro de «into» (el pincel: sólo lo recién pintado).
+  function apply(src, W, H, layers, docLong, scale, cache, base, rect, into) {
+    var n = W * H, out;
+    if (into && rect) {
+      out = into; var b0 = base || src;
+      for (var yy = rect[1]; yy < rect[3]; yy++) { var s0 = (yy * W + rect[0]) * 4, s1 = (yy * W + rect[2]) * 4; out.set(b0.subarray(s0, s1), s0); }
+    } else { out = new Uint8ClampedArray(base || src); rect = null; }
+    var RX0 = rect ? rect[0] : 0, RX1 = rect ? rect[2] : W, RY0 = rect ? rect[1] : 0, RY1 = rect ? rect[3] : H;
     cache = cache || {};
     var X = aux(src, W, H, docLong, scale, cache), hp = X.hp, blurLum = X.blurLum;
     var tmp3 = [0, 0, 0];
@@ -578,7 +594,7 @@
       var to = Math.abs(a.texture || 0) / 100, co = Math.abs(a.clarity || 0) / 100, ts = a.texture < 0 ? -1 : 1, cs = a.clarity < 0 ? -1 : 1;
       if (lut && !vib && !sat && !tex && !cla && !shp && !nz) {        // camino rápido: sólo luz/color/curva (lo más común al arrastrar)
         var LR = lut.r, LG = lut.g, LB = lut.b;
-        for (var q = 0, jq = 0; q < n; q++, jq += 4) {
+        for (var qy = RY0; qy < RY1; qy++) for (var q = qy * W + RX0, qe = qy * W + RX1, jq = q * 4; q < qe; q++, jq += 4) {
           var kq = M[q];
           if (kq < 0.004) continue;
           var rq = out[jq], gq = out[jq + 1], bq = out[jq + 2];
@@ -587,7 +603,7 @@
         }
         return;
       }
-      for (var i = 0; i < n; i++) {
+      for (var iy = RY0; iy < RY1; iy++) for (var i = iy * W + RX0, ie = iy * W + RX1; i < ie; i++) {
         var k = M[i];
         if (k < 0.004) continue;
         var j = i * 4, r = out[j], g = out[j + 1], b = out[j + 2], r0 = r, g0 = g, b0 = b;
@@ -723,5 +739,5 @@
   return { TYPES: TYPES, ADJ: ADJ, PRESETS: PRESETS, RECIPES: RECIPES, fromRecipe: fromRecipe, newMask: newMask, newPart: newPart, normalize: normalize,
     effAdj: effAdj, maskNeutral: maskNeutral, autoTone: autoTone, whiteBalance: whiteBalance, remapMask: remapMask, applyRegion: applyRegion, stripPad: stripPad, curveLUT: curveLUT, curveNeutral: curveNeutral, newCurve: newCurve, neutralAdj: neutralAdj, isNeutral: isNeutral, clone: clone,
     toneCurve: toneCurve, channelLUTs: channelLUTs, curvesNeutral: curvesNeutral, radii: radii, renderMask: renderMask, toBytes: toBytes,
-    resample: resample, apply: apply, aux: aux, layerParams: layerParams, SEG_TYPES: SEG_TYPES, SEG_NEEDS_SUBJECT: SEG_NEEDS_SUBJECT, guided: guided, histogram: histogram, highPass: highPass, radialAt: radialAt };
+    resample: resample, apply: apply, aux: aux, strokeRun: strokeRun, layerParams: layerParams, SEG_TYPES: SEG_TYPES, SEG_NEEDS_SUBJECT: SEG_NEEDS_SUBJECT, guided: guided, histogram: histogram, highPass: highPass, radialAt: radialAt };
 });

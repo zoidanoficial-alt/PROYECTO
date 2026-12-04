@@ -145,11 +145,25 @@
       return new Uint8ClampedArray(o.buffer);
     }
     function lost() { return gl.isContextLost(); }
+    // Pincel: sube sólo el rectángulo recién pintado de una máscara ya cargada (no la máscara entera).
+    function updateMask(id, oldKey, newKey, a, rect) {
+      var mk = S.masks[id];
+      if (!mk || mk.key !== oldKey) return false;
+      var rw = rect[2] - rect[0], rh = rect[3] - rect[1];
+      if (rw > 0 && rh > 0) {
+        var o = new Uint8Array(rw * rh), q = 0;
+        for (var y = rect[1]; y < rect[3]; y++) for (var i = y * S.w + rect[0], e = y * S.w + rect[2]; i < e; i++) { var m = a[i] * 255; o[q++] = m < 0 ? 0 : m > 255 ? 255 : m + 0.5; }
+        gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, mk.t);
+        gl.texSubImage2D(gl.TEXTURE_2D, 0, rect[0], rect[1], rw, rh, gl.LUMINANCE, gl.UNSIGNED_BYTE, o);
+      }
+      mk.key = newKey;
+      return true;
+    }
     // ¿Es una tarjeta gráfica de verdad o WebGL emulado por el procesador (SwiftShader, llvmpipe…)? Emulado es más lento que la CPU.
     var rn = '';
     try { var dbg = gl.getExtension('WEBGL_debug_renderer_info'); rn = String(dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)); } catch (e) { rn = ''; }
     var soft = /swiftshader|llvmpipe|softpipe|software|basic render|microsoft basic/i.test(rn);
-    return { render: render, read: read, lost: lost, canvas: cv, renderer: rn, soft: soft };
+    return { render: render, read: read, lost: lost, updateMask: updateMask, canvas: cv, renderer: rn, soft: soft };
   }
   window.LumenGPU = { create: create };
 })();

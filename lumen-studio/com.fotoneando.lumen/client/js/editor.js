@@ -1283,7 +1283,7 @@
       S = MP.sizes[k] = { src: cg.getImageData(0, 0, w, h).data, w: w, h: h, cache: {}, masks: {}, stack: [], seg: {}, segInfo0: '{}', t: Date.now() };
     } catch (e) { return null; }
     var ks = Object.keys(MP.sizes);
-    if (ks.length > 3) { ks.sort(function (a, b) { return MP.sizes[a].t - MP.sizes[b].t; }); delete MP.sizes[ks[0]]; }
+    while (ks.length > 2) { ks.sort(function (a, b) { return MP.sizes[a].t - MP.sizes[b].t; }); delete MP.sizes[ks.shift()]; }   // 2 tamaños como mucho: poca memoria (equipos de 8 GB)
     return S;
   }
   function mpSrc(w, h) {
@@ -1301,6 +1301,20 @@
       try { GPUS.g = window.LumenGPU.create(); } catch (e) { GPUS.g = null; GPUS.err = e.message; }
       if (!GPUS.g) GPUS.off = true;
       else if (GPUS.g.soft && !window.LUMEN_GPU_FORCE) { GPUS.off = true; GPUS.err = 'WebGL por software (' + GPUS.g.renderer + '): la CPU es más rápida'; }
+      else if (!window.LUMEN_GPU_FORCE) {
+        // Prueba de 1 segundo como mucho: una tarjeta gráfica muy floja (o emulada sin decirlo) puede ir más lenta que la CPU.
+        try {
+          var bw = 960, bh = 640, bs = new Uint8ClampedArray(bw * bh * 4), ba = new Float32Array(bw * bh), bc = {};
+          for (var bi = 0; bi < bw * bh; bi++) { bs[bi * 4] = bi * 7 & 255; bs[bi * 4 + 1] = bi * 3 & 255; bs[bi * 4 + 2] = bi & 255; bs[bi * 4 + 3] = 255; ba[bi] = (bi % bw) / bw; }
+          var bgm = LM.newMask('global'); bgm.adj.exposure = 0.5; bgm.adj.texture = 20; bgm.adj.saturation = 10;
+          var bL = [1, 2, 3].map(function (q) { return { id: 'bench' + q, key: 'b', a: ba, P: LM.layerParams({ adj: LM.effAdj(bgm), curve: bgm.curve, amount: 100 }) }; });
+          var bX = LM.aux(bs, bw, bh, 3000, bw / 3000, bc);
+          GPUS.g.render(bs, bw, bh, bL, bX); GPUS.g.read();                 // la primera vez compila y sube texturas
+          var bt = performance.now(); GPUS.g.render(bs, bw, bh, bL, bX); GPUS.g.read(); bt = performance.now() - bt;
+          GPUS.bench = bt;
+          if (bt > 25) { GPUS.off = true; GPUS.err = 'La tarjeta gráfica tardó ' + Math.round(bt) + ' ms: la CPU es más rápida'; }
+        } catch (e) { GPUS.off = true; GPUS.err = 'Prueba de GPU: ' + (e.message || e); }
+      }
     }
     if (GPUS.g && GPUS.g.lost()) { GPUS.off = true; return null; }
     return GPUS.g;
@@ -1310,9 +1324,18 @@
     get: function () { if (MP.outFrom) { MP._out = MP.outFrom.read(); MP.outFrom = null; } return MP._out; },
     set: function (v) { MP._out = v; MP.outFrom = null; }, enumerable: true, configurable: true });
   function mpReset() { MP.sizes = {}; MP.src = null; MP.masks = {}; MP.key = ''; MP.over = null; MP.canvas = null; }
-  function maskKey(m) { return JSON.stringify([m.type, m.geo, m.invert, m.strokes, m.parts]); }
+  // Huella de los trazos: barata aunque haya miles de puntos (los trazos sólo se añaden, se alargan o se quitan).
+  function strokeSig(sts) {
+    return (sts || []).map(function (s) { var p = s.pts, n = p.length;
+      return [s.mode, s.size, s.feather, s.flow, s.density, s.auto ? 1 : 0, n, p[0], p[1], p[n - 2], p[n - 1]].join(','); }).join('|');
+  }
+  function maskKey(m) { return JSON.stringify([m.type, m.geo, m.invert, strokeSig(m.strokes), m.parts]); }
+  function alphaKey(X, w, h) { return maskKey(X.m) + '|' + w + 'x' + h + (needsSubject(X.m) ? (ED.N ? '|N' : '|-') : ''); }
+  function layerKey(X) { return JSON.stringify([maskKey(X.m), X.m.adj, X.m.amount, X.m.curve, ED.N ? 1 : 0]) + '|'; }
+  function stackKey(act, sz) { return JSON.stringify(act.map(function (X) { return [maskKey(X.m), X.m.adj, X.m.amount, X.m.curve]; })) + sz.w + 'x' + sz.h + (ED.N ? 'N' : ''); }
+  function activeMasks() { return ED.masks.filter(function (X) { return X.m.visible !== false && !LM.maskNeutral(X.m); }); }
   function maskAlpha(X, w, h) {
-    var m = X.m, key = maskKey(m) + '|' + w + 'x' + h + (needsSubject(m) ? (ED.N ? '|N' : '|-') : '');
+    var m = X.m, key = alphaKey(X, w, h);
     var S = mpStore(w, h), c = S.masks[X.uid];
     if (c && c.key === key) return c.a;
     if (S.segN !== ED.N) { S.seg = {}; S.segN = ED.N; S.segInfo0 = '{}'; }        // segmentación de LUMEN: una vez por foto y tamaño
@@ -1325,11 +1348,11 @@
   }
   function maskedCanvas() {
     if (!ED.doc || !ED.img) return null;
-    var act = ED.masks.filter(function (X) { return X.m.visible !== false && !LM.maskNeutral(X.m); });
+    var act = activeMasks();
     var sz = mpSize(), src = mpSrc(sz.w, sz.h);
     if (!src) return null;
     if (!act.length) { MP.out = src; MP.key = ''; return null; }
-    var key = JSON.stringify(act.map(function (X) { return [maskKey(X.m), X.m.adj, X.m.amount, X.m.curve]; })) + sz.w + 'x' + sz.h + (ED.N ? 'N' : '');
+    var key = stackKey(act, sz);
     if (MP.key === key && MP.canvas) return MP.canvas;
     var S = mpStore(sz.w, sz.h), ord = act.slice().reverse(), T0 = performance.now();
     // GPU (WebGL): la pila entera a resolución completa en menos de 1 ms, sin bajar la calidad mientras arrastras.
@@ -1338,7 +1361,7 @@
       try {
         var XA = LM.aux(src, sz.w, sz.h, Math.max(ED.doc.w, ED.doc.h), sz.w / ED.doc.w, S.cache);
         var cg0 = G.render(src, sz.w, sz.h, ord.map(function (X) {
-          return { id: X.uid, key: maskKey(X.m) + '|' + sz.w + 'x' + sz.h + (needsSubject(X.m) ? (ED.N ? '|N' : '|-') : ''), a: maskAlpha(X, sz.w, sz.h),
+          return { id: X.uid, key: alphaKey(X, sz.w, sz.h), a: maskAlpha(X, sz.w, sz.h),
             P: LM.layerParams({ adj: LM.effAdj(X.m), curve: X.m.curve, amount: X.m.amount }) };
         }), XA);
         MP.lastMs = performance.now() - T0; MP.canvas = cg0; MP.key = key; MP.outFrom = G; MP.engine = 'gpu';
@@ -1351,7 +1374,7 @@
     var st = S.stack, base = src, out = src, k0 = '', nre = 0;
     for (var i = 0; i < ord.length; i++) {
       var X = ord[i];
-      k0 += JSON.stringify([maskKey(X.m), X.m.adj, X.m.amount, X.m.curve, ED.N ? 1 : 0]) + '|';
+      k0 += layerKey(X);
       if (st[i] && st[i].key === k0) { out = base = st[i].out; continue; }
       st.length = i;
       out = LM.apply(src, sz.w, sz.h, [{ adj: LM.effAdj(X.m), curve: X.m.curve, amount: X.m.amount, a: maskAlpha(X, sz.w, sz.h) }],
@@ -1435,6 +1458,51 @@
     }
     g.restore();
   }
+  // ---- pincel fluido: cada movimiento pinta sólo el tramo nuevo sobre la máscara ya calculada y recalcula
+  // sólo ese rectángulo de la foto (CPU) o de la textura (GPU). Lo mismo que recalcularlo todo, pero en ~1–3 ms.
+  function paintPre(X) {
+    var sz = mpSize(), act = activeMasks();
+    return { sz: sz, act: act, ak: alphaKey(X, sz.w, sz.h), lk: layerKey(X), sk: stackKey(act, sz), ok: maskKey(X.m) + sz.w + 'x' + sz.h + (ED.N ? 'N' : '') };
+  }
+  function paintTail(X, stroke, state, pre) {
+    var sz = pre.sz, w = sz.w, h = sz.h, S = MP.sizes[w + 'x' + h], c = S && S.masks[X.uid];
+    var cur = mpSize();
+    if (!c || c.key !== pre.ak || cur.w !== w || cur.h !== h) { LM.strokeRun(null, stroke, w, h, null, state); return; }   // sin caché: se recalcula entero al dibujar
+    var rect = LM.strokeRun(c.a, stroke, w, h, S.src, state) || [0, 0, 0, 0];
+    var ak = alphaKey(X, w, h); c.key = ak;
+    var rw = rect[2] - rect[0], rh = rect[3] - rect[1], i, y, q;
+    // superposición roja
+    if (MP.over && MP.overKey === pre.ok) {
+      if (rw > 0 && rh > 0) {
+        var og = MP.over.getContext('2d'), od = og.createImageData(rw, rh), D = od.data;
+        for (y = rect[1], q = 0; y < rect[3]; y++) for (i = y * w + rect[0]; i < y * w + rect[2]; i++, q += 4) { D[q] = 255; D[q + 1] = 32; D[q + 2] = 32; D[q + 3] = c.a[i] * 140; }
+        og.putImageData(od, rect[0], rect[1]);
+      }
+      MP.overKey = maskKey(X.m) + w + 'x' + h + (ED.N ? 'N' : '');
+    }
+    // GPU: sólo el rectángulo de la textura; el cuadro se vuelve a dibujar entero (es instantáneo)
+    if (MP.engine === 'gpu') { if (GPUS.g && !GPUS.off) GPUS.g.updateMask(X.uid, pre.ak, ak, c.a, rect); return; }
+    // CPU: la pila de capas guardada, recalculada sólo en el rectángulo
+    var ord = pre.act.slice().reverse(), st = S.stack, k0 = '', at = -1, j;
+    if (st.length !== ord.length || MP.key !== pre.sk || !MP.canvas || MP.canvas === (GPUS.g && GPUS.g.canvas)) return;
+    for (j = 0; j < ord.length; j++) { if (ord[j] === X) at = j; k0 += ord[j] === X ? pre.lk : layerKey(ord[j]); if (!st[j] || st[j].key !== k0) return; }
+    if (at < 0) return;
+    var src = S.src, dl = Math.max(ED.doc.w, ED.doc.h);
+    k0 = '';
+    for (j = 0; j < ord.length; j++) {
+      k0 += layerKey(ord[j]);
+      if (j >= at && rw > 0 && rh > 0)
+        LM.apply(src, w, h, [{ adj: LM.effAdj(ord[j].m), curve: ord[j].m.curve, amount: ord[j].m.amount, a: maskAlpha(ord[j], w, h) }], dl, w / ED.doc.w, S.cache, j ? st[j - 1].out : src, rect, st[j].out);
+      st[j].key = k0;
+    }
+    var out = st[ord.length - 1].out;
+    if (rw > 0 && rh > 0) {
+      var cg = MP.canvas.getContext('2d'), id = cg.createImageData(rw, rh);
+      for (y = rect[1]; y < rect[3]; y++) id.data.set(out.subarray((y * w + rect[0]) * 4, (y * w + rect[2]) * 4), (y - rect[1]) * rw * 4);
+      cg.putImageData(id, rect[0], rect[1]);
+    }
+    MP.key = stackKey(pre.act, sz); MP.out = out;
+  }
   function brushOn() { var X = curMask(); return !!X && (ED.mtool === 'add' || ED.mtool === 'erase'); }
 
   // ---- ratón en modo máscaras
@@ -1447,8 +1515,11 @@
       pushUndo();
       var st = { mode: (e.altKey || ED.mtool === 'erase') ? 'erase' : 'add', size: ED.brush.size, feather: ED.brush.feather, flow: ED.brush.flow,
         density: ED.brush.density, auto: !!ED.brush.auto, pts: [m.x / W, m.y / H] };
+      var pp = paintPre(X);
       X.m.strokes.push(st);
-      mdrag = { kind: 'paint', X: X, st: st };
+      mdrag = { kind: 'paint', X: X, st: st, run: { k: 0, px: null, py: null } };
+      ED.live = true;                                  // mientras pintas: sin histograma ni avisos (se actualizan al soltar)
+      paintTail(X, st, mdrag.run, pp);
     } else if (C.type === 'color') {
       var src = mpSrc(MP.sw || 400, MP.sh || 300);
       if (!src) return;
@@ -1482,7 +1553,9 @@
     if (mdrag.kind === 'paint') {
       var pts = mdrag.st.pts, lx = pts[pts.length - 2] * W, ly = pts[pts.length - 1] * H;
       if (Math.hypot(m.x - lx, m.y - ly) < ED.brush.size * Math.max(W, H) * 0.15) { draw(); return; }
+      var pp2 = paintPre(mdrag.X);
       pts.push(m.x / W, m.y / H);
+      paintTail(mdrag.X, mdrag.st, mdrag.run, pp2);
     } else if (mdrag.kind === 'p0') { gm.x0 = m.x / W; gm.y0 = m.y / H; }
     else if (mdrag.kind === 'p1') { gm.x1 = m.x / W; gm.y1 = m.y / H; }
     else if (mdrag.kind === 'center') { gm.cx = (m.x + mdrag.ox) / W; gm.cy = (m.y + mdrag.oy) / H; }
@@ -1498,6 +1571,7 @@
   function maskUp() {
     if (!mdrag) return;
     var d = mdrag; mdrag = null;
+    if (d.kind === 'paint') ED.live = false;
     var gm = d.C ? d.C.geo : {}, tp = d.C ? d.C.type : '';
     if (d.fresh && tp === 'linear' && Math.hypot((gm.x1 - gm.x0) * ED.doc.w, (gm.y1 - gm.y0) * ED.doc.h) < 6) { gm.y1 = Math.min(1, gm.y0 + 0.3); }
     if (d.fresh && tp === 'radial' && gm.rx < 0.02 && gm.ry < 0.02) { gm.rx = 0.18; gm.ry = 0.18 * ED.doc.w / ED.doc.h; }

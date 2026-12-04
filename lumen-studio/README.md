@@ -132,6 +132,8 @@ Cada máscara se puede **invertir** y refinar con el pincel: **Añadir / Restar 
 
 **Velocidad y calidad:** la vista previa se calcula **siempre a resolución completa**, también mientras arrastras: no hay grano ni pixelado. Si el equipo tiene tarjeta gráfica con WebGL, LUMEN hace la cuenta en la GPU (en pruebas, ~1 ms por movimiento con 3 máscaras, y además a la densidad real de la pantalla si Windows tiene la escala al 125–200 %); el resultado coincide con el de la CPU con diferencias de 1–3 niveles de 255, invisibles. Si no hay WebGL o sólo hay WebGL emulado por el procesador, se usa la CPU, también a resolución completa: sólo se recalcula la máscara que mueves y las de encima (en pruebas, 6–20 ms en la de arriba y hasta ~90 ms en la de abajo con 4 máscaras). La foto exportada la calcula siempre la CPU.
 
+**Pincel fluido:** al pintar una máscara, cada movimiento sólo pinta el tramo nuevo y recalcula ese trocito de la foto, no la foto entera ni los trazos anteriores. En pruebas: ~1 ms por movimiento (antes ~70 ms), aunque lleves muchos trazos, y con fotos de 24 MP igual. El resultado es idéntico a recalcularlo todo. Al abrir, LUMEN hace una prueba de menos de un segundo: si la tarjeta gráfica es más lenta que el procesador (equipos sencillos), usa el procesador. Para ahorrar memoria (equipos de 8 GB) guarda como mucho 2 tamaños de vista previa.
+
 #### Revelado: ver en el plugin, exportar una foto
 
 Funciona como Lightroom: todo se ve y se ajusta **dentro del editor**, y el botón **«Exportar a Photoshop»** calcula la foto revelada a **resolución completa** con la misma matemática de la vista previa. Se abre directo desde el panel con **«◐ Revelado estilo Lightroom»** o con la pestaña Máscaras. El selector de abajo dice dónde va la foto:

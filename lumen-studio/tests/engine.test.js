@@ -219,5 +219,26 @@ check(ap[25] === 6, 'PNG con transparencia (RGBA)');
   check(two.every((v, i) => v === stacked[i]), 'caché de capas: aplicar sobre la anterior = pila entera');
   const pl = E.protectRangeLo(50); check(pl.lo === 30 && pl.hi === 80 && E.protectRangeLo(0) === null, 'proteger sombras: rango de Fusionar si');
 }
+{
+  // 12. Pincel fluido: pintar a tramos = pintar de una vez; recalcular un rectángulo = recalcular la foto entera
+  const M = require('../com.fotoneando.lumen/client/js/masks.js');
+  const W = 120, H = 90, n = W * H, photo = new Uint8ClampedArray(n * 4);
+  for (let i = 0; i < n; i++) photo.set([(i * 7) % 256, (i * 13) % 256, (i % W) * 2, 255], i * 4);
+  const bm = M.newMask('brush'), pts = [];
+  for (let k = 0; k < 30; k++) pts.push(0.1 + k * 0.025, 0.4 + Math.sin(k / 3) * 0.2);
+  bm.strokes = [{ mode: 'add', size: 0.05, feather: 60, flow: 80, density: 100, auto: false, pts: pts.slice() }];
+  const once = M.renderMask(bm, W, H, { photo });
+  const inc = new Float32Array(n), st = { k: 0, px: null, py: null }, s1 = { mode: 'add', size: 0.05, feather: 60, flow: 80, density: 100, auto: false, pts: [] };
+  let ok = true;
+  for (let k = 0; k < pts.length; k += 2) { s1.pts.push(pts[k], pts[k + 1]); const r = M.strokeRun(inc, s1, W, H, photo, st); if (r && (r[0] < 0 || r[2] > W)) ok = false; }
+  check(ok && once.every((v, i) => Math.abs(v - inc[i]) < 1e-6), 'pincel a tramos = pincel de una vez');
+  const gm = M.newMask('global'); gm.adj.exposure = 0.7; gm.adj.texture = 30; gm.adj.saturation = 20;
+  const L = [{ adj: M.effAdj(gm), curve: gm.curve, amount: 100, a: once }], cache = {};
+  const fullA = M.apply(photo, W, H, L, 1000, 0.12, cache);
+  const before = M.apply(photo, W, H, [{ adj: L[0].adj, curve: gm.curve, amount: 100, a: new Float32Array(n) }], 1000, 0.12, cache);
+  M.apply(photo, W, H, L, 1000, 0.12, cache, null, [10, 5, 110, 85], before);
+  let same = true; for (let i = 0; i < n * 4; i++) { const x = (i >> 2) % W, y = Math.floor((i >> 2) / W); if (x >= 10 && x < 110 && y >= 5 && y < 85 && before[i] !== fullA[i]) { same = false; break; } }
+  check(same, 'recalcular sólo un rectángulo = recalcular la foto entera (dentro del rectángulo)');
+}
 console.log(fails ? fails + ' prueba(s) fallaron' : 'todas las pruebas del motor pasan');
 process.exit(fails ? 1 : 0);
