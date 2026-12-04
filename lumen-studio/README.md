@@ -101,6 +101,42 @@ Al aplicar, cada luz del esquema es una capa de luz más dentro de RELIGHT, o se
 
 Limitación honesta: es **relieve 2.5D**, no 3D real. Funciona bien para el lado iluminado, el paso a la sombra, el contraluz en el borde y el color del fondo. Pero la nariz no proyecta su triángulo exacto, y el resultado depende de que «Seleccionar sujeto» recorte bien a la persona (requiere Photoshop CC 2018 **19.1** o posterior).
 
+### Máscaras (estilo Lightroom)
+
+La tercera pestaña del editor, **Máscaras**, funciona como el panel de máscaras de Lightroom. Arriba está el histograma en vivo. Debajo, «Crear nueva máscara»:
+
+| Máscara | Qué selecciona |
+|---|---|
+| **Sujeto** / **Fondo** | La persona (o todo lo demás), con «Seleccionar sujeto» de Photoshop |
+| **Pincel** | Lo que pintes. Rueda = tamaño, Alt = borrar |
+| **Degradado lineal** | Arrastra de dónde empieza a dónde termina |
+| **Degradado radial** | Arrastra un óvalo. Se mueve desde el centro y se estira desde los bordes |
+| **Rango de luminancia** | Sólo las luces, medios o sombras que elijas |
+| **Rango de color** | Haz clic en la foto sobre el color (p. ej. un vestido rojo) |
+
+Cada máscara se puede **invertir** y refinar con **«+ Añadir con pincel / − Borrar con pincel»**. La **superposición roja** (tecla **O**) muestra qué zona está tomada. Cada una lleva sus ajustes:
+
+- **Luz:** exposición, contraste, altas luces, sombras, blancos, negros.
+- **Color:** temperatura, matiz, intensidad, saturación.
+- **Efectos:** textura, claridad.
+- **Ajustes rápidos:** Iluminar sujeto, Oscurecer fondo, Piel suave, Detalle y punch, Cálido dorado, Frío cinematográfico, Recuperar cielo, Abrir sombras.
+
+Doble clic en un deslizador lo devuelve a 0.
+
+Al aplicar, cada máscara se convierte en un grupo **«LUMEN · MÁSCARA · nombre»** encima de la foto. El grupo lleva la máscara de capa exacta que viste en el editor y, dentro:
+
+- una capa de **Curvas** con exposición, tono, temperatura y matiz (256 valores por canal, la misma matemática que la vista previa);
+- una capa de **Intensidad**, si mueves intensidad o saturación;
+- copias de la foto en **Paso alto + Superponer** para textura y claridad.
+
+Todo sigue editable en Photoshop, y al reabrir el editor las máscaras vuelven con sus ajustes. Para cambiar una se reemplaza su grupo; el ojo la oculta y «Borrar» la elimina. Con «Resultado: una capa», las máscaras también se hornean.
+
+Límites:
+
+- Cielo, Objetos y Personas no existen en Photoshop 2018, así que no aparecen.
+- Textura y claridad son una copia estática de la foto: si después retocas la foto, vuelve a aplicar.
+- Sujeto/Fondo dependen de lo bien que «Seleccionar sujeto» recorte a la persona.
+
 ## El panel
 
 | Sección | Qué hace |

@@ -19,8 +19,16 @@
   var H = {
     lumen_ping: function () { return ok({ version: '1.0.0', ps: '19.1.0' }); },
     lumen_list: function () { return ok({ open: true, name: 'retrato.psd', w: 6000, h: 4000, dodgeBurn: S.db || null,
+      masks: (S.masks || []).map(function (m) { return { id: m.id, name: m.name, visible: m.visible, params: m.params }; }),
       scene: S.scene, lights: S.lights.map(function (l) { return { id: l.id, name: l.name, visible: l.visible, opacity: l.opacity, params: l.params, corners: l.corners || null }; }) }); },
     lumen_preview: function () { return ok({ w: 720, h: 480 }); },
+    lumen_mask_apply: function (cfg, replaceId) { cfg = JSON.parse(cfg); S.masks = S.masks || []; var id = S.nextId++;
+      var rec = { id: id, name: cfg.name, visible: cfg.visible, params: cfg.params, cfg: cfg };
+      if (replaceId) { var k = S.masks.findIndex(function (m) { return m.id === Number(replaceId); }); if (k < 0) return JSON.stringify({ ok: false, error: 'no existe' }); S.masks[k] = rec; }
+      else S.masks.push(rec);
+      return ok({ id: id, method: 'aplicar imagen', warning: '' }); },
+    lumen_mask_delete: function (id) { S.masks = (S.masks || []).filter(function (m) { return m.id !== Number(id); }); return ok({}); },
+    lumen_mask_visible: function (id, on) { (S.masks || []).forEach(function (m) { if (m.id === Number(id)) m.visible = on === 'true'; }); return ok({}); },
     lumen_subjectmap: function (f, side) { S.subjectCalls = (S.subjectCalls || 0) + 1; return ok({ w: 1024, h: 683 }); },
     lumen_create: function (cfg) { cfg = JSON.parse(cfg); var id = S.nextId++; if (cfg.exposure) S.exposure = (S.exposure || 0) + 1;
       S.lights.unshift({ id: id, name: cfg.name, visible: true, opacity: cfg.opacity, params: cfg.params, hex: cfg.hex, blend: cfg.blend, tile: cfg.tile, painted: cfg.painted,
@@ -34,8 +42,8 @@
     lumen_clicktool: function () { S.tool = 'colorSampler'; return ok({ tool: 'colorSampler' }); },
     lumen_clickinfo: function () { var c = S.tool === 'colorSampler' ? S.clicks.shift() : null;
       return ok(c ? { click: true, x: c[0], y: c[1], w: 6000, h: 4000 } : { click: false }); },
-    lumen_bake: function () { if (!S.lights.length) return JSON.stringify({ ok: false, error: 'No hay luces que aplicar.' });
-      S.baked = (S.baked || 0) + 1; S.lights = []; S.scene.relight = false; return ok({ id: 900, name: '_MG_3570 · iluminada' }); },
+    lumen_bake: function () { if (!S.lights.length && !(S.masks || []).length) return JSON.stringify({ ok: false, error: 'No hay luces ni máscaras que aplicar.' });
+      S.baked = (S.baked || 0) + 1; S.lights = []; S.masks = []; S.scene.relight = false; return ok({ id: 900, name: '_MG_3570 · iluminada' }); },
     lumen_detail: function (a, r) { S.scene.detail = Number(a); S.scene.detailRadius = Number(r); S.detailCalls = (S.detailCalls || 0) + 1; return ok({ amount: Number(a), radius: Number(r) }); },
     lumen_quicktool: function () { S.tool = 'quickSelect'; S.selection = null; return ok({ tool: 'quickSelect' }); },
     lumen_relight: function (op, v) { var sc = S.scene; sc.relight = true; if (sc.opacity === undefined) { sc.opacity = 100; sc.visible = true; sc.dim = 0; }

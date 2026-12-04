@@ -82,5 +82,42 @@ check(ap[25] === 6, 'PNG con transparencia (RGBA)');
   check(SC.SETUPS.every(s => s.lights.every(l => SC.MODS[l[1]])), 'esquema: modificadores válidos en todos los esquemas');
   check(E.renderEmission(E.newLight('scheme', {}), 50, 50, 500, 500) === null, 'esquema: sin mapa geométrico propio');
 }
+// 7) máscaras estilo Lightroom: identidad, curvas monótonas, formas y aplicación local
+{
+  const M = require('../com.fotoneando.lumen/client/js/masks.js');
+  const id = M.channelLUTs(M.neutralAdj());
+  check(['r', 'g', 'b'].every(k => id[k].length === 256 && id[k].every((v, i) => Math.abs(v - i) <= 1)), 'máscaras: ajustes neutros = identidad');
+  for (const a of M.ADJ) for (const v of [a[2], a[3]]) {
+    const adj = M.neutralAdj(); adj[a[0]] = v;
+    if (['vibrance', 'saturation', 'texture', 'clarity'].includes(a[0])) continue;
+    const L = M.channelLUTs(adj);
+    check(['r', 'g', 'b'].every(k => L[k].every((x, i) => i === 0 || x >= L[k][i - 1])), 'máscaras: curva monótona ' + a[0] + '=' + v);
+  }
+  const up = M.neutralAdj(); up.exposure = 1; check(M.channelLUTs(up).r[100] > 130, 'máscaras: +1 EV aclara');
+  const warm = M.neutralAdj(); warm.temp = 50; const W = M.channelLUTs(warm); check(W.r[128] > W.b[128], 'máscaras: temperatura cálida');
+  const rad = M.renderMask(M.newMask('radial'), 100, 100, {});
+  check(rad[45 * 100 + 50] > 0.95 && rad[2 * 100 + 2] < 0.05, 'máscaras: radial dentro/fuera');
+  const lin = M.renderMask(M.newMask('linear'), 50, 100, {});
+  check(lin[2 * 50 + 25] > 0.9 && lin[80 * 50 + 25] < 0.1, 'máscaras: degradado lineal');
+  const inv = M.newMask('radial'); inv.invert = true; check(M.renderMask(inv, 100, 100, {})[45 * 100 + 50] < 0.05, 'máscaras: invertir');
+  const br = M.newMask('brush'); br.strokes = [{ mode: 'add', size: 0.1, feather: 50, flow: 100, pts: [0.5, 0.5] }];
+  const bm = M.renderMask(br, 100, 100, {}); check(bm[50 * 100 + 50] > 0.9 && bm[0] === 0, 'máscaras: pincel');
+  br.strokes.push({ mode: 'erase', size: 0.1, feather: 0, flow: 100, pts: [0.5, 0.5] });
+  check(M.renderMask(br, 100, 100, {})[50 * 100 + 50] < 0.1, 'máscaras: borrar con pincel');
+  const sub = { a: new Uint8Array(4).fill(0), w: 2, h: 2 }; sub.a[0] = 255; // sujeto arriba a la izquierda
+  const sj = M.renderMask(M.newMask('subject'), 2, 2, { subject: sub }), fd = M.renderMask(M.newMask('background'), 2, 2, { subject: sub });
+  check(sj[0] > fd[0] && fd[3] > sj[3], 'máscaras: sujeto y fondo complementarios');
+  // foto: mitad roja, mitad gris
+  const P = new Uint8ClampedArray(20 * 10 * 4); for (let i = 0; i < 200; i++) { const red = (i % 20) < 10; P.set(red ? [200, 20, 30, 255] : [120, 120, 120, 255], i * 4); }
+  const cm = M.newMask('color'); Object.assign(cm.geo, { r: 200, g: 20, b: 30 });
+  const cmask = M.renderMask(cm, 20, 10, { photo: P }); check(cmask[5 * 20 + 2] > 0.9 && cmask[5 * 20 + 17] < 0.1, 'máscaras: rango de color');
+  const lm = M.newMask('luminance'); Object.assign(lm.geo, { lo: 40, hi: 55, smooth: 5 });
+  const lmask = M.renderMask(lm, 20, 10, { photo: P }); check(lmask[5 * 20 + 17] > 0.9 && lmask[5 * 20 + 2] < 0.1, 'máscaras: rango de luminancia');
+  // aplicar: sólo cambia donde hay máscara
+  const adj = M.neutralAdj(); adj.exposure = -1;
+  const out = M.apply(P, 20, 10, [{ adj, a: cmask }], 2000, 1, {});
+  check(out[(5 * 20 + 2) * 4] < 150 && out[(5 * 20 + 17) * 4] === 120, 'máscaras: el ajuste es local');
+  check(M.PRESETS.every(p => Object.keys(p.adj).every(k => M.ADJ.some(a => a[0] === k))), 'máscaras: ajustes rápidos válidos');
+}
 console.log(fails ? fails + ' prueba(s) fallaron' : 'todas las pruebas del motor pasan');
 process.exit(fails ? 1 : 0);

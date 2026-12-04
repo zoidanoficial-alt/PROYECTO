@@ -23,6 +23,7 @@ var LUMEN_PAINT = "Pintura";
 var LUMEN_RELIGHT = "LUMEN · RELIGHT";          // grupo editable que contiene todas las luces
 var LUMEN_DIM = "Atenuar escena";               // relleno negro Multiplicar al fondo del grupo Relight
 var LUMEN_DETAIL = "LUMEN · Nitidez";            // paso alto (Superponer) sobre las luces: devuelve la textura
+var LUMEN_MASKP = "LUMEN · MÁSCARA · ";        // grupo con máscara de capa + ajustes locales (editor › Máscaras)
 var LUMEN_TONES = { recover: "LUMEN · Recuperar luces", open: "LUMEN · Abrir sombras" };
 
 function cTID(s) { return charIDToTypeID(s); }
@@ -204,7 +205,14 @@ function protectFromParams(cfg) {
 
 // ------------------------------------------------------------------ estructura de una luz
 function isLight(layer) {
-    return layer.typename === "LayerSet" && layer.name.indexOf(LUMEN_PREFIX) === 0 && layer.name !== LUMEN_DB_NAME && layer.name !== LUMEN_RELIGHT;
+    return layer.typename === "LayerSet" && layer.name.indexOf(LUMEN_PREFIX) === 0 && layer.name !== LUMEN_DB_NAME && layer.name !== LUMEN_RELIGHT &&
+        layer.name.indexOf(LUMEN_MASKP) !== 0;
+}
+function isMaskGroup(layer) { return layer.typename === "LayerSet" && layer.name.indexOf(LUMEN_MASKP) === 0; }
+function allMasks(doc) {
+    var out = [];
+    for (var i = 0; i < doc.layers.length; i++) if (isMaskGroup(doc.layers[i])) out.push(doc.layers[i]);
+    return out;
 }
 function isLumen(layer) { return layer.name.indexOf(LUMEN_PREFIX) === 0; }
 function findRelight(doc) {
@@ -481,7 +489,9 @@ function lumen_list() {
             out.push({ id: layerId(L), name: L.name.substr(LUMEN_PREFIX.length), visible: L.visible, opacity: op,
                 params: getMeta(L), corners: corners });
         }
-        return ok({ open: true, lights: out, dodgeBurn: db, w: d.width.as("px"), h: d.height.as("px"), name: d.name, scene: sceneInfo(d) });
+        var masks = allMasks(d), mo = [];
+        for (var m = 0; m < masks.length; m++) mo.push({ id: layerId(masks[m]), name: masks[m].name.substr(LUMEN_MASKP.length), visible: masks[m].visible, params: getMeta(masks[m]) });
+        return ok({ open: true, lights: out, masks: mo, dodgeBurn: db, w: d.width.as("px"), h: d.height.as("px"), name: d.name, scene: sceneInfo(d) });
     } catch (e) { return fail(e); }
 }
 
@@ -1128,8 +1138,8 @@ function lumen_bake() {
     } catch (e) { return fail(e); }
 }
 function lumenBakeImpl(doc) {
-    var lights = allLights(doc), rl = findRelight(doc), i;
-    if (!lights.length) throw new Error("No hay luces que aplicar.");
+    var lights = allLights(doc), masks = allMasks(doc), rl = findRelight(doc), i;
+    if (!lights.length && !masks.length) throw new Error("No hay luces ni máscaras que aplicar.");
     if (hasSelection(doc)) doc.selection.deselect();
     var photo = selectPhotoLayer(doc), photoName = photo.name;
     var photoIndex = -1;
@@ -1139,7 +1149,7 @@ function lumenBakeImpl(doc) {
     var hidden = [];
     for (i = 0; i < photoIndex; i++) {
         var L = doc.layers[i];
-        if (!L.visible || isLight(L) || (rl && layerId(L) === layerId(rl)) || L.name === LUMEN_DETAIL) continue;
+        if (!L.visible || isLight(L) || isMaskGroup(L) || (rl && layerId(L) === layerId(rl)) || L.name === LUMEN_DETAIL) continue;
         L.visible = false; hidden.push(L);
     }
     var baked;
@@ -1156,6 +1166,7 @@ function lumenBakeImpl(doc) {
     if (layerId(baked.parent) !== layerId(doc)) baked.move(photo, ElementPlacement.PLACEBEFORE);
     // fuera las capas de luz
     for (i = 0; i < lights.length; i++) try { lights[i].remove(); } catch (e1) {}
+    for (i = 0; i < masks.length; i++) try { masks[i].remove(); } catch (e4) {}
     rl = findRelight(doc);
     if (rl) try { rl.remove(); } catch (e2) {}
     var det = detailOf(doc);
@@ -1244,4 +1255,142 @@ function lumen_subjectmap(path, maxSide) {
         if (doc) try { app.activeDocument = doc; } catch (e3) {}
         return fail(e);
     } finally { app.displayDialogs = dlg; }
+}
+
+
+// ================================================================== máscaras con ajustes locales (estilo Lightroom)
+// Grupo «LUMEN · MÁSCARA · NOMBRE» justo encima de la foto, con máscara de capa (PNG del editor) y dentro,
+// de abajo arriba: Curvas (exposición + tono + temperatura/matiz, tabla por canal), Intensidad,
+// Claridad y Textura (copia de la foto en Paso alto, Superponer; invertida = suavizar).
+// cfg: { name, mask: PNG gris, visible, curves: {r,g,b} | null, vibrance, saturation, texture, clarity, rTexture, rClarity, params }
+function lumen_mask_apply(cfgJSON, replaceId) {
+    try {
+        var doc = needDoc(), cfg = lumenParse(cfgJSON);
+        return ok(hist("LUMEN · Máscara " + cfg.name, lumenMaskApplyImpl, [doc, cfg, replaceId]));
+    } catch (e) { return fail(e); }
+}
+function makeAdjLayer(typeID, name) {
+    var d = new ActionDescriptor(), r = new ActionReference();
+    r.putClass(cTID("AdjL"));
+    d.putReference(cTID("null"), r);
+    var u = new ActionDescriptor(), t = new ActionDescriptor();
+    u.putString(cTID("Nm  "), name);
+    u.putObject(cTID("Type"), typeID, t);
+    d.putObject(cTID("Usng"), cTID("AdjL"), u);
+    executeAction(cTID("Mk  "), d, DialogModes.NO);
+    return app.activeDocument.activeLayer;
+}
+function setAdj(typeID, t) {
+    var d = new ActionDescriptor(), r = new ActionReference();
+    r.putEnumerated(cTID("AdjL"), cTID("Ordn"), cTID("Trgt"));
+    d.putReference(cTID("null"), r);
+    d.putObject(cTID("T   "), typeID, t);
+    executeAction(cTID("setd"), d, DialogModes.NO);
+}
+// Curvas por canal. Primero con la tabla exacta de 256 valores («Mpng»); si esta versión no la acepta,
+// con 16 puntos tomados de la misma tabla.
+function setCurvesMaps(maps) {
+    var chans = [["Rd  ", "r"], ["Grn ", "g"], ["Bl  ", "b"]];
+    function build(usePoints) {
+        var t = new ActionDescriptor(), list = new ActionList();
+        t.putEnumerated(sTID("presetKind"), sTID("presetKindType"), sTID("presetKindCustom"));
+        for (var c = 0; c < chans.length; c++) {
+            var a = new ActionDescriptor(), cr = new ActionReference(), arr = maps[chans[c][1]], i;
+            cr.putEnumerated(cTID("Chnl"), cTID("Chnl"), cTID(chans[c][0]));
+            a.putReference(cTID("Chnl"), cr);
+            if (!usePoints) {
+                var ml = new ActionList();
+                for (i = 0; i < 256; i++) ml.putInteger(arr[i]);
+                a.putList(cTID("Mpng"), ml);
+            } else {
+                var pl = new ActionList();
+                for (i = 0; i < 16; i++) {
+                    var x = Math.round(i * 255 / 15), p = new ActionDescriptor();
+                    p.putDouble(cTID("Hrzn"), x); p.putDouble(cTID("Vrtc"), arr[x]);
+                    pl.putObject(cTID("Pnt "), p);
+                }
+                a.putList(cTID("Crv "), pl);
+            }
+            list.putObject(cTID("CrvA"), a);
+        }
+        t.putList(cTID("Adjs"), list);
+        return t;
+    }
+    try { setAdj(cTID("Crvs"), build(false)); return "tabla"; }
+    catch (e) { setAdj(cTID("Crvs"), build(true)); return "puntos"; }
+}
+function highPassLayer(doc, photo, above, radius, amount, name) {
+    var L = photo.duplicate(above, ElementPlacement.PLACEBEFORE);
+    L.name = name;
+    try { if (L.isBackgroundLayer) L.isBackgroundLayer = false; } catch (e0) {}
+    try { L.rasterize(RasterizeType.ENTIRELAYER); } catch (e1) {}
+    doc.activeLayer = L;
+    L.visible = true;
+    try { L.desaturate(); } catch (e2) {}
+    L.applyHighPass(radius);
+    if (amount < 0) L.invert();                         // paso alto invertido = suaviza (piel)
+    L.blendMode = BlendMode.OVERLAY;
+    L.opacity = Math.min(100, Math.abs(amount));
+    L.fillOpacity = 100;
+    return L;
+}
+function lumenMaskApplyImpl(doc, cfg, replaceId) {
+    if (hasSelection(doc)) doc.selection.deselect();
+    var old = null, warn = [];
+    if (replaceId) {
+        old = selectLayerById(replaceId);
+        if (!isMaskGroup(old)) throw new Error("La capa a reemplazar no es una máscara de LUMEN.");
+    }
+    var photo = selectPhotoLayer(doc), anchor = photo, made = [];
+    function last() { return made.length ? made[made.length - 1] : anchor; }
+    // 1) Curvas
+    if (cfg.curves) {
+        selectLayerById(layerId(last()));
+        var cv = makeAdjLayer(cTID("Crvs"), "Luz y color");
+        var how = setCurvesMaps(cfg.curves);
+        if (how === "puntos") warn.push("Curvas con 16 puntos (aproximadas)");
+        made.push(cv);
+    }
+    // 2) Intensidad / saturación
+    if (cfg.vibrance || cfg.saturation) {
+        selectLayerById(layerId(last()));
+        try {
+            var vb = makeAdjLayer(sTID("vibrance"), "Intensidad");
+            var vt = new ActionDescriptor();
+            vt.putInteger(sTID("vibrance"), Math.round(cfg.vibrance || 0));
+            vt.putInteger(cTID("Strt"), Math.round(cfg.saturation || 0));
+            setAdj(sTID("vibrance"), vt);
+            made.push(vb);
+        } catch (ev) { warn.push("No se pudo crear la capa Intensidad: " + ev.message); }
+    }
+    // 3) Claridad y 4) Textura
+    if (cfg.clarity) made.push(highPassLayer(doc, photo, last(), cfg.rClarity, cfg.clarity, "Claridad"));
+    if (cfg.texture) made.push(highPassLayer(doc, photo, last(), cfg.rTexture, cfg.texture, "Textura"));
+    if (!made.length) {                                   // sin ajustes todavía: Curvas neutras (la máscara queda guardada)
+        selectLayerById(layerId(last()));
+        made.push(makeAdjLayer(cTID("Crvs"), "Luz y color"));
+    }
+    // agrupar lo creado (son capas consecutivas)
+    selectLayerById(layerId(made[0]));
+    for (var i = 1; i < made.length; i++) addToSelectionAbove();
+    var g = groupActive(LUMEN_MASKP + cfg.name);
+    if (!hasUserMask()) addRevealMask();
+    targetComposite();
+    var method = applyMapToMask(doc, g, cfg.mask);
+    g.visible = cfg.visible !== false;
+    try { setMeta(g, cfg.params); } catch (em) { warn.push("No se pudieron guardar los parámetros (XMP)"); }
+    if (old) { try { g.move(old, ElementPlacement.PLACEBEFORE); } catch (emv) {} old.remove(); }
+    selectLayerById(layerId(g));
+    return { id: layerId(g), method: method, warning: warn.join(" · ") };
+}
+function lumen_mask_delete(id) {
+    try {
+        needDoc();
+        hist("LUMEN · Borrar máscara", function (i) { var g = selectLayerById(i); if (!isMaskGroup(g)) throw new Error("No es una máscara de LUMEN."); g.remove(); return {}; }, [id]);
+        return ok({});
+    } catch (e) { return fail(e); }
+}
+function lumen_mask_visible(id, on) {
+    try { needDoc(); var g = selectLayerById(id); if (!isMaskGroup(g)) throw new Error("No es una máscara de LUMEN."); g.visible = on === "true"; return ok({ id: layerId(g) }); }
+    catch (e) { return fail(e); }
 }

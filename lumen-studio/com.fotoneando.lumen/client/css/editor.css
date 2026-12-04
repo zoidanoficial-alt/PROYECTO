@@ -23,3 +23,21 @@ body.editor { display: flex; flex-direction: column; height: 100vh; overflow: hi
 .etabs .btn { font-size: 11px; padding: 6px 4px; }
 .btn.setup { font-size: 10.5px; padding: 6px 4px; white-space: normal; line-height: 1.25; text-align: center; }
 canvas.plan { margin: 2px auto 6px; background: #15171b; }
+/* Máscaras (estilo Lightroom) */
+canvas.histo { display: block; width: 100%; height: 78px; border: 1px solid var(--line); border-radius: 4px; background: #15171b; margin-bottom: 4px; }
+.mtiles { margin-bottom: 6px; }
+.btn.mtile { display: flex; flex-direction: column; align-items: center; padding: 10px 4px 8px; font-size: 11px; }
+.btn.mtile .micon { width: 34px; height: 34px; margin-bottom: 5px; }
+.mrows { display: flex; flex-direction: column; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 4px 0; margin-bottom: 6px; }
+.mrow { display: flex; align-items: center; background: transparent; border: 0; color: var(--fg); text-align: left; padding: 6px 4px; font-size: 12px; cursor: pointer; border-radius: 4px; }
+.mrow:hover { background: rgba(255,255,255,.06); }
+.mrow .micon { width: 18px; height: 18px; margin-right: 10px; }
+.micon { display: inline-block; color: var(--fg); }
+.micon svg { width: 100%; height: 100%; fill: currentColor; display: block; }
+.mlayer { align-items: center; }
+canvas.mthumb { flex: none; margin: 0 8px 0 2px; border: 1px solid #555; border-radius: 2px; background: #000; }
+.ctl input.lr-temp { background: linear-gradient(90deg, #3b6fd8, #cfd8e6, #e3c84a); }
+.ctl input.lr-tint { background: linear-gradient(90deg, #3fbf55, #d9d9d9, #d04ad0); }
+.ctl input.lr-exp { background: linear-gradient(90deg, #111, #777, #fff); }
+.ctl input.lr-sat { background: linear-gradient(90deg, #8a8a8a, #e05050, #e0c050, #50c070, #4f7be0); }
+.ctl input.lr { background: linear-gradient(90deg, #2c3038, #5a606b, #2c3038); }
