@@ -21,6 +21,7 @@
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
 
   var TYPES = {
+    global:     { name: 'Foto completa',       hint: 'Toda la foto: el ajuste general (como el panel Editar).' },
     subject:    { name: 'Sujeto',              hint: 'La persona u objeto principal (Seleccionar sujeto de Photoshop).' },
     background: { name: 'Fondo',               hint: 'Todo menos el sujeto.' },
     brush:      { name: 'Pincel',              hint: 'Pinta sobre la foto la zona a ajustar (Alt = borrar).' },
@@ -54,17 +55,83 @@
     { name: 'Recuperar cielo', adj: { highlights: -60, whites: -25, saturation: 15, clarity: 15 } },
     { name: 'Abrir sombras', adj: { shadows: 55, blacks: 15 } }
   ];
+  // Recetas: varias máscaras de una vez (de abajo hacia arriba), editables después una a una.
+  var RECIPES = [
+    { name: 'Atardecer dramático', hint: 'Oscurece toda la foto, baja el fondo, levanta al sujeto y mete un rayo de sol cálido en diagonal.',
+      masks: [
+        { type: 'global', name: 'AJUSTE GENERAL', adj: { exposure: -0.35, contrast: 15, highlights: -30, blacks: -10 }, curve: { rgb: [[0, 14], [70, 60], [190, 196], [255, 250]] } },
+        { type: 'background', name: 'FONDO', adj: { exposure: -0.35, saturation: -10 } },
+        { type: 'subject', name: 'SUJETO', adj: { exposure: 0.35, shadows: 15, texture: 8 } },
+        { type: 'linear', name: 'LUZ DE SOL', geo: { x0: 0.02, y0: 0.1, x1: 0.42, y1: 0.45 }, adj: { exposure: 0.45, temp: 25, tint: 6, highlights: -15 } } ] },
+    { name: 'Retrato que resalta', hint: 'Fondo más oscuro y apagado, sujeto más luminoso, piel suave y luz en la cara.',
+      masks: [
+        { type: 'background', name: 'FONDO', adj: { exposure: -0.6, saturation: -20, clarity: -10 } },
+        { type: 'subject', name: 'SUJETO', adj: { exposure: 0.25, shadows: 20, texture: -15 } },
+        { type: 'radial', name: 'LUZ EN LA CARA', geo: { cx: 0.5, cy: 0.3, rx: 0.12, ry: 0.16, feather: 70 }, adj: { exposure: 0.3, temp: 8 } } ] }
+  ];
   function neutralAdj() { var o = {}; ADJ.forEach(function (a) { o[a[0]] = 0; }); return o; }
   function isNeutral(a) { return ADJ.every(function (k) { return !a[k[0]]; }); }
 
+  function defGeo(type) {
+    if (type === 'linear') return { x0: 0.5, y0: 0.08, x1: 0.5, y1: 0.5 };
+    if (type === 'radial') return { cx: 0.5, cy: 0.45, rx: 0.22, ry: 0.3, feather: 50 };
+    if (type === 'luminance') return { lo: 60, hi: 100, smooth: 35 };
+    if (type === 'color') return { r: -1, g: -1, b: -1, tol: 22 };
+    return {};
+  }
+  function newCurve() { return { rgb: [[0, 0], [255, 255]], r: [[0, 0], [255, 255]], g: [[0, 0], [255, 255]], b: [[0, 0], [255, 255]] }; }
+  // Una máscara = forma principal (type/geo/invert) + componentes (parts: añadir / restar / intersecar)
+  // + trazos de pincel + Cantidad + ajustes + curva de puntos.
   function newMask(type, over) {
-    var m = { type: type, name: TYPES[type].name.toUpperCase(), visible: true, invert: false, strokes: [], adj: neutralAdj(), geo: {} };
-    if (type === 'linear') m.geo = { x0: 0.5, y0: 0.08, x1: 0.5, y1: 0.5 };
-    if (type === 'radial') m.geo = { cx: 0.5, cy: 0.45, rx: 0.22, ry: 0.3, feather: 50 };
-    if (type === 'luminance') m.geo = { lo: 60, hi: 100, smooth: 35 };
-    if (type === 'color') m.geo = { r: -1, g: -1, b: -1, tol: 22 };
+    var m = { type: type, name: TYPES[type].name.toUpperCase(), visible: true, invert: false, strokes: [], adj: neutralAdj(), geo: defGeo(type),
+      parts: [], amount: 100, curve: newCurve() };
     if (over) Object.keys(over).forEach(function (k) { m[k] = over[k]; });
     return m;
+  }
+  function newPart(type, op) { return { type: type, op: op, invert: false, geo: defGeo(type) }; }
+  // Completa máscaras guardadas por versiones anteriores.
+  function normalize(m) {
+    if (!m.parts) m.parts = [];
+    if (m.amount == null) m.amount = 100;
+    if (!m.curve) m.curve = newCurve();
+    if (!m.adj) m.adj = neutralAdj();
+    ADJ.forEach(function (a) { if (m.adj[a[0]] == null) m.adj[a[0]] = 0; });
+    if (!m.strokes) m.strokes = [];
+    if (!m.geo) m.geo = defGeo(m.type);
+    return m;
+  }
+  // Ajustes efectivos = ajustes × Cantidad.
+  function effAdj(m) {
+    var k = (m.amount == null ? 100 : m.amount) / 100, o = {};
+    ADJ.forEach(function (a) { o[a[0]] = (m.adj[a[0]] || 0) * k; });
+    return o;
+  }
+  // ---- curva de puntos: interpolación cúbica monótona (Fritsch–Carlson), como la de Lightroom/Photoshop
+  function curveIdentity(pts) { return !pts || pts.every(function (p) { return p[0] === p[1]; }); }
+  function curveNeutral(c) { return !c || ['rgb', 'r', 'g', 'b'].every(function (k) { return curveIdentity(c[k]); }); }
+  function curveLUT(pts) {
+    var P = (pts && pts.length >= 2 ? pts : [[0, 0], [255, 255]]).slice().sort(function (a, b) { return a[0] - b[0]; });
+    var n = P.length, d = [], mm = [], o = new Float32Array(256), i;
+    for (i = 0; i < n - 1; i++) d[i] = (P[i + 1][1] - P[i][1]) / Math.max(1e-6, P[i + 1][0] - P[i][0]);
+    mm[0] = d[0]; mm[n - 1] = d[n - 2];
+    for (i = 1; i < n - 1; i++) mm[i] = d[i - 1] * d[i] <= 0 ? 0 : (d[i - 1] + d[i]) / 2;
+    for (i = 0; i < n - 1; i++) {
+      if (d[i] === 0) { mm[i] = mm[i + 1] = 0; continue; }
+      var a = mm[i] / d[i], b = mm[i + 1] / d[i], h = a * a + b * b;
+      if (h > 9) { var t = 3 / Math.sqrt(h); mm[i] = t * a * d[i]; mm[i + 1] = t * b * d[i]; }
+    }
+    for (var x = 0; x < 256; x++) {
+      var y;
+      if (x <= P[0][0]) y = P[0][1];
+      else if (x >= P[n - 1][0]) y = P[n - 1][1];
+      else {
+        for (i = 0; i < n - 2 && x > P[i + 1][0]; i++);
+        var hh = P[i + 1][0] - P[i][0], s = (x - P[i][0]) / hh, s2 = s * s, s3 = s2 * s;
+        y = (2 * s3 - 3 * s2 + 1) * P[i][1] + (s3 - 2 * s2 + s) * hh * mm[i] + (-2 * s3 + 3 * s2) * P[i + 1][1] + (s3 - s2) * hh * mm[i + 1];
+      }
+      o[x] = clamp(y, 0, 255);
+    }
+    return o;
   }
 
   // ------------------------------------------------------------------ curvas (exposición + tono + color)
@@ -91,16 +158,24 @@
     return out;
   }
   // Tablas por canal (enteros 0–255) = lo que recibe la capa de Curvas en Photoshop.
-  function channelLUTs(a) {
+  // curve (opcional): curva de puntos que se aplica después (RGB y luego cada canal); amount la mezcla con la identidad.
+  function channelLUTs(a, curve, amount) {
     var T = toneCurve(a), t = (a.temp || 0) / 100, m = (a.tint || 0) / 100;
     var gam = { r: 1 - 0.22 * t + 0.06 * m, g: 1 + 0.18 * m, b: 1 + 0.22 * t + 0.06 * m };
-    var o = { r: [], g: [], b: [] };
+    var o = { r: [], g: [], b: [] }, k1 = amount == null ? 1 : amount / 100;
+    var C = curve && !curveNeutral(curve) ? { rgb: curveLUT(curve.rgb), r: curveLUT(curve.r), g: curveLUT(curve.g), b: curveLUT(curve.b) } : null;
     ['r', 'g', 'b'].forEach(function (k) {
-      for (var i = 0; i < 256; i++) o[k][i] = Math.round(255 * Math.pow(T[i], Math.max(0.2, gam[k])));
+      for (var i = 0; i < 256; i++) {
+        var v = 255 * Math.pow(T[i], Math.max(0.2, gam[k]));
+        if (C) { var w = C[k][Math.round(C.rgb[Math.round(clamp(v, 0, 255))])]; v += (w - v) * k1; }
+        o[k][i] = Math.round(clamp(v, 0, 255));
+      }
     });
     return o;
   }
-  function curvesNeutral(a) { return !(a.exposure || a.contrast || a.highlights || a.shadows || a.whites || a.blacks || a.temp || a.tint); }
+  function curvesNeutral(a, curve) { return !(a.exposure || a.contrast || a.highlights || a.shadows || a.whites || a.blacks || a.temp || a.tint) && curveNeutral(curve); }
+  // ¿La máscara no cambia nada?
+  function maskNeutral(m) { return m.amount === 0 || (isNeutral(m.adj) && curveNeutral(m.curve)); }
 
   // ------------------------------------------------------------------ textura / claridad (paso alto)
   // Radios en píxeles del DOCUMENTO (Photoshop) a partir de su lado mayor.
@@ -155,26 +230,35 @@
     var d = Math.sqrt(dx * dx + dy * dy), f = clamp((gm.feather == null ? 50 : gm.feather) / 100, 0.01, 1);
     return 1 - smooth(1 - f, 1, d);
   }
-  function stamp(m, W, H, cx, cy, r, feather, flow, erase) {
+  // Máscara automática (photo != null): sólo pinta donde el color se parece al que hay bajo el centro del pincel,
+  // así el trazo no se sale del borde (piel, ropa, cielo…). Densidad: tope de la máscara al añadir.
+  function stamp(m, W, H, cx, cy, r, feather, flow, erase, density, photo) {
     var x0 = Math.max(0, Math.floor(cx - r)), x1 = Math.min(W - 1, Math.ceil(cx + r)), y0 = Math.max(0, Math.floor(cy - r)), y1 = Math.min(H - 1, Math.ceil(cy + r));
-    var f = clamp(feather / 100, 0.01, 1), fl = clamp(flow / 100, 0.02, 1), r2 = r * r;
+    var f = clamp(feather / 100, 0.01, 1), fl = clamp(flow / 100, 0.02, 1), r2 = r * r, top = density == null ? 1 : clamp(density / 100, 0, 1);
+    var cr, cg, cb;
+    if (photo) { var c0 = (clamp(Math.round(cy), 0, H - 1) * W + clamp(Math.round(cx), 0, W - 1)) * 4; cr = photo[c0]; cg = photo[c0 + 1]; cb = photo[c0 + 2]; }
     for (var y = y0; y <= y1; y++) for (var x = x0; x <= x1; x++) {
       var dx = x - cx, dy = y - cy, dd = dx * dx + dy * dy;
       if (dd > r2) continue;
       var p = (1 - smooth(1 - f, 1, Math.sqrt(dd) / r)) * fl, i = y * W + x;
-      if (erase) m[i] *= 1 - p; else m[i] += (1 - m[i]) * p;
+      if (photo) {
+        var j = i * 4, dr = photo[j] - cr, dg = photo[j + 1] - cg, db = photo[j + 2] - cb;
+        p *= 1 - smooth(0.06, 0.16, Math.sqrt(dr * dr * 0.3 + dg * dg * 0.59 + db * db * 0.11) / 255);
+        if (p <= 0) continue;
+      }
+      if (erase) m[i] *= 1 - p; else if (m[i] < top) m[i] += (top - m[i]) * p;
     }
   }
-  function strokesInto(m, strokes, W, H) {
+  function strokesInto(m, strokes, W, H, photo) {
     var L = Math.max(W, H);
     (strokes || []).forEach(function (s) {
-      var r = Math.max(1, s.size * L), pts = s.pts, step = Math.max(1, r / 4), px = null, py = null;
+      var r = Math.max(1, s.size * L), pts = s.pts, step = Math.max(1, r / 4), px = null, py = null, ph = s.auto ? photo : null;
       for (var k = 0; k < pts.length; k += 2) {
         var x = pts[k] * W, y = pts[k + 1] * H;
-        if (px === null) stamp(m, W, H, x, y, r, s.feather, s.flow, s.mode === 'erase');
+        if (px === null) stamp(m, W, H, x, y, r, s.feather, s.flow, s.mode === 'erase', s.density, ph);
         else {
           var d = Math.hypot(x - px, y - py), n = Math.floor(d / step);
-          for (var j = 1; j <= n; j++) stamp(m, W, H, px + (x - px) * j / n, py + (y - py) * j / n, r, s.feather, s.flow, s.mode === 'erase');
+          for (var j = 1; j <= n; j++) stamp(m, W, H, px + (x - px) * j / n, py + (y - py) * j / n, r, s.feather, s.flow, s.mode === 'erase', s.density, ph);
           if (!n) continue;
         }
         px = x; py = y;
@@ -183,9 +267,24 @@
   }
   // ctx: { photo: RGBA W×H (rangos), subject: { a: Float32, w, h } (sujeto/fondo) }. Devuelve Float32 0–1.
   function renderMask(mk, W, H, ctx) {
-    var n = W * H, m = new Float32Array(n), g = mk.geo || {}, x, y, i;
     ctx = ctx || {};
-    if (mk.type === 'subject' || mk.type === 'background') {
+    var n = W * H, m = renderShape(mk, W, H, ctx), i;
+    (mk.parts || []).forEach(function (pt) {
+      var c = renderShape(pt, W, H, ctx);
+      if (pt.op === 'sub') for (i = 0; i < n; i++) m[i] *= 1 - c[i];
+      else if (pt.op === 'inter') for (i = 0; i < n; i++) m[i] *= c[i];
+      else for (i = 0; i < n; i++) m[i] = Math.max(m[i], c[i]);
+    });
+    strokesInto(m, mk.strokes, W, H, ctx.photo);
+    for (i = 0; i < n; i++) m[i] = clamp(m[i], 0, 1);
+    return m;
+  }
+  // Una forma sola (la principal o un componente), ya invertida si toca.
+  function renderShape(mk, W, H, ctx) {
+    var n = W * H, m = new Float32Array(n), g = mk.geo || {}, x, y, i;
+    if (mk.type === 'global') m.fill(1);
+    else if (mk.type === 'brush') { /* sólo trazos */ }
+    else if (mk.type === 'subject' || mk.type === 'background') {
       if (ctx.subject) {
         var s = resample(ctx.subject.a, ctx.subject.w, ctx.subject.h, W, H);
         for (i = 0; i < n; i++) m[i] = mk.type === 'subject' ? s[i] : 1 - s[i];
@@ -213,8 +312,6 @@
       m = gaussian(m, W, H, Math.max(1, Math.round(Math.max(W, H) / 900)));
     }
     if (mk.invert) for (i = 0; i < n; i++) m[i] = 1 - m[i];
-    strokesInto(m, mk.strokes, W, H);
-    for (i = 0; i < n; i++) m[i] = clamp(m[i], 0, 1);
     return m;
   }
   function toBytes(m) { var o = new Uint8Array(m.length); for (var i = 0; i < m.length; i++) o[i] = Math.round(m[i] * 255); return o; }
@@ -233,8 +330,8 @@
     }
     layers.forEach(function (Ly) {
       var a = Ly.adj, M = Ly.a;
-      if (isNeutral(a)) return;
-      var lut = curvesNeutral(a) ? null : channelLUTs(a);
+      if (isNeutral(a) && curveNeutral(Ly.curve)) return;
+      var lut = curvesNeutral(a, Ly.curve) ? null : channelLUTs(a, Ly.curve, Ly.amount);
       var vib = (a.vibrance || 0) / 100, sat = (a.saturation || 0) / 100;
       var tex = a.texture ? hp('texture') : null, cla = a.clarity ? hp('clarity') : null;
       var to = Math.abs(a.texture || 0) / 100, co = Math.abs(a.clarity || 0) / 100, ts = a.texture < 0 ? -1 : 1, cs = a.clarity < 0 ? -1 : 1;
@@ -265,7 +362,17 @@
     return h;
   }
 
-  return { TYPES: TYPES, ADJ: ADJ, PRESETS: PRESETS, newMask: newMask, neutralAdj: neutralAdj, isNeutral: isNeutral, clone: clone,
+  function fromRecipe(r) {
+    return r.masks.map(function (d) {
+      var m = newMask(d.type, { name: d.name });
+      if (d.geo) m.geo = clone(d.geo);
+      Object.keys(d.adj || {}).forEach(function (k) { m.adj[k] = d.adj[k]; });
+      if (d.curve) Object.keys(d.curve).forEach(function (k) { m.curve[k] = clone(d.curve[k]); });
+      return m;
+    });
+  }
+  return { TYPES: TYPES, ADJ: ADJ, PRESETS: PRESETS, RECIPES: RECIPES, fromRecipe: fromRecipe, newMask: newMask, newPart: newPart, normalize: normalize,
+    effAdj: effAdj, maskNeutral: maskNeutral, curveLUT: curveLUT, curveNeutral: curveNeutral, newCurve: newCurve, neutralAdj: neutralAdj, isNeutral: isNeutral, clone: clone,
     toneCurve: toneCurve, channelLUTs: channelLUTs, curvesNeutral: curvesNeutral, radii: radii, renderMask: renderMask, toBytes: toBytes,
     resample: resample, apply: apply, histogram: histogram, highPass: highPass, radialAt: radialAt };
 });

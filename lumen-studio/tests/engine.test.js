@@ -119,5 +119,29 @@ check(ap[25] === 6, 'PNG con transparencia (RGBA)');
   check(out[(5 * 20 + 2) * 4] < 150 && out[(5 * 20 + 17) * 4] === 120, 'máscaras: el ajuste es local');
   check(M.PRESETS.every(p => Object.keys(p.adj).every(k => M.ADJ.some(a => a[0] === k))), 'máscaras: ajustes rápidos válidos');
 }
+// 8) máscaras compuestas, curva de puntos, cantidad, pincel automático y densidad, recetas
+{
+  const M = require('../com.fotoneando.lumen/client/js/masks.js');
+  const g = M.newMask('global'); check(M.renderMask(g, 10, 10, {}).every(v => v === 1), 'máscaras: foto completa = 1');
+  g.parts.push(M.newPart('radial', 'sub'));
+  let a = M.renderMask(g, 100, 100, {}); check(a[45 * 100 + 50] < 0.05 && a[0] > 0.95, 'máscaras: restar componente');
+  g.parts[0].op = 'inter'; a = M.renderMask(g, 100, 100, {}); check(a[45 * 100 + 50] > 0.95 && a[0] < 0.05, 'máscaras: intersecar componente');
+  const r = M.newMask('radial'); r.geo.cx = 0.2; r.parts.push(Object.assign(M.newPart('radial', 'add'), { geo: { cx: 0.8, cy: 0.45, rx: 0.1, ry: 0.1, feather: 50 } }));
+  a = M.renderMask(r, 100, 100, {}); check(a[45 * 100 + 20] > 0.9 && a[45 * 100 + 80] > 0.9 && a[45 * 100 + 50] < 0.2, 'máscaras: añadir componente');
+  const id = M.curveLUT([[0, 0], [255, 255]]); check(id.every((v, i) => Math.abs(v - i) < 0.01), 'curva: identidad');
+  const sc = M.curveLUT([[0, 0], [64, 40], [192, 220], [255, 255]]); check(sc.every((v, i) => !i || v >= sc[i - 1]) && sc[64] === 40 && sc[192] === 220, 'curva: pasa por los puntos y es monótona');
+  const cm = M.newMask('global'); cm.curve.rgb = [[0, 0], [128, 170], [255, 255]];
+  check(!M.maskNeutral(cm) && M.channelLUTs(M.effAdj(cm), cm.curve, 100).r[128] === 170, 'curva: entra en la capa de Curvas');
+  check(M.channelLUTs(M.effAdj(cm), cm.curve, 50).r[128] === 149, 'curva: Cantidad la mezcla');
+  const am = M.newMask('global'); am.adj.exposure = 1; am.amount = 50; check(M.effAdj(am).exposure === 0.5, 'cantidad: escala los ajustes');
+  am.amount = 0; check(M.maskNeutral(am), 'cantidad 0 = sin efecto');
+  const P = new Uint8ClampedArray(40 * 20 * 4); for (let i = 0; i < 800; i++) P.set((i % 40) < 20 ? [220, 180, 150, 255] : [30, 40, 60, 255], i * 4);
+  const b = M.newMask('brush'); b.strokes = [{ mode: 'add', size: 0.4, feather: 0, flow: 100, density: 100, auto: true, pts: [0.4, 0.5] }];
+  a = M.renderMask(b, 40, 20, { photo: P }); check(a[10 * 40 + 12] > 0.9 && a[10 * 40 + 25] < 0.05, 'pincel: máscara automática respeta el borde');
+  b.strokes[0].auto = false; b.strokes[0].density = 50; a = M.renderMask(b, 40, 20, { photo: P }); check(Math.abs(a[10 * 40 + 16] - 0.5) < 0.01, 'pincel: densidad');
+  const old = { type: 'radial', name: 'X', visible: true, invert: false, strokes: [], adj: { exposure: 1 }, geo: { cx: .5, cy: .5, rx: .2, ry: .2, feather: 50 } };
+  M.normalize(old); check(old.parts.length === 0 && old.amount === 100 && old.curve.rgb.length === 2 && old.adj.contrast === 0, 'máscaras antiguas se completan');
+  for (const R of M.RECIPES) { const ms = M.fromRecipe(R); check(ms.length === R.masks.length && ms.every(m => !M.maskNeutral(m)), 'receta ' + R.name); }
+}
 console.log(fails ? fails + ' prueba(s) fallaron' : 'todas las pruebas del motor pasan');
 process.exit(fails ? 1 : 0);
