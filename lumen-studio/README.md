@@ -108,24 +108,28 @@ La tercera pestaña del editor, **Máscaras**, funciona como el panel de máscar
 | Máscara | Qué selecciona |
 |---|---|
 | **Sujeto** / **Fondo** | La persona (o todo lo demás), con «Seleccionar sujeto» de Photoshop |
-| **Pincel** | Lo que pintes. Rueda = tamaño, Alt = borrar |
+| **Foto completa** | Toda la foto: el ajuste general que se hace primero (como el panel Editar) |
+| **Pincel** | Lo que pintes. Rueda = tamaño, Alt = borrar. Con **Densidad** y **Máscara automática**: el pincel sólo pinta donde el color se parece al del centro, así no se sale de la piel, la ropa o el cielo |
 | **Degradado lineal** | Arrastra de dónde empieza a dónde termina |
 | **Degradado radial** | Arrastra un óvalo. Se mueve desde el centro y se estira desde los bordes |
 | **Rango de luminancia** | Sólo las luces, medios o sombras que elijas |
 | **Rango de color** | Haz clic en la foto sobre el color (p. ej. un vestido rojo) |
 
-Cada máscara se puede **invertir** y refinar con **«+ Añadir con pincel / − Borrar con pincel»**. La **superposición roja** (tecla **O**) muestra qué zona está tomada. Cada una lleva sus ajustes:
+Cada máscara se puede **invertir** y refinar con **«+ Añadir con pincel / − Borrar con pincel»**. Como en Lightroom, también se puede componer con otras formas: **Añadir / Restar / Intersecar** (por ejemplo, Sujeto − Degradado lineal para que la luz no baje a las piernas). Cada componente se selecciona y se edita en la foto por separado. La **superposición roja** (tecla **O**) muestra qué zona está tomada. Cada una lleva sus ajustes:
 
 - **Luz:** exposición, contraste, altas luces, sombras, blancos, negros.
 - **Color:** temperatura, matiz, intensidad, saturación.
 - **Efectos:** textura, claridad.
+- **Cantidad:** escala todos los ajustes de la máscara (0–200 %).
+- **Curva de puntos:** RGB, R, G y B. Clic = punto, arrastrar = mover, doble clic o sacarlo = borrar.
+- **Recetas:** varias máscaras de un clic, que luego se editan una a una. «Atardecer dramático» es el flujo típico de los tutoriales de Lightroom: oscurecer toda la foto con una curva, bajar el fondo, levantar al sujeto y meter un rayo de sol cálido en diagonal. «Retrato que resalta» baja y apaga el fondo, aclara al sujeto, suaviza la piel y pone luz en la cara.
 - **Ajustes rápidos:** Iluminar sujeto, Oscurecer fondo, Piel suave, Detalle y punch, Cálido dorado, Frío cinematográfico, Recuperar cielo, Abrir sombras.
 
 Doble clic en un deslizador lo devuelve a 0.
 
 Al aplicar, cada máscara se convierte en un grupo **«LUMEN · MÁSCARA · nombre»** encima de la foto. El grupo lleva la máscara de capa exacta que viste en el editor y, dentro:
 
-- una capa de **Curvas** con exposición, tono, temperatura y matiz (256 valores por canal, la misma matemática que la vista previa);
+- una capa de **Curvas** con exposición, tono, temperatura, matiz y curva de puntos (256 valores por canal, la misma matemática que la vista previa);
 - una capa de **Intensidad**, si mueves intensidad o saturación;
 - copias de la foto en **Paso alto + Superponer** para textura y claridad.
 
