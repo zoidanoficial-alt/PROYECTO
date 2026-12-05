@@ -7,6 +7,10 @@
   'use strict';
   var E = window.LumenEngine, SC = window.LumenScheme;
   var CEP = !!window.__adobe_cep__;
+  // Fuera de Photoshop (app de Android): «LumenHost» hace de Photoshop (abrir, recortar, guardar en la galería).
+  var HOST = window.LumenHost || null, CAPS = (HOST && HOST.caps) || {};
+  // Tipos de máscara que se pueden usar aquí (sin detección de sujeto no se ofrecen los que la necesitan).
+  function typeOK(t) { return CAPS.subject !== false || !(t === 'subject' || t === 'background' || (LM && LM.SEG_NEEDS_SUBJECT[t])); }
   var req = typeof require === 'function' ? require : null;
   var fs = req ? req('fs') : null, os = req ? req('os') : null, path = req ? req('path') : null, zlib = req ? req('zlib') : null;
   var $ = function (id) { return document.getElementById(id); };
@@ -143,6 +147,12 @@
     var p = L.p, pw = Math.max(16, Math.round(VIEW.bw / q)), ph = Math.max(16, Math.round(VIEW.bh / q));
     var key = JSON.stringify(p) + '|' + pw + 'x' + ph;
     if (cache[L.uid] && cache[L.uid].key === key) return cache[L.uid].c;
+    var c = lightCanvas(p, pw, ph);
+    cache[L.uid] = { key: key, c: c };
+    return c;
+  }
+  // La luz como imagen de pw×ph (color + transparencia = emisión × intensidad × «Fusionar si»).
+  function lightCanvas(p, pw, ph) {
     var m = E.renderEmission(p, pw, ph, ED.doc.w, ED.doc.h);
     var c = document.createElement('canvas'); c.width = pw; c.height = ph;
     var cg = c.getContext('2d'), id = cg.createImageData(pw, ph), rgb = E.fillColor(p), op = Math.min(100, p.intensity) / 100;
@@ -158,7 +168,6 @@
       id.data[i * 4] = rgb[0] * 255; id.data[i * 4 + 1] = rgb[1] * 255; id.data[i * 4 + 2] = rgb[2] * 255; id.data[i * 4 + 3] = m[i] * op * f;
     }
     cg.putImageData(id, 0, 0);
-    cache[L.uid] = { key: key, c: c };
     return c;
   }
   // Luminosidad de la foto a la resolución de la vista previa (para simular «Proteger altas luces»).
@@ -733,7 +742,8 @@
   }
   function geomOp(o) {
     if (!ED.doc || busy) return;
-    if (ED.dirty) { status('Antes de recortar o girar, aplica o exporta tus cambios (Mayús+E): el recorte se hace en el documento de Photoshop.', 'err'); return; }
+    if (HOST && ED.lights.length) { status('Recorta o gira antes de poner luces: las luces no se reubican solas. Las máscaras sí.', 'err'); return; }
+    if (ED.dirty && !HOST) { status('Antes de recortar o girar, aplica o exporta tus cambios (Mayús+E): el recorte se hace en el documento de Photoshop.', 'err'); return; }
     if (ED.lights.some(function (L) { return L.id != null; })) { status('Esta foto tiene capas de luz de LUMEN: recórtala o gírala en Photoshop (sus luces no se reubican solas). Las máscaras y el revelado sí.', 'err'); return; }
     var W = ED.doc.w, H = ED.doc.h, mop = o.op === 'rotate' ? { rot: o.dir } : { crop: o.frac };
     var metas = [];
@@ -741,7 +751,7 @@
     if (ED.devId != null) metas.push({ id: ED.devId, params: JSON.stringify({ v: 1, masks: dev }) });
     ED.masks.forEach(function (X) { if (X.id != null) metas.push({ id: X.id, params: JSON.stringify(LM.remapMask(LM.clone(X.m), mop, W, H)) }); });
     var done = null;
-    run(o.op === 'crop' ? 'Recortando en Photoshop' : 'Girando la foto en Photoshop', function () {
+    run(o.op === 'crop' ? (HOST ? 'Recortando' : 'Recortando en Photoshop') : (HOST ? 'Girando la foto' : 'Girando la foto en Photoshop'), function () {
       return jsx('lumen_geom', [JSON.stringify({ op: o.op, dir: o.dir, l: o.l, t: o.t, r: o.r, b: o.b, metas: metas })]).then(function (res) { done = res; return 'Listo.'; });
     }).then(function () {
       if (!done) return;                                    // Photoshop dio error: el mensaje ya está en la barra
@@ -754,7 +764,7 @@
       return load().then(function () {
         if (keep && keep.length) { ED.masks = keep.concat(ED.masks); ED.msel = ED.masks[0].uid; ED.dirty = true; renderSide(); draw(); }
         notifyPanel();
-        status((o.op === 'crop' ? 'Recortado' : o.dir === 'cw' ? 'Girado a la derecha' : 'Girado a la izquierda') + ' en Photoshop: ' + done.w + ' × ' + done.h + ' px. Ctrl+Z en Photoshop lo deshace.', 'ok');
+        status((o.op === 'crop' ? 'Recortado' : o.dir === 'cw' ? 'Girado a la derecha' : 'Girado a la izquierda') + (HOST ? ': ' + done.w + ' × ' + done.h + ' px.' : ' en Photoshop: ' + done.w + ' × ' + done.h + ' px. Ctrl+Z en Photoshop lo deshace.'), 'ok');
       });
     });
   }
@@ -823,7 +833,7 @@
     if (ED.crop) { renderCrop(side); return; }
     side.appendChild(el('div', { cls: 'row etabs' }, [
       el('button', { cls: 'btn grow' + (ED.mode === 'free' ? ' on' : ''), text: 'Luces libres', onclick: function () { setMode('free'); } }),
-      el('button', { cls: 'btn grow' + (ED.mode === 'scheme' ? ' on' : ''), text: 'Esquema de estudio', onclick: function () { setMode('scheme'); } }),
+      CAPS.subject === false ? null : el('button', { cls: 'btn grow' + (ED.mode === 'scheme' ? ' on' : ''), text: 'Esquema de estudio', onclick: function () { setMode('scheme'); } }),
       el('button', { cls: 'btn grow' + (ED.mode === 'masks' ? ' on' : ''), text: 'Máscaras', onclick: function () { setMode('masks'); } })]));
     if (ED.mode === 'masks') { renderMasks(side); renderMaskCommon(side); return; }
     if (ED.mode === 'scheme') renderScheme(side); else renderFree(side);
@@ -845,7 +855,8 @@
     side.appendChild(el('div', { cls: 'row' }, [
       el('button', { cls: 'btn grow', text: '⟲ Girar izq. (Ctrl+[)', onclick: function () { endCrop(); geomOp({ op: 'rotate', dir: 'ccw' }); } }),
       el('button', { cls: 'btn grow', text: '⟳ Girar der. (Ctrl+])', onclick: function () { endCrop(); geomOp({ op: 'rotate', dir: 'cw' }); } })]));
-    side.appendChild(el('p', { cls: 'kbd', text: 'Arrastra las esquinas o los bordes, mueve el recuadro desde dentro, o dibuja uno nuevo fuera. El recorte y el giro se hacen en el documento de Photoshop (un paso de historial: Ctrl+Z en Photoshop lo deshace) y tus máscaras se reubican solas.' }));
+    side.appendChild(el('p', { cls: 'kbd', text: HOST ? 'Arrastra las esquinas o los bordes, mueve el recuadro desde dentro, o dibuja uno nuevo fuera. Tus máscaras se reubican solas; la foto original de la galería no se toca.'
+      : 'Arrastra las esquinas o los bordes, mueve el recuadro desde dentro, o dibuja uno nuevo fuera. El recorte y el giro se hacen en el documento de Photoshop (un paso de historial: Ctrl+Z en Photoshop lo deshace) y tus máscaras se reubican solas.' }));
     side.appendChild(el('div', { cls: 'row' }, [
       el('button', { cls: 'btn grow primary', text: 'Aplicar recorte (Enter)', onclick: applyCrop }),
       el('button', { cls: 'btn grow', text: 'Cancelar (Esc)', onclick: endCrop })]));
@@ -865,10 +876,12 @@
   }
   function renderMaskCommon(side) { /* las máscaras van solas en su pestaña (la nitidez y las luces, en sus pestañas) */ }
   function renderCommon(side) {
-    side.appendChild(el('h3', { text: 'Acabado: nitidez / detalle' }));
-    side.appendChild(el('p', { cls: 'note', text: 'Devuelve la textura que la luz aplana. Se aplica en Photoshop al pulsar Aplicar (no se ve en esta vista previa).' }));
-    side.appendChild(slider('Nitidez', { min: 0, max: 100, get: function () { return ED.detail; }, set: function (v) { ED.detail = v; }, fmt: pct }));
-    side.appendChild(slider('Radio', { min: 0.5, max: 20, step: 0.5, get: function () { return ED.detailRadius; }, set: function (v) { ED.detailRadius = v; }, fmt: function (v) { return v + ' px'; } }));
+    if (!HOST) {                                            // la nitidez final la hace Photoshop (no existe fuera de él)
+      side.appendChild(el('h3', { text: 'Acabado: nitidez / detalle' }));
+      side.appendChild(el('p', { cls: 'note', text: 'Devuelve la textura que la luz aplana. Se aplica en Photoshop al pulsar Aplicar (no se ve en esta vista previa).' }));
+      side.appendChild(slider('Nitidez', { min: 0, max: 100, get: function () { return ED.detail; }, set: function (v) { ED.detail = v; }, fmt: pct }));
+      side.appendChild(slider('Radio', { min: 0.5, max: 20, step: 0.5, get: function () { return ED.detailRadius; }, set: function (v) { ED.detailRadius = v; }, fmt: function (v) { return v + ' px'; } }));
+    }
     side.appendChild(el('h3', { text: 'Luces (' + ED.lights.length + ')' }));
     var list = el('div', { cls: 'elist' });
     ED.lights.forEach(function (x) {
@@ -1624,19 +1637,24 @@
     if (!histo) { histo = el('canvas', { cls: 'histo' }); }
     side.appendChild(histo); histoKey = '';
     side.appendChild(el('h3', { text: 'Crear nueva máscara' }));
-    side.appendChild(el('div', { cls: 'grid3 mtiles' }, ['subject', 'sky', 'background'].map(function (t) {
+    var tiles = ['subject', 'sky', 'background'].filter(typeOK);
+    side.appendChild(el('div', { cls: 'grid3 mtiles' + (tiles.length === 1 ? ' one' : '') }, tiles.map(function (t) {
       return el('button', { cls: 'btn mtile', title: LM.TYPES[t].hint, onclick: function () { addMask(t); } }, [icon(t), LM.TYPES[t].name]);
     })));
-    side.appendChild(el('div', { cls: 'mpeople' }, [el('span', { text: 'Persona:' })].concat(['face', 'skin', 'clothes'].map(function (t) {
+    var people = ['face', 'skin', 'clothes'].filter(typeOK);
+    if (people.length) side.appendChild(el('div', { cls: 'mpeople' }, [el('span', { text: 'Persona:' })].concat(people.map(function (t) {
       return el('button', { cls: 'btn', title: LM.TYPES[t].hint, onclick: function () { addMask(t); } }, [icon(t), LM.TYPES[t].name]);
     }))));
     var rows = el('div', { cls: 'mrows' });
-    ['global', 'brush', 'linear', 'radial', 'luminance', 'color', 'depth'].forEach(function (t) {
+    ['global', 'brush', 'linear', 'radial', 'luminance', 'color', 'depth'].filter(typeOK).forEach(function (t) {
       rows.appendChild(el('button', { cls: 'mrow', title: LM.TYPES[t].hint, onclick: function () { addMask(t); } }, [icon(t), LM.TYPES[t].name]));
     });
     side.appendChild(rows);
-    side.appendChild(el('h3', { text: 'Recetas (varias máscaras de un clic)' }));
-    side.appendChild(el('div', { cls: 'chips' }, LM.RECIPES.map(function (r) { return el('button', { text: r.name, title: r.hint, onclick: function () { addRecipe(r); } }); })));
+    var recs = LM.RECIPES.filter(function (r) { return r.masks.every(function (q) { return typeOK(q.type); }); });
+    if (recs.length) {
+      side.appendChild(el('h3', { text: 'Recetas (varias máscaras de un clic)' }));
+      side.appendChild(el('div', { cls: 'chips' }, recs.map(function (r) { return el('button', { text: r.name, title: r.hint, onclick: function () { addRecipe(r); } }); })));
+    }
     if (!ED.masks.length) { side.appendChild(el('p', { cls: 'note', text: 'Cada máscara lleva sus propios ajustes de luz, color y textura, como en Lightroom.' })); return; }
     side.appendChild(el('h3', { text: 'Máscaras (' + ED.masks.length + ')' }));
     var list = el('div', { cls: 'elist' });
@@ -1738,7 +1756,7 @@
       var g2 = document.createElement('optgroup'); g2.label = OPS[op][1];
       if (op !== 'inter') g2.appendChild(el('option', { value: op + ':brush', text: OPS[op][0] + ' Pincel' + (op === 'sub' ? ' (borrar pintando)' : ' (pintar)') }));
       ['subject', 'sky', 'background', 'face', 'skin', 'clothes', 'linear', 'radial', 'luminance', 'color', 'depth', 'global'].forEach(function (t) {
-        if (op === 'add' && t === 'global') return;
+        if ((op === 'add' && t === 'global') || !typeOK(t)) return;
         g2.appendChild(el('option', { value: op + ':' + t, text: OPS[op][0] + ' ' + LM.TYPES[t].name }));
       });
       sel.appendChild(g2);
@@ -1857,7 +1875,7 @@
 
   // ------------------------------------------------------------------ Photoshop: cargar y aplicar
   function load() {
-    return run('Leyendo Photoshop', function () {
+    return run(HOST ? 'Abriendo la foto' : 'Leyendo Photoshop', function () {
       return jsx('lumen_list').then(function (r) {
         if (!r.open) throw new Error('Abre una foto en Photoshop y pulsa ↻.');
         ED.doc = { name: r.name, w: r.w, h: r.h };
@@ -1959,6 +1977,7 @@
   function devSig() { return JSON.stringify(ED.masks.filter(function (X) { return X.id == null; }).map(function (X) { return X.m; })); }
   function apply() {
     if (!ED.doc || busy) return;
+    if (HOST) { run('Guardando la foto', function () { return HOST.save(renderFinal).then(function (msg) { ED.dirty = false; return msg; }); }); return; }
     // Revelado: las máscaras se calculan aquí y salen como una foto (capa o documento nuevo), no como grupos.
     var dev = ED.moutput !== 'groups';
     var runDev = dev && (ED.mode === 'masks' || devSig() !== ED.devSig0 || ED.masks.some(function (X) { return X.id != null; }) || ED.mdeleted.length > 0);
@@ -2054,6 +2073,41 @@
       catch (e) { url = null; img.src = 'file:///' + f.replace(/^\//, '') + '?t=' + Date.now(); }
     });
   }
+  // Foto final a resolución completa, fuera de Photoshop (app de Android): revelado de las máscaras +
+  // oscurecer + luces, con la misma composición que la vista previa. Devuelve un canvas del tamaño de la foto.
+  function renderFinal() {
+    var act = activeMasks(), f = path.join(os.tmpdir(), 'lumen_final_src'), W, H, c, q;
+    status('Leyendo la foto a resolución completa…', 'busy');
+    return jsx('lumen_develop_source', [f]).then(function () { return loadImageBig(f, 'image/jpeg'); }).then(function (img) {
+      W = img.naturalWidth; H = img.naturalHeight;
+      if (W !== ED.doc.w || H !== ED.doc.h) throw new Error('La foto cambió de tamaño (' + W + '×' + H + '): vuelve a abrirla.');
+      c = document.createElement('canvas'); c.width = W; c.height = H; q = c.getContext('2d'); q.drawImage(img, 0, 0);
+      try { fs.unlinkSync(f); } catch (e) { /* temporal */ }
+      if (!act.length) return null;
+      var src = q.getImageData(0, 0, W, H).data;
+      status('Preparando las máscaras…', 'busy');
+      return maskOutputCtx(act).then(function (ctx) {
+        var layers = act.slice().reverse().map(function (X) {
+          return { adj: LM.effAdj(X.m), curve: X.m.curve, amount: X.m.amount, a: LM.renderMask(X.m, ctx.W, ctx.H, ctx), mw: ctx.W, mh: ctx.H };
+        });
+        return developFull(src, W, H, layers);
+      }).then(function (out) { var id = q.createImageData(W, H); id.data.set(out); q.putImageData(id, 0, 0); });
+    }).then(function () {
+      if (ED.dim > 0) { q.fillStyle = 'rgba(0,0,0,' + ED.dim / 100 + ')'; q.fillRect(0, 0, W, H); }
+      // las luces son suaves: se calculan hasta 2048 px y se amplían con suavizado (como hace Photoshop con el mapa)
+      var k = Math.min(1, 2048 / Math.max(W, H)), lw = Math.max(16, Math.round(W * k)), lh = Math.max(16, Math.round(H * k)), n = 0;
+      q.imageSmoothingEnabled = true;
+      for (var i = ED.lights.length - 1; i >= 0; i--) {
+        var L = ED.lights[i];
+        if (!L.p.visible || !editable(L.p)) continue;
+        status('Pintando las luces… ' + (++n), 'busy');
+        q.globalCompositeOperation = COMP[L.p.blend] || 'screen';
+        q.drawImage(lightCanvas(L.p, lw, lh), 0, 0, W, H);
+        q.globalCompositeOperation = 'source-over';
+      }
+      return c;
+    });
+  }
   function developFull(src, W, H, layers) {
     var out = new Uint8ClampedArray(src.length), long = Math.max(W, H), y = 0;
     return new Promise(function (resolve, reject) {
@@ -2107,6 +2161,7 @@
   }
   function syncFoot() {
     var sel = $('optOutput'), m = ED.mode === 'masks';
+    if (HOST) { sel.style.display = 'none'; $('btnApply').textContent = 'Guardar foto'; $('btnApply').title = 'Guarda la foto con máscaras y luces en la galería'; return; }
     var opts = m ? [['devlayer', 'Exportar: capa revelada sobre la foto'], ['devdoc', 'Exportar: foto nueva (documento aparte)'], ['groups', 'Grupos de capas de ajuste (como antes)']]
       : [['bake', 'Resultado: una capa (foto iluminada)'], ['layers', 'Resultado: capas de luz editables']];
     sel.innerHTML = '';
@@ -2176,5 +2231,5 @@
   syncFoot();
   renderSide(); draw();
   if (CEP) load(); else status('Abre el editor desde Photoshop: panel LUMEN STUDIO › «Abrir editor».', 'err');
-  window.LumenEditor = { ED: ED, exportDevelop: exportDevelop, addMask: addMask, curMask: curMask, MP: MP, useSetup: useSetup, setMode: setMode, planPos: planPos, PL: PL, setGeom: setGeom, geom: geom, view: function () { return VIEW; }, gpuState: function () { return GPUS; }, handles: function () { var L = cur(); return L ? handles(L) : null; } };   // para las pruebas
+  window.LumenEditor = { ED: ED, exportDevelop: exportDevelop, addMask: addMask, curMask: curMask, MP: MP, useSetup: useSetup, setMode: setMode, planPos: planPos, PL: PL, setGeom: setGeom, geom: geom, view: function () { return VIEW; }, gpuState: function () { return GPUS; }, renderFinal: renderFinal, startCrop: function () { startCrop(); }, zoomTo: function (z, x, y) { zoomTo(z, x, y); }, undo: function () { undo(); }, draw: function () { draw(); }, load: function () { return load(); }, status: function (m, k) { status(m, k); }, handles: function () { var L = cur(); return L ? handles(L) : null; } };   // para las pruebas
 })();

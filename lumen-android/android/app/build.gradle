@@ -1,0 +1,60 @@
+plugins {
+    id "com.android.application"
+}
+
+// La interfaz es el editor del plugin de Photoshop + la capa de Android; tools/build_web.js la arma en
+// ../build/www (hay que ejecutarlo antes de compilar) y aquí se copia como assets/www.
+def webSrc = file("../../build/www")
+def webOut = layout.buildDirectory.dir("generated/webassets")
+tasks.register("copyWeb", Copy) {
+    doFirst {
+        if (!webSrc.exists()) throw new GradleException("Falta lumen-android/build/www: ejecuta antes  node lumen-android/tools/build_web.js")
+    }
+    from(webSrc)
+    into(webOut.map { it.dir("www") })
+}
+preBuild.dependsOn("copyWeb")
+
+android {
+    namespace "app.lumenstudio"
+    compileSdk 35
+
+    defaultConfig {
+        applicationId "app.lumenstudio"
+        minSdk 26
+        targetSdk 35
+        versionCode 1
+        versionName "1.0.0"
+    }
+
+    signingConfigs {
+        release {
+            // Clave propia para instalar por fuera de Google Play (sideload).
+            // Para publicar en Play Store usa una clave privada que no esté en el repositorio.
+            storeFile file("../keystore/lumen.jks")
+            storePassword "lumenstudio"
+            keyAlias "lumen"
+            keyPassword "lumenstudio"
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release
+        }
+    }
+
+    sourceSets {
+        main { assets.srcDirs += [webOut] }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation "androidx.webkit:webkit:1.12.1"
+}

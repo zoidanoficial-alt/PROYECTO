@@ -1,0 +1,77 @@
+name: LUMEN Android
+
+on:
+  push:
+    branches: [claude/hopeful-hawking-hwp68i]
+    paths:
+      - "lumen-android/**"
+      - "lumen-studio/com.fotoneando.lumen/client/**"
+      - ".github/workflows/lumen-android.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: lumen-android
+  cancel-in-progress: false
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Armar la interfaz y probarla en un teléfono simulado
+        run: |
+          node lumen-studio/tests/engine.test.js
+          node lumen-android/tools/build_web.js
+          for f in lumen-android/build/www/*.js lumen-android/build/www/js/*.js; do node --check "$f"; done
+          npm install --no-save --prefix /tmp/pw playwright@1.49.1
+          npx --prefix /tmp/pw playwright install --with-deps chromium
+          NODE_PATH=/tmp/pw/node_modules node lumen-android/tests/app.e2e.js
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.10.2"
+      - name: Compilar APK
+        run: gradle -p lumen-android/android assembleRelease --no-daemon
+      - name: Preparar APK
+        run: cp lumen-android/android/app/build/outputs/apk/release/app-release.apk LUMEN.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LUMEN-apk
+          path: LUMEN.apk
+
+      - name: Publicar descarga
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          NOTES="LUMEN STUDIO para Android: luces de estudio y revelado con máscaras en el teléfono. Las fotos se guardan en Imágenes/LUMEN (la original no se toca). Descárgala desde el móvil, ábrela y permite «Instalar apps desconocidas» si Android lo pide. Compilada automáticamente desde ${{ github.sha }}."
+          # borradores huérfanos de ejecuciones anteriores
+          for id in $(gh api "repos/${{ github.repository }}/releases?per_page=100" --jq '.[] | select(.draft and (.name | startswith("LUMEN para Android"))) | .id'); do
+            gh api -X DELETE "repos/${{ github.repository }}/releases/$id" || true
+          done
+          # la etiqueta se mueve a este commit (borrarla y crearla a la vez deja la descarga en borrador)
+          gh release delete lumen-android --yes || true
+          git tag -f lumen-android "${{ github.sha }}"
+          git push -f origin refs/tags/lumen-android
+          gh release create lumen-android LUMEN.apk --verify-tag --prerelease \
+            --title "LUMEN para Android" --notes "$NOTES"
+          for i in 1 2 3 4 5; do
+            for id in $(gh api "repos/${{ github.repository }}/releases?per_page=100" --jq '.[] | select(.draft and (.name | startswith("LUMEN para Android"))) | .id'); do
+              gh api -X PATCH "repos/${{ github.repository }}/releases/$id" -F draft=false -f tag_name=lumen-android || true
+            done
+            if curl -sfIL -o /dev/null "https://github.com/${{ github.repository }}/releases/download/lumen-android/LUMEN.apk"; then echo "descarga OK"; exit 0; fi
+            sleep 5
+          done
+          echo "La descarga no quedó publicada"; exit 1

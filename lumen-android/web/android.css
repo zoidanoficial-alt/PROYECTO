@@ -1,0 +1,45 @@
+/* LUMEN para Android: el editor de escritorio adaptado a pantalla táctil.
+   Vertical: foto arriba, controles abajo. Horizontal (o tablet): foto a la izquierda, controles a la derecha. */
+body.android { height: 100vh; height: 100dvh; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; }
+body.android input, body.android .ctlnum { -webkit-user-select: text; user-select: text; }
+
+/* cabecera: marca + abrir foto + ocultar panel. Lo de escritorio (atajos, tamaños de ventana) no aplica. */
+body.android .etop { padding: 6px 10px; padding-top: max(6px, env(safe-area-inset-top)); }
+body.android .etop .sub, body.android .ehelp { display: none; }
+body.android .docname { flex: 1; min-width: 0; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 11px; margin-left: 8px; }
+body.android #btnKeys, body.android #winMini, body.android #winSmall, body.android #winNormal, body.android #winFull { display: none; }
+body.android .etop .ewin .btn { min-height: 36px; padding: 4px 10px; }
+
+/* pie: sólo estado, deshacer/rehacer y guardar. */
+body.android .efoot { flex-wrap: wrap; padding: 6px 8px; padding-bottom: max(6px, env(safe-area-inset-bottom)); gap: 6px; }
+body.android .efoot > * + * { margin-left: 0; }
+body.android .efoot .status { flex: 1 1 100%; order: -1; font-size: 11.5px; white-space: normal; max-height: 3.2em; overflow: hidden; }
+body.android .efoot .chk { font-size: 12px; }
+body.android #btnReload, body.android #btnCancel, body.android #optOutput { display: none; }
+body.android .efoot .btn { min-height: 40px; min-width: 44px; }
+body.android .efoot .btn.primary { margin-left: auto; min-width: 130px; }
+
+/* controles más grandes para el dedo */
+body.android .btn { min-height: 38px; }
+body.android .ctl input[type=range] { height: 28px; }
+body.android .ctl input[type=range]::-webkit-slider-thumb { width: 22px; height: 22px; }
+body.android .mrow { padding: 10px 6px; font-size: 13px; }
+body.android .elist .layer { min-height: 40px; }
+body.android .mtiles.one { grid-template-columns: 1fr; }
+
+/* vertical: foto arriba (55 % de la altura), panel abajo con su propio desplazamiento */
+@media (orientation: portrait), (max-width: 700px) {
+  body.android .ebody { flex-direction: column; }
+  body.android .eview { flex: none; height: 52vh; height: 52dvh; }
+  body.android .eside { width: auto; flex: 1; min-height: 0; border-left: 0; border-top: 1px solid var(--line); padding: 8px 12px 16px; }
+  body.android.noside .eview { flex: 1; height: auto; }
+}
+body.android.noside .eside { display: none; }
+
+/* pantalla de inicio */
+.astart { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; background: var(--bg, #121317); padding: 24px; }
+.astart .abox { max-width: 360px; text-align: center; }
+.astart .brand { font-size: 22px; justify-content: center; margin-bottom: 14px; }
+.astart p { color: var(--muted); line-height: 1.5; }
+.astart .abig { display: inline-flex; align-items: center; justify-content: center; position: relative; overflow: hidden; font-size: 16px; padding: 14px 28px; margin: 14px 0; min-width: 200px; }
+.astart .abig input { position: absolute; inset: 0; opacity: 0; font-size: 200px; cursor: pointer; }
