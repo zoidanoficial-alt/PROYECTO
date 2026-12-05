@@ -1,0 +1,97 @@
+package com.zoidan.cantaconmigo;
+
+/** Ejercicio vocal: secuencia de intervalos (semitonos sobre la tónica) con duraciones en pulsos. */
+final class Exercise {
+    final String id;
+    final String title;
+    final String description;
+    final int[] steps;
+    final double[] beats;
+    final double secPerBeat;
+
+    Exercise(String id, String title, String description, int[] steps, double[] beats, double bpm) {
+        this.id = id;
+        this.title = title;
+        this.description = description;
+        this.steps = steps;
+        this.beats = beats;
+        this.secPerBeat = 60.0 / bpm;
+    }
+
+    double totalSeconds() {
+        double t = 0;
+        for (double b : beats) {
+            t += b * secPerBeat;
+        }
+        return t;
+    }
+
+    double startOf(int i) {
+        double t = 0;
+        for (int k = 0; k < i; k++) {
+            t += beats[k] * secPerBeat;
+        }
+        return t;
+    }
+
+    double durOf(int i) {
+        return beats[i] * secPerBeat;
+    }
+
+    int minStep() {
+        int m = Integer.MAX_VALUE;
+        for (int s : steps) {
+            m = Math.min(m, s);
+        }
+        return m;
+    }
+
+    int maxStep() {
+        int m = Integer.MIN_VALUE;
+        for (int s : steps) {
+            m = Math.max(m, s);
+        }
+        return m;
+    }
+
+    private static double[] ones(int n, double last) {
+        double[] b = new double[n];
+        for (int i = 0; i < n; i++) {
+            b[i] = 1;
+        }
+        b[n - 1] = last;
+        return b;
+    }
+
+    static final Exercise[] ALL = {
+        new Exercise("larga", "1 · Notas largas",
+            "Mantén cada nota estable, sin que suba ni baje. Respira antes de empezar y usa la vocal «a».",
+            new int[]{0, 2, 4}, new double[]{4, 4, 4}, 80),
+        new Exercise("tres", "2 · Tres notas",
+            "Do-Re-Mi-Re-Do. Pasa de una nota a otra con suavidad, como subiendo una escalera pequeña.",
+            new int[]{0, 2, 4, 2, 0}, ones(5, 2), 90),
+        new Exercise("cinco", "3 · Escala de cinco notas",
+            "Sube y baja cinco notas. Mantén el mismo volumen arriba y abajo.",
+            new int[]{0, 2, 4, 5, 7, 5, 4, 2, 0}, ones(9, 2), 100),
+        new Exercise("arpegio", "4 · Arpegio mayor",
+            "Saltos de un acorde mayor (Do-Mi-Sol-Do). Piensa la nota antes de cantarla.",
+            new int[]{0, 4, 7, 12, 7, 4, 0}, ones(7, 2), 84),
+        new Exercise("menor", "5 · Escala menor",
+            "Cinco notas en modo menor: fíjate en la tercera, medio tono más baja.",
+            new int[]{0, 2, 3, 5, 7, 5, 3, 2, 0}, ones(9, 2), 100),
+        new Exercise("intervalos", "6 · Intervalos desde la tónica",
+            "Vuelve siempre a la nota base: tercera, quinta y octava.",
+            new int[]{0, 4, 0, 7, 0, 12, 0}, ones(7, 2), 76),
+        new Exercise("mayor", "7 · Escala mayor completa",
+            "Una octava completa. Respira en el punto más alto si lo necesitas.",
+            new int[]{0, 2, 4, 5, 7, 9, 11, 12, 11, 9, 7, 5, 4, 2, 0}, ones(15, 2), 112),
+        new Exercise("estrellita", "8 · Melodía: Estrellita",
+            "Canción tradicional (dominio público). Une todo lo aprendido.",
+            new int[]{0, 0, 7, 7, 9, 9, 7, 5, 5, 4, 4, 2, 2, 0},
+            new double[]{1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 1, 2}, 100),
+        new Exercise("oda", "9 · Melodía: Himno de la alegría",
+            "Beethoven (dominio público). Atención al ritmo del final.",
+            new int[]{4, 4, 5, 7, 7, 5, 4, 2, 0, 0, 2, 4, 4, 2, 2},
+            new double[]{1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1.5, 0.5, 2}, 104),
+    };
+}
