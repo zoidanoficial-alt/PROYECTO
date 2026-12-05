@@ -8,6 +8,9 @@ final class Exercise {
     final int[] steps;
     final double[] beats;
     final double secPerBeat;
+    final double[] starts;
+    final double[] durs;
+    final String[] lyrics;
 
     Exercise(String id, String title, String description, int[] steps, double[] beats, double bpm) {
         this.id = id;
@@ -16,26 +19,71 @@ final class Exercise {
         this.steps = steps;
         this.beats = beats;
         this.secPerBeat = 60.0 / bpm;
+        this.starts = new double[steps.length];
+        this.durs = new double[steps.length];
+        this.lyrics = null;
+        double t = 0;
+        for (int i = 0; i < steps.length; i++) {
+            starts[i] = t;
+            durs[i] = beats[i] * secPerBeat;
+            t += durs[i];
+        }
+    }
+
+    /** Canción: notas MIDI absolutas (usar con tónica 0), tiempos en segundos y letra opcional. */
+    Exercise(String id, String title, int[] keys, double[] starts, double[] durs, String[] lyrics) {
+        this.id = id;
+        this.title = title;
+        this.description = "";
+        this.steps = keys;
+        this.beats = durs;
+        this.secPerBeat = 0.5;
+        this.starts = starts;
+        this.durs = durs;
+        this.lyrics = lyrics;
     }
 
     double totalSeconds() {
-        double t = 0;
-        for (double b : beats) {
-            t += b * secPerBeat;
-        }
-        return t;
+        int n = steps.length;
+        return n == 0 ? 0 : starts[n - 1] + durs[n - 1];
     }
 
     double startOf(int i) {
-        double t = 0;
-        for (int k = 0; k < i; k++) {
-            t += beats[k] * secPerBeat;
-        }
-        return t;
+        return starts[i];
     }
 
     double durOf(int i) {
-        return beats[i] * secPerBeat;
+        return durs[i];
+    }
+
+    /** Índice de la nota que suena en t, o -1 (búsqueda binaria). */
+    int indexAt(double t) {
+        int lo = 0, hi = steps.length - 1, found = -1;
+        while (lo <= hi) {
+            int mid = (lo + hi) >>> 1;
+            if (starts[mid] <= t) {
+                found = mid;
+                lo = mid + 1;
+            } else {
+                hi = mid - 1;
+            }
+        }
+        return found >= 0 && t < starts[found] + durs[found] ? found : -1;
+    }
+
+    /** Primera nota que empieza después de t, o -1. */
+    int nextAfter(double t) {
+        int lo = 0, hi = steps.length - 1, found = -1;
+        while (lo <= hi) {
+            int mid = (lo + hi) >>> 1;
+            if (starts[mid] > t) {
+                found = mid;
+                hi = mid - 1;
+            } else {
+                lo = mid + 1;
+            }
+        }
+        return found;
     }
 
     int minStep() {

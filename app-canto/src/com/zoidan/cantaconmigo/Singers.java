@@ -14,6 +14,7 @@ final class Singers {
         final int tessHigh;
         final String techniques;
         final String songs;
+        String range = "Sin dato fiable publicado";
 
         Singer(String name, String voice, int tessLow, int tessHigh, String techniques, String songs) {
             this.name = name;
@@ -23,18 +24,36 @@ final class Singers {
             this.techniques = techniques;
             this.songs = songs;
         }
+
+        Singer range(String r) {
+            range = r;
+            return this;
+        }
     }
 
     static final Singer[] ALL = {
-        new Singer("Luis Miguel", "Tenor ligero", 47, 69,
-            "Legato largo en boleros, vibrato controlado al final de frase, agudos brillantes en voz mixta y falsete limpio.",
-            "«La incondicional», «Hasta que me olvides», «Contigo en la distancia», «Ahora te puedes marchar»"),
-        new Singer("Justin Bieber", "Tenor ligero", 48, 67,
+        new Singer("Luis Miguel", "Tenor ligero", 50, 69,
+            "Legato largo en boleros, vibrato controlado al final de frase, agudos brillantes en voz mixta y falsete limpio; gran control de pecho y cabeza.",
+            "«La incondicional», «Hasta que me olvides», «Contigo en la distancia», «Ahora te puedes marchar», «Suave»")
+            .range("Sol2 – Fa6 (estimación citada); en sus canciones, Sol2 – Re#5"),
+        new Singer("Michael Jackson", "Tenor (alto / lírico)", 52, 71,
+            "Ataques rítmicos y «hipos» vocales, falsete muy limpio, belting brillante y fraseo pegado al ritmo.",
+            "«Human Nature», «Rock with You», «Man in the Mirror», «Billie Jean», «You Are Not Alone»")
+            .range("Mi2 – Si5 según su profesor Seth Riggs (citado por fans); otras estimaciones Fa2 – Fa6"),
+        new Singer("Justin Bieber", "Tenor", 48, 67,
             "Voz mixta ligera, falsete aireado, adornos (riffs) de R&B y fraseo rítmico muy pegado al pulso.",
-            "«Love Yourself», «Holy», «Ghost», «Peaches»"),
-        new Singer("George Michael", "Barítono lírico", 45, 65,
-            "Calidez en la zona media, melismas de soul, gran control dinámico y belting sin perder el color.",
-            "«Careless Whisper», «Faith», «Kissing a Fool», «Father Figure»"),
+            "«Love Yourself», «Holy», «Ghost», «Peaches», «Sorry»")
+            .range("La2 – Fa5 en grabaciones; estimaciones más amplias Fa2 – Re6"),
+        new Singer("Reik (Jesús Navarro)", "Voz clara y ligera con falsete (clasificación no confirmada)", 50, 69,
+            "Voz limpia y elástica, falsete sano en los agudos, baladas pop con notas largas.",
+            "«Yo quisiera», «Noviembre sin ti», «Inolvidable», «Me duele amarte», «Creo en ti»"),
+        new Singer("George Michael", "Tenor / barítono (se le describe de ambas formas)", 47, 67,
+            "Calidez en la zona media, melismas de soul, gran control dinámico y agudos sostenidos muy expresivos.",
+            "«Careless Whisper», «Faith», «Kissing a Fool», «Father Figure», «One More Try»"),
+        new Singer("Janet Jackson", "Mezzosoprano (aprox.)", 57, 74,
+            "Voz suave y aireada, mucho ritmo y estilo, armonías vocales en capas y articulación precisa.",
+            "«That's the Way Love Goes», «Again», «Together Again», «Any Time, Any Place»")
+            .range("Fa3 – Do#6 (estimación)"),
         new Singer("Freddie Mercury", "Barítono con agudos de tenor", 48, 69,
             "Vibrato rápido, belting potente, cambios dinámicos teatrales y articulación muy clara.",
             "«Love of My Life», «Somebody to Love», «Crazy Little Thing Called Love»"),

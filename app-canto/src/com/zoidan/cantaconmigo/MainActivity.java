@@ -2,8 +2,13 @@ package com.zoidan.cantaconmigo;
 
 import android.Manifest;
 import android.app.Activity;
+import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
+import android.database.Cursor;
+import android.media.MediaPlayer;
+import android.net.Uri;
+import android.provider.OpenableColumns;
 import android.media.AudioManager;
 import android.os.Bundle;
 import android.os.Handler;
@@ -20,8 +25,19 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Calendar;
+import java.util.List;
 import java.util.Random;
 
 public class MainActivity extends Activity {
@@ -30,6 +46,7 @@ public class MainActivity extends Activity {
     static final String[] VOICE_NAMES = {"Bajo", "Barítono", "Tenor", "Contralto", "Mezzosoprano", "Soprano"};
     static final int[] VOICE_TONIC = {45, 48, 52, 55, 57, 62};
     static final int[] VOICE_MID = {52, 57, 60, 63, 66, 69};
+    static final int[][] VOICE_TESS = {{41, 60}, {45, 64}, {48, 67}, {53, 72}, {57, 76}, {60, 79}};
     static final String[] VOICE_RANGE = {"Mi2 – Mi4", "La2 – La4", "Do3 – Do5", "Fa3 – Fa5", "La3 – La5", "Do4 – Do6"};
 
     private final Handler handler = new Handler(Looper.getMainLooper());
@@ -91,6 +108,7 @@ public class MainActivity extends Activity {
         mic.stop();
         synth.stop();
         harmony.stop();
+        releasePlayer();
         activeListener = null;
         handler.removeCallbacksAndMessages(null);
         root.removeAllViews();
@@ -102,6 +120,7 @@ public class MainActivity extends Activity {
         mic.stop();
         synth.stop();
         harmony.set(new float[0], 0, false);
+        releasePlayer();
     }
 
     @Override
@@ -276,6 +295,12 @@ public class MainActivity extends Activity {
             @Override
             public void run() {
                 showTuner();
+            }
+        })), Ui.matchWrap(10));
+        c.addView(Ui.card(this, "🎤", "Canciones", "Importa karaokes y canta tus canciones estilo Guitar Hero", nav(new Runnable() {
+            @Override
+            public void run() {
+                showSongs();
             }
         })), Ui.matchWrap(10));
         c.addView(Ui.card(this, "🎮", "Reto en vivo", "Tu voz es el instrumento: puntos, combos y vibrato", nav(new Runnable() {
@@ -767,6 +792,13 @@ public class MainActivity extends Activity {
             c.addView(Ui.text(this, "Tu último rango medido: " + Notes.name(low) + " – "
                     + Notes.name(prefs.getInt("rangeHigh", low)), 14, Ui.ACCENT2, true), Ui.matchWrap(8));
         }
+        c.addView(Ui.card(this, "✏️", "Ajustar mi rango a mano", "Elige tus notas grave, aguda y tu zona cómoda", nav(new Runnable() {
+            @Override
+            public void run() {
+                showRangeEditor();
+            }
+        })), Ui.matchWrap(12));
+        c.addView(section("O elige un tipo de voz"), Ui.matchWrap(18));
         for (int i = 0; i < VOICE_NAMES.length; i++) {
             final int idx = i;
             boolean sel = idx == voice();
@@ -775,7 +807,9 @@ public class MainActivity extends Activity {
                     new View.OnClickListener() {
                         @Override
                         public void onClick(View v) {
-                            prefs.edit().putInt("voice", idx).putInt("tonic", VOICE_TONIC[idx]).apply();
+                            prefs.edit().putInt("voice", idx).putInt("tonic", VOICE_TONIC[idx])
+                                    .putInt("tessLow", VOICE_TESS[idx][0]).putInt("tessHigh", VOICE_TESS[idx][1]).apply();
+                            Toast.makeText(MainActivity.this, "Tipo de voz: " + VOICE_NAMES[idx], Toast.LENGTH_SHORT).show();
                             synth.play(Synth.note(VOICE_TONIC[idx], 1.0));
                             back();
                         }
@@ -1084,6 +1118,12 @@ public class MainActivity extends Activity {
                 + "cómodamente (tu tesitura), el color de tu voz y cómo produces las notas. Tómalo como una orientación.",
                 13, Ui.SUB, false), Ui.matchWrap(10));
         c.addView(me, Ui.matchWrap(8));
+        c.addView(Ui.button(this, "✏️  Cambiar mi rango o tipo de voz", Ui.CARD2, nav(new Runnable() {
+            @Override
+            public void run() {
+                showVoicePicker();
+            }
+        })), Ui.matchWrap(10));
 
         c.addView(section("Cantantes con una tesitura parecida"), Ui.matchWrap(20));
         final int ftl = tl;
@@ -1114,7 +1154,7 @@ public class MainActivity extends Activity {
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
         col.addView(Ui.text(this, s.name, 18, Ui.TEXT, true));
-        col.addView(Ui.text(this, s.voice + " · tesitura aprox. " + Notes.name(s.tessLow) + " – " + Notes.name(s.tessHigh), 13, Ui.SUB, false));
+        col.addView(Ui.text(this, s.voice + " · zona cómoda aprox. " + Notes.name(s.tessLow) + " – " + Notes.name(s.tessHigh), 13, Ui.SUB, false));
         row.addView(col, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         int pct = Math.round(m[0] * 100);
         row.addView(Ui.text(this, pct + "%", 22, pct >= 70 ? Ui.GREEN : pct >= 40 ? Ui.ORANGE : Ui.SUB, true));
@@ -1123,8 +1163,708 @@ public class MainActivity extends Activity {
             box.addView(Ui.text(this, m[1] < 0 ? "↓ Te queda mejor una octava más abajo" : "↑ Te queda mejor una octava más arriba",
                     13, Ui.ACCENT2, false), Ui.matchWrap(6));
         }
+        box.addView(Ui.text(this, "Rango citado: " + s.range, 13, Ui.SUB, false), Ui.matchWrap(6));
         box.addView(Ui.text(this, "Técnicas características: " + s.techniques, 14, Ui.TEXT, false), Ui.matchWrap(8));
         box.addView(Ui.text(this, "Para practicar: " + s.songs, 14, Ui.SUB, false), Ui.matchWrap(6));
         return box;
+    }
+
+    // ---------------------------------------------------------------- canciones (MIDI / KAR)
+
+    private static final int REQ_IMPORT = 11;
+
+    /** Canción importada; las notas se leen del archivo MIDI guardado en la app. */
+    private static final class SongInfo {
+        String id;
+        String name;
+        String artist;
+        int track = -1;
+        int ch = -1;
+        int transpose;
+        boolean guide = true;
+        boolean backing = true;
+    }
+
+    private MediaPlayer player;
+
+    private ArrayList<SongInfo> loadSongs() {
+        ArrayList<SongInfo> list = new ArrayList<SongInfo>();
+        try {
+            JSONArray a = new JSONArray(prefs.getString("songs", "[]"));
+            for (int i = 0; i < a.length(); i++) {
+                JSONObject o = a.getJSONObject(i);
+                SongInfo s = new SongInfo();
+                s.id = o.getString("id");
+                s.name = o.optString("name", "Canción");
+                s.artist = o.optString("artist", "");
+                s.track = o.optInt("track", -1);
+                s.ch = o.optInt("ch", -1);
+                s.transpose = o.optInt("transpose", 0);
+                s.guide = o.optBoolean("guide", true);
+                s.backing = o.optBoolean("backing", true);
+                list.add(s);
+            }
+        } catch (JSONException ignored) {
+            // lista vacía
+        }
+        return list;
+    }
+
+    private void saveSong(SongInfo song, boolean delete) {
+        ArrayList<SongInfo> list = loadSongs();
+        JSONArray a = new JSONArray();
+        boolean found = false;
+        try {
+            for (SongInfo s : list) {
+                if (s.id.equals(song.id)) {
+                    found = true;
+                    if (delete) {
+                        continue;
+                    }
+                    s = song;
+                }
+                a.put(songJson(s));
+            }
+            if (!found && !delete) {
+                a.put(songJson(song));
+            }
+        } catch (JSONException ignored) {
+            return;
+        }
+        prefs.edit().putString("songs", a.toString()).apply();
+    }
+
+    private static JSONObject songJson(SongInfo s) throws JSONException {
+        JSONObject o = new JSONObject();
+        o.put("id", s.id);
+        o.put("name", s.name);
+        o.put("artist", s.artist);
+        o.put("track", s.track);
+        o.put("ch", s.ch);
+        o.put("transpose", s.transpose);
+        o.put("guide", s.guide);
+        o.put("backing", s.backing);
+        return o;
+    }
+
+    private File songFile(SongInfo s) {
+        File dir = new File(getFilesDir(), "songs");
+        dir.mkdirs();
+        return new File(dir, s.id + ".mid");
+    }
+
+    private static byte[] readAll(InputStream in, int max) throws IOException {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        byte[] buf = new byte[8192];
+        int n;
+        while ((n = in.read(buf)) > 0) {
+            out.write(buf, 0, n);
+            if (out.size() > max) {
+                throw new IOException("Archivo demasiado grande");
+            }
+        }
+        return out.toByteArray();
+    }
+
+    private MidiFile loadMidi(SongInfo s) {
+        try {
+            FileInputStream in = new FileInputStream(songFile(s));
+            try {
+                return MidiFile.parse(readAll(in, 4 << 20));
+            } finally {
+                in.close();
+            }
+        } catch (IOException e) {
+            return null;
+        }
+    }
+
+    private static MidiFile.Part findPart(List<MidiFile.Part> parts, SongInfo s) {
+        for (MidiFile.Part p : parts) {
+            if (p.track == s.track && p.ch == s.ch) {
+                return p;
+            }
+        }
+        return parts.isEmpty() ? null : parts.get(0);
+    }
+
+    private void showSongs() {
+        LinearLayout c = page("Canciones", true, true);
+        c.addView(Ui.text(this, "Importa canciones en formato MIDI o karaoke (.kar). La app encuentra la pista de la voz, "
+                + "muestra la letra y te pone a cantar estilo Guitar Hero con el acompañamiento.", 14, Ui.SUB, false), Ui.matchWrap(6));
+        c.addView(Ui.button(this, "＋  Importar canción (MIDI / KAR)", Ui.ACCENT, new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                i.addCategory(Intent.CATEGORY_OPENABLE);
+                i.setType("*/*");
+                try {
+                    startActivityForResult(i, REQ_IMPORT);
+                } catch (Exception e) {
+                    Toast.makeText(MainActivity.this, "No encontré un selector de archivos.", Toast.LENGTH_LONG).show();
+                }
+            }
+        }), Ui.matchWrap(14));
+
+        ArrayList<SongInfo> songs = loadSongs();
+        if (!songs.isEmpty()) {
+            c.addView(section("Tus canciones"), Ui.matchWrap(20));
+        }
+        for (final SongInfo s : songs) {
+            int best = prefs.getInt("live_song_" + s.id, -1);
+            String sub = (s.artist.length() > 0 ? s.artist + "  ·  " : "") + (best < 0 ? "sin jugar" : "récord " + best + " pts");
+            c.addView(Ui.card(this, "🎤", s.name, sub, nav(new Runnable() {
+                @Override
+                public void run() {
+                    showSong(s.id);
+                }
+            })), Ui.matchWrap(10));
+        }
+
+        c.addView(section("¿De dónde saco las canciones?"), Ui.matchWrap(22));
+        TextView how = Ui.text(this, "Busca el archivo de karaoke de la canción («nombre de la canción + artista + kar» o «+ midi»), "
+                + "o usa los que tengas de un programa o tienda de karaoke. Los .kar son los mejores porque traen la letra. "
+                + "Descárgalo al teléfono y pulsa «Importar». Solo se guarda dentro de la app.", 14, Ui.TEXT, false);
+        how.setPadding(Ui.dp(16), Ui.dp(14), Ui.dp(16), Ui.dp(14));
+        how.setBackground(Ui.round(Ui.CARD, 18));
+        c.addView(how, Ui.matchWrap(10));
+
+        c.addView(section("Ideas de tus artistas"), Ui.matchWrap(22));
+        String[] wanted = {"Luis Miguel", "Michael Jackson", "Justin Bieber", "Reik (Jesús Navarro)", "George Michael", "Janet Jackson"};
+        for (String w : wanted) {
+            for (Singers.Singer sg : Singers.ALL) {
+                if (sg.name.equals(w)) {
+                    TextView t = Ui.text(this, sg.name + "\n" + sg.songs, 14, Ui.SUB, false);
+                    t.setPadding(Ui.dp(16), Ui.dp(12), Ui.dp(16), Ui.dp(12));
+                    t.setBackground(Ui.round(Ui.CARD, 16));
+                    c.addView(t, Ui.matchWrap(8));
+                }
+            }
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != REQ_IMPORT || resultCode != RESULT_OK || data == null || data.getData() == null) {
+            return;
+        }
+        Uri uri = data.getData();
+        try {
+            InputStream in = getContentResolver().openInputStream(uri);
+            if (in == null) {
+                throw new IOException("No se pudo abrir");
+            }
+            byte[] bytes;
+            try {
+                bytes = readAll(in, 4 << 20);
+            } finally {
+                in.close();
+            }
+            MidiFile m = MidiFile.parse(bytes);
+            List<MidiFile.Part> parts = m.parts();
+            if (parts.isEmpty()) {
+                throw new IOException("El archivo no tiene notas");
+            }
+            SongInfo s = new SongInfo();
+            s.id = Long.toString(System.currentTimeMillis(), 36);
+            String display = displayName(uri);
+            s.name = m.title != null && m.title.length() > 0 ? m.title : display;
+            s.artist = m.artist != null ? m.artist : "";
+            s.track = parts.get(0).track;
+            s.ch = parts.get(0).ch;
+            FileOutputStream out = new FileOutputStream(songFile(s));
+            try {
+                out.write(bytes);
+            } finally {
+                out.close();
+            }
+            MidiFile.Melody mel = m.melody(parts.get(0));
+            s.transpose = suggestTranspose(mel)[0];
+            saveSong(s, false);
+            final String id = s.id;
+            go(new Runnable() {
+                @Override
+                public void run() {
+                    showSong(id);
+                }
+            });
+        } catch (IOException e) {
+            Toast.makeText(this, "No pude leer la canción: " + e.getMessage()
+                    + ". Debe ser un archivo MIDI (.mid) o karaoke (.kar).", Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private String displayName(Uri uri) {
+        String name = "Canción";
+        Cursor cur = null;
+        try {
+            cur = getContentResolver().query(uri, new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null);
+            if (cur != null && cur.moveToFirst()) {
+                name = cur.getString(0);
+            }
+        } catch (Exception ignored) {
+            // nombre por defecto
+        } finally {
+            if (cur != null) {
+                cur.close();
+            }
+        }
+        int dot = name.lastIndexOf('.');
+        return dot > 0 ? name.substring(0, dot) : name;
+    }
+
+    private int[] userTessitura() {
+        int tl = prefs.getInt("tessLow", -1);
+        int th = prefs.getInt("tessHigh", -1);
+        if (tl < 0 || th <= tl) {
+            tl = tonic();
+            th = tonic() + 15;
+        }
+        return new int[]{tl, th};
+    }
+
+    /**
+     * Tono sugerido: {semitonos (-6..6), octava (-12, 0, 12), % de notas dentro de tu tesitura}.
+     * La octava solo cambia dónde se dibuja; la puntuación acepta cualquier octava.
+     */
+    private int[] suggestTranspose(MidiFile.Melody mel) {
+        int[] t = userTessitura();
+        int[] best = {0, 0, -1};
+        float bestScore = -1;
+        for (int semi = -6; semi <= 6; semi++) {
+            for (int oct = -12; oct <= 12; oct += 12) {
+                int in = 0;
+                for (int k : mel.keys) {
+                    int m = k + semi + oct;
+                    if (m >= t[0] && m <= t[1]) {
+                        in++;
+                    }
+                }
+                float frac = mel.keys.length == 0 ? 0 : in / (float) mel.keys.length;
+                float score = frac - Math.abs(semi) * 0.012f - (oct != 0 ? 0.005f : 0);
+                if (score > bestScore) {
+                    bestScore = score;
+                    best = new int[]{semi, oct, Math.round(frac * 100)};
+                }
+            }
+        }
+        return best;
+    }
+
+    private static int[] minMax(int[] keys) {
+        int lo = 127, hi = 0;
+        for (int k : keys) {
+            lo = Math.min(lo, k);
+            hi = Math.max(hi, k);
+        }
+        return new int[]{lo, hi};
+    }
+
+    private SongInfo findSong(String id) {
+        for (SongInfo s : loadSongs()) {
+            if (s.id.equals(id)) {
+                return s;
+            }
+        }
+        return null;
+    }
+
+    private void showSong(final String id) {
+        final SongInfo s = findSong(id);
+        if (s == null) {
+            back();
+            return;
+        }
+        final MidiFile m = loadMidi(s);
+        LinearLayout c = page(s.name, true, true);
+        if (m == null) {
+            c.addView(Ui.text(this, "No pude abrir el archivo de esta canción.", 15, Ui.RED, false), Ui.matchWrap(10));
+            return;
+        }
+        final List<MidiFile.Part> parts = m.parts();
+        MidiFile.Part part = findPart(parts, s);
+        if (part == null) {
+            c.addView(Ui.text(this, "Esta canción no tiene notas que cantar.", 15, Ui.RED, false), Ui.matchWrap(10));
+            return;
+        }
+        MidiFile.Melody mel = m.melody(part);
+        int[] mm = minMax(mel.keys);
+        int[] tess = userTessitura();
+        int[] sug = suggestTranspose(mel);
+        int inRange = 0;
+        int oct = suggestOctave(mel, s.transpose);
+        for (int k : mel.keys) {
+            int x = k + s.transpose + oct;
+            if (x >= tess[0] && x <= tess[1]) {
+                inRange++;
+            }
+        }
+        int pct = mel.keys.length == 0 ? 0 : Math.round(100f * inRange / mel.keys.length);
+
+        LinearLayout info = new LinearLayout(this);
+        info.setOrientation(LinearLayout.VERTICAL);
+        info.setPadding(Ui.dp(16), Ui.dp(16), Ui.dp(16), Ui.dp(16));
+        info.setBackground(Ui.round(Ui.CARD, 18));
+        if (s.artist.length() > 0) {
+            info.addView(Ui.text(this, s.artist, 15, Ui.ACCENT2, true));
+        }
+        info.addView(Ui.text(this, "Melodía original: " + Notes.full(mm[0]) + " – " + Notes.full(mm[1])
+                + "  ·  " + mel.keys.length + " notas" + (m.lyrics.isEmpty() ? "" : "  ·  con letra"), 14, Ui.TEXT, false), Ui.matchWrap(6));
+        info.addView(Ui.text(this, "Tu tesitura: " + Notes.name(tess[0]) + " – " + Notes.name(tess[1]), 14, Ui.TEXT, false), Ui.matchWrap(4));
+        info.addView(Ui.text(this, "Con el tono actual, " + pct + "% de las notas caen en tu zona cómoda"
+                + (oct < 0 ? " (cantándola una octava abajo)" : oct > 0 ? " (cantándola una octava arriba)" : "") + ".",
+                14, pct >= 80 ? Ui.GREEN : pct >= 55 ? Ui.ORANGE : Ui.RED, true), Ui.matchWrap(6));
+        info.addView(Ui.text(this, "Tono sugerido para ti: " + (sug[0] > 0 ? "+" : "") + sug[0] + " semitonos (" + sug[2] + "% en tu zona).",
+                13.5f, Ui.SUB, false), Ui.matchWrap(4));
+        c.addView(info, Ui.matchWrap(10));
+
+        final int idx = parts.indexOf(part);
+        c.addView(Ui.button(this, "Pista de voz: " + part.name + " (" + part.notes.size() + " notas)  ▸", Ui.CARD2, new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                MidiFile.Part next = parts.get((idx + 1) % parts.size());
+                s.track = next.track;
+                s.ch = next.ch;
+                saveSong(s, false);
+                refreshSong(id);
+            }
+        }), Ui.matchWrap(12));
+
+        LinearLayout row = new LinearLayout(this);
+        row.addView(Ui.button(this, "♭ −1", Ui.CARD2, new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                s.transpose = Math.max(-12, s.transpose - 1);
+                saveSong(s, false);
+                refreshSong(id);
+            }
+        }), Ui.weight(1, 4));
+        TextView tone = Ui.text(this, "Tono " + (s.transpose > 0 ? "+" : "") + s.transpose, 17, Ui.TEXT, true);
+        tone.setGravity(Gravity.CENTER);
+        row.addView(tone, Ui.weight(1.2f, 4));
+        row.addView(Ui.button(this, "♯ +1", Ui.CARD2, new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                s.transpose = Math.min(12, s.transpose + 1);
+                saveSong(s, false);
+                refreshSong(id);
+            }
+        }), Ui.weight(1, 4));
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams rp = Ui.matchWrap(8);
+        rp.leftMargin = -Ui.dp(4);
+        rp.rightMargin = -Ui.dp(4);
+        c.addView(row, rp);
+        final int sugSemi = sug[0];
+        c.addView(Ui.button(this, "Usar tono sugerido (" + (sugSemi > 0 ? "+" : "") + sugSemi + ")", Ui.CARD2, new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                s.transpose = sugSemi;
+                saveSong(s, false);
+                refreshSong(id);
+            }
+        }), Ui.matchWrap(8));
+
+        c.addView(toggleRow("Acompañamiento (música del MIDI)", s.backing, new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                s.backing = !s.backing;
+                saveSong(s, false);
+                refreshSong(id);
+            }
+        }), Ui.matchWrap(12));
+        c.addView(toggleRow("Melodía guía dentro del acompañamiento", s.guide, new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                s.guide = !s.guide;
+                saveSong(s, false);
+                refreshSong(id);
+            }
+        }), Ui.matchWrap(4));
+
+        c.addView(Ui.button(this, "🎮  Jugar", Ui.ACCENT, nav(new Runnable() {
+            @Override
+            public void run() {
+                showSongPlay(id);
+            }
+        })), Ui.matchWrap(16));
+        c.addView(Ui.button(this, "🗑  Borrar canción", 0xFF3A2030, new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                saveSong(s, true);
+                songFile(s).delete();
+                back();
+            }
+        }), Ui.matchWrap(24));
+    }
+
+    /** Octava (-12, 0, +12) en la que conviene dibujar la melodía para tu voz. */
+    private int suggestOctave(MidiFile.Melody mel, int transpose) {
+        int[] t = userTessitura();
+        int bestOct = 0;
+        int bestIn = -1;
+        for (int oct = -12; oct <= 12; oct += 12) {
+            int in = 0;
+            for (int k : mel.keys) {
+                int x = k + transpose + oct;
+                if (x >= t[0] && x <= t[1]) {
+                    in++;
+                }
+            }
+            if (in > bestIn || (in == bestIn && oct == 0)) {
+                bestIn = in;
+                bestOct = oct;
+            }
+        }
+        return bestOct;
+    }
+
+    private void refreshSong(final String id) {
+        cleanup();
+        stack.get(stack.size() - 1).run();
+    }
+
+    private TextView toggleRow(String label, boolean on, View.OnClickListener l) {
+        TextView t = Ui.text(this, (on ? "☑  " : "☐  ") + label, 15, on ? Ui.TEXT : Ui.SUB, false);
+        t.setPadding(Ui.dp(14), Ui.dp(12), Ui.dp(14), Ui.dp(12));
+        t.setBackground(Ui.pressable(Ui.CARD, 14));
+        t.setOnClickListener(l);
+        return t;
+    }
+
+    private void releasePlayer() {
+        if (player != null) {
+            try {
+                player.stop();
+            } catch (Exception ignored) {
+                // no estaba sonando
+            }
+            player.release();
+            player = null;
+        }
+    }
+
+    private void showSongPlay(final String id) {
+        final SongInfo s = findSong(id);
+        final MidiFile m = s == null ? null : loadMidi(s);
+        if (m == null) {
+            back();
+            return;
+        }
+        final MidiFile.Part part = findPart(m.parts(), s);
+        if (part == null) {
+            back();
+            return;
+        }
+        MidiFile.Melody mel = m.melody(part);
+        int oct = suggestOctave(mel, s.transpose);
+        int[] keys = new int[mel.keys.length];
+        for (int i = 0; i < keys.length; i++) {
+            keys[i] = mel.keys[i] + s.transpose + oct;
+        }
+        final Exercise ex = new Exercise("song_" + s.id, s.name, keys, mel.starts, mel.durs,
+                m.lyrics.isEmpty() ? null : mel.lyrics);
+
+        LinearLayout c = page(s.name, false, true);
+        final LiveView lv = new LiveView(this);
+        lv.setExercise(ex, 0);
+        c.addView(lv, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+        final TextView btn = Ui.button(this, "🎤  Empezar", Ui.ACCENT, null);
+        btn.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                if (lv.isRunning()) {
+                    finishSong(lv, ex, btn);
+                    return;
+                }
+                withMic(new Runnable() {
+                    @Override
+                    public void run() {
+                        startSong(s, m, part, ex, lv, btn);
+                    }
+                });
+            }
+        });
+        c.addView(btn, Ui.matchWrap(10));
+    }
+
+    private void startSong(SongInfo s, MidiFile m, MidiFile.Part part, final Exercise ex, final LiveView lv, final TextView btn) {
+        handler.removeCallbacksAndMessages(null);
+        stopListening();
+        releasePlayer();
+        if (s.backing) {
+            try {
+                File f = new File(getCacheDir(), "play.mid");
+                FileOutputStream out = new FileOutputStream(f);
+                try {
+                    out.write(m.write(s.guide ? null : part, s.transpose));
+                } finally {
+                    out.close();
+                }
+                player = new MediaPlayer();
+                player.setAudioStreamType(AudioManager.STREAM_MUSIC);
+                player.setDataSource(f.getAbsolutePath());
+                player.prepare();
+            } catch (Exception e) {
+                releasePlayer();
+                Toast.makeText(this, "Este teléfono no pudo reproducir el MIDI; juegas sin acompañamiento.", Toast.LENGTH_LONG).show();
+            }
+        }
+        final double countIn = 3.0;
+        final long startAt = SystemClock.uptimeMillis() + (long) (countIn * 1000);
+        final boolean[] started = {false};
+        ArrayList<Synth.Event> evs = new ArrayList<Synth.Event>();
+        if (ex.steps.length > 0) {
+            evs.add(new Synth.Event(ex.steps[0], 0, 1.2, 0.5f));
+        }
+        for (int i = 0; i < 3; i++) {
+            evs.add(new Synth.Event(i == 0 ? Synth.CLICK_ACCENT : Synth.CLICK, i, 0.05, 0.5f));
+        }
+        synth.play(Synth.render(evs, countIn));
+        lv.setClock(new LiveView.Clock() {
+            @Override
+            public double seconds() {
+                if (started[0] && player != null) {
+                    try {
+                        return player.getCurrentPosition() / 1000.0;
+                    } catch (Exception e) {
+                        return (SystemClock.uptimeMillis() - startAt) / 1000.0;
+                    }
+                }
+                return (SystemClock.uptimeMillis() - startAt) / 1000.0;
+            }
+        });
+        lv.start(countIn);
+        btn.setText("■  Terminar");
+        listen(new PitchListener(this) {
+            @Override
+            public void onPitch(float hz, float level) {
+                lv.onPitch(hz, level);
+            }
+        });
+        handler.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                synth.stop();
+                if (player != null) {
+                    try {
+                        player.start();
+                        started[0] = true;
+                    } catch (Exception e) {
+                        releasePlayer();
+                    }
+                }
+                pollSongEnd(lv, ex, btn);
+            }
+        }, (long) (countIn * 1000));
+    }
+
+    private void pollSongEnd(final LiveView lv, final Exercise ex, final TextView btn) {
+        handler.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                if (!lv.isRunning()) {
+                    return;
+                }
+                boolean playerDone = player != null && !player.isPlaying() && lv.now() > 1;
+                if (lv.now() > ex.totalSeconds() + 1.5 || playerDone) {
+                    finishSong(lv, ex, btn);
+                } else {
+                    pollSongEnd(lv, ex, btn);
+                }
+            }
+        }, 400);
+    }
+
+    private void finishSong(LiveView lv, Exercise ex, TextView btn) {
+        handler.removeCallbacksAndMessages(null);
+        stopListening();
+        synth.stop();
+        releasePlayer();
+        LiveView.Result r = lv.finish();
+        String key = "live_" + ex.id;
+        int best = prefs.getInt(key, -1);
+        if (r.points > best) {
+            prefs.edit().putInt(key, r.points).apply();
+            if (best >= 0) {
+                Toast.makeText(this, "¡Nuevo récord! " + r.points + " puntos", Toast.LENGTH_SHORT).show();
+            }
+        }
+        markPractice();
+        btn.setText("↺  Otra vez");
+    }
+
+    // ---------------------------------------------------------------- rango manual
+
+    private void showRangeEditor() {
+        LinearLayout c = page("Mi rango a mano", true, true);
+        c.addView(Ui.text(this, "Si ya conoces tu rango (o el detector no te convence), ajústalo aquí. "
+                + "Pulsa 🔊 para escuchar cada nota y comprobar que te sale cómoda.", 14, Ui.SUB, false), Ui.matchWrap(6));
+        int[] t = userTessitura();
+        final int[] vals = {
+            prefs.getInt("rangeLow", t[0] - 4),
+            t[0],
+            t[1],
+            prefs.getInt("rangeHigh", t[1] + 5),
+        };
+        String[] labels = {"Nota más grave que alcanzas", "Tesitura cómoda: desde", "Tesitura cómoda: hasta", "Nota más aguda que alcanzas"};
+        for (int i = 0; i < 4; i++) {
+            final int k = i;
+            c.addView(Ui.text(this, labels[i], 14, Ui.ACCENT2, true), Ui.matchWrap(16));
+            LinearLayout row = new LinearLayout(this);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            final TextView val = Ui.text(this, Notes.full(vals[k]), 20, Ui.TEXT, true);
+            val.setGravity(Gravity.CENTER);
+            row.addView(Ui.button(this, "−", Ui.CARD2, new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    vals[k] = Math.max(28, vals[k] - 1);
+                    val.setText(Notes.full(vals[k]));
+                }
+            }), Ui.weight(0.8f, 3));
+            row.addView(val, Ui.weight(2f, 3));
+            row.addView(Ui.button(this, "+", Ui.CARD2, new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    vals[k] = Math.min(96, vals[k] + 1);
+                    val.setText(Notes.full(vals[k]));
+                }
+            }), Ui.weight(0.8f, 3));
+            row.addView(Ui.button(this, "🔊", Ui.CARD2, new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    synth.play(Synth.note(vals[k], 1.2));
+                }
+            }), Ui.weight(0.8f, 3));
+            LinearLayout.LayoutParams rp = Ui.matchWrap(6);
+            rp.leftMargin = -Ui.dp(3);
+            rp.rightMargin = -Ui.dp(3);
+            c.addView(row, rp);
+        }
+        c.addView(Ui.button(this, "✓  Guardar mi rango", Ui.ACCENT, new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                int[] s = vals.clone();
+                java.util.Arrays.sort(s);
+                if (s[2] - s[1] < 4) {
+                    Toast.makeText(MainActivity.this, "La tesitura debe abarcar al menos 4 semitonos.", Toast.LENGTH_LONG).show();
+                    return;
+                }
+                int mid = (s[1] + s[2]) / 2;
+                int best = 0;
+                for (int i = 1; i < VOICE_MID.length; i++) {
+                    if (Math.abs(VOICE_MID[i] - mid) < Math.abs(VOICE_MID[best] - mid)) {
+                        best = i;
+                    }
+                }
+                prefs.edit().putInt("rangeLow", s[0]).putInt("tessLow", s[1]).putInt("tessHigh", s[2])
+                        .putInt("rangeHigh", s[3]).putInt("voice", best)
+                        .putInt("tonic", Math.max(40, Math.min(67, s[1] + 1))).apply();
+                Toast.makeText(MainActivity.this, "Guardado. Tesitura " + Notes.name(s[1]) + " – " + Notes.name(s[2])
+                        + " (≈ " + VOICE_NAMES[best] + ").", Toast.LENGTH_LONG).show();
+                back();
+            }
+        }), Ui.matchWrap(24));
     }
 }

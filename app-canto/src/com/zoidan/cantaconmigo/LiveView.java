@@ -24,6 +24,11 @@ final class LiveView extends View {
         int breaths;
     }
 
+    /** Reloj externo (posición del acompañamiento) en segundos; negativo durante la cuenta atrás. */
+    interface Clock {
+        double seconds();
+    }
+
     private static final double PAST = 2.0;
     private static final double FUTURE = 3.5;
 
@@ -35,6 +40,9 @@ final class LiveView extends View {
     private double countIn;
     private boolean running;
     private Result result;
+    private Clock clock;
+    private float viewLo = Float.NaN;
+    private float viewHi = Float.NaN;
 
     // estado instantáneo
     private float curHz = -1f;
@@ -82,8 +90,13 @@ final class LiveView extends View {
         invalidate();
     }
 
+    void setClock(Clock c) {
+        clock = c;
+    }
+
     void start(double countInSec) {
         countIn = countInSec;
+        viewLo = Float.NaN;
         t0 = SystemClock.uptimeMillis();
         running = true;
         result = null;
@@ -107,17 +120,19 @@ final class LiveView extends View {
         invalidate();
     }
 
-    private double now() {
+    double now() {
+        if (clock != null) {
+            return clock.seconds();
+        }
         return (SystemClock.uptimeMillis() - t0) / 1000.0 - countIn;
     }
 
+    boolean isRunning() {
+        return running;
+    }
+
     private int indexAt(double t) {
-        for (int i = 0; i < ex.steps.length; i++) {
-            if (t >= ex.startOf(i) && t < ex.startOf(i) + ex.durOf(i)) {
-                return i;
-            }
-        }
-        return -1;
+        return ex.indexAt(t);
     }
 
     /** Nota objetivo relevante: la actual o, si no hay, la próxima (o la última). */
@@ -126,12 +141,8 @@ final class LiveView extends View {
         if (i >= 0) {
             return i;
         }
-        for (int k = 0; k < ex.steps.length; k++) {
-            if (ex.startOf(k) > t) {
-                return k;
-            }
-        }
-        return ex.steps.length - 1;
+        int k = ex.nextAfter(t);
+        return k >= 0 ? k : ex.steps.length - 1;
     }
 
     private void event(String text, int color) {
@@ -266,7 +277,9 @@ final class LiveView extends View {
             if (a > 0.85) {
                 perfect++;
                 points += 25;
-                event("¡Nota perfecta! +25", Ui.GREEN);
+                if (ex.durOf(noteIdx) >= 0.8) {
+                    event("¡Nota perfecta! +25", Ui.GREEN);
+                }
             }
         }
         noteIdx = -1;
@@ -374,14 +387,47 @@ final class LiveView extends View {
         }
         top += Ui.dp(10);
         bot -= Ui.dp(10);
-        int lo = tonic + ex.minStep() - 2;
-        int hi = tonic + ex.maxStep() + 2;
+        double tv = running ? t : -countIn;
+        // Ventana vertical: notas visibles (mínimo una octava), con transición suave.
+        int vmin = Integer.MAX_VALUE, vmax = Integer.MIN_VALUE;
+        for (int i = Math.max(0, ex.nextAfter(tv - PAST - 30) - 1); i < ex.steps.length; i++) {
+            if (ex.startOf(i) > tv + FUTURE) {
+                break;
+            }
+            if (ex.startOf(i) + ex.durOf(i) < tv - PAST) {
+                continue;
+            }
+            vmin = Math.min(vmin, tonic + ex.steps[i]);
+            vmax = Math.max(vmax, tonic + ex.steps[i]);
+        }
+        if (vmin == Integer.MAX_VALUE) {
+            vmin = vmax = target;
+        }
+        float wantLo = vmin - 2, wantHi = vmax + 2;
+        if (wantHi - wantLo < 12) {
+            float mid = (wantLo + wantHi) / 2;
+            wantLo = mid - 6;
+            wantHi = mid + 6;
+        }
+        if (Float.isNaN(viewLo)) {
+            viewLo = wantLo;
+            viewHi = wantHi;
+        } else {
+            viewLo += (wantLo - viewLo) * 0.06f;
+            viewHi += (wantHi - viewHi) * 0.06f;
+        }
+        int lo = (int) Math.floor(viewLo);
+        int hi = (int) Math.ceil(viewHi);
         float rowH = (bot - top) / (hi - lo + 1);
         float left = Ui.dp(50);
         float right = w - Ui.dp(8);
         float nowX = left + (right - left) * (float) (PAST / (PAST + FUTURE));
         float pps = (right - left) / (float) (PAST + FUTURE);
-        double tv = running ? t : -countIn;
+        boolean hasLyrics = ex.lyrics != null;
+        if (hasLyrics) {
+            bot -= Ui.dp(34);
+            rowH = (bot - top) / (hi - lo + 1);
+        }
 
         paint.setTextAlign(Paint.Align.RIGHT);
         paint.setTextSize(Math.min(Ui.dp(12), rowH * 0.8f));
@@ -397,7 +443,10 @@ final class LiveView extends View {
         }
         c.save();
         c.clipRect(left, top, right, bot);
-        for (int i = 0; i < ex.steps.length; i++) {
+        for (int i = Math.max(0, ex.nextAfter(tv - PAST - 30) - 1); i < ex.steps.length; i++) {
+            if (ex.startOf(i) > tv + FUTURE + 1) {
+                break;
+            }
             float x0 = nowX + (float) (ex.startOf(i) - tv) * pps;
             float x1 = nowX + (float) (ex.startOf(i) + ex.durOf(i) - tv) * pps;
             if (x1 < left || x0 > right) {
@@ -410,17 +459,20 @@ final class LiveView extends View {
             boolean active = tv >= ex.startOf(i) && tv < ex.startOf(i) + ex.durOf(i);
             paint.setColor(active ? Ui.ACCENT : 0x997C5CFF);
             c.drawRoundRect(rect, bh / 2, bh / 2, paint);
-            if (rect.width() > Ui.dp(30)) {
-                text(c, Notes.nameNoOctave(m), rect.left + Ui.dp(16), yc + Ui.dp(4), 12, 0xFFFFFFFF, true, Paint.Align.CENTER);
+            String label = hasLyrics && ex.lyrics[i] != null ? ex.lyrics[i].trim() : Notes.nameNoOctave(m);
+            if (rect.width() > Ui.dp(22) && label.length() > 0) {
+                text(c, label, rect.left + Ui.dp(6), yc + Ui.dp(4), 12, 0xFFFFFFFF, true, Paint.Align.LEFT);
             }
         }
         paint.setStrokeWidth(Ui.dp(4));
         paint.setStrokeCap(Paint.Cap.ROUND);
         float px = Float.NaN, py = 0;
-        for (float[] p : trail) {
-            if (p[0] < tv - PAST - 0.1) {
-                continue;
-            }
+        int firstTrail = trail.size();
+        while (firstTrail > 0 && trail.get(firstTrail - 1)[0] >= tv - PAST - 0.1) {
+            firstTrail--;
+        }
+        for (int ti = firstTrail; ti < trail.size(); ti++) {
+            float[] p = trail.get(ti);
             if (Float.isNaN(p[1])) {
                 px = Float.NaN;
                 continue;
@@ -446,6 +498,10 @@ final class LiveView extends View {
             c.drawCircle(nowX, yy, Ui.dp(9), paint);
         }
 
+        if (hasLyrics) {
+            drawLyrics(c, w, bot + Ui.dp(26), tv);
+        }
+
         // mensajes flotantes
         long nowMs = SystemClock.uptimeMillis();
         float ey = top + Ui.dp(26);
@@ -464,6 +520,43 @@ final class LiveView extends View {
         if (running) {
             postInvalidateOnAnimation();
         }
+    }
+
+    /** Línea de letra: la sílaba actual resaltada y las siguientes. */
+    private void drawLyrics(Canvas c, float w, float y, double tv) {
+        int cur = indexAt(tv);
+        int first = cur >= 0 ? cur : ex.nextAfter(tv);
+        if (first < 0) {
+            return;
+        }
+        // Empezar la línea en la sílaba anterior que inicia frase (espacio inicial), como máximo 6 atrás.
+        int startI = first;
+        for (int k = first; k >= Math.max(0, first - 6); k--) {
+            startI = k;
+            if (ex.lyrics[k] != null && ex.lyrics[k].startsWith(" ")) {
+                break;
+            }
+        }
+        paint.setTextSize(Ui.dp(18));
+        paint.setFakeBoldText(true);
+        paint.setTextAlign(Paint.Align.LEFT);
+        float x = Ui.dp(14);
+        for (int k = startI; k < ex.steps.length && x < w - Ui.dp(10); k++) {
+            String s = ex.lyrics[k];
+            if (s == null) {
+                continue;
+            }
+            if (k > startI && s.startsWith(" ") && k > first + 2) {
+                break;
+            }
+            if (k == startI) {
+                s = s.trim();
+            }
+            paint.setColor(k == cur ? Ui.GREEN : k < first ? Ui.SUB : Ui.TEXT);
+            c.drawText(s, x, y, paint);
+            x += paint.measureText(s);
+        }
+        paint.setFakeBoldText(false);
     }
 
     private void drawResult(Canvas c, float w, float top, float bot) {
