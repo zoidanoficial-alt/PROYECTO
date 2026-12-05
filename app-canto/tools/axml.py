@@ -24,8 +24,8 @@ PKG = "com.zoidan.cantaconmigo"
 # (tag, [(ns?, nombre, tipo, valor)], [hijos])
 MANIFEST = ("manifest", [
     (False, "package", T_STRING, PKG),
-    (True, "versionCode", T_INT_DEC, 1),
-    (True, "versionName", T_STRING, "1.0"),
+    (True, "versionCode", T_INT_DEC, 2),
+    (True, "versionName", T_STRING, "1.1"),
 ], [
     ("uses-sdk", [(True, "minSdkVersion", T_INT_DEC, 24), (True, "targetSdkVersion", T_INT_DEC, 34)], []),
     ("uses-permission", [(True, "name", T_STRING, "android.permission.RECORD_AUDIO")], []),

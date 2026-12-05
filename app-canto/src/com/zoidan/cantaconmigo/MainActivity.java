@@ -35,6 +35,7 @@ public class MainActivity extends Activity {
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final MicEngine mic = new MicEngine();
     private final Synth synth = new Synth();
+    private final HarmonyEngine harmony = new HarmonyEngine();
     private final ArrayList<Runnable> stack = new ArrayList<Runnable>();
     private final Random random = new Random();
     private FrameLayout root;
@@ -89,6 +90,7 @@ public class MainActivity extends Activity {
     private void cleanup() {
         mic.stop();
         synth.stop();
+        harmony.stop();
         activeListener = null;
         handler.removeCallbacksAndMessages(null);
         root.removeAllViews();
@@ -99,6 +101,7 @@ public class MainActivity extends Activity {
         super.onPause();
         mic.stop();
         synth.stop();
+        harmony.set(new float[0], 0, false);
     }
 
     @Override
@@ -275,7 +278,13 @@ public class MainActivity extends Activity {
                 showTuner();
             }
         })), Ui.matchWrap(10));
-        c.addView(Ui.card(this, "🎼", "Ejercicios de voz", "Escalas, arpegios y melodías con puntuación", nav(new Runnable() {
+        c.addView(Ui.card(this, "🎮", "Reto en vivo", "Tu voz es el instrumento: puntos, combos y vibrato", nav(new Runnable() {
+            @Override
+            public void run() {
+                showLiveList();
+            }
+        })), Ui.matchWrap(10));
+        c.addView(Ui.card(this, "🎼", "Monitor de afinación", "Tu curva de voz frente a la melodía objetivo", nav(new Runnable() {
             @Override
             public void run() {
                 showExerciseList();
@@ -287,9 +296,21 @@ public class MainActivity extends Activity {
                 showEarGame();
             }
         })), Ui.matchWrap(10));
+        c.addView(Ui.card(this, "🎶", "Armonizador", "Escucha terceras, quintas y acordes mientras cantas", nav(new Runnable() {
+            @Override
+            public void run() {
+                showHarmonizer();
+            }
+        })), Ui.matchWrap(10));
 
         c.addView(section("Conocer tu voz"), Ui.matchWrap(22));
-        c.addView(Ui.card(this, "📏", "Prueba de rango vocal", "Descubre tu nota más grave y más aguda", nav(new Runnable() {
+        c.addView(Ui.card(this, "⭐", "Perfil vocal", "Tu voz comparada con cantantes conocidos", nav(new Runnable() {
+            @Override
+            public void run() {
+                showProfile();
+            }
+        })), Ui.matchWrap(10));
+        c.addView(Ui.card(this, "📏", "Detector de rango vocal", "Rango, tesitura cómoda y estabilidad", nav(new Runnable() {
             @Override
             public void run() {
                 showRangeTest();
@@ -350,7 +371,7 @@ public class MainActivity extends Activity {
     // ---------------------------------------------------------------- ejercicios
 
     private void showExerciseList() {
-        LinearLayout c = page("Ejercicios de voz", true, true);
+        LinearLayout c = page("Monitor de afinación", true, true);
         c.addView(Ui.text(this, "Tónica actual: " + Notes.name(tonic()) + " (" + VOICE_NAMES[voice()]
                 + "). Puedes cantar en cualquier octava.", 14, Ui.SUB, false), Ui.matchWrap(6));
         for (final Exercise e : Exercise.ALL) {
@@ -594,15 +615,19 @@ public class MainActivity extends Activity {
         mv.invalidate();
     }
 
-    // ---------------------------------------------------------------- rango vocal
+    // ---------------------------------------------------------------- detector de rango
 
-    private int candNote;
-    private long candSince;
+    private int holdNote = -100;
+    private double holdStart;
+    private final ArrayList<float[]> holdSamples = new ArrayList<float[]>();
+    private double stabSum;
+    private int stabN;
 
     private void showRangeTest() {
-        LinearLayout c = page("Prueba de rango", false, true);
-        c.addView(Ui.text(this, "Desliza tu voz con «uuu» desde lo más grave hasta lo más agudo, como una sirena. "
-                + "Mantén cada extremo un segundo. Sin forzar.", 14, Ui.SUB, false), Ui.matchWrap(6));
+        LinearLayout c = page("Detector de rango", false, true);
+        c.addView(Ui.text(this, "1) Haz una sirena con «uuu» de lo más grave a lo más agudo. "
+                + "2) Canta notas sueltas (grave, media, aguda) y sostén cada una 1 segundo. "
+                + "Las notas que mantienes estables forman tu tesitura (verde). Sin forzar.", 13.5f, Ui.SUB, false), Ui.matchWrap(6));
         final RangeView rv = new RangeView(this);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f);
         lp.topMargin = Ui.dp(10);
@@ -611,14 +636,16 @@ public class MainActivity extends Activity {
         buttons.addView(Ui.button(this, "↺  Reiniciar", Ui.CARD2, new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                rv.lowest = -1;
-                rv.highest = -1;
-                rv.invalidate();
+                rv.reset();
+                holdNote = -100;
+                stabSum = 0;
+                stabN = 0;
             }
         }), Ui.weight(1, 4));
         buttons.addView(Ui.button(this, "✓  Guardar", Ui.ACCENT, new View.OnClickListener() {
             @Override
             public void onClick(View v) {
+                endHold(rv, SystemClock.uptimeMillis() / 1000.0);
                 saveRange(rv);
             }
         }), Ui.weight(1, 4));
@@ -627,38 +654,76 @@ public class MainActivity extends Activity {
         bp.rightMargin = -Ui.dp(4);
         c.addView(buttons, bp);
 
-        candNote = -100;
+        holdNote = -100;
+        stabSum = 0;
+        stabN = 0;
         withMic(new Runnable() {
             @Override
             public void run() {
                 listen(new PitchListener(MainActivity.this) {
                     @Override
                     public void onPitch(float hz, float level) {
-                        long now = SystemClock.uptimeMillis();
-                        if (hz <= 0) {
-                            rv.current = Float.NaN;
-                            candNote = -100;
-                            rv.invalidate();
-                            return;
-                        }
-                        float m = (float) Notes.freqToMidi(hz);
-                        rv.current = m;
-                        if (Math.abs(m - candNote) > 0.6f) {
-                            candNote = Math.round(m);
-                            candSince = now;
-                        } else if (now - candSince > 500) {
-                            if (rv.lowest < 0 || candNote < rv.lowest) {
-                                rv.lowest = candNote;
-                            }
-                            if (rv.highest < 0 || candNote > rv.highest) {
-                                rv.highest = candNote;
-                            }
-                        }
-                        rv.invalidate();
+                        onRangePitch(rv, hz);
                     }
                 });
             }
         });
+    }
+
+    private void onRangePitch(RangeView rv, float hz) {
+        double now = SystemClock.uptimeMillis() / 1000.0;
+        if (hz <= 0) {
+            endHold(rv, now);
+            rv.current = Float.NaN;
+            rv.holdProgress = 0;
+            rv.invalidate();
+            return;
+        }
+        float m = (float) Notes.freqToMidi(hz);
+        rv.current = m;
+        if (holdNote < 0 || Math.abs(m - holdNote) > 0.6f) {
+            endHold(rv, now);
+            holdNote = Math.round(m);
+            holdStart = now;
+        }
+        holdSamples.add(new float[]{(float) (now - holdStart), (m - holdNote) * 100f});
+        double dur = now - holdStart;
+        rv.holdProgress = (float) Math.min(1.0, dur / 0.8);
+        if (dur > 0.3) {
+            if (rv.lowest < 0 || holdNote < rv.lowest) {
+                rv.lowest = holdNote;
+            }
+            if (rv.highest < 0 || holdNote > rv.highest) {
+                rv.highest = holdNote;
+            }
+        }
+        if (dur > 0.8) {
+            float sd = VoiceStats.std(holdSamples, dur - 0.6, dur);
+            if (!Float.isNaN(sd) && sd < 18f) {
+                if (rv.tessLow < 0 || holdNote < rv.tessLow) {
+                    rv.tessLow = holdNote;
+                }
+                if (rv.tessHigh < 0 || holdNote > rv.tessHigh) {
+                    rv.tessHigh = holdNote;
+                }
+            }
+        }
+        rv.invalidate();
+    }
+
+    /** Cierra la nota sostenida actual y suma su estabilidad a la media. */
+    private void endHold(RangeView rv, double now) {
+        if (holdNote >= 0 && now - holdStart >= 0.8) {
+            double dur = now - holdStart;
+            float sd = VoiceStats.std(holdSamples, 0.2, dur);
+            if (!Float.isNaN(sd)) {
+                stabSum += Math.max(0.0, Math.min(1.0, 1.0 - sd / 35.0));
+                stabN++;
+                rv.stability = (int) Math.round(100 * stabSum / stabN);
+            }
+        }
+        holdNote = -100;
+        holdSamples.clear();
     }
 
     private void saveRange(RangeView rv) {
@@ -666,19 +731,27 @@ public class MainActivity extends Activity {
             Toast.makeText(this, "Aún no tengo suficiente rango. Desliza la voz de grave a agudo.", Toast.LENGTH_LONG).show();
             return;
         }
-        int mid = (rv.lowest + rv.highest) / 2;
+        int tl = rv.tessLow;
+        int th = rv.tessHigh;
+        if (tl < 0 || th - tl < 4) {
+            tl = rv.lowest + 3;
+            th = Math.max(tl + 4, rv.highest - 3);
+        }
+        int mid = (tl + th) / 2;
         int best = 0;
         for (int i = 1; i < VOICE_MID.length; i++) {
             if (Math.abs(VOICE_MID[i] - mid) < Math.abs(VOICE_MID[best] - mid)) {
                 best = i;
             }
         }
-        int tonic = Math.max(40, Math.min(67, rv.lowest + 4));
+        int tonic = Math.max(40, Math.min(67, tl + 1));
         prefs.edit().putInt("voice", best).putInt("tonic", tonic)
-                .putInt("rangeLow", rv.lowest).putInt("rangeHigh", rv.highest).apply();
+                .putInt("rangeLow", rv.lowest).putInt("rangeHigh", rv.highest)
+                .putInt("tessLow", tl).putInt("tessHigh", th)
+                .putInt("stability", rv.stability).apply();
         markPractice();
-        Toast.makeText(this, "Rango " + Notes.name(rv.lowest) + " – " + Notes.name(rv.highest)
-                + ". Voz aproximada: " + VOICE_NAMES[best] + ". Ejercicios ajustados a " + Notes.name(tonic) + ".",
+        Toast.makeText(this, "Tesitura " + Notes.name(tl) + " – " + Notes.name(th)
+                + ". Clasificación aproximada: " + VOICE_NAMES[best] + ". Mira tu Perfil vocal.",
                 Toast.LENGTH_LONG).show();
         back();
     }
@@ -734,5 +807,324 @@ public class MainActivity extends Activity {
         body.setPadding(Ui.dp(18), Ui.dp(18), Ui.dp(18), Ui.dp(18));
         body.setBackground(Ui.round(Ui.CARD, 18));
         c.addView(body, Ui.matchWrap(14));
+    }
+
+    // ---------------------------------------------------------------- reto en vivo
+
+    private void showLiveList() {
+        LinearLayout c = page("Reto en vivo", true, true);
+        c.addView(Ui.text(this, "Como Guitar Hero, pero aquí el instrumento eres tú. Mantén la nota estable para sumar puntos y combos; "
+                + "el vibrato bien hecho da puntos extra y la app avisa si te quedas sin aire.", 14, Ui.SUB, false), Ui.matchWrap(6));
+        c.addView(section("Notas sostenidas"), Ui.matchWrap(18));
+        addLiveCards(c, Exercise.SUSTAIN);
+        c.addView(section("Escalas y melodías"), Ui.matchWrap(18));
+        addLiveCards(c, Exercise.ALL);
+    }
+
+    private void addLiveCards(LinearLayout c, Exercise[] list) {
+        for (final Exercise e : list) {
+            int best = prefs.getInt("live_" + e.id, -1);
+            String sub = e.steps.length == 1 ? "Objetivo: " + Notes.full(tonic() + e.steps[0]) : e.steps.length + " notas";
+            sub += best < 0 ? "  ·  sin jugar" : "  ·  récord " + best + " pts";
+            c.addView(Ui.card(this, "🎯", e.title, sub, nav(new Runnable() {
+                @Override
+                public void run() {
+                    showLive(e);
+                }
+            })), Ui.matchWrap(10));
+        }
+    }
+
+    private void showLive(final Exercise e) {
+        LinearLayout c = page(e.title, false, true);
+        final LiveView lv = new LiveView(this);
+        lv.setExercise(e, tonic());
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f);
+        lp.topMargin = Ui.dp(10);
+        c.addView(lv, lp);
+        final TextView guide = Ui.text(this, "", 14, Ui.SUB, false);
+        guide.setGravity(Gravity.CENTER);
+        guide.setPadding(0, Ui.dp(8), 0, Ui.dp(4));
+        guide.setText((guideOn() ? "☑" : "☐") + " Piano guía mientras cantas (usa auriculares)");
+        guide.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                prefs.edit().putBoolean("guide", !guideOn()).apply();
+                guide.setText((guideOn() ? "☑" : "☐") + " Piano guía mientras cantas (usa auriculares)");
+            }
+        });
+        c.addView(guide, Ui.matchWrap(2));
+        final TextView start = Ui.button(this, "🎤  Empezar", Ui.ACCENT, null);
+        start.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                withMic(new Runnable() {
+                    @Override
+                    public void run() {
+                        startLive(e, lv, start);
+                    }
+                });
+            }
+        });
+        c.addView(start, Ui.matchWrap(6));
+    }
+
+    /** Cuenta atrás con clics y nota de referencia; con guía activada suena también la melodía. */
+    private short[] countInAudio(Exercise e, int tonic, double countIn) {
+        ArrayList<Synth.Event> evs = new ArrayList<Synth.Event>();
+        evs.add(new Synth.Event(tonic + e.steps[0], 0, Math.min(countIn - 0.15, 1.6), 0.55f));
+        for (int i = 0; i < 4; i++) {
+            evs.add(new Synth.Event(i == 0 ? Synth.CLICK_ACCENT : Synth.CLICK, i * countIn / 4, 0.05, 0.5f));
+        }
+        if (guideOn()) {
+            for (int i = 0; i < e.steps.length; i++) {
+                evs.add(new Synth.Event(tonic + e.steps[i], countIn + e.startOf(i), e.durOf(i), 0.45f));
+            }
+        }
+        return Synth.render(evs, countIn + (guideOn() ? e.totalSeconds() : 0));
+    }
+
+    private void startLive(final Exercise e, final LiveView lv, final TextView start) {
+        handler.removeCallbacksAndMessages(null);
+        stopListening();
+        final int tonic = tonic();
+        lv.setExercise(e, tonic);
+        final double countIn = Math.min(4.0, 4 * e.secPerBeat);
+        synth.play(countInAudio(e, tonic, countIn));
+        lv.start(countIn);
+        start.setText("↺  Reiniciar");
+        listen(new PitchListener(this) {
+            @Override
+            public void onPitch(float hz, float level) {
+                lv.onPitch(hz, level);
+            }
+        });
+        handler.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                stopListening();
+                synth.stop();
+                LiveView.Result r = lv.finish();
+                int best = prefs.getInt("live_" + e.id, -1);
+                if (r.points > best) {
+                    prefs.edit().putInt("live_" + e.id, r.points).apply();
+                    if (best >= 0) {
+                        Toast.makeText(MainActivity.this, "¡Nuevo récord! " + r.points + " puntos", Toast.LENGTH_SHORT).show();
+                    }
+                }
+                markPractice();
+                start.setText("↺  Otra vez");
+            }
+        }, (long) ((countIn + e.totalSeconds()) * 1000) + 300);
+    }
+
+    // ---------------------------------------------------------------- armonizador
+
+    static final String[] HARMONY_NAMES = {"3ª arriba", "5ª arriba", "3ª abajo", "6ª abajo", "Acorde (3ª + 5ª)",
+        "Coro (3ª abajo y arriba)", "Octava abajo"};
+    static final int[][] HARMONY_STEPS = {{2}, {4}, {-2}, {-5}, {2, 4}, {-2, 2}, {-7}};
+
+    private int lastDegree = Integer.MIN_VALUE;
+    private long lastVoicedMs;
+    private boolean harmonyOn;
+
+    private void showHarmonizer() {
+        LinearLayout c = page("Armonizador", true, true);
+        c.addView(Ui.text(this, "Canta una melodía y la app añade una segunda voz afinada en la tonalidad elegida. "
+                + "Usa auriculares: si la armonía sale por el altavoz, el micrófono la confunde con tu voz.", 14, Ui.SUB, false), Ui.matchWrap(6));
+
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setGravity(Gravity.CENTER_HORIZONTAL);
+        box.setPadding(Ui.dp(16), Ui.dp(20), Ui.dp(16), Ui.dp(20));
+        box.setBackground(Ui.round(Ui.CARD, 18));
+        box.addView(Ui.text(this, "TÚ", 13, Ui.SUB, true));
+        final TextView you = Ui.text(this, "—", 40, Ui.TEXT, true);
+        box.addView(you);
+        box.addView(Ui.text(this, "ARMONÍA", 13, Ui.SUB, true), Ui.matchWrap(14));
+        final TextView harm = Ui.text(this, "—", 34, Ui.GREEN, true);
+        harm.setGravity(Gravity.CENTER);
+        box.addView(harm);
+        you.setGravity(Gravity.CENTER);
+        c.addView(box, Ui.matchWrap(14));
+
+        final TextView keyBtn = Ui.button(this, "", Ui.CARD2, null);
+        final TextView modeBtn = Ui.button(this, "", Ui.CARD2, null);
+        final Runnable refresh = new Runnable() {
+            @Override
+            public void run() {
+                keyBtn.setText("Tonalidad: " + Notes.SOLFEO[prefs.getInt("hkey", Notes.pitchClass(tonic()))] + " mayor  ▸");
+                modeBtn.setText("Armonía: " + HARMONY_NAMES[prefs.getInt("hmode", 0)] + "  ▸");
+            }
+        };
+        refresh.run();
+        keyBtn.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                prefs.edit().putInt("hkey", (prefs.getInt("hkey", Notes.pitchClass(tonic())) + 1) % 12).apply();
+                lastDegree = Integer.MIN_VALUE;
+                refresh.run();
+            }
+        });
+        modeBtn.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                prefs.edit().putInt("hmode", (prefs.getInt("hmode", 0) + 1) % HARMONY_NAMES.length).apply();
+                lastDegree = Integer.MIN_VALUE;
+                refresh.run();
+            }
+        });
+        c.addView(keyBtn, Ui.matchWrap(12));
+        c.addView(modeBtn, Ui.matchWrap(8));
+
+        final TextView toggle = Ui.button(this, "▶  Empezar", Ui.ACCENT, null);
+        toggle.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                if (harmonyOn) {
+                    harmonyOn = false;
+                    stopListening();
+                    harmony.stop();
+                    toggle.setText("▶  Empezar");
+                    you.setText("—");
+                    harm.setText("—");
+                    return;
+                }
+                withMic(new Runnable() {
+                    @Override
+                    public void run() {
+                        harmonyOn = true;
+                        lastDegree = Integer.MIN_VALUE;
+                        harmony.start();
+                        toggle.setText("■  Parar");
+                        listen(new PitchListener(MainActivity.this) {
+                            @Override
+                            public void onPitch(float hz, float level) {
+                                onHarmonyPitch(hz, you, harm);
+                            }
+                        });
+                    }
+                });
+            }
+        });
+        c.addView(toggle, Ui.matchWrap(16));
+        harmonyOn = false;
+
+        TextView tips = Ui.text(this, "Cómo practicar:\n"
+                + "• Empieza con «3ª arriba» cantando la escala Do-Re-Mi-Fa-Sol despacio.\n"
+                + "• Luego cambia los papeles: pon «Coro» y escucha cómo encaja tu voz en el acorde.\n"
+                + "• Cuando te sientas seguro, canta tú la armonía en el Reto en vivo mientras escuchas la melodía con la guía.",
+                14, Ui.SUB, false);
+        tips.setPadding(Ui.dp(16), Ui.dp(16), Ui.dp(16), Ui.dp(16));
+        tips.setBackground(Ui.round(Ui.CARD, 18));
+        c.addView(tips, Ui.matchWrap(16));
+    }
+
+    private void onHarmonyPitch(float hz, TextView you, TextView harm) {
+        long now = SystemClock.uptimeMillis();
+        int key = prefs.getInt("hkey", Notes.pitchClass(tonic()));
+        int[] steps = HARMONY_STEPS[prefs.getInt("hmode", 0)];
+        if (hz > 0) {
+            lastVoicedMs = now;
+            float m = (float) Notes.freqToMidi(hz);
+            if (lastDegree == Integer.MIN_VALUE || Math.abs(m - HarmonyEngine.degreeToMidi(lastDegree, key)) > 0.7f) {
+                lastDegree = HarmonyEngine.snapDegree(m, key);
+            }
+            float[] f = new float[steps.length];
+            StringBuilder names = new StringBuilder();
+            for (int i = 0; i < steps.length; i++) {
+                int hm = HarmonyEngine.degreeToMidi(lastDegree + steps[i], key);
+                f[i] = (float) Notes.midiToFreq(hm);
+                if (i > 0) {
+                    names.append(" + ");
+                }
+                names.append(Notes.name(hm));
+            }
+            harmony.set(f, f.length, true);
+            you.setText(Notes.name(Math.round(m)));
+            harm.setText(names.toString());
+        } else if (now - lastVoicedMs > 150) {
+            harmony.set(new float[0], 0, false);
+            you.setText("—");
+        }
+    }
+
+    // ---------------------------------------------------------------- perfil vocal
+
+    private void showProfile() {
+        LinearLayout c = page("Perfil vocal", true, true);
+        int tl = prefs.getInt("tessLow", -1);
+        int th = prefs.getInt("tessHigh", -1);
+        int rl = prefs.getInt("rangeLow", -1);
+        int rh = prefs.getInt("rangeHigh", -1);
+        int stab = prefs.getInt("stability", -1);
+        boolean measured = tl > 0;
+        if (!measured) {
+            tl = tonic();
+            th = tonic() + 15;
+        }
+
+        LinearLayout me = new LinearLayout(this);
+        me.setOrientation(LinearLayout.VERTICAL);
+        me.setPadding(Ui.dp(18), Ui.dp(18), Ui.dp(18), Ui.dp(18));
+        me.setBackground(Ui.round(Ui.CARD, 18));
+        me.addView(Ui.text(this, "TU VOZ", 13, Ui.ACCENT2, true));
+        me.addView(Ui.text(this, VOICE_NAMES[voice()] + (measured ? " (aprox.)" : ""), 26, Ui.TEXT, true));
+        me.addView(Ui.text(this, "Tesitura: " + Notes.full(tl) + " – " + Notes.full(th), 15, Ui.GREEN, true), Ui.matchWrap(8));
+        if (rl > 0) {
+            me.addView(Ui.text(this, "Rango: " + Notes.name(rl) + " – " + Notes.name(rh) + "  (" + (rh - rl) + " semitonos)", 14.5f, Ui.TEXT, false), Ui.matchWrap(4));
+        }
+        if (stab >= 0) {
+            me.addView(Ui.text(this, "Estabilidad: " + stab + "%", 14.5f, Ui.TEXT, false), Ui.matchWrap(4));
+        }
+        if (!measured) {
+            me.addView(Ui.text(this, "Estimado según el tipo de voz elegido. Haz el Detector de rango para un perfil real.", 13.5f, Ui.ORANGE, false), Ui.matchWrap(8));
+        }
+        me.addView(Ui.text(this, "Ojo: el rango por sí solo no determina tu clasificación vocal. También importa dónde cantas "
+                + "cómodamente (tu tesitura), el color de tu voz y cómo produces las notas. Tómalo como una orientación.",
+                13, Ui.SUB, false), Ui.matchWrap(10));
+        c.addView(me, Ui.matchWrap(8));
+
+        c.addView(section("Cantantes con una tesitura parecida"), Ui.matchWrap(20));
+        final int ftl = tl;
+        final int fth = th;
+        Singers.Singer[] list = Singers.ALL.clone();
+        java.util.Arrays.sort(list, new java.util.Comparator<Singers.Singer>() {
+            @Override
+            public int compare(Singers.Singer a, Singers.Singer b) {
+                return Float.compare(Singers.match(b, ftl, fth)[0], Singers.match(a, ftl, fth)[0]);
+            }
+        });
+        for (Singers.Singer s : list) {
+            c.addView(singerCard(s, Singers.match(s, tl, th)), Ui.matchWrap(10));
+        }
+        TextView note = Ui.text(this, "Clasificaciones y tesituras aproximadas, basadas en descripciones habituales de su repertorio; "
+                + "no son mediciones oficiales. Canta siempre en tu tono: si una canción te queda alta o baja, cámbiale la tonalidad.",
+                12.5f, Ui.SUB, false);
+        c.addView(note, Ui.matchWrap(16));
+    }
+
+    private View singerCard(Singers.Singer s, float[] m) {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(Ui.dp(16), Ui.dp(14), Ui.dp(16), Ui.dp(14));
+        box.setBackground(Ui.round(Ui.CARD, 18));
+        LinearLayout row = new LinearLayout(this);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.addView(Ui.text(this, s.name, 18, Ui.TEXT, true));
+        col.addView(Ui.text(this, s.voice + " · tesitura aprox. " + Notes.name(s.tessLow) + " – " + Notes.name(s.tessHigh), 13, Ui.SUB, false));
+        row.addView(col, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        int pct = Math.round(m[0] * 100);
+        row.addView(Ui.text(this, pct + "%", 22, pct >= 70 ? Ui.GREEN : pct >= 40 ? Ui.ORANGE : Ui.SUB, true));
+        box.addView(row);
+        if (m[1] != 0) {
+            box.addView(Ui.text(this, m[1] < 0 ? "↓ Te queda mejor una octava más abajo" : "↑ Te queda mejor una octava más arriba",
+                    13, Ui.ACCENT2, false), Ui.matchWrap(6));
+        }
+        box.addView(Ui.text(this, "Técnicas características: " + s.techniques, 14, Ui.TEXT, false), Ui.matchWrap(8));
+        box.addView(Ui.text(this, "Para practicar: " + s.songs, 14, Ui.SUB, false), Ui.matchWrap(6));
+        return box;
     }
 }

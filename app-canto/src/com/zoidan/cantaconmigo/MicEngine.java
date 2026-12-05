@@ -17,7 +17,7 @@ final class MicEngine {
 
     static final int SAMPLE_RATE = 44100;
     private static final int WINDOW = 2048;
-    private static final int HOP = 1024;
+    private static final int HOP = 512; // ~86 lecturas/s: suficiente para ver el vibrato
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private volatile boolean running;

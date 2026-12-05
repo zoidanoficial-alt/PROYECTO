@@ -4,7 +4,19 @@ package com.zoidan.cantaconmigo;
 final class Notes {
     static final String[] SOLFEO = {"Do", "Do#", "Re", "Re#", "Mi", "Fa", "Fa#", "Sol", "Sol#", "La", "La#", "Si"};
 
+    static final String[] ENGLISH = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
+
     private Notes() {}
+
+    /** Nombre en inglés con octava: C4, A4… */
+    static String english(int midi) {
+        return ENGLISH[pitchClass(midi)] + (midi / 12 - 1);
+    }
+
+    /** "La4 (A4)" */
+    static String full(int midi) {
+        return name(midi) + " (" + english(midi) + ")";
+    }
 
     static double midiToFreq(double midi) {
         return 440.0 * Math.pow(2.0, (midi - 69.0) / 12.0);

@@ -3,16 +3,19 @@
 App Android para aprender a cantar. Funciona sin conexión y no recoge datos: el audio del micrófono
 se analiza en el teléfono y no se guarda ni se envía.
 
-**APK lista para instalar:** [`dist/CantaConmigo.apk`](dist/CantaConmigo.apk) (Android 7.0 o superior, unos 32 KB).
+**APK lista para instalar:** [`dist/CantaConmigo.apk`](dist/CantaConmigo.apk) (Android 7.0 o superior, unos 50 KB).
 
 ## Funciones
 
 | Sección | Qué hace |
 |---|---|
 | 🎚️ **Afinador** | Muestra en tiempo real la nota que cantas (Do, Re, Mi…), los cents de desviación y una gráfica de tu tono. |
-| 🎼 **Ejercicios de voz** | 9 ejercicios progresivos: notas largas, escalas, arpegios, intervalos y melodías de dominio público. Primero escuchas, luego cantas con cuenta atrás y la app puntúa cada nota (0–100 %, estrellas y récord). |
+| 🎮 **Reto en vivo** | Como Guitar Hero, pero el instrumento eres tú. Las notas avanzan hacia la línea de «ahora» y la pantalla muestra la nota objetivo, tu nota, los Hz, el nombre (La4 / A4), los cents, una barra de precisión y la puntuación. Mantener la nota estable suma puntos y combos; un vibrato correcto (4–8 Hz) da +50; si te quedas sin aire o pierdes estabilidad, la app lo avisa. |
+| 🎼 **Monitor de afinación** | Dibuja tu curva de voz sobre la melodía objetivo (9 ejercicios: notas largas, escalas, arpegios, intervalos y melodías de dominio público) y puntúa cada nota. |
 | 👂 **Imita la nota** | Entrenamiento de oído: suena una nota, la cantas y la mantienes afinada 1 segundo. Partidas de 10 rondas. |
-| 📏 **Prueba de rango** | Haces una «sirena» de grave a agudo; la app detecta tu nota más grave y más aguda, sugiere tu tipo de voz y ajusta la altura de los ejercicios. |
+| 🎶 **Armonizador** | Mientras cantas, suena una segunda voz afinada en la tonalidad elegida: 3ª o 5ª arriba, 3ª o 6ª abajo, acorde, coro u octava. Usa auriculares. |
+| 📏 **Detector de rango** | Mide tus notas extremas, tu tesitura cómoda (las notas que sostienes estables) y la estabilidad de tu voz. |
+| ⭐ **Perfil vocal** | Clasificación aproximada y comparación con cantantes conocidos (Luis Miguel, Justin Bieber, George Michael, Adele, Shakira…): técnicas características y canciones para practicar. Datos orientativos. |
 | 🎭 **Tipo de voz** | Bajo, barítono, tenor, contralto, mezzosoprano o soprano. |
 | 📚 **Lecciones** | Postura, respiración, apoyo, resonancia, vocales, afinación, calentamiento, salud vocal y plan de práctica. |
 | 🔥 **Racha** | Cuenta los días seguidos que practicas. |
@@ -43,6 +46,10 @@ firmada con la misma clave: guarda `.tools/release.p12` y `.tools/release.pass`.
 ## Código
 
 - `PitchDetector.java`: detección de tono con el algoritmo YIN.
+- `VoiceStats.java`: estabilidad y detección de vibrato.
+- `LiveView.java`: el Reto en vivo.
+- `HarmonyEngine.java`: sintetizador en tiempo real del armonizador.
+- `Singers.java`: perfiles orientativos de cantantes.
 - `MicEngine.java`: captura del micrófono a 44,1 kHz en un hilo aparte.
 - `Synth.java`: sintetizador de notas guía y metrónomo.
 - `ExerciseView`, `TunerView`, `MatchView`, `RangeView`: pantallas dibujadas con Canvas.

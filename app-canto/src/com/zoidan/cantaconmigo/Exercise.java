@@ -94,4 +94,20 @@ final class Exercise {
             new int[]{4, 4, 5, 7, 7, 5, 4, 2, 0, 0, 2, 4, 4, 2, 2},
             new double[]{1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1.5, 0.5, 2}, 104),
     };
+
+    /** Retos de nota sostenida (8 s): estabilidad, vibrato y control del aire. */
+    static final Exercise[] SUSTAIN = {
+        new Exercise("sost0", "Sostén la tónica",
+            "Mantén la nota 8 segundos sin que tiemble. Al final, intenta un vibrato suave.",
+            new int[]{0}, new double[]{8}, 60),
+        new Exercise("sost7", "Sostén la quinta",
+            "Una nota más alta, 8 segundos. Respira profundo antes de empezar.",
+            new int[]{7}, new double[]{8}, 60),
+        new Exercise("sost12", "Alcanza la octava",
+            "La nota más aguda del reto. Sin forzar: si duele, para.",
+            new int[]{12}, new double[]{8}, 60),
+        new Exercise("escalera", "Escalera sostenida",
+            "Cuatro notas de 4 segundos (Do-Mi-Sol-Do). Añade vibrato al final de cada una para ganar puntos extra.",
+            new int[]{0, 4, 7, 12}, new double[]{4, 4, 4, 4}, 60),
+    };
 }
