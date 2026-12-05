@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <title>LUMEN STUDIO · Editor</title>
+  <link rel="stylesheet" href="css/lumen.css">
+  <link rel="stylesheet" href="css/editor.css">
+</head>
+<body class="editor">
+  <header class="etop">
+    <div class="brand"><i class="bulb"></i>LUMEN<b>STUDIO</b><span class="sub">Editor de luz</span></div>
+    <div class="ehelp" id="ehelp">Clic y arrastra sobre la foto para crear una luz · Mayús = círculo</div>
+    <div class="docname" id="docName">…</div>
+    <div class="ewin">
+      <button class="btn" id="btnKeys" title="Atajos de teclado (?)">⌨</button>
+      <button class="btn" id="btnPanels" title="Mostrar / ocultar el panel lateral (Tab)">▥</button>
+      <button class="btn" id="winMini" title="Minimizar: solo esta barra">▁</button>
+      <button class="btn" id="winSmall" title="Ventana chiquita">◱</button>
+      <button class="btn on" id="winNormal" title="Tamaño normal">▭</button>
+      <button class="btn" id="winFull" title="Tamaño completo de la pantalla (F)">⛶</button>
+    </div>
+  </header>
+  <div class="ebody">
+    <div class="eview" id="eview">
+      <canvas id="ecanvas"></canvas>
+      <div class="ehint" id="ehint">Cargando la foto de Photoshop…</div>
+    </div>
+    <aside class="eside" id="eside"></aside>
+  </div>
+  <footer class="efoot">
+    <div class="status" id="status">Conectando con Photoshop…</div>
+    <label class="chk"><input type="checkbox" id="optOverlay" checked>Superposición (H)</label>
+    <label class="chk"><input type="checkbox" id="optPreview" checked>Vista previa (P)</label>
+    <button class="btn" id="btnUndo" title="Deshacer (Ctrl+Z)">↶</button>
+    <button class="btn" id="btnRedo" title="Rehacer (Ctrl+Mayús+Z)">↷</button>
+    <button class="btn" id="btnReload" title="Volver a leer la foto y las luces de Photoshop">↻</button>
+    <select id="optOutput" title="Qué deja «Aplicar» en Photoshop">
+      <option value="bake">Resultado: una capa (foto iluminada)</option>
+      <option value="layers">Resultado: capas de luz editables</option>
+    </select>
+    <button class="btn" id="btnCancel">Cancelar</button>
+    <button class="btn primary" id="btnApply">Aplicar</button>
+  </footer>
+  <div class="ekeys" id="ekeys">
+    <div class="ekeysbox">
+      <h2>Atajos de teclado <button class="btn" id="btnKeysClose">✕</button></h2>
+      <div class="ekcols">
+        <table>
+          <tr><th colspan="2">General</th></tr>
+          <tr><td>Ctrl+Z / Ctrl+Mayús+Z</td><td>Deshacer / rehacer</td></tr>
+          <tr><td>Mayús+E</td><td>Exportar a Photoshop</td></tr>
+          <tr><td>Enter / Esc</td><td>Aplicar / salir</td></tr>
+          <tr><td>?</td><td>Esta ayuda</td></tr>
+          <tr><th colspan="2">Vista</th></tr>
+          <tr><td>\</td><td>Antes / después (dividido)</td></tr>
+          <tr><td>F4</td><td>Ver original</td></tr>
+          <tr><td>J</td><td>Mostrar recorte de luces y sombras</td></tr>
+          <tr><td>F</td><td>Pantalla completa</td></tr>
+          <tr><td>Tab</td><td>Mostrar / ocultar panel lateral</td></tr>
+          <tr><td>Mayús+Tab</td><td>Ocultar todos los paneles</td></tr>
+          <tr><td>Ctrl+rueda · Ctrl + / − / 0</td><td>Acercar / alejar / encajar</td></tr>
+          <tr><td>Mayús (Shift)+rueda, con zoom</td><td>Subir / bajar la foto</td></tr>
+          <tr><td>Espacio (tocar)</td><td>Zoom 100 % ↔ encajar</td></tr>
+          <tr><td>Espacio + arrastrar</td><td>Mover la foto con zoom</td></tr>
+        </table>
+        <table>
+          <tr><th colspan="2">Revelado</th></tr>
+          <tr><td>E</td><td>Editar (ajuste general)</td></tr>
+          <tr><td>D</td><td>Detalle (nitidez, ruido)</td></tr>
+          <tr><td>W</td><td>Balance de blancos (clic en gris)</td></tr>
+          <tr><td>Mayús+A</td><td>Tono automático</td></tr>
+          <tr><td>V</td><td>Blanco y negro</td></tr>
+          <tr><td>C</td><td>Recortar (X = girar recuadro)</td></tr>
+          <tr><td>Ctrl+[ / Ctrl+]</td><td>Girar a la izquierda / derecha</td></tr>
+          <tr><th colspan="2">Máscaras y luces</th></tr>
+          <tr><td>B</td><td>Pincel de máscara</td></tr>
+          <tr><td>O</td><td>Ver máscara en rojo</td></tr>
+          <tr><td>H / P</td><td>Superposición / vista previa</td></tr>
+          <tr><td>Supr</td><td>Borrar la selección</td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+  <script src="js/engine.js"></script>
+  <script src="js/scheme.js"></script>
+  <script src="js/masks.js"></script>
+  <script src="js/gpu.js"></script>
+  <script src="js/editor.js"></script>
+</body>
+</html>

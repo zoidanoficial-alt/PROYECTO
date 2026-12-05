@@ -1,0 +1,63 @@
+name: LUMEN STUDIO
+
+on:
+  push:
+    branches: [claude/hopeful-hawking-hwp68i]
+    paths:
+      - "lumen-studio/**"
+      - ".github/workflows/lumen-studio.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  zip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Pruebas del motor
+        run: node lumen-studio/tests/engine.test.js
+      - name: Revisar la sintaxis del panel y del script de Photoshop
+        run: |
+          node --check lumen-studio/com.fotoneando.lumen/client/js/main.js
+          node --check lumen-studio/com.fotoneando.lumen/client/js/engine.js
+          node --check lumen-studio/com.fotoneando.lumen/client/js/editor.js
+          node --check lumen-studio/com.fotoneando.lumen/client/js/scheme.js
+          node --check lumen-studio/com.fotoneando.lumen/client/js/masks.js
+          node --check lumen-studio/com.fotoneando.lumen/client/js/gpu.js
+          cp lumen-studio/com.fotoneando.lumen/host/lumen.jsx /tmp/lumen_host_check.js
+          node --check /tmp/lumen_host_check.js
+      - name: Empaquetar
+        run: |
+          mkdir -p dist/lumen-studio
+          cp -r lumen-studio/com.fotoneando.lumen lumen-studio/install lumen-studio/README.md dist/lumen-studio/
+          cd dist && zip -qr ../lumen-studio.zip lumen-studio
+      - name: Publicar descarga
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          NOTES="Panel de iluminación cinematográfica para Photoshop CC 2018 o posterior. Descomprime y ejecuta install/instalar_windows.bat; luego Ventana > Extensiones > LUMEN STUDIO."
+          # borradores huérfanos de ejecuciones anteriores (quedan «untagged» y no se pueden descargar)
+          for id in $(gh api "repos/${{ github.repository }}/releases?per_page=100" --jq '.[] | select(.draft and (.name | startswith("LUMEN STUDIO"))) | .id'); do
+            gh api -X DELETE "repos/${{ github.repository }}/releases/$id" || true
+          done
+          # la etiqueta no se borra: se mueve a este commit (borrarla y crearla a la vez deja la descarga en borrador)
+          gh release delete lumen-studio --yes || true
+          git tag -f lumen-studio "${{ github.sha }}"
+          git push -f origin refs/tags/lumen-studio
+          gh release create lumen-studio lumen-studio.zip --verify-tag --prerelease \
+            --title "LUMEN STUDIO · Cinematic Lighting Engine for Photoshop" --notes "$NOTES"
+          # comprobar que la descarga existe de verdad; si quedó en borrador, publicarla
+          for i in 1 2 3 4 5; do
+            for id in $(gh api "repos/${{ github.repository }}/releases?per_page=100" --jq '.[] | select(.draft and (.name | startswith("LUMEN STUDIO"))) | .id'); do
+              gh api -X PATCH "repos/${{ github.repository }}/releases/$id" -F draft=false -f tag_name=lumen-studio || true
+            done
+            if curl -sfIL -o /dev/null "https://github.com/${{ github.repository }}/releases/download/lumen-studio/lumen-studio.zip"; then echo "descarga OK"; exit 0; fi
+            sleep 5
+          done
+          echo "La descarga no quedó publicada"; exit 1

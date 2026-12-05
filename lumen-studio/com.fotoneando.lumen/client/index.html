@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <title>LUMEN STUDIO</title>
+  <link rel="stylesheet" href="css/lumen.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand"><span class="bulb"></span>LUMEN <b>STUDIO</b></div>
+    <div class="docname" id="docName">Sin foto</div>
+    <button class="ib" id="btnSync" title="Volver a leer las luces y la foto de Photoshop">↻</button>
+  </header>
+
+  <section class="stage-wrap">
+    <canvas id="stage" width="600" height="400"></canvas>
+    <div class="stage-hint" id="stageHint">Abre una foto en Photoshop y pulsa ↻</div>
+    <div class="stage-bar">
+      <label class="chk"><input type="checkbox" id="optPreview" checked> Vista previa de luces</label>
+      <span id="stageInfo"></span>
+    </div>
+  </section>
+
+  <nav class="tabs" id="tabs">
+    <button data-tab="lights" class="on">LIGHTS</button>
+    <button data-tab="color">COLOR</button>
+    <button data-tab="brush">BRUSH</button>
+    <button data-tab="shape">SHAPE</button>
+    <button data-tab="mask">MASKS</button>
+    <button data-tab="fx">FX</button>
+    <button data-tab="tones">TONES</button>
+    <button data-tab="layers">LAYERS</button>
+    <button data-tab="presets">PRESETS</button>
+  </nav>
+
+  <main id="panel"></main>
+
+  <footer class="status" id="status">Listo.</footer>
+
+  <script src="js/engine.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
