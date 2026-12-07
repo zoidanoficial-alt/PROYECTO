@@ -1,0 +1,46 @@
+# Radar — etapa 1: recolección
+
+Recolecta conversación pública sobre temas políticos de varias plataformas,
+la **anonimiza** y la guarda en SQLite de forma **idempotente y trazable**.
+Las siguientes etapas (postura, narrativas, detección de bots, tendencias y
+corrección de sesgo) se construyen sobre esta base.
+
+## Configuración
+
+```bash
+pip install -r requirements.txt
+# Sal secreta para anonimizar autores. Generarla UNA vez y guardarla:
+export RADAR_SAL=$(python3 -c 'import secrets; print(secrets.token_hex(32))')
+```
+
+| Plataforma | Variable(s) | Cómo obtenerla | Qué permite |
+|---|---|---|---|
+| YouTube | `YOUTUBE_API_KEY` | Google Cloud Console → crear proyecto → habilitar *YouTube Data API v3* → Credenciales → Clave de API | Videos por tema + comentarios. Gratis: 10,000 unidades/día |
+| Bluesky | `BSKY_HANDLE`, `BSKY_APP_PASSWORD` | Cuenta gratuita → Configuración → Privacidad y seguridad → App Passwords | Búsqueda pública por palabra clave. Sin cuenta: solo la 1.ª página |
+| Threads | `THREADS_ACCESS_TOKEN` | developers.facebook.com → app con caso de uso Threads → solicitar `threads_keyword_search` en App Review | Sin aprobación: solo tus propios posts. Con aprobación: posts públicos |
+| Facebook | `META_PAGE_TOKEN` | Token de página (tuya o de un cliente que te dé acceso) | Posts y comentarios de **esa** página |
+| TikTok | — | Exportación de un proveedor de datos con licencia | `recolectar archivo export.csv --plataforma-archivo tiktok` |
+
+## Uso
+
+```bash
+python -m radar recolectar youtube "reforma judicial" --dias 7 --limite 2000
+python -m radar recolectar bluesky "INE" --dias 2
+python -m radar recolectar facebook 123456789
+python -m radar recolectar archivo export_tiktok.csv --plataforma-archivo tiktok
+python -m radar resumen
+```
+
+## Decisiones de diseño
+
+- **Privacidad por diseño.** Las opiniones políticas son datos sensibles. Nunca
+  se guarda el usuario real, solo un HMAC con la sal. Correos y teléfonos dentro
+  del texto se enmascaran. Solo se guarda el nombre de cuentas públicas
+  institucionales (canales, páginas).
+- **Sin scraping.** Solo APIs oficiales o datos con licencia. Es la diferencia
+  entre un negocio que se puede vender y uno que recibe demandas.
+- **Idempotencia.** Recolectar dos veces lo mismo no duplica; actualiza métricas.
+- **Trazabilidad.** Cada corrida queda registrada (qué, cuándo, cuántas, error).
+- **Cuota.** El colector de YouTube cuenta unidades y para antes de agotarlas.
+- **Un colector por plataforma**, todos con la misma interfaz. Agregar X u otra
+  red después es escribir un archivo nuevo, sin tocar el resto.

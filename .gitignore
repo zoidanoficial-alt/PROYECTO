@@ -18,3 +18,8 @@ run_cassandra*.sh
 *.local.ps1
 *.local.sh
 .env
+
+# Bases de datos del radar
+*.db
+*.db-wal
+*.db-shm
