@@ -36,14 +36,19 @@ SENALES = {
             "tellez", "alito", "norona", "sedena", "conagua", "guardia", "huachicol", "palacio nacional",
             "mandataria", "senado de la republica", "suprema corte"},
         1: set(ESTADOS) | set(MEDIOS_MX) | {"wey", "guey", "neta", "chido", "chingon", "chingada", "pinche", "cuate", "padrisimo",
-                           "ahorita", "orale", "naco", "chamba", "lana", "peje", "senado", "diputados"},
+                           "ahorita", "orale", "naco", "chamba", "lana", "peje", "senado", "diputados",
+                           "pesos", "carro", "celular", "profeco", "chilango", "chilangos", "mexa"},
     },
     "ES": {2: {"espana", "psoe", "vox", "feijoo", "ayuso", "sanchez", "moncloa", "catalunya", "cataluna",
                "euskadi", "podemos", "sumar", "puigdemont"},  # "pp" abajo: sigla corta, peso 1
-           1: {"pp", "madrid", "vale", "vosotros", "coño", "gilipollas", "joder", "tio", "chaval", "euros"}},
+           1: {"pp", "madrid", "vale", "vosotros", "coño", "gilipollas", "joder", "tio", "chaval", "euros",
+               "centimos", "coche", "coches", "movil", "ordenador", "repostar", "mola", "guay"}},
     "AR": {2: {"milei", "kirchner", "kirchnerismo", "peronismo", "peronista", "argentina", "argentinos"},
            1: {"che", "boludo", "laburo", "vos", "macri", "pibe", "pibes", "plata"}},
     "CO": {2: {"petro", "uribe", "colombia", "colombianos"}, 1: set()},
+    "PE": {2: {"peru", "peruano", "peruanos", "peruana", "fujimori", "fujimorista", "fujimoristas", "keiko",
+               "boluarte", "jeri", "castillo pedro"}, 1: {"lima", "caviares", "caviar", "soles"}},
+    "CL": {2: {"chile", "chilenos", "boric", "kast", "pinochet"}, 1: {"weon", "po", "cachai"}},
     "VE": {2: {"maduro", "chavismo", "chavista", "venezuela", "venezolanos"}, 1: set()},
     "US": {2: {"trump", "biden", "republicans", "democrats"}, 1: set()},
     "IL": {2: {"netanyahu", "israel", "knesset", "eisenkot"}, 1: set()},
@@ -51,7 +56,8 @@ SENALES = {
 # "Sheinbaum" en un texto español sobre España sigue siendo tema mexicano;
 # pero "Sánchez" es apellido común en México: por eso pesa 2 solo para ES si
 # aparece junto a otras señales españolas (ver `puntuar`).
-_AMBIGUAS = {"sanchez", "guardia", "senado", "diputados", "lana", "vos", "tio", "euros", "plata", "mx", "jornada"}
+_AMBIGUAS = {"sanchez", "guardia", "senado", "diputados", "lana", "vos", "tio", "euros", "plata", "mx", "jornada",
+             "pesos", "carro", "celular", "lima", "soles", "coche", "vale", "po"}
 _RE_VOSOTROS = re.compile(r"\b\w+(?:áis|éis)\b", re.IGNORECASE)
 _EN = {"the", "and", "is", "you", "for", "this", "that", "with", "are", "thank", "your", "of", "to", "in", "it"}
 

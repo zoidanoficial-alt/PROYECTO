@@ -115,3 +115,44 @@ def test_html_autocontenido_y_escapado(tmp_path):
     assert html.count("</script>") == 1  # solo el cierre real: el texto del usuario va escapado
     assert "http://" not in html.replace("http://www.w3.org/2000/svg", "")  # nada externo
     assert "<\\/script>" in _json_seguro("</script>")
+
+
+# ---------- limpieza y pensamientos ----------
+from radar.analisis.limpieza import limpiar, motivo
+from radar.analisis.pensamientos import extraer
+
+
+def test_motivos_de_limpieza():
+    assert motivo("👏👏👏") == "vacio"
+    assert motivo("x.com/LillyTellez/status/123") == "vacio"
+    assert motivo("jajaja") == "corto"
+    assert motivo("Saludos Wicha desde Mérida Yucatán") == "saludo"
+    assert motivo("Suscríbete a mi canal para más noticias") == "spam"
+    assert motivo("نشرة إخبارية دعم شعبي للزيدي وتنازلات") == "idioma"
+    assert motivo("Acredito que não votará no governo") == "idioma"
+    assert motivo("Rusia recluta mexicanos con falsas ofertas de empleo") is None
+    assert motivo("Fuera Morena del gobierno") is None
+
+
+def test_duplicados_y_copias():
+    class F:
+        def __init__(self, c, t):
+            self.clave, self.texto = c, t
+    filas = [F(1, "La canasta básica sube y sube"), F(2, "la canasta basica sube y sube!!"),
+             F(3, "Texto de campaña coordinada número uno"), F(4, "Texto de campaña coordinada número dos")]
+    d = limpiar(filas, {3: 7, 4: 7})
+    assert d == {2: "duplicado", 4: "coordinado"}
+
+
+def test_pensamientos_agrupa_ideas_y_cuenta_personas():
+    canasta = [f"La canasta básica sube de precio y el salario no alcanza {i}" for i in range(6)]
+    jueces = [f"Los jueces corruptos deben irse con la reforma judicial ya {i}" for i in range(4)]
+    palabras = ("futbol lluvia tacos musica perro trafico escuela playa cine libro tren montaña cafe gato "
+                "pintura jardin cocina bicicleta guitarra museo mercado volcan desierto bosque").split()
+    ruido = [" ".join(palabras[(i * 3 + j) % len(palabras)] for j in range(3)) + f" extra{i}" for i in range(14)]
+    textos = canasta + jueces + ruido
+    autores = [f"a{i}" for i in range(len(textos))]
+    autores[1] = autores[0]  # la misma persona dos veces cuenta una
+    ps = extraer(textos, autores, [0] * len(textos), min_textos=10)
+    assert ps and set(ps[0].indices) >= set(range(6)) and ps[0].autores == 5
+    assert ps[0].representantes[0] in range(6) and "canasta" in " ".join(ps[0].terminos)

@@ -123,6 +123,22 @@ td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space:
 .veredicto .v .t { font-size: 18px; font-weight: 650; }
 .veredicto .v p { margin: 4px 0 0; font-size: 13px; color: var(--ink-2); }
 [hidden] { display: none !important; }
+.pens { display: grid; gap: 12px; }
+.pen { display: grid; grid-template-columns: 44px 1fr; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+.pen:last-child { border-bottom: 0; }
+.pen .num { font-size: 30px; font-weight: 700; color: var(--ink-2); font-variant-numeric: tabular-nums; line-height: 1; }
+.pen blockquote { margin: 0; font-size: 16px; line-height: 1.4; }
+.pen .meta { margin-top: 6px; font-size: 12.5px; color: var(--ink-2); }
+.pen .meta b { color: var(--ink); font-weight: 600; }
+.pen .tam { height: 6px; border-radius: 3px; background: var(--s1); margin-top: 8px; }
+.pen .tambien { margin-top: 8px; font-size: 13px; color: var(--ink-2); }
+.pen .tambien div { margin-top: 3px; }
+.pen .tambien div::before { content: "“"; }
+.pen .tambien div::after { content: "”"; }
+.pen .acciones { margin-top: 6px; display: flex; gap: 6px; flex-wrap: wrap; }
+.terminos { display: inline-flex; flex-wrap: wrap; gap: 4px; margin-left: 4px; }
+.terminos span { font-size: 11.5px; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--border); color: var(--ink-2); }
+.chk { font-size: 13px; color: var(--ink-2); display: inline-flex; gap: 5px; align-items: center; }
 footer { color: var(--ink-2); font-size: 12px; max-width: 1320px; margin: 0 auto; padding: 0 24px 40px; }
 @media (max-width: 640px) { .rejilla { grid-template-columns: 1fr; } }
 </style>
@@ -166,6 +182,7 @@ footer { color: var(--ink-2); font-size: 12px; max-width: 1320px; margin: 0 auto
       <button data-h="0" aria-pressed="true">Todo</button><button data-h="168">7 días</button>
       <button data-h="72">72 h</button><button data-h="24">24 h</button>
     </div>
+    <label class="chk" title="Quita spam, saludos, textos vacíos, otro idioma, repetidos y copias de campañas"><input type="checkbox" id="limpio" checked> Solo comentarios útiles</label>
     <div class="chips" id="chips"></div>
   </div>
 </div>
@@ -175,6 +192,11 @@ footer { color: var(--ink-2); font-size: 12px; max-width: 1320px; margin: 0 auto
     no para estimar porcentajes de toda la población como lo haría una encuesta. Emociones y técnicas se detectan por léxico: no entienden ironía.</div>
   <section class="veredicto" id="veredicto"></section>
   <section class="kpis" id="kpis"></section>
+  <section class="tarjeta" id="c-pens" style="margin-bottom:16px"><div class="cab"><div><h2>Top 5: lo que piensa y dice la gente</h2>
+    <p class="nota">Ideas concretas que repiten varias personas distintas, con un comentario real que las representa.
+    El orden es por número de personas, no de comentarios (alguien que repite lo mismo 20 veces cuenta una vez).
+    Solo comentarios útiles, sin titulares de medios.</p></div><button class="tabla">Ver tabla</button></div>
+    <div class="grafica pens" id="pens"></div><div class="tablavista"></div></section>
   <div class="rejilla">
     <section class="tarjeta" id="c-volumen"><div class="cab"><div><h2>Volumen de conversación</h2>
       <p class="nota" id="n-volumen"></p></div><button class="tabla">Ver tabla</button></div>
@@ -216,6 +238,9 @@ footer { color: var(--ink-2); font-size: 12px; max-width: 1320px; margin: 0 auto
       <p class="nota">Publicaciones cuyas respuestas las contradicen ("es falso", "fuente?", "fake"), y rumores.</p></div></div>
       <div id="disputadas"></div></section>
   </div>
+  <section class="tarjeta" id="c-limpieza" style="margin-bottom:16px"><div class="cab"><div><h2>Limpieza de comentarios</h2>
+    <p class="nota" id="n-limpieza"></p></div><button class="tabla">Ver tabla</button></div>
+    <div class="grafica"></div><div class="tablavista"></div></section>
   <section class="tarjeta" style="margin-bottom:16px"><div class="cab"><div><h2>Narrativas</h2>
     <p class="nota">Agrupaciones automáticas de lo que se dice. Clic en una fila para filtrar.</p></div></div>
     <div id="narrativas" style="max-height:420px;overflow:auto"></div></section>
@@ -252,7 +277,7 @@ const CALIENTES = ["ira", "asco", "ataque_personal", "deshumanizacion", "intimid
 
 
 // ---------- estado y filtros ----------
-const E = {q: "", plat: "", tipo: "", horas: 0, actor: "", em: "", te: "", de: "", na: null};
+const E = {q: "", plat: "", tipo: "", horas: 0, actor: "", em: "", te: "", de: "", na: null, limpio: true, lz: "", pe: -1};
 
 function terminos(q) {
   return q.split(",").map(t => norm(t).replace(/[^a-z0-9* ]+/g, " ").trim()).filter(Boolean);
@@ -268,6 +293,7 @@ function filtrar(sin = {}) {
     (sin.actor || !E.actor || r.ac.includes(E.actor) || r.cx.includes(E.actor)) &&
     (sin.em || !E.em || r.em.includes(E.em)) && (sin.te || !E.te || r.te.includes(E.te)) &&
     (sin.de || !E.de || r.de.includes(E.de)) &&
+    (E.lz && !sin.lz ? r.lz === E.lz : (sin.limpio || !E.limpio || !r.lz)) && (sin.pe || E.pe < 0 || r.pe === E.pe) &&
     (E.na === null || r.na === E.na));
 }
 
@@ -650,6 +676,8 @@ function chips() {
   if (E.em) cs.push(["Emoción: " + etq(E.em), () => E.em = ""]);
   if (E.te) cs.push(["Técnica: " + etq(E.te), () => E.te = ""]);
   if (E.de) cs.push(["Señal: " + etq(E.de), () => E.de = ""]);
+  if (E.lz) cs.push(["Descartados: " + D.motivos[E.lz], () => E.lz = ""]);
+  if (E.pe >= 0) cs.push(["Pensamiento #" + E.pe, () => E.pe = -1]);
   if (E.na !== null) cs.push(["Narrativa: " + (D.narrativas[E.na]?.etiqueta || E.na), () => E.na = null]);
   $("#chips").replaceChildren(...cs.map(([t, f]) => { const b = document.createElement("button"); b.className = "chip";
     b.textContent = t + " ×"; b.setAttribute("aria-label", "Quitar " + t); b.onclick = () => { f(); render(); }; return b; }));
@@ -659,12 +687,13 @@ function render() {
   chips(); kpis(rs, al); volumen(rs); postura(rs); grupos(rs);
   barras("#c-emociones", D.emociones, "em", filtrar({em: true}));
   barras("#c-tecnicas", D.tecnicas, "te", filtrar({te: true}));
-  veredicto(rs, al);
+  veredicto(rs, al); pensamientos(filtrar({pe: true})); limpieza();
   barras("#c-desinf", D.desinformacion, "de", filtrar({de: true})); disputadas(rs);
   hilo(rs); pintarAlertas(al); reaccion(rs); narrativas(rs); voces(rs); coordinacion(rs);
 }
 let espera;
 $("#q").addEventListener("input", e => { clearTimeout(espera); espera = setTimeout(() => { E.q = e.target.value; render(); }, 200); });
+$("#limpio").addEventListener("change", e => { E.limpio = e.target.checked; render(); });
 $("#plat").addEventListener("change", e => { E.plat = e.target.value; render(); });
 $("#tipo").addEventListener("change", e => { E.tipo = e.target.value; render(); });
 document.querySelectorAll("#rango button").forEach(b => b.addEventListener("click", () => {
@@ -674,7 +703,8 @@ document.querySelectorAll("button.tabla").forEach(b => b.addEventListener("click
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", render);
 let rz; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(render, 150); });
 function montar(datos, consulta) {
-  D = datos; E.actor = E.em = E.te = E.de = ""; E.na = null; E.plat = ""; $("#plat").value = "";
+  D = datos; E.actor = E.em = E.te = E.de = E.lz = ""; E.na = null; E.pe = -1;
+  D.pensamientos ??= {}; D.motivos ??= {}; E.plat = ""; $("#plat").value = "";
   E.q = consulta || ""; $("#q").value = E.q;
   for (const r of D.registros) r.bus = " " + norm(r.x).replace(/[^a-z0-9]+/g, " ") + " ";
   const vacio = !D.registros.length;
@@ -748,6 +778,79 @@ function disputadas(rs) {
       ...r.de.map(etq)].filter(Boolean).join(" · ");
     d.append(t, m); cont.appendChild(d);
   }
+}
+
+// ---------- top de pensamientos ----------
+function pensamientos(rs) {
+  const cont = $("#pens"); cont.replaceChildren();
+  const enFiltro = new Set(rs), opinan = new Set(rs.filter(r => r.op).map(r => r.au)).size;
+  const filas = Object.entries(D.pensamientos).map(([id, p]) => {
+    const m = rs.filter(r => r.pe === +id);
+    return {id: +id, p, m, autores: new Set(m.map(r => r.au)).size, likes: m.reduce((s, r) => s + r.li, 0)};
+  }).filter(x => x.autores >= 2).sort((a, b) => b.autores * (b.p.peso ?? 1) - a.autores * (a.p.peso ?? 1) || b.likes - a.likes);
+  if (!filas.length) {
+    cont.appendChild(Object.assign(document.createElement("div"), {className: "vacio",
+      textContent: "Aún no hay ideas que repitan varias personas en este filtro (hacen falta ~20 comentarios útiles)."}));
+    $("#c-pens .tablavista").replaceChildren(); return;
+  }
+  const top = filas.slice(0, 5), max = top[0].autores;
+  top.forEach((x, n) => {
+    const reps = x.p.rep.map(i => D.registros[i]).filter(r => r && enFiltro.has(r));
+    const principal = reps[0] || x.m.sort((a, b) => b.li - a.li)[0];
+    const d = document.createElement("div"); d.className = "pen";
+    const num = document.createElement("div"); num.className = "num"; num.textContent = n + 1;
+    const cuerpo = document.createElement("div");
+    const q = document.createElement("blockquote"); q.textContent = "“" + recorta(principal.x, 300) + "”";
+    const barra = document.createElement("div"); barra.className = "tam"; barra.style.width = Math.max(4, 100 * x.autores / max) + "%";
+    const meta = document.createElement("div"); meta.className = "meta";
+    const b = document.createElement("b"); b.textContent = `${fmt(x.autores)} persona${x.autores === 1 ? "" : "s"}`;
+    const extra = [`${pct(x.autores, opinan)} % de quienes opinan`, `${fmt(x.m.length)} comentarios`, `${fmt(x.likes)} me gusta`];
+    const po = conteoPosturas(x.m), act = Object.entries(po).filter(([, v]) => v.f + v.c).sort((a, b) => (b[1].f + b[1].c) - (a[1].f + a[1].c))[0];
+    if (act) extra.push(`hacia ${nombreActor(act[0])}: ${act[1].c} en contra, ${act[1].f} a favor`);
+    const emo = moda(x.m.flatMap(r => r.em)); if (emo) extra.push(`emoción: ${etq(emo[0]).toLowerCase()}`);
+    const pls = [...new Set(x.m.map(r => NOMBRE_PL[D.plataformas[r.pl]]))]; extra.push(pls.join(", "));
+    meta.append(b, " · " + extra.join(" · "));
+    const ter = document.createElement("div"); ter.className = "meta"; ter.append("Palabras clave:");
+    const chips = document.createElement("span"); chips.className = "terminos";
+    for (const t of x.p.terminos.slice(0, 5)) { const c = document.createElement("span"); c.textContent = t; chips.appendChild(c); }
+    ter.appendChild(chips);
+    const tamb = document.createElement("div"); tamb.className = "tambien";
+    const otros = reps.filter(r => r !== principal && r.au !== principal.au).slice(0, 2);
+    if (otros.length) { tamb.append("También dicen:"); for (const r of otros) { const o = document.createElement("div"); o.textContent = recorta(r.x, 160); tamb.appendChild(o); } }
+    const acc = document.createElement("div"); acc.className = "acciones";
+    const btn = document.createElement("button"); btn.className = "chip"; btn.textContent = E.pe === x.id ? "Quitar filtro" : "Ver todos sus comentarios";
+    btn.onclick = () => { E.pe = E.pe === x.id ? -1 : x.id; render(); };
+    acc.appendChild(btn);
+    cuerpo.append(q, barra, meta, ter, tamb, acc); d.append(num, cuerpo); cont.appendChild(d);
+  });
+  tabla($("#c-pens .tablavista"), ["#", "Pensamiento (comentario representativo)", "Personas", "% de quienes opinan", "Comentarios", "Me gusta", "Palabras clave"],
+    filas.slice(0, 15).map((x, n) => [n + 1, recorta((x.p.rep.map(i => D.registros[i]).find(r => r && enFiltro.has(r)) || x.m[0]).x, 140),
+      fmt(x.autores), pct(x.autores, opinan) + " %", fmt(x.m.length), fmt(x.likes), x.p.terminos.slice(0, 4).join(", ")]), [0, 2, 3, 4, 5]);
+}
+// Array.from cuenta emojis como un solo carácter: no se parten a la mitad
+const recorta = (t, n) => { const c = Array.from(t.replace(/\s+/g, " ").trim()); return c.length > n ? c.slice(0, n - 1).join("") + "…" : c.join(""); };
+
+// ---------- limpieza ----------
+function limpieza() {
+  const base = filtrar({limpio: true, lz: true, pe: true});
+  const c = {}; for (const r of base) if (r.lz) c[r.lz] = (c[r.lz] || 0) + 1;
+  const desc = Object.values(c).reduce((a, b) => a + b, 0), utiles = base.length - desc;
+  $("#n-limpieza").textContent = `De ${fmt(base.length)} publicaciones, ${fmt(utiles)} son útiles (${pct(utiles, base.length)} %) y ${fmt(desc)} se apartaron como ruido. Clic en un motivo para revisar lo apartado.`;
+  const cont = $("#c-limpieza .grafica");
+  const filas = [["", "Útiles (se analizan)", utiles], ...Object.entries(D.motivos).map(([k, et]) => [k, et, c[k] || 0]).filter(f => f[2]).sort((a, b) => b[2] - a[2])];
+  const W = anchoDe("#c-limpieza"), fh = 26, H = filas.length * fh + 4, nomW = Math.min(260, W * 0.36), s = svg(cont, W, H);
+  const max = Math.max(...filas.map(f => f[2]), 1), largo = W - nomW - 90;
+  filas.forEach(([k, et, n], i) => {
+    const y = i * fh + 4, g = el("g", {}, s), activo = k && E.lz === k;
+    texto(g, 0, y + 12, et, {class: "nom", "font-weight": activo || !k ? 700 : 400});
+    const l = largo * n / max; barraH(g, nomW, y, l, 16, css(k ? "--axis" : "--s3"));
+    texto(g, nomW + l + 6, y + 12, `${fmt(n)} (${pct(n, base.length)} %)`, {class: "val"});
+    if (!k) return;
+    const hit = el("rect", {x: 0, y: i * fh, width: W, height: fh, class: "hit"}, g);
+    conTip(hit, () => `${et}: ${fmt(n)} publicaciones\nClic para ${activo ? "volver a los útiles" : "ver solo estas"}`);
+    hit.addEventListener("click", () => { E.lz = activo ? "" : k; render(); });
+  });
+  tabla($("#c-limpieza .tablavista"), ["Categoría", "Publicaciones", "%"], filas.map(([, et, n]) => [et, fmt(n), pct(n, base.length) + " %"]), [1, 2]);
 }
 
 // ---------- modo aplicación: buscar en vivo ----------

@@ -194,3 +194,34 @@ dominios y nunca manda las llaves al navegador.
   después y compara las dos en el historial.
 - **Desinformación:** son señales para revisar a mano. Ningún sistema automático puede decidir
   por sí solo qué es falso.
+
+## Limpieza de comentarios y top 5 de pensamientos
+
+**Limpieza (`analisis/limpieza.py`).** Antes de medir nada se aparta el ruido:
+- textos vacíos (solo emojis o enlaces) o sin contenido ("jajaja", "👏")
+- spam y publicidad
+- saludos y relleno ("saludos desde Puebla", "gracias por tu video")
+- otro idioma u otro alfabeto
+- textos repetidos y copias de campañas coordinadas (de cada uno se conserva solo el primero)
+
+En la muestra de diciembre (980 publicaciones de México) quedó 84 % útil. Lo apartado no se borra:
+la tarjeta "Limpieza de comentarios" muestra cuánto hubo de cada tipo y deja revisarlo con un clic.
+La casilla **"Solo comentarios útiles"** (activa por defecto) aplica la limpieza a todo el dashboard.
+
+**Top 5: lo que piensa y dice la gente (`analisis/pensamientos.py`).**
+- Agrupa los comentarios útiles por **idea concreta**, no por tema amplio. Ejemplos reales:
+  "de nada sirve el aumento si sube la canasta básica", "el consejero no debe renunciar",
+  "viva la presidenta".
+- Antes de agrupar quita los nombres de los actores y de los canales. Así los grupos se forman por
+  lo que se dice y no por a quién se menciona.
+- Ordena por **personas distintas**: alguien que repite lo mismo 20 veces cuenta una vez.
+- Cada idea se presenta con un **comentario real** que la representa, sin frases inventadas.
+  Lo acompañan otros dos comentarios del grupo, cuántas personas la dicen, su postura y su emoción.
+- Con "Ver todos sus comentarios" filtras el dashboard a esa idea.
+- Excluye los titulares de medios: solo cuenta la gente.
+- Agrupamiento jerárquico con umbral de parecido: un grupo solo se forma si sus comentarios se
+  parecen de verdad. Con muestras chicas (búsqueda rápida) el umbral se relaja y basta con 2 personas.
+
+**Calidad:** cuantos más comentarios, mejores ideas. Con 100 comentarios las ideas son de 2 o 3
+personas; con 1,000 o más ya son patrones claros. Si instalas `sentence-transformers` en tu
+computadora, el agrupamiento entiende sinónimos y paráfrasis ("está carísimo" ≈ "no alcanza").
