@@ -19,8 +19,9 @@ export RADAR_SAL=$(python3 -c 'import secrets; print(secrets.token_hex(32))')
 | YouTube (opcional) | `YOUTUBE_API_KEY` | Google Cloud Console → crear proyecto → habilitar *YouTube Data API v3* → Credenciales → Clave de API | Si existe, se usa la API oficial: más rápida y con fechas exactas. Gratis: 10,000 unidades/día |
 | Bluesky | *ninguna* | Funciona sin cuenta paginando por fecha | Búsqueda pública por palabra clave |
 | Bluesky (opcional) | `BSKY_HANDLE`, `BSKY_APP_PASSWORD` | Cuenta gratuita → Configuración → Privacidad y seguridad → App Passwords | Paginación oficial con cursor |
-| Threads | `THREADS_ACCESS_TOKEN` | developers.facebook.com → app con caso de uso Threads → solicitar `threads_keyword_search` en App Review | Sin aprobación: solo tus propios posts. Con aprobación: posts públicos |
-| Facebook | `META_PAGE_TOKEN` | Token de página (tuya o de un cliente que te dé acceso) | Posts y comentarios de **esa** página |
+| Threads | *ninguna* | Lee la búsqueda pública con un navegador sin interfaz: `pip install playwright && playwright install chromium` | ~20-25 posts destacados por búsqueda, con métricas. Sin sesión no se ven respuestas completas |
+| Threads (opcional) | `THREADS_ACCESS_TOKEN` | developers.facebook.com → app con caso de uso Threads → solicitar `threads_keyword_search` en App Review | Si existe, se usa la API oficial |
+| Facebook | `META_PAGE_TOKEN` | Token de página (tuya o de un cliente que te dé acceso) | Posts y comentarios de **esa** página. Sin sesión Facebook no muestra nada (verificado) |
 | TikTok | — | Exportación de un proveedor de datos con licencia | `recolectar archivo export.csv --plataforma-archivo tiktok` |
 
 ## Uso
@@ -43,6 +44,14 @@ python -m radar recolectar facebook 123456789
 python -m radar recolectar archivo export_tiktok.csv --plataforma-archivo tiktok
 python -m radar resumen
 ```
+
+## Rendimiento medido (7 días, temas "reforma judicial" y "Sheinbaum", dic. 2026)
+
+| Fuente | Publicaciones | Notas |
+|---|---|---|
+| Bluesky | ~250 | Buen volumen; incluye conversación de España: hay que filtrar por país |
+| Threads | ~18 | Pocos posts pero de alto alcance (cientos de likes) |
+| YouTube | ~300 por tema | Desde servidores en la nube YouTube pide verificar que no eres bot; desde casa suele funcionar |
 
 ## Decisiones de diseño
 

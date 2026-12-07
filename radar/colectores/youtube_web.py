@@ -48,20 +48,22 @@ class ColectorYouTubeWeb(Colector):
         self.fabrica, self.dormir = fabrica_ytdlp, dormir
 
     def _extraer(self, url: str, opciones: dict) -> dict:
-        base = {"quiet": True, "no_warnings": True, "skip_download": True}
+        # Las advertencias de yt-dlp también se revisan: con
+        # `ignore_no_formats_error` la verificación anti-bot llega como
+        # advertencia, y debe detenernos, no pasar desapercibida.
+        bitacora = _Bitacora()
+        base = {"quiet": True, "skip_download": True, "logger": bitacora}
         try:
             with self.fabrica({**base, **opciones}) as ydl:
-                return ydl.extract_info(url, download=False)
+                info = ydl.extract_info(url, download=False)
         except ErrorColector:
             raise
         except Exception as e:  # yt-dlp lanza DownloadError y otras
-            mensaje = str(e)
-            if any(s in mensaje.lower() for s in SENALES_BLOQUEO):
-                raise ErrorColector(
-                    "YouTube bloqueó esta conexión como bot. Corre el radar desde tu conexión "
-                    "de casa, espera unas horas, o usa la API oficial (YOUTUBE_API_KEY)."
-                ) from e
-            raise _ErrorVideo(mensaje) from e
+            _revisar_bloqueo(str(e), e)
+            raise _ErrorVideo(str(e)) from e
+        for mensaje in bitacora.mensajes:
+            _revisar_bloqueo(mensaje)
+        return info
 
     def buscar_videos(self, consulta: str) -> list[dict]:
         url = ("https://www.youtube.com/results?search_query="
@@ -122,6 +124,34 @@ class ColectorYouTubeWeb(Colector):
 
 class _ErrorVideo(Exception):
     pass
+
+
+class _Bitacora:
+    """Logger para yt-dlp que guarda advertencias y errores."""
+
+    def __init__(self):
+        self.mensajes: list[str] = []
+
+    def debug(self, msg):
+        pass
+
+    def info(self, msg):
+        pass
+
+    def warning(self, msg):
+        self.mensajes.append(msg)
+
+    def error(self, msg):
+        self.mensajes.append(msg)
+
+
+def _revisar_bloqueo(mensaje: str, causa: Exception | None = None) -> None:
+    if any(s in mensaje.lower() for s in SENALES_BLOQUEO):
+        raise ErrorColector(
+            "YouTube pidió verificar que no eres un bot. El radar se detiene en lugar de "
+            "esquivarlo: corre desde tu conexión de casa, espera unas horas, o usa la API "
+            "oficial (YOUTUBE_API_KEY)."
+        ) from causa
 
 
 def _fecha(d: dict) -> datetime | None:

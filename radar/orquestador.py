@@ -91,8 +91,12 @@ def fabricar(plataforma: str, anon: Anonimizador, **kw) -> Colector:
         from .colectores.bluesky import ColectorBluesky
         return ColectorBluesky(anon)
     if plataforma == "threads":
-        from .colectores.meta import ColectorThreads
-        return ColectorThreads(anon)
+        # Con token aprobado: API oficial. Sin token: página pública vía navegador.
+        if os.environ.get("THREADS_ACCESS_TOKEN"):
+            from .colectores.meta import ColectorThreads
+            return ColectorThreads(anon)
+        from .colectores.threads_web import ColectorThreadsWeb
+        return ColectorThreadsWeb(anon)
     if plataforma == "facebook":
         from .colectores.meta import ColectorPaginaFacebook
         return ColectorPaginaFacebook(anon)

@@ -13,9 +13,11 @@ TS = lambda dias: int((AHORA - timedelta(days=dias)).timestamp())
 class YDLFalso:
     """Imita yt_dlp.YoutubeDL: responde según la URL."""
 
-    def __init__(self, respuestas, opciones, registro):
+    def __init__(self, respuestas, opciones, registro, advertencia=None):
         self.respuestas, self.opciones = respuestas, opciones
         registro.append(opciones)
+        if advertencia:
+            opciones["logger"].warning(advertencia)
 
     def __enter__(self):
         return self
@@ -67,7 +69,17 @@ def test_trae_videos_recientes_con_comentarios_y_respuestas():
 
 def test_bloqueo_anti_bot_detiene_con_mensaje_claro():
     col, _, _ = colector({"busqueda": Exception("Sign in to confirm you're not a bot")})
-    with pytest.raises(ErrorColector, match="casa"):
+    with pytest.raises(ErrorColector, match="no eres un bot"):
+        list(col.recolectar("x", AHORA - timedelta(days=7)))
+
+
+def test_bloqueo_que_llega_como_advertencia_tambien_detiene():
+    registro = []
+    col = ColectorYouTubeWeb(
+        Anonimizador("s"), dormir=lambda s: None,
+        fabrica_ytdlp=lambda o: YDLFalso({"busqueda": {"entries": [{"id": "v1"}]}, "v1": video("v1", 1)}, o, registro,
+                                         advertencia="[youtube] v1: Sign in to confirm you're not a bot" if "getcomments" in o else None))
+    with pytest.raises(ErrorColector, match="no eres un bot"):
         list(col.recolectar("x", AHORA - timedelta(days=7)))
 
 
