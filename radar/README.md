@@ -155,3 +155,42 @@ microexpresiones del segundo libro no aplican porque no existen en texto.
   ira, "corrupción" contada como ataque, "millones de" contado como prueba social. Revisa una muestra
   cuando agregues términos.
 - Todo es agregado por grupo. No hay perfiles psicológicos de personas, y los autores siguen anónimos.
+
+## La app: escribe un tema y se investiga en vivo
+
+```bash
+python -m radar app        # abre http://127.0.0.1:8765 en tu navegador
+```
+
+1. Escribe cualquier palabra o frase, política o no: `gasolina`, `apagón`, `reforma judicial`.
+   Separa con comas para buscar varias a la vez.
+2. Elige el periodo (24 h a 30 días), la profundidad (rápida ≈ 1 min, normal ≈ 3 min,
+   profunda 5-10 min) y las fuentes.
+3. El radar busca **en ese momento** en YouTube, Bluesky y Threads (en paralelo) y luego
+   corre todo el análisis: país, postura a favor o en contra **del tema que escribiste**,
+   emociones, técnicas, coordinación, desinformación y narrativas.
+4. Ves el dashboard con cuatro respuestas arriba:
+   - **¿Qué siente la gente?** Negativo, positivo o dividido, y la emoción principal.
+   - **¿Está en tendencia?** El ritmo de las últimas 24 h contra el promedio previo, más las alertas.
+   - **¿Hay desinformación?** Lenguaje de rumor, marcos conspirativos, publicaciones disputadas
+     por su propia audiencia, empuje coordinado y citas a verificadores.
+   - **¿De qué se habla?** El punto central y la narrativa principal.
+
+Cada búsqueda queda guardada en `radar_busquedas/<tema-fecha>/`: su base, sus datos y su estado.
+Puedes reabrirla desde "Búsquedas anteriores" o descargar su dashboard como un HTML suelto.
+
+**Configuración en tu computadora:**
+- YouTube usa la API oficial si existe la variable `YOUTUBE_API_KEY`; si no, usa la vía web.
+- Threads necesita `pip install playwright` y `playwright install chromium`.
+- Si no defines `RADAR_SAL`, la app crea una sal aleatoria solo para ti en `radar_busquedas/.sal`.
+
+**Seguridad:** la app solo escucha en tu propia máquina (127.0.0.1), rechaza peticiones de otros
+dominios y nunca manda las llaves al navegador.
+
+**Límites:**
+- **"Solo México"** descarta lo que no puede ubicar en México. Para temas no políticos, Bluesky
+  trae sobre todo España; si ves pocos resultados, desmárcalo.
+- **Tendencia:** se mide dentro de una sola búsqueda. Para confirmarla, repite la búsqueda horas
+  después y compara las dos en el historial.
+- **Desinformación:** son señales para revisar a mano. Ningún sistema automático puede decidir
+  por sí solo qué es falso.

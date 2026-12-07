@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Radar · conversación política en México</title>
+<title>Radar · qué dice la gente en redes</title>
 <style>
 :root {
   --plane: #f9f9f9; --surface: #ffffff; --ink: #191919; --ink-2: #666666;
@@ -98,15 +98,61 @@ td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space:
 #tip { position: fixed; pointer-events: none; z-index: 20; background: var(--surface); color: var(--ink);
   border: 1px solid var(--axis); border-radius: 8px; padding: 6px 9px; font-size: 12px; max-width: 320px;
   box-shadow: 0 4px 14px rgba(0,0,0,.12); display: none; white-space: pre-line; }
+#app-buscar { max-width: 1320px; margin: 0 auto; padding: 8px 24px 16px; }
+.hero { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 18px 20px; }
+.hero h2 { margin: 0 0 4px; font-size: 18px; }
+.hero form { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 12px; }
+.hero input[type=text] { flex: 1 1 360px; font: inherit; font-size: 17px; padding: 10px 14px; border-radius: 10px;
+  border: 1px solid var(--axis); background: var(--surface); color: var(--ink); }
+.hero button.primario { background: var(--ink); color: var(--surface); border-color: var(--ink); padding: 10px 18px; font-weight: 600; }
+.hero button.primario:disabled { opacity: .5; cursor: wait; }
+.hero label { font-size: 13px; color: var(--ink-2); display: inline-flex; gap: 5px; align-items: center; }
+.hero .opciones { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; width: 100%; }
+.historial { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 12px; color: var(--ink-2); }
+.pasos { margin-top: 14px; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+.paso { border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; font-size: 13px; }
+.paso b { display: block; font-size: 14px; }
+.paso .n { font-size: 22px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.paso.error { border-left: 3px solid var(--critical); }
+.paso.listo { border-left: 3px solid var(--s3); }
+.paso.trabajando { border-left: 3px solid var(--s1); }
+.estado-msg { margin-top: 10px; font-size: 13px; color: var(--ink-2); }
+.veredicto { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.veredicto .v { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
+.veredicto .v h3 { margin: 0 0 4px; font-size: 12px; color: var(--ink-2); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+.veredicto .v .t { font-size: 18px; font-weight: 650; }
+.veredicto .v p { margin: 4px 0 0; font-size: 13px; color: var(--ink-2); }
+[hidden] { display: none !important; }
 footer { color: var(--ink-2); font-size: 12px; max-width: 1320px; margin: 0 auto; padding: 0 24px 40px; }
 @media (max-width: 640px) { .rejilla { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
 <header>
-  <h1>Radar · conversación política en México</h1>
+  <h1>Radar · qué dice la gente en redes</h1>
   <div class="sub" id="sub"></div>
 </header>
+<section id="app-buscar" hidden>
+  <div class="hero">
+    <h2>¿Qué quieres investigar?</h2>
+    <div class="sub">Escribe cualquier palabra o frase (política o no). El radar la busca ahora mismo en las fuentes activas,
+      analiza lo que dice la gente y arma el dashboard. Varias palabras separadas por comas se buscan por separado.</div>
+    <form id="form-buscar">
+      <input type="text" id="consulta" maxlength="200" placeholder="Ej.: gasolina, apagón, reforma judicial, Mundial 2026" required aria-label="Tema a investigar">
+      <button class="primario" id="btn-buscar" type="submit">Investigar</button>
+      <div class="opciones">
+        <label>Periodo <select id="op-dias"><option value="1">24 h</option><option value="3">3 días</option><option value="7" selected>7 días</option><option value="14">14 días</option><option value="30">30 días</option></select></label>
+        <label>Profundidad <select id="op-prof"><option value="rapida">Rápida (~1 min)</option><option value="normal" selected>Normal (~3 min)</option><option value="profunda">Profunda (5-10 min)</option></select></label>
+        <span id="op-fuentes"></span>
+        <label><input type="checkbox" id="op-mx" checked> Solo conversación de México</label>
+      </div>
+    </form>
+    <div class="pasos" id="pasos" hidden></div>
+    <div class="estado-msg" id="estado-msg" role="status" aria-live="polite"></div>
+    <div class="historial" id="historial"></div>
+  </div>
+</section>
+<div id="resultado">
 <div class="filtros">
   <div class="fila">
     <input type="search" id="q" placeholder="Palabras clave: sheinbaum, reforma judicial, segur*  (comas = O)" aria-label="Palabras clave">
@@ -126,7 +172,8 @@ footer { color: var(--ink-2); font-size: 12px; max-width: 1320px; margin: 0 auto
 <main>
   <div class="aviso">Lectura correcta: esto mide <b>la conversación pública visible</b> en estas plataformas, no a la población.
     Sirve para ver <b>hacia dónde se mueve</b> (cambios, aceleraciones, qué emociones crecen) y comparar grupos,
-    no para estimar porcentajes de intención de voto. Emociones y técnicas se detectan por léxico: no entienden ironía.</div>
+    no para estimar porcentajes de toda la población como lo haría una encuesta. Emociones y técnicas se detectan por léxico: no entienden ironía.</div>
+  <section class="veredicto" id="veredicto"></section>
   <section class="kpis" id="kpis"></section>
   <div class="rejilla">
     <section class="tarjeta" id="c-volumen"><div class="cab"><div><h2>Volumen de conversación</h2>
@@ -161,6 +208,14 @@ footer { color: var(--ink-2); font-size: 12px; max-width: 1320px; margin: 0 auto
       <p class="nota">Promedio de "me gusta" de comentarios y publicaciones con cada señal contra los que no la tienen (mín. 10 casos).</p></div></div>
       <div id="reaccion"></div></section>
   </div>
+  <div class="rejilla">
+    <section class="tarjeta" id="c-desinf"><div class="cab"><div><h2>Señales de desinformación</h2>
+      <p class="nota">Indicios para revisar a mano, no veredictos. Clic para filtrar.</p></div><button class="tabla">Ver tabla</button></div>
+      <div class="grafica"></div><div class="tablavista"></div></section>
+    <section class="tarjeta"><div class="cab"><div><h2>Lo más disputado</h2>
+      <p class="nota">Publicaciones cuyas respuestas las contradicen ("es falso", "fuente?", "fake"), y rumores.</p></div></div>
+      <div id="disputadas"></div></section>
+  </div>
   <section class="tarjeta" style="margin-bottom:16px"><div class="cab"><div><h2>Narrativas</h2>
     <p class="nota">Agrupaciones automáticas de lo que se dice. Clic en una fila para filtrar.</p></div></div>
     <div id="narrativas" style="max-height:420px;overflow:auto"></div></section>
@@ -174,10 +229,13 @@ footer { color: var(--ink-2); font-size: 12px; max-width: 1320px; margin: 0 auto
   </div>
 </main>
 <footer id="pie"></footer>
+</div>
 <div id="tip" role="tooltip"></div>
 <script>
-const D = /*__DATOS__*/null;
+const MODO = "__MODO__";
+const EMBEBIDOS = /*__DATOS__*/null;
 const CONSULTA = __CONSULTA__;
+let D = null, TMIN = 0, TMAX = 0, AHORA = 0, DIAS = 7;
 const TZ = -6 * 3600;  // hora del centro de México (sin horario de verano desde 2022)
 const SLOT = ["--s1", "--s2", "--s3", "--s4"];
 const NOMBRE_PL = {youtube: "YouTube", bluesky: "Bluesky", threads: "Threads", facebook: "Facebook"};
@@ -188,15 +246,13 @@ const pct = (a, b) => b ? Math.round(100 * a / b) : 0;
 const norm = s => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 const nombreActor = k => (D.actores[k] || {}).nombre || k;
 const etq = k => D.etiquetas[k] || k;
+const RIESGO = ["rumor", "conspiracion", "disputada", "coordinada"];
+const NEGATIVAS = ["ira", "asco", "miedo", "tristeza"], POSITIVAS = ["alegria", "afecto"];
 const CALIENTES = ["ira", "asco", "ataque_personal", "deshumanizacion", "intimidacion"];
 
-for (const r of D.registros) r.bus = " " + norm(r.x).replace(/[^a-z0-9]+/g, " ") + " ";
-const TMIN = Math.min(...D.registros.map(r => r.ts)), TMAX = Math.max(...D.registros.map(r => r.ts));
 
 // ---------- estado y filtros ----------
-const E = {q: CONSULTA || "", plat: "", tipo: "", horas: 0, actor: "", em: "", te: "", na: null};
-$("#q").value = E.q;
-D.plataformas.forEach((p, i) => { if (D.registros.some(r => r.pl === i)) $("#plat").add(new Option(NOMBRE_PL[p] || p, i)); });
+const E = {q: "", plat: "", tipo: "", horas: 0, actor: "", em: "", te: "", de: "", na: null};
 
 function terminos(q) {
   return q.split(",").map(t => norm(t).replace(/[^a-z0-9* ]+/g, " ").trim()).filter(Boolean);
@@ -211,6 +267,7 @@ function filtrar(sin = {}) {
     (E.tipo === "" || (E.tipo === "p" ? r.ti === "p" : !(r.ti === "p" && r.pl === 0))) &&
     (sin.actor || !E.actor || r.ac.includes(E.actor) || r.cx.includes(E.actor)) &&
     (sin.em || !E.em || r.em.includes(E.em)) && (sin.te || !E.te || r.te.includes(E.te)) &&
+    (sin.de || !E.de || r.de.includes(E.de)) &&
     (E.na === null || r.na === E.na));
 }
 
@@ -286,15 +343,14 @@ function etiquetaT(t, paso, corta) {
 function kpis(rs, alertas) {
   const autores = new Set(rs.map(r => r.au)).size;
   const calientes = rs.filter(r => r.em.some(e => CALIENTES.includes(e)) || r.te.some(e => CALIENTES.includes(e))).length;
-  const positivos = rs.filter(r => r.em.includes("alegria") || r.em.includes("afecto")).length;
-  const conPostura = rs.filter(r => Object.keys(r.po).length).length;
+  const conPostura = rs.filter(r => Object.values(r.po).some(p => p !== "n")).length;
   const likes = rs.reduce((s, r) => s + r.li, 0);
   const activas = alertas.filter(a => a.reciente).length;
   const tiles = [
     ["Publicaciones", fmt(rs.length), `${fmt(autores)} cuentas distintas`],
-    ["Con postura detectada", fmt(conPostura), `${pct(conPostura, rs.length)} % del total`],
+    ["A favor o en contra", fmt(conPostura), `${pct(conPostura, rs.length)} % toma postura clara`],
     ["Temperatura", pct(calientes, rs.length) + " %", "ira, asco, ataques, deshumanización o amenazas"],
-    ["Tono positivo", pct(positivos, rs.length) + " %", "alegría o afecto / gratitud"],
+    ["Riesgo de desinformación", pct(rs.filter(r => r.de.some(x => RIESGO.includes(x))).length, rs.length) + " %", "rumor, conspiración, disputa o coordinación"],
     ["Me gusta acumulados", fmt(likes), "en las publicaciones filtradas"],
     ["Alertas activas", fmt(activas), "aceleraciones en el último periodo"],
   ];
@@ -375,13 +431,13 @@ function barras(card, claves, campo, rs) {
   const W = anchoDe(card), fh = 26, H = filas.length * fh + 4, nomW = Math.min(230, W * 0.42), s = svg(cont, W, H);
   const max = Math.max(...filas.map(f => f[1])), largo = W - nomW - 60;
   filas.forEach(([k, n], i) => {
-    const y = i * fh + 4, activo = E[campo === "em" ? "em" : "te"] === k, g = el("g", {}, s);
+    const y = i * fh + 4, activo = E[campo] === k, g = el("g", {}, s);
     texto(g, 0, y + 12, etq(k), {class: "nom", "font-weight": activo ? 700 : 400});
     const l = largo * n / max; barraH(g, nomW, y, l, 16, css("--s1"));
     texto(g, nomW + l + 6, y + 12, pct(n, total) + " %", {class: "val"});
     const hit = el("rect", {x: 0, y: i * fh, width: W, height: fh, class: "hit"}, g);
     conTip(hit, () => `${etq(k)}: ${fmt(n)} de ${fmt(total)} publicaciones (${(100 * n / total).toFixed(1)} %)\nClic para ${activo ? "quitar" : "aplicar"} filtro`);
-    hit.addEventListener("click", () => { const c = campo === "em" ? "em" : "te"; E[c] = activo ? "" : k; render(); });
+    hit.addEventListener("click", () => { E[campo] = activo ? "" : k; render(); });
   });
   tabla($(card + " .tablavista"), ["Señal", "Publicaciones", "%"], filas.map(([k, n]) => [etq(k), fmt(n), (100 * n / total).toFixed(1) + " %"]), [1, 2]);
 }
@@ -440,7 +496,9 @@ function distintivos(sub, base, excluir) {
   const a = df(sub), b = df(base), na = sub.length, nb = base.length;
   return [...a].filter(([t, n]) => n >= Math.max(3, na * 0.03) && !excluir.has(t))
     .map(([t, n]) => [t, n, Math.log((n + 0.5) / (na + 1)) - Math.log(((b.get(t) || 0) + 0.5) / (nb + 1))])
-    .filter(([, , s]) => nb === na || s > 0.2).sort((x, y) => (y[2] * Math.sqrt(y[1])) - (x[2] * Math.sqrt(x[1]))).slice(0, 7).map(x => x[0]);
+    .filter(([, , s]) => na >= 0.8 * nb || s > 0.2)
+    // si el grupo ES casi toda la conversación, no hay contra qué contrastar: se ordena por frecuencia
+    .sort((x, y) => na >= 0.8 * nb ? y[1] - x[1] : (y[2] * Math.sqrt(y[1])) - (x[2] * Math.sqrt(x[1]))).slice(0, 7).map(x => x[0]);
 }
 function moda(lista) { const c = {}; for (const x of lista) c[x] = (c[x] || 0) + 1; return Object.entries(c).sort((a, b) => b[1] - a[1])[0]; }
 function grupos(rs) {
@@ -591,6 +649,7 @@ function chips() {
   if (E.actor) cs.push(["Actor: " + nombreActor(E.actor), () => E.actor = ""]);
   if (E.em) cs.push(["Emoción: " + etq(E.em), () => E.em = ""]);
   if (E.te) cs.push(["Técnica: " + etq(E.te), () => E.te = ""]);
+  if (E.de) cs.push(["Señal: " + etq(E.de), () => E.de = ""]);
   if (E.na !== null) cs.push(["Narrativa: " + (D.narrativas[E.na]?.etiqueta || E.na), () => E.na = null]);
   $("#chips").replaceChildren(...cs.map(([t, f]) => { const b = document.createElement("button"); b.className = "chip";
     b.textContent = t + " ×"; b.setAttribute("aria-label", "Quitar " + t); b.onclick = () => { f(); render(); }; return b; }));
@@ -600,6 +659,8 @@ function render() {
   chips(); kpis(rs, al); volumen(rs); postura(rs); grupos(rs);
   barras("#c-emociones", D.emociones, "em", filtrar({em: true}));
   barras("#c-tecnicas", D.tecnicas, "te", filtrar({te: true}));
+  veredicto(rs, al);
+  barras("#c-desinf", D.desinformacion, "de", filtrar({de: true})); disputadas(rs);
   hilo(rs); pintarAlertas(al); reaccion(rs); narrativas(rs); voces(rs); coordinacion(rs);
 }
 let espera;
@@ -612,9 +673,155 @@ document.querySelectorAll("button.tabla").forEach(b => b.addEventListener("click
   const c = b.closest(".tarjeta"); c.classList.toggle("ver-tabla"); b.textContent = c.classList.contains("ver-tabla") ? "Ver gráfica" : "Ver tabla"; }));
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", render);
 let rz; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(render, 150); });
-$("#sub").textContent = `${fmt(D.registros.length)} publicaciones clasificadas como México · ${new Date(TMIN * 1000).toLocaleDateString("es-MX")} – ${new Date(TMAX * 1000).toLocaleDateString("es-MX")} · generado ${D.generado.replace("T", " ")} UTC`;
+function montar(datos, consulta) {
+  D = datos; E.actor = E.em = E.te = E.de = ""; E.na = null; E.plat = ""; $("#plat").value = "";
+  E.q = consulta || ""; $("#q").value = E.q;
+  for (const r of D.registros) r.bus = " " + norm(r.x).replace(/[^a-z0-9]+/g, " ") + " ";
+  const vacio = !D.registros.length;
+  TMIN = vacio ? 0 : Math.min(...D.registros.map(r => r.ts)); TMAX = vacio ? 0 : Math.max(...D.registros.map(r => r.ts));
+  AHORA = Math.max(TMAX, Date.parse(D.generado) / 1000 || 0);
+  DIAS = D.busqueda.dias || Math.max(1, Math.round((TMAX - TMIN) / 86400));
+  $("#plat").replaceChildren(new Option("Todas las plataformas", ""));
+  D.plataformas.forEach((p, i) => { if (D.registros.some(r => r.pl === i)) $("#plat").add(new Option(NOMBRE_PL[p] || p, i)); });
+  const b = D.busqueda, ambito = D.solo_mexico ? "de México" : "(todos los países)";
+  $("#sub").textContent = (b.consulta ? `«${b.consulta}» · ` : "") + `${fmt(D.registros.length)} publicaciones ${ambito}` +
+    (vacio ? "" : ` · ${new Date(TMIN * 1000).toLocaleDateString("es-MX")} – ${new Date(TMAX * 1000).toLocaleDateString("es-MX")}`) +
+    ` · generado ${D.generado.replace("T", " ")} UTC`;
+  $("#resultado").hidden = false;
+  if (vacio) { $("#kpis").replaceChildren(); $("#veredicto").replaceChildren(Object.assign(document.createElement("div"), {className: "aviso", textContent: "No se encontraron publicaciones. Prueba otra palabra, un periodo más largo o quita «Solo México»."})); return; }
+  render();
+}
+
+// ---------- veredicto: las cuatro preguntas ----------
+function veredicto(rs, al) {
+  const tarjetas = [];
+  const t = (titulo, frase, detalle) => tarjetas.push([titulo, frase, detalle]);
+  // 1. Sentir
+  const neg = rs.filter(r => r.em.some(e => NEGATIVAS.includes(e)) || r.te.includes("ataque_personal") || r.te.includes("deshumanizacion")).length;
+  const pos = rs.filter(r => r.em.some(e => POSITIVAS.includes(e))).length;
+  const emo = moda(rs.flatMap(r => r.em));
+  let frase = neg > 1.5 * pos ? "Mayormente negativo" : pos > 1.5 * neg ? "Mayormente positivo" : "Dividido";
+  if (neg + pos < rs.length * 0.05) frase = "Poca carga emocional";
+  let det = `Negativo ${pct(neg, rs.length)} % · positivo ${pct(pos, rs.length)} % · el resto sin emoción clara.` + (emo ? ` Emoción principal: ${etq(emo[0]).toLowerCase()}.` : "");
+  const q = D.actores.consulta && conteoPosturas(rs).consulta;
+  if (q && q.f + q.c) det += ` Hacia «${nombreActor("consulta")}»: ${q.f} a favor, ${q.c} en contra.`;
+  t("¿Qué siente la gente?", frase, det);
+  // 2. Tendencia: ritmo de las últimas 24 h contra el promedio diario previo
+  const corte = AHORA - 86400, inicio = Math.max(AHORA - DIAS * 86400, TMIN);
+  const ult = rs.filter(r => r.ts > corte).length, prev = rs.filter(r => r.ts >= inicio && r.ts <= corte).length;
+  const diasPrev = (corte - inicio) / 86400, activas = al.filter(a => a.reciente).length;
+  if (diasPrev < 1 || rs.length < 15) t("¿Está en tendencia?", "Sin historia suficiente", `Hay ${fmt(rs.length)} publicaciones; amplía el periodo para comparar.`);
+  else {
+    const r = ult / Math.max(prev / diasPrev, 0.5);
+    t("¿Está en tendencia?", r >= 1.5 && ult >= 10 ? `En aumento ▲ ×${r.toFixed(1)}` : r <= 0.67 ? `Bajando ▼ ×${r.toFixed(1)}` : "Estable",
+      `${fmt(ult)} publicaciones en las últimas 24 h contra ${(prev / diasPrev).toFixed(0)} por día antes. ${activas} alerta(s) activa(s). Medido dentro de esta búsqueda: si llegó a su tope, lo reciente pesa de más. Para confirmar, repite la búsqueda más tarde y compara.`);
+  }
+  // 3. Desinformación
+  const riesgo = rs.filter(r => r.de.some(x => RIESGO.includes(x))).length, verif = rs.filter(r => r.de.includes("verificacion")).length;
+  const conteo = RIESGO.map(k => [k, rs.filter(r => r.de.includes(k)).length]).filter(x => x[1]).sort((a, b) => b[1] - a[1]);
+  const pr = pct(riesgo, rs.length);
+  t("¿Hay desinformación?", pr >= 10 ? "Señales altas" : pr >= 3 ? "Algunas señales" : "Pocas señales",
+    (conteo.length ? conteo.map(([k, n]) => `${etq(k).toLowerCase()}: ${n}`).join(" · ") : "Sin rumores, disputas ni coordinación detectados") +
+    (verif ? `. ${verif} publicación(es) citan a un verificador.` : ".") + " Son indicios para revisar, no pruebas.");
+  // 4. De qué se habla
+  const excl = new Set(terminos(D.busqueda.consulta || "").flatMap(x => x.split(" ")));
+  const centro = distintivos(rs, rs.length === D.registros.length ? rs : D.registros, excl);
+  const narr = moda(rs.filter(r => r.na >= 0).map(r => r.na));
+  t("¿De qué se habla?", centro.slice(0, 4).join(", ") || "—",
+    narr ? `Narrativa principal: ${D.narrativas[narr[0]]?.etiqueta || "#" + narr[0]} (${pct(narr[1], rs.length)} %).` : "Sin narrativas (hacen falta 30+ publicaciones).");
+  $("#veredicto").replaceChildren(...tarjetas.map(([a, b, c]) => {
+    const d = document.createElement("div"); d.className = "v";
+    const h = document.createElement("h3"), f = document.createElement("div"), p = document.createElement("p");
+    h.textContent = a; f.className = "t"; f.textContent = b; p.textContent = c; d.append(h, f, p); return d;
+  }));
+}
+function disputadas(rs) {
+  const cont = $("#disputadas"); cont.replaceChildren();
+  const lista = rs.filter(r => r.dm > 0 || r.de.includes("rumor") || r.de.includes("conspiracion"))
+    .sort((a, b) => (b.de.includes("disputada") - a.de.includes("disputada")) || b.dm - a.dm || b.li - a.li).slice(0, 8);
+  if (!lista.length) { cont.appendChild(Object.assign(document.createElement("div"), {className: "vacio", textContent: "Nada disputado en este filtro."})); return; }
+  for (const r of lista) {
+    const d = document.createElement("div"); d.className = "voz";
+    const t = document.createElement("div"); t.textContent = r.x.length > 260 ? r.x.slice(0, 260) + "…" : r.x;
+    const m = document.createElement("div"); m.className = "meta";
+    m.textContent = [NOMBRE_PL[D.plataformas[r.pl]], etiquetaT(r.ts, 3600), r.nr ? `${r.dm} de ${r.nr} respuestas lo contradicen` : "",
+      ...r.de.map(etq)].filter(Boolean).join(" · ");
+    d.append(t, m); cont.appendChild(d);
+  }
+}
+
+// ---------- modo aplicación: buscar en vivo ----------
+const api = (ruta, op) => fetch(ruta, op).then(async r => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || r.statusText); return j; });
+const ESTADOS = {pendiente: "En espera", trabajando: "Buscando…", listo: "Listo", error: "Error", omitida: "No disponible"};
+function pintarPasos(tr) {
+  const cont = $("#pasos"); cont.hidden = false;
+  cont.replaceChildren(...Object.entries(tr.fuentes).map(([p, f]) => {
+    const d = document.createElement("div"); d.className = "paso " + f.estado;
+    const b = document.createElement("b"), n = document.createElement("div"), m = document.createElement("div");
+    b.textContent = NOMBRE_PL[p] || p; n.className = "n"; n.textContent = fmt(f.n);
+    m.className = "sub"; m.textContent = (ESTADOS[f.estado] || f.estado) + (f.modo ? ` · ${f.modo}` : "") + (f.error ? ` · ${f.error.slice(0, 140)}` : "");
+    d.append(b, n, m); return d;
+  }));
+  $("#estado-msg").textContent = tr.mensaje || "";
+}
+function pintarHistorial(h) {
+  const cont = $("#historial"); cont.replaceChildren();
+  if (!h.length) return;
+  cont.append("Búsquedas anteriores:");
+  for (const x of h.slice(0, 12)) {
+    const b = document.createElement("button"); b.className = "chip";
+    b.textContent = `${x.consulta} · ${x.fecha.slice(5, 16).replace("T", " ")} · ${fmt(x.n || 0)}`;
+    b.onclick = () => cargar(x.id); cont.appendChild(b);
+  }
+}
+async function cargar(id) {
+  $("#estado-msg").textContent = "Cargando resultados…";
+  try {
+    montar(await api(`api/trabajo/${encodeURIComponent(id)}/datos`), "");
+    history.replaceState(null, "", "#" + id);
+    const msg = $("#estado-msg"); msg.replaceChildren("Resultados de «" + D.busqueda.consulta + "». ");
+    const a = document.createElement("a"); a.href = `api/trabajo/${encodeURIComponent(id)}/dashboard.html`; a.textContent = "Descargar este dashboard (HTML)";
+    a.setAttribute("download", ""); msg.appendChild(a);
+    setTimeout(() => $("#resultado").scrollIntoView({behavior: "smooth"}), 50);
+  } catch (e) { $("#estado-msg").textContent = "No se pudo cargar: " + e.message; }
+}
+async function seguir(id) {
+  $("#btn-buscar").disabled = true;
+  for (;;) {
+    let tr;
+    try { tr = await api(`api/trabajo/${encodeURIComponent(id)}`); } catch (e) { $("#estado-msg").textContent = e.message; break; }
+    pintarPasos(tr);
+    if (tr.estado === "listo") { await cargar(id); api("api/estado").then(e => pintarHistorial(e.historial)); break; }
+    if (tr.estado === "error") break;
+    await new Promise(r => setTimeout(r, 1000));
+  }
+  $("#btn-buscar").disabled = false;
+}
+async function iniciarApp() {
+  $("#app-buscar").hidden = false; $("#resultado").hidden = true;
+  const est = await api("api/estado");
+  $("#op-fuentes").replaceChildren(...Object.entries(est.fuentes).map(([p, f]) => {
+    const l = document.createElement("label"), c = document.createElement("input");
+    c.type = "checkbox"; c.value = p; c.checked = f.disponible; c.disabled = !f.disponible; c.className = "op-fuente";
+    l.title = f.modo; l.append(c, NOMBRE_PL[p] || p); return l;
+  }));
+  pintarHistorial(est.historial);
+  $("#form-buscar").addEventListener("submit", async ev => {
+    ev.preventDefault();
+    const cuerpo = {consulta: $("#consulta").value.trim(), dias: +$("#op-dias").value, profundidad: $("#op-prof").value,
+      plataformas: [...document.querySelectorAll(".op-fuente:checked")].map(c => c.value), solo_mexico: $("#op-mx").checked};
+    if (!cuerpo.plataformas.length) { $("#estado-msg").textContent = "Elige al menos una fuente."; return; }
+    try {
+      const r = await api("api/buscar", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(cuerpo)});
+      seguir(r.id);
+    } catch (e) { $("#estado-msg").textContent = e.message; }
+  });
+  if (est.trabajo_activo) seguir(est.trabajo_activo);
+  else if (location.hash.length > 1) cargar(decodeURIComponent(location.hash.slice(1)));
+}
+
 $("#pie").textContent = "Fuentes: YouTube, Bluesky, Threads y páginas de Facebook (datos públicos). Autores anonimizados con HMAC; el análisis es agregado por grupos, no por persona. Emociones y técnicas: léxico adaptado de conceptos de psicología (emociones básicas, técnicas de manipulación y propaganda) y de estudios de difusión en redes (Brady et al. 2017; Rathje et al. 2021).";
-render();
+if (MODO === "app") iniciarApp(); else montar(EMBEBIDOS, CONSULTA);
 </script>
 </body>
 </html>

@@ -33,12 +33,14 @@ _FAVOR = r"""gracias apoy\w* yo_con estamos_con siempre_con cuente_con nuestra_p
 el_mejor orgull\w* viva dios_(?:la|lo|los)_bendiga bendicion\w* adelante bien_hecho excelente
 felicidades felicit\w* fuerza honor inteligente\w* valiente\w* admir\w* bravo tiene_razon buen_trabajo
 gran_(?:presidenta|presidente|mujer|hombre|trabajo|administracion|lider) presidentaza la_queremos
-lo_queremos te_queremos exito\w* esclaudia""".split()
+lo_queremos te_queremos exito\w* esclaudia
+me_encanta\w* encanta\w* recomiend\w* lo_mejor genial maravill\w* buenisim\w* vale_la_pena""".split()
 _CONTRA = r"""narco\w* fuera dictad\w* mentiros\w* miente mentira\w* corrupt\w* renuncia\w* ratas? rater\w*
 ladron\w* cinic\w* loca loco ignorante\w* payas\w* traidor\w* vendepatria\w* basura asco ridicul\w*
 verguenza incompetente\w* inutil\w* pesim\w* terrible destru\w* hipocrit\w* callate plaga burr\w*
 pendej\w* estupid\w* idiota\w* imbecil\w* parasit\w* chacal\w* piruja\w* arrastrad\w* comunist\w*
-zurd\w* peor fraude\w* desafuero carcel bote ya_no_(?:la|lo)_queremos juicio_politico""".split()
+zurd\w* peor fraude\w* desafuero carcel bote ya_no_(?:la|lo)_queremos juicio_politico
+no_sirve estafa\w* malisim\w* lo_peor horrible abus\w* no_lo_recomiendo""".split()
 _NEGACION = {"no", "nunca", "ni", "jamas", "nada"}
 # Agradecimientos y elogios genéricos casi siempre van al youtuber o al medio,
 # no al político: solo cuentan si están pegados a la mención de un actor.

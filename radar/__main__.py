@@ -12,6 +12,7 @@
     python -m radar reporte --salida reporte.md
     python -m radar dashboard --salida dashboard.html [--consulta "reforma judicial"]
     python -m radar alertas                               # aceleraciones (para cron)
+    python -m radar app                                   # escribe un tema y se investiga en vivo
 """
 from __future__ import annotations
 
@@ -175,6 +176,15 @@ def cmd_alertas(args) -> int:
     return 0
 
 
+def cmd_app(args) -> int:
+    from .app import Servicio, servir
+    actores = args.actores if Path(args.actores).exists() else str(Path(__file__).with_name("actores.example.yaml"))
+    modelo = _ruta_modelo(args.db)
+    servicio = Servicio(args.carpeta, actores, modelo_postura=modelo if Path(modelo).exists() else None)
+    servir(servicio, args.puerto, abrir=not args.no_abrir)
+    return 0
+
+
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(prog="radar", description="Recolección de conversación pública")
     p.add_argument("--db", default="radar.db")
@@ -213,6 +223,12 @@ def main(argv=None) -> int:
     al.add_argument("--umbral", type=float, default=3.0, help="más bajo = avisa antes, más falsas alarmas")
     al.add_argument("-n", type=int, default=20)
     al.set_defaults(func=cmd_alertas)
+    ap = sub.add_parser("app", help="aplicación web local: escribe un tema y se investiga en vivo")
+    ap.add_argument("--puerto", type=int, default=8765)
+    ap.add_argument("--carpeta", default="radar_busquedas")
+    ap.add_argument("--actores", default="actores.yaml")
+    ap.add_argument("--no-abrir", action="store_true")
+    ap.set_defaults(func=cmd_app)
     rp = sub.add_parser("reporte")
     rp.add_argument("--actores", default="actores.yaml")
     rp.add_argument("--salida")

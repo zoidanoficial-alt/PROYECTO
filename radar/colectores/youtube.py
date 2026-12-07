@@ -28,13 +28,21 @@ class ColectorYouTube(Colector):
 
     def __init__(self, anonimizador: Anonimizador, api_key: str | None = None,
                  http: ClienteHTTP | None = None, presupuesto_unidades: int = 9000,
-                 max_videos: int = 50, region: str = "MX", idioma: str = "es"):
+                 max_videos: int = 50, region: str = "MX", idioma: str = "es",
+                 comentarios_por_video: int | None = None, orden: str = "date"):
         super().__init__(anonimizador, http)
         self.api_key = api_key or os.environ.get("YOUTUBE_API_KEY", "")
         if not self.api_key:
             raise ErrorColector("falta YOUTUBE_API_KEY")
         self.presupuesto, self.unidades_usadas = presupuesto_unidades, 0
         self.max_videos, self.region, self.idioma = max_videos, region, idioma
+        # Tope por video: sin él, un video viral se come todo el límite y la
+        # muestra queda con una sola conversación.
+        self.por_video = comentarios_por_video
+        # "date" sirve para monitoreo continuo (no se pierde nada nuevo); para una
+        # búsqueda puntual conviene "relevance": los videos recién subidos aún no
+        # tienen comentarios, y la conversación está en los que ya circularon.
+        self.orden = orden
 
     def _llamar(self, recurso: str, params: dict) -> dict:
         costo = COSTO[recurso]
@@ -45,7 +53,7 @@ class ColectorYouTube(Colector):
 
     def buscar_videos(self, consulta: str, desde: datetime) -> Iterator[dict]:
         params = {
-            "part": "snippet", "q": consulta, "type": "video", "order": "date",
+            "part": "snippet", "q": consulta, "type": "video", "order": self.orden,
             "publishedAfter": desde.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
             "regionCode": self.region, "relevanceLanguage": self.idioma, "maxResults": 50,
         }
@@ -74,9 +82,11 @@ class ColectorYouTube(Colector):
                 fuente=sn.get("channelTitle", ""),  # canal público
                 url=f"https://www.youtube.com/watch?v={vid}", consulta=consulta,
             )
-            for com in self._comentarios(vid, consulta, desde):
+            for n, com in enumerate(self._comentarios(vid, consulta, desde)):
                 if total >= limite:
                     return
+                if self.por_video and n >= self.por_video:
+                    break
                 total += 1
                 yield com
 
