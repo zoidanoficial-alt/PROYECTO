@@ -125,3 +125,28 @@ def test_http_seguridad_y_flujo(servidor):
     assert json.loads(cuerpo)["estado"] == "listo"
     st, html = _pedir(servidor, "GET", f"/api/trabajo/{ident}/dashboard.html")
     assert st == 200 and 'const MODO = "estatico"' in html and "gasolina" in html
+
+
+def test_modo_servidor_exige_clave(tmp_path):
+    import base64
+    s = _servicio(tmp_path)
+    httpd = ThreadingHTTPServer(("127.0.0.1", 0), None)
+    puerto = httpd.server_address[1]
+    httpd.RequestHandlerClass = crear_manejador(s, puerto, clave="clave-larga-segura")
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    try:
+        assert _pedir(puerto, "GET", "/salud", headers={"Host": "radar.ejemplo.com"})[0] == 200
+        assert _pedir(puerto, "GET", "/", headers={"Host": "radar.ejemplo.com"})[0] == 401
+        mala = "Basic " + base64.b64encode(b"yo:otra").decode()
+        assert _pedir(puerto, "GET", "/api/estado", headers={"Authorization": mala})[0] == 401
+        buena = "Basic " + base64.b64encode("yo:clave-larga-segura".encode()).decode()
+        st, _ = _pedir(puerto, "GET", "/api/estado", headers={"Host": "radar.ejemplo.com", "Authorization": buena})
+        assert st == 200
+    finally:
+        httpd.shutdown()
+
+
+def test_servidor_sin_clave_no_arranca(tmp_path):
+    from radar.app import servir
+    with pytest.raises(SystemExit):
+        servir(_servicio(tmp_path), 0, abrir=False, servidor=True, clave=None)

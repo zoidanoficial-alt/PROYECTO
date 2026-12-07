@@ -1,0 +1,7 @@
+# Solo lo que necesita la app del Radar (sin las dependencias de otros proyectos del repo)
+numpy>=1.24
+pyyaml>=6.0
+requests>=2.31
+yt-dlp>=2026.12.6
+playwright==1.63.0
+scikit-learn>=1.5

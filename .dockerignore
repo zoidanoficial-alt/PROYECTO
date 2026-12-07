@@ -1,0 +1,11 @@
+.git
+.venv
+venv
+**/__pycache__
+*.db
+*.db-*
+radar_busquedas
+exportaciones
+cassandra_bmv
+tests
+*.pkl

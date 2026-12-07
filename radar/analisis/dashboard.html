@@ -147,7 +147,11 @@ td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space:
 .terminos span { font-size: 11.5px; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--border); color: var(--ink-2); }
 .chk { font-size: 13px; color: var(--ink-2); display: inline-flex; gap: 5px; align-items: center; }
 footer { color: var(--ink-2); font-size: 12px; max-width: 1320px; margin: 0 auto; padding: 0 24px 40px; }
-@media (max-width: 640px) { .rejilla { grid-template-columns: 1fr; } }
+@media (max-width: 640px) {
+  .rejilla { grid-template-columns: 1fr; }
+  .filtros { position: static; }  /* en celular, fija ocuparía un tercio de la pantalla */
+  header, main, #app-buscar { padding-left: 12px; padding-right: 12px; }
+}
 </style>
 </head>
 <body>
@@ -715,6 +719,7 @@ function sinResultados() {
   $("#veredicto").replaceChildren(d);
 }
 function render() {
+  if (!D) return;  // la app aún no carga resultados (p. ej. un cambio de tamaño de ventana)
   const rs = filtrar(), al = alertas(rs);
   chips();
   $("#main").classList.toggle("sin-datos", !rs.length);
@@ -960,8 +965,17 @@ async function iniciarApp() {
       seguir(r.id);
     } catch (e) { $("#estado-msg").textContent = e.message; }
   });
+  // Enlace directo: /?q=iphone 18 (&dias=3&prof=rapida&mx=0) arranca la búsqueda al abrir
+  const url = new URLSearchParams(location.search);
   if (est.trabajo_activo) seguir(est.trabajo_activo);
-  else if (location.hash.length > 1) cargar(decodeURIComponent(location.hash.slice(1)));
+  else if (url.get("q")) {
+    $("#consulta").value = url.get("q");
+    if (url.get("dias")) $("#op-dias").value = url.get("dias");
+    if (url.get("prof")) $("#op-prof").value = url.get("prof");
+    if (url.get("mx") === "0") $("#op-mx").checked = false;
+    history.replaceState(null, "", location.pathname);  // recargar no debe repetir la búsqueda
+    $("#form-buscar").requestSubmit();
+  } else if (location.hash.length > 1) cargar(decodeURIComponent(location.hash.slice(1)));
 }
 
 $("#pie").textContent = "Fuentes: YouTube, Bluesky, Threads y páginas de Facebook (datos públicos). Autores anonimizados con HMAC; el análisis es agregado por grupos, no por persona. Emociones y técnicas: léxico adaptado de conceptos de psicología (emociones básicas, técnicas de manipulación y propaganda) y de estudios de difusión en redes (Brady et al. 2017; Rathje et al. 2021).";
