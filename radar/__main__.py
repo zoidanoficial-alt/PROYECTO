@@ -10,6 +10,8 @@
     python -m radar etiquetar sheinbaum --n 40            # enseñarle al modelo
     python -m radar entrenar
     python -m radar reporte --salida reporte.md
+    python -m radar dashboard --salida dashboard.html [--consulta "reforma judicial"]
+    python -m radar alertas                               # aceleraciones (para cron)
 """
 from __future__ import annotations
 
@@ -134,6 +136,45 @@ def cmd_reporte(args) -> int:
     return 0
 
 
+def cmd_dashboard(args) -> int:
+    from .analisis.dashboard import generar
+    html = generar(Almacen(args.db).con, _catalogo(args.actores), args.consulta or "")
+    Path(args.salida).write_text(html, encoding="utf-8")
+    print(f"Dashboard escrito en {args.salida} ({len(html) // 1024} KB). Ábrelo en el navegador.")
+    return 0
+
+
+def cmd_alertas(args) -> int:
+    import json
+    from .analisis.psicologia import ETIQUETAS
+    from .analisis.tendencias import detectar, intervalo_sugerido
+    con = Almacen(args.db).con
+    series: dict[str, list] = {}
+    sql = """SELECT p.fecha, a.actores, s.emociones, s.tecnicas FROM publicaciones p
+             JOIN analisis a USING (plataforma, id_externo) LEFT JOIN psicologia s USING (plataforma, id_externo)
+             WHERE a.pais = 'MX'"""
+    total = []
+    for fecha, act, emo, tec in con.execute(sql):
+        f = datetime.fromisoformat(fecha)
+        total.append(f)
+        for a in json.loads(act or "[]"):
+            series.setdefault(f"menciones:{a}", []).append(f)
+        for k in json.loads(emo or "[]") + json.loads(tec or "[]"):
+            series.setdefault(ETIQUETAS.get(k, k), []).append(f)
+    intervalo = args.intervalo or intervalo_sugerido(total)
+    # Las series se miden por su PESO en la conversación; el volumen total, aparte y en bruto.
+    alertas = detectar(series, intervalo, total=total, factor=args.factor, h=args.umbral)
+    alertas += [a for a in detectar({"VOLUMEN TOTAL": total}, intervalo, factor=args.factor, h=args.umbral)]
+    alertas.sort(key=lambda a: (a.momento, a.puntaje), reverse=True)
+    if not alertas:
+        print(f"Sin aceleraciones (por {intervalo}).")
+        return 0
+    for a in alertas[: args.n]:
+        print(f"{a.momento:%Y-%m-%d %H:%M} UTC  {a.serie:<40} {a.observado:>5} vs {a.esperado:>6.1f} esperadas "
+              f"({'tema nuevo' if a.esperado <= 0.5 else f'{a.cambio:+.0%}'})  puntaje {a.puntaje}")
+    return 0
+
+
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(prog="radar", description="Recolección de conversación pública")
     p.add_argument("--db", default="radar.db")
@@ -161,6 +202,17 @@ def main(argv=None) -> int:
     et.set_defaults(func=cmd_etiquetar)
     en = sub.add_parser("entrenar", help="entrena el modelo de postura con tus etiquetas")
     en.set_defaults(func=cmd_entrenar)
+    db = sub.add_parser("dashboard", help="dashboard HTML interactivo (un solo archivo)")
+    db.add_argument("--salida", default="dashboard.html")
+    db.add_argument("--consulta", help="palabras clave precargadas en el buscador")
+    db.add_argument("--actores", default="actores.yaml")
+    db.set_defaults(func=cmd_dashboard)
+    al = sub.add_parser("alertas", help="aceleraciones por actor, emoción y técnica (CUSUM)")
+    al.add_argument("--intervalo", choices=["hora", "dia"])
+    al.add_argument("--factor", type=float, default=1.5, help="aumento a detectar (1.5 = +50 %%)")
+    al.add_argument("--umbral", type=float, default=3.0, help="más bajo = avisa antes, más falsas alarmas")
+    al.add_argument("-n", type=int, default=20)
+    al.set_defaults(func=cmd_alertas)
     rp = sub.add_parser("reporte")
     rp.add_argument("--actores", default="actores.yaml")
     rp.add_argument("--salida")

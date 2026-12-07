@@ -98,3 +98,60 @@ python -m radar analizar --actores actores.yaml   # ya usa el modelo entrenado
 - Después del primer entrenamiento, `etiquetar` te muestra primero los casos en los que el modelo
   duda más (aprendizaje activo): cada etiqueta rinde más.
 - Las etiquetas viven en la tabla `etiquetas` y nunca se borran al re-analizar.
+
+## Etapa 3: psicología de la conversación, tendencias y dashboard
+
+```bash
+python -m radar analizar --actores actores.yaml          # ahora también emociones y técnicas
+python -m radar dashboard --actores actores.yaml --salida dashboard.html
+python -m radar dashboard --actores actores.yaml --consulta "reforma judicial, segur*"
+python -m radar alertas                                  # aceleraciones en texto (útil en cron)
+```
+
+**`dashboard.html`** es un solo archivo: se abre en cualquier navegador, sin servidor ni internet.
+Todo se recalcula al instante al filtrar.
+- **Buscador de palabras clave:** separa con comas (O lógico). Con `*` busca prefijos
+  (`segur*` → seguridad, seguro). No distingue acentos ni mayúsculas.
+- **Filtros:** plataforma, tipo (sin videos de medios), rango de fechas (7 días / 72 h / 24 h).
+  Clic en un actor, emoción, técnica o narrativa para filtrar por ella.
+- **KPIs:** volumen, cuentas distintas, % con postura, temperatura (ira, asco, ataques,
+  deshumanización, amenazas), tono positivo, me gusta, alertas activas.
+- **Grupos:** por actor o tema, cuántos a favor y cuántos en contra, la narrativa dominante, el
+  *punto central* (los términos que más distinguen a ese grupo del resto), la emoción y la técnica.
+- **Hilo conductual:** el % de publicaciones con cada emoción o técnica por día (por hora si el rango
+  es ≤ 72 h). Es el "termómetro" de cómo cambia el ánimo.
+- **Alertas:** CUSUM de Poisson ajustado por volumen. Si un día se recolecta el triple, todo sube y
+  eso no cuenta como tendencia: la alarma salta cuando una serie **gana peso** dentro de la conversación.
+- **Qué genera reacción:** me gusta promedio con cada señal contra sin ella.
+- Además: narrativas, voces con más reacción, posible coordinación y una tabla para cada gráfica.
+  Tiene modo claro y oscuro.
+
+**De dónde sale la psicología (`analisis/psicologia.py`).** Los libros aportan el marco: las
+emociones básicas (miedo, ira, asco, tristeza, alegría, afecto, sorpresa, vergüenza) y las técnicas
+de manipulación y propaganda (intimidación, castigo, refuerzo positivo, manipulación de hechos,
+proyección, guerra psicológica). Lo convertí a marcadores del español político mexicano y lo crucé
+con evidencia de redes: el lenguaje moral-emocional se difunde más (Brady et al., 2017) y atacar al
+grupo rival es lo que más interacción genera (Rathje et al., 2021). El lenguaje corporal y las
+microexpresiones del segundo libro no aplican porque no existen en texto.
+
+| Señal | Qué detecta (ejemplos) |
+|---|---|
+| Ataque personal | insultos a la persona en vez de al argumento |
+| Deshumanización | ratas, plaga, parásitos, borregos, chinicuiles |
+| Nosotros contra ellos | chairos, fifís, prianistas, derechairos, traidores |
+| Intimidación | ya verán, la van a pagar, a la cárcel |
+| Miedo catastrófico | dictadura, comunismo, Venezuela, narcoestado |
+| Deslegitimación | es falso, montaje, bots, acarreados, chayoteros |
+| Proyección | "¿y Calderón?", "antes robaban" |
+| Prueba social | todo el pueblo, todos sabemos, somos más |
+| Llamado a la acción | salgamos, a votar, compartan |
+| Culto al líder | la mejor presidenta, presidentaza, es un honor |
+| Burla | jajaja, 😂, 🤡, llorones |
+
+**Límites, dichos claro:**
+- Es un detector por léxico. Mide la presencia de marcadores, no estados mentales, y no entiende ironía.
+- Úsalo para **comparar** periodos y grupos. Como porcentajes absolutos es aproximado.
+- En la auditoría con datos reales corregí falsos positivos: titulares en mayúsculas contados como
+  ira, "corrupción" contada como ataque, "millones de" contado como prueba social. Revisa una muestra
+  cuando agregues términos.
+- Todo es agregado por grupo. No hay perfiles psicológicos de personas, y los autores siguen anónimos.

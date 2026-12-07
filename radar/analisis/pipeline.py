@@ -7,6 +7,7 @@ Tablas que escribe (en la misma base SQLite del radar):
   grupos       -> grupos de coordinación / repetición / ráfagas
   narrativas   -> narrativas detectadas en la última corrida
   etiquetas    -> TUS etiquetas manuales de postura (nunca se borran)
+  psicologia   -> por publicación: emociones, técnicas retóricas e intensidad
 """
 from __future__ import annotations
 
@@ -21,6 +22,7 @@ from .actores import CatalogoActores
 from .coordinacion import Item, casi_duplicados, plantillas, rafagas
 from .mexico import ResultadoPais, clasificar
 from .narrativas import agrupar
+from .psicologia import analizar_texto
 
 ESQUEMA = """
 CREATE TABLE IF NOT EXISTS analisis (
@@ -38,6 +40,9 @@ CREATE TABLE IF NOT EXISTS narrativas (
 CREATE TABLE IF NOT EXISTS etiquetas (
     plataforma TEXT, id_externo TEXT, actor TEXT, postura TEXT, etiquetado_en TEXT,
     PRIMARY KEY (plataforma, id_externo, actor));
+CREATE TABLE IF NOT EXISTS psicologia (
+    plataforma TEXT, id_externo TEXT, emociones TEXT, tecnicas TEXT, intensidad REAL,
+    PRIMARY KEY (plataforma, id_externo));
 """
 _RE_ENLACE = re.compile(r"https?://|www\.|\b[\w-]+\.(?:com|mx|es|net|org|news|info)(?:\.mx)?/")
 ORDEN_TIPO = {"publicacion": 0, "comentario": 1, "respuesta": 2}
@@ -151,6 +156,10 @@ def analizar(con: sqlite3.Connection, catalogo: CatalogoActores, clasificador_po
     ahora = datetime.now(timezone.utc).isoformat(timespec="seconds")
     con.execute("DELETE FROM analisis")
     con.execute("DELETE FROM posturas")
+    con.execute("DELETE FROM psicologia")
+    perfiles = {f.clave: analizar_texto(f.texto) for f in filas if pais[f.clave].es_mexico}
+    con.executemany("INSERT INTO psicologia VALUES (?,?,?,?,?)", [
+        (*k, json.dumps(p.emociones), json.dumps(p.tecnicas), p.intensidad) for k, p in perfiles.items()])
     con.executemany("INSERT INTO analisis VALUES (?,?,?,?,?,?,?,?,?)", [
         (*f.clave, pais[f.clave].pais, json.dumps(pais[f.clave].senales, ensure_ascii=False),
          json.dumps(explicitos[f.clave]), json.dumps(contexto[f.clave]),
@@ -166,6 +175,8 @@ def analizar(con: sqlite3.Connection, catalogo: CatalogoActores, clasificador_po
         "con_postura": len(posturas),
         "narrativas": len(lista_narr),
         "metodo_postura": clasificador_postura.metodo,
+        "con_emocion": sum(bool(p.emociones) for p in perfiles.values()),
+        "con_tecnica": sum(bool(p.tecnicas) for p in perfiles.values()),
     }
     aviso(f"Analizadas {resumen['publicaciones']}: {resumen['mexico']} de México · "
           f"{resumen['con_postura']} con postura ({resumen['metodo_postura']}) · "
