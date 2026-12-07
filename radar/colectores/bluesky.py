@@ -1,8 +1,9 @@
 """Bluesky (protocolo AT): la alternativa gratuita y legal a X.
 
 Su API de búsqueda es pública y documentada. Dos modos:
-  * Sin cuenta: api.bsky.app. Funciona para la primera página, pero Bluesky
-    ha estado rechazando (403) la paginación sin autenticación.
+  * Sin cuenta: api.bsky.app. Bluesky rechaza (403) el `cursor` sin
+    autenticación, así que paginamos por fecha: cada página pide posts
+    anteriores (`until`) al más viejo de la página previa.
   * Con cuenta: una "App Password" gratuita (Configuración > Privacidad y
     seguridad > App Passwords). Variables BSKY_HANDLE y BSKY_APP_PASSWORD.
     Recomendado: permite paginar y recolectar volumen.
@@ -14,7 +15,7 @@ from datetime import datetime, timezone
 from typing import Iterator
 
 from ..modelo import Anonimizador, Publicacion, parsear_fecha
-from .base import ClienteHTTP, Colector, ErrorColector, ErrorHTTP
+from .base import ClienteHTTP, Colector
 
 PUBLICO = "https://api.bsky.app/xrpc"
 PDS = "https://bsky.social/xrpc"
@@ -43,24 +44,27 @@ class ColectorBluesky(Colector):
         base, headers = (PDS, {"Authorization": f"Bearer {self._token}"}) if self._token else (PUBLICO, {})
         params = {"q": consulta, "lang": self.idioma, "sort": "latest", "limit": 100,
                   "since": desde.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")}
-        total = 0
+        total, vistos = 0, set()
         while total < limite:
-            try:
-                datos = self.http.get(f"{base}/app.bsky.feed.searchPosts", params=params, headers=headers)
-            except ErrorHTTP as e:
-                if e.estado == 403 and "cursor" in params and not self._token:
-                    raise ErrorColector(
-                        "Bluesky no permite paginar sin cuenta: define BSKY_HANDLE y BSKY_APP_PASSWORD"
-                    ) from e
-                raise
-            for post in datos.get("posts", []):
+            datos = self.http.get(f"{base}/app.bsky.feed.searchPosts", params=params, headers=headers)
+            nuevos = [p for p in datos.get("posts", []) if p["uri"] not in vistos]
+            for post in nuevos:
                 if total >= limite:
                     return
+                vistos.add(post["uri"])
                 total += 1
                 yield self._a_publicacion(post, consulta)
-            if not datos.get("cursor") or not datos.get("posts"):
+            if not nuevos:
                 return
-            params["cursor"] = datos["cursor"]
+            if self._token:
+                if not datos.get("cursor"):
+                    return
+                params["cursor"] = datos["cursor"]
+            else:
+                mas_viejo = min(p.get("record", {}).get("createdAt") or p["indexedAt"] for p in nuevos)
+                if params.get("until") == mas_viejo:
+                    return  # sin avance: evita un ciclo infinito
+                params["until"] = mas_viejo
 
     def _a_publicacion(self, post: dict, consulta: str) -> Publicacion:
         registro = post.get("record", {})

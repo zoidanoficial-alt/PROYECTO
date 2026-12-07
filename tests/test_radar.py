@@ -162,18 +162,36 @@ def _post_bsky(n, respuesta_a=None):
             "record": record, "indexedAt": "2026-12-06T10:00:01Z", "likeCount": 3, "replyCount": 1}
 
 
-def test_bluesky_sin_cuenta_pagina_hasta_que_lo_bloquean(anon):
+def test_bluesky_sin_cuenta_pagina_por_fecha_sin_cursor(anon):
+    def post(n, fecha, padre=None):
+        p = _post_bsky(n, padre)
+        p["record"]["createdAt"] = fecha
+        return p
+
+    pedidos = []
+
     def rutas(m, url, params, c):
-        assert url.startswith("https://api.bsky.app/")
-        if "cursor" in params:
-            return Resp("Forbidden", 403)
-        return Resp({"posts": [_post_bsky(1), _post_bsky(2, "at://padre")], "cursor": "c2"})
-    gen = ColectorBluesky(anon, http=http(rutas), handle="", app_password="").recolectar("ine", HACE_7D)
-    p1, p2 = next(gen), next(gen)
-    assert p1.tipo == "publicacion" and p2.tipo == "respuesta" and p2.padre_id == "at://padre"
-    assert p1.url == "https://bsky.app/profile/did:plc:abc/post/1" and p1.metricas["like"] == 3
-    with pytest.raises(ErrorColector, match="BSKY_APP_PASSWORD"):
-        next(gen)
+        assert url.startswith("https://api.bsky.app/") and "cursor" not in params
+        pedidos.append(params.get("until"))
+        if params.get("until") is None:
+            return Resp({"posts": [post(1, "2026-12-06T10:00:00Z"), post(2, "2026-12-06T09:00:00Z", "at://padre")],
+                         "cursor": "ignorado"})
+        if params["until"] == "2026-12-06T09:00:00Z":
+            # Bluesky puede repetir el post del borde: no debe contarse dos veces
+            return Resp({"posts": [post(2, "2026-12-06T09:00:00Z"), post(3, "2026-12-06T08:00:00Z")]})
+        return Resp({"posts": []})
+
+    pubs = list(ColectorBluesky(anon, http=http(rutas), handle="", app_password="").recolectar("ine", HACE_7D))
+    assert [p.id_externo.rsplit("/", 1)[-1] for p in pubs] == ["1", "2", "3"]
+    assert pubs[1].tipo == "respuesta" and pubs[1].padre_id == "at://padre"
+    assert pubs[0].url == "https://bsky.app/profile/did:plc:abc/post/1" and pubs[0].metricas["like"] == 3
+    assert pedidos == [None, "2026-12-06T09:00:00Z", "2026-12-06T08:00:00Z"]
+
+
+def test_bluesky_sin_cuenta_respeta_limite(anon):
+    rutas = lambda *a: Resp({"posts": [_post_bsky(i) for i in range(50)]})
+    col = ColectorBluesky(anon, http=http(rutas), handle="", app_password="")
+    assert len(list(col.recolectar("ine", HACE_7D, limite=7))) == 7
 
 
 def test_bluesky_con_cuenta_se_autentica_y_pagina(anon):

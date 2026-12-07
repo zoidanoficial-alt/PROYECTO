@@ -8,6 +8,7 @@ Reglas:
 """
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -80,8 +81,12 @@ def ejecutar(colector: Colector, consulta: str, desde: datetime, limite: int, al
 
 def fabricar(plataforma: str, anon: Anonimizador, **kw) -> Colector:
     if plataforma == "youtube":
-        from .colectores.youtube import ColectorYouTube
-        return ColectorYouTube(anon)
+        # Con clave: API oficial (rápida, fechas exactas). Sin clave: yt-dlp.
+        if os.environ.get("YOUTUBE_API_KEY"):
+            from .colectores.youtube import ColectorYouTube
+            return ColectorYouTube(anon)
+        from .colectores.youtube_web import ColectorYouTubeWeb
+        return ColectorYouTubeWeb(anon)
     if plataforma == "bluesky":
         from .colectores.bluesky import ColectorBluesky
         return ColectorBluesky(anon)
