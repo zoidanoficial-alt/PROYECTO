@@ -28,4 +28,4 @@ exportaciones/
 actores.yaml
 *.postura.pkl
 reporte*.md
-dashboard*.html
+/dashboard*.html

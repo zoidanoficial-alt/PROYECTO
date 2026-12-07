@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Radar · conversación política en México</title>
+<style>
+:root {
+  --plane: #f9f9f9; --surface: #ffffff; --ink: #191919; --ink-2: #666666;
+  --grid: #e7e7e7; --axis: #c2c2c2; --border: #e4e4e4;
+  --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600;
+  --favor: #257de0; --contra: #ec4647; --mid: #efefef;
+  --critical: #dc3c3d; --serious: #f18a59;
+  --focus: #257de0;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --plane: #0b0b0b; --surface: #191919; --ink: #efefef; --ink-2: #9c9c9c;
+    --grid: #303030; --axis: #474747; --border: #2a2a2a;
+    --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05;
+    --favor: #338ced; --contra: #eb6263; --mid: #383838;
+    --critical: #dc3c3d; --serious: #f18a59; --focus: #338ced;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--plane); color: var(--ink);
+  font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+header { padding: 20px 24px 8px; max-width: 1320px; margin: 0 auto; }
+h1 { font-size: 22px; margin: 0 0 4px; font-weight: 650; }
+.sub { color: var(--ink-2); font-size: 13px; }
+.filtros { position: sticky; top: 0; z-index: 5; background: var(--plane); border-bottom: 1px solid var(--border);
+  padding: 10px 24px; }
+.filtros .fila { max-width: 1320px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+input[type=search], select, button { font: inherit; color: var(--ink); background: var(--surface);
+  border: 1px solid var(--axis); border-radius: 8px; padding: 6px 10px; }
+input[type=search] { flex: 1 1 320px; min-width: 220px; }
+button { cursor: pointer; }
+button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.seg { display: inline-flex; border: 1px solid var(--axis); border-radius: 8px; overflow: hidden; }
+.seg button { border: 0; border-radius: 0; padding: 6px 10px; }
+.seg button[aria-pressed=true] { background: var(--ink); color: var(--surface); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font-size: 12px; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--axis); background: var(--surface); }
+main { max-width: 1320px; margin: 0 auto; padding: 16px 24px 48px; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.kpi { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; }
+.kpi .et { color: var(--ink-2); font-size: 12px; }
+.kpi .v { font-size: 28px; font-weight: 650; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.kpi .d { color: var(--ink-2); font-size: 12px; }
+.rejilla { display: grid; grid-template-columns: repeat(auto-fit, minmax(520px, 1fr)); gap: 16px; margin-bottom: 16px; }
+.tarjeta { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; min-width: 0; }
+.tarjeta h2 { font-size: 15px; margin: 0; font-weight: 650; }
+.tarjeta .cab { display: flex; justify-content: space-between; align-items: start; gap: 12px; margin-bottom: 8px; }
+.tarjeta .nota { color: var(--ink-2); font-size: 12px; margin: 2px 0 0; }
+.tarjeta button.tabla { font-size: 12px; padding: 3px 8px; white-space: nowrap; }
+.leyenda { display: flex; flex-wrap: wrap; gap: 12px; font-size: 12px; color: var(--ink-2); margin: 4px 0 6px; }
+.leyenda i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+svg { display: block; width: 100%; overflow: visible; }
+svg text { fill: var(--ink-2); font-size: 11px; }
+svg .val { fill: var(--ink); font-variant-numeric: tabular-nums; }
+svg .nom { fill: var(--ink); font-size: 12px; }
+.grid { stroke: var(--grid); stroke-width: 1; }
+.eje { stroke: var(--axis); stroke-width: 1; }
+.hit { fill: transparent; cursor: pointer; }
+.hit:hover + .mark, .mark.activo { opacity: .8; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+th { color: var(--ink-2); font-weight: 600; font-size: 12px; }
+td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tablavista { display: none; max-height: 360px; overflow: auto; }
+.tarjeta.ver-tabla .tablavista { display: block; }
+.tarjeta.ver-tabla .grafica { display: none; }
+.grupos { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+.grupo { border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
+.grupo h3 { margin: 0 0 6px; font-size: 14px; display: flex; justify-content: space-between; gap: 8px; }
+.grupo h3 button { font-size: 11px; padding: 2px 8px; }
+.barra100 { display: flex; height: 10px; border-radius: 4px; overflow: hidden; gap: 2px; margin: 6px 0; background: var(--surface); }
+.barra100 span { display: block; height: 100%; }
+.dato { display: grid; grid-template-columns: 112px 1fr; gap: 2px 8px; font-size: 12.5px; margin-top: 6px; }
+.dato dt { color: var(--ink-2); }
+.dato dd { margin: 0; }
+.multiples { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 14px 18px; }
+.multiple h4 { margin: 0; font-size: 12.5px; font-weight: 600; display: flex; justify-content: space-between; gap: 6px; }
+.multiple h4 span { white-space: nowrap; }
+.multiple h4 span { color: var(--ink-2); font-weight: 400; font-variant-numeric: tabular-nums; }
+.alerta { display: grid; grid-template-columns: 22px 1fr auto; gap: 8px; align-items: start; padding: 8px 0;
+  border-bottom: 1px solid var(--border); }
+.alerta .ic { width: 18px; height: 18px; border-radius: 50%; color: #fff; font-size: 12px; font-weight: 700;
+  display: grid; place-items: center; }
+.alerta .ic.critica { background: var(--critical); }
+.alerta .ic.seria { background: var(--serious); }
+.alerta .det { color: var(--ink-2); font-size: 12px; }
+.voz { padding: 8px 0; border-bottom: 1px solid var(--border); }
+.voz .meta { color: var(--ink-2); font-size: 12px; }
+.vacio { color: var(--ink-2); padding: 18px 0; text-align: center; }
+.aviso { background: var(--surface); border: 1px solid var(--border); border-left: 3px solid var(--serious);
+  border-radius: 8px; padding: 10px 12px; font-size: 13px; margin-bottom: 16px; }
+#tip { position: fixed; pointer-events: none; z-index: 20; background: var(--surface); color: var(--ink);
+  border: 1px solid var(--axis); border-radius: 8px; padding: 6px 9px; font-size: 12px; max-width: 320px;
+  box-shadow: 0 4px 14px rgba(0,0,0,.12); display: none; white-space: pre-line; }
+footer { color: var(--ink-2); font-size: 12px; max-width: 1320px; margin: 0 auto; padding: 0 24px 40px; }
+@media (max-width: 640px) { .rejilla { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Radar · conversación política en México</h1>
+  <div class="sub" id="sub"></div>
+</header>
+<div class="filtros">
+  <div class="fila">
+    <input type="search" id="q" placeholder="Palabras clave: sheinbaum, reforma judicial, segur*  (comas = O)" aria-label="Palabras clave">
+    <select id="plat" aria-label="Plataforma"><option value="">Todas las plataformas</option></select>
+    <select id="tipo" aria-label="Tipo">
+      <option value="">Todo</option>
+      <option value="conv">Solo conversación (sin videos de medios)</option>
+      <option value="p">Solo publicaciones</option>
+    </select>
+    <div class="seg" id="rango" role="group" aria-label="Rango de fechas">
+      <button data-h="0" aria-pressed="true">Todo</button><button data-h="168">7 días</button>
+      <button data-h="72">72 h</button><button data-h="24">24 h</button>
+    </div>
+    <div class="chips" id="chips"></div>
+  </div>
+</div>
+<main>
+  <div class="aviso">Lectura correcta: esto mide <b>la conversación pública visible</b> en estas plataformas, no a la población.
+    Sirve para ver <b>hacia dónde se mueve</b> (cambios, aceleraciones, qué emociones crecen) y comparar grupos,
+    no para estimar porcentajes de intención de voto. Emociones y técnicas se detectan por léxico: no entienden ironía.</div>
+  <section class="kpis" id="kpis"></section>
+  <div class="rejilla">
+    <section class="tarjeta" id="c-volumen"><div class="cab"><div><h2>Volumen de conversación</h2>
+      <p class="nota" id="n-volumen"></p></div><button class="tabla">Ver tabla</button></div>
+      <div class="leyenda" id="ley-volumen"></div><div class="grafica"></div><div class="tablavista"></div></section>
+    <section class="tarjeta" id="c-postura"><div class="cab"><div><h2>Postura por actor</h2>
+      <p class="nota">Publicaciones con postura detectada hacia cada actor. Clic en una fila para filtrar.</p></div>
+      <button class="tabla">Ver tabla</button></div>
+      <div class="leyenda"><span><i style="background:var(--contra)"></i>En contra</span><span><i style="background:var(--favor)"></i>A favor</span></div>
+      <div class="grafica"></div><div class="tablavista"></div></section>
+  </div>
+  <section class="tarjeta" style="margin-bottom:16px"><div class="cab"><div><h2>Grupos: quién está a favor, quién en contra y de qué se habla</h2>
+    <p class="nota">Por actor o tema: balance de postura, narrativa dominante, punto central (términos que más distinguen
+    a ese grupo del resto de la conversación filtrada), emoción y técnica predominantes.</p></div></div>
+    <div class="grupos" id="grupos"></div></section>
+  <div class="rejilla">
+    <section class="tarjeta" id="c-emociones"><div class="cab"><div><h2>Emociones</h2>
+      <p class="nota">% de publicaciones con cada emoción. Clic para filtrar.</p></div><button class="tabla">Ver tabla</button></div>
+      <div class="grafica"></div><div class="tablavista"></div></section>
+    <section class="tarjeta" id="c-tecnicas"><div class="cab"><div><h2>Técnicas retóricas y de persuasión</h2>
+      <p class="nota">% de publicaciones que usan cada técnica. Clic para filtrar.</p></div><button class="tabla">Ver tabla</button></div>
+      <div class="grafica"></div><div class="tablavista"></div></section>
+  </div>
+  <section class="tarjeta" id="c-hilo" style="margin-bottom:16px"><div class="cab"><div><h2>Hilo conductual: cómo se mueve el ánimo</h2>
+    <p class="nota" id="n-hilo"></p></div><button class="tabla">Ver tabla</button></div>
+    <div class="grafica multiples"></div><div class="tablavista"></div></section>
+  <div class="rejilla">
+    <section class="tarjeta" id="c-alertas"><div class="cab"><div><h2>Alertas de tendencia</h2>
+      <p class="nota">CUSUM de Poisson: avisa cuando una serie gana peso de forma sostenida dentro de la conversación (ajustado por volumen, para que recolectar más no dispare alarmas).</p></div></div>
+      <div id="alertas"></div></section>
+    <section class="tarjeta" id="c-reaccion"><div class="cab"><div><h2>Qué genera reacción</h2>
+      <p class="nota">Promedio de "me gusta" de comentarios y publicaciones con cada señal contra los que no la tienen (mín. 10 casos).</p></div></div>
+      <div id="reaccion"></div></section>
+  </div>
+  <section class="tarjeta" style="margin-bottom:16px"><div class="cab"><div><h2>Narrativas</h2>
+    <p class="nota">Agrupaciones automáticas de lo que se dice. Clic en una fila para filtrar.</p></div></div>
+    <div id="narrativas" style="max-height:420px;overflow:auto"></div></section>
+  <div class="rejilla">
+    <section class="tarjeta"><div class="cab"><div><h2>Voces con más reacción</h2>
+      <p class="nota">Las publicaciones del filtro actual con más "me gusta" (autores anónimos).</p></div></div>
+      <div id="voces"></div></section>
+    <section class="tarjeta"><div class="cab"><div><h2>Posible coordinación</h2>
+      <p class="nota">Textos casi idénticos de cuentas distintas, plantillas repetidas y ráfagas. Es un indicio, no una prueba.</p></div></div>
+      <div id="coordinacion" style="max-height:420px;overflow:auto"></div></section>
+  </div>
+</main>
+<footer id="pie"></footer>
+<div id="tip" role="tooltip"></div>
+<script>
+const D = /*__DATOS__*/null;
+const CONSULTA = __CONSULTA__;
+const TZ = -6 * 3600;  // hora del centro de México (sin horario de verano desde 2022)
+const SLOT = ["--s1", "--s2", "--s3", "--s4"];
+const NOMBRE_PL = {youtube: "YouTube", bluesky: "Bluesky", threads: "Threads", facebook: "Facebook"};
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const $ = s => document.querySelector(s);
+const fmt = n => n.toLocaleString("es-MX");
+const pct = (a, b) => b ? Math.round(100 * a / b) : 0;
+const norm = s => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+const nombreActor = k => (D.actores[k] || {}).nombre || k;
+const etq = k => D.etiquetas[k] || k;
+const CALIENTES = ["ira", "asco", "ataque_personal", "deshumanizacion", "intimidacion"];
+
+for (const r of D.registros) r.bus = " " + norm(r.x).replace(/[^a-z0-9]+/g, " ") + " ";
+const TMIN = Math.min(...D.registros.map(r => r.ts)), TMAX = Math.max(...D.registros.map(r => r.ts));
+
+// ---------- estado y filtros ----------
+const E = {q: CONSULTA || "", plat: "", tipo: "", horas: 0, actor: "", em: "", te: "", na: null};
+$("#q").value = E.q;
+D.plataformas.forEach((p, i) => { if (D.registros.some(r => r.pl === i)) $("#plat").add(new Option(NOMBRE_PL[p] || p, i)); });
+
+function terminos(q) {
+  return q.split(",").map(t => norm(t).replace(/[^a-z0-9* ]+/g, " ").trim()).filter(Boolean);
+}
+function coincide(r, ts) {
+  return ts.some(t => t.endsWith("*") ? r.bus.includes(" " + t.slice(0, -1)) : r.bus.includes(" " + t + " "));
+}
+function filtrar(sin = {}) {
+  const ts = terminos(E.q), desde = E.horas ? TMAX - E.horas * 3600 : -Infinity;
+  return D.registros.filter(r =>
+    (!ts.length || coincide(r, ts)) && (E.plat === "" || r.pl === +E.plat) && r.ts >= desde &&
+    (E.tipo === "" || (E.tipo === "p" ? r.ti === "p" : !(r.ti === "p" && r.pl === 0))) &&
+    (sin.actor || !E.actor || r.ac.includes(E.actor) || r.cx.includes(E.actor)) &&
+    (sin.em || !E.em || r.em.includes(E.em)) && (sin.te || !E.te || r.te.includes(E.te)) &&
+    (E.na === null || r.na === E.na));
+}
+
+// ---------- utilidades de dibujo ----------
+const NS = "http://www.w3.org/2000/svg";
+function el(tag, attrs = {}, padre) {
+  const e = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  if (padre) padre.appendChild(e);
+  return e;
+}
+function texto(padre, x, y, t, attrs = {}) { const e = el("text", {x, y, ...attrs}, padre); e.textContent = t; return e; }
+function svg(cont, w, h) { cont.replaceChildren(); return el("svg", {viewBox: `0 0 ${w} ${h}`, height: h}, cont); }
+// barra con extremo de datos redondeado 4px y base recta
+function barraH(g, x0, y, len, h, color) {
+  const r = Math.min(4, len, h / 2);
+  if (len <= 0) return;
+  const d = len >= 0 ? `M${x0},${y}h${len - r}q${r},0 ${r},${r}v${h - 2 * r}q0,${r} -${r},${r}h-${len - r}z` : "";
+  return el("path", {d, fill: color, class: "mark"}, g);
+}
+function barraHizq(g, x0, y, len, h, color) {  // crece hacia la izquierda desde x0
+  const r = Math.min(4, len, h / 2);
+  if (len <= 0) return;
+  return el("path", {d: `M${x0},${y}h-${len - r}q-${r},0 -${r},${r}v${h - 2 * r}q0,${r} ${r},${r}h${len - r}z`, fill: color, class: "mark"}, g);
+}
+function columna(g, x, yBase, h, w, color, redondear) {
+  if (h <= 0) return;
+  const r = redondear ? Math.min(4, h, w / 2) : 0;
+  return el("path", {d: `M${x},${yBase}v-${h - r}q0,-${r} ${r},-${r}h${w - 2 * r}q${r},0 ${r},${r}v${h - r}z`, fill: color, class: "mark"}, g);
+}
+const tip = $("#tip");
+function conTip(nodo, f) {
+  nodo.addEventListener("mousemove", ev => { tip.textContent = f(); tip.style.display = "block";
+    const x = Math.min(ev.clientX + 14, innerWidth - tip.offsetWidth - 8); tip.style.left = x + "px";
+    tip.style.top = Math.min(ev.clientY + 14, innerHeight - tip.offsetHeight - 8) + "px"; });
+  nodo.addEventListener("mouseleave", () => tip.style.display = "none");
+}
+function tabla(cont, cab, filas, num = []) {
+  const t = document.createElement("table"), tr = t.createTHead().insertRow();
+  cab.forEach((c, i) => { const th = document.createElement("th"); th.textContent = c; if (num.includes(i)) th.className = "n"; tr.appendChild(th); });
+  const tb = t.createTBody();
+  for (const f of filas) { const fr = tb.insertRow(); f.forEach((v, i) => { const td = fr.insertCell(); td.textContent = v; if (num.includes(i)) td.className = "n"; }); }
+  cont.replaceChildren(t);
+  return t;
+}
+function anchoDe(card) { return Math.max(320, $(card + " .grafica").clientWidth || $(card).clientWidth - 32); }
+function escala(max) {  // ticks "bonitos"
+  if (max <= 0) return [1, [0, 1]];
+  const p = Math.pow(10, Math.floor(Math.log10(max))), m = max / p;
+  const paso = (m <= 2 ? 0.5 : m <= 5 ? 1 : 2) * p, tope = Math.ceil(max / paso) * paso;
+  const ticks = []; for (let v = 0; v <= tope + 1e-9; v += paso) ticks.push(+v.toFixed(6));
+  return [tope, ticks];
+}
+
+// ---------- intervalos ----------
+function intervalo(rs) {
+  const span = (E.horas || (TMAX - TMIN) / 3600);
+  return span <= 72 ? 3600 : 86400;
+}
+function cubetas(paso) {
+  const desde = E.horas ? TMAX - E.horas * 3600 : TMIN;
+  const ini = Math.floor((desde + TZ) / paso) * paso - TZ, fin = Math.floor((TMAX + TZ) / paso) * paso - TZ;
+  const bs = []; for (let t = ini; t <= fin; t += paso) bs.push(t);
+  return bs;
+}
+const idxCubeta = (ts, b0, paso) => Math.floor((ts - b0) / paso);
+function etiquetaT(t, paso, corta) {
+  const d = new Date((t + TZ) * 1000), dd = d.getUTCDate(), mm = d.toLocaleString("es-MX", {month: "short", timeZone: "UTC"});
+  return paso < 86400 ? (corta ? `${String(d.getUTCHours()).padStart(2, "0")}h` : `${dd} ${mm} ${String(d.getUTCHours()).padStart(2, "0")}:00`) : `${dd} ${mm}`;
+}
+
+// ---------- KPIs ----------
+function kpis(rs, alertas) {
+  const autores = new Set(rs.map(r => r.au)).size;
+  const calientes = rs.filter(r => r.em.some(e => CALIENTES.includes(e)) || r.te.some(e => CALIENTES.includes(e))).length;
+  const positivos = rs.filter(r => r.em.includes("alegria") || r.em.includes("afecto")).length;
+  const conPostura = rs.filter(r => Object.keys(r.po).length).length;
+  const likes = rs.reduce((s, r) => s + r.li, 0);
+  const activas = alertas.filter(a => a.reciente).length;
+  const tiles = [
+    ["Publicaciones", fmt(rs.length), `${fmt(autores)} cuentas distintas`],
+    ["Con postura detectada", fmt(conPostura), `${pct(conPostura, rs.length)} % del total`],
+    ["Temperatura", pct(calientes, rs.length) + " %", "ira, asco, ataques, deshumanización o amenazas"],
+    ["Tono positivo", pct(positivos, rs.length) + " %", "alegría o afecto / gratitud"],
+    ["Me gusta acumulados", fmt(likes), "en las publicaciones filtradas"],
+    ["Alertas activas", fmt(activas), "aceleraciones en el último periodo"],
+  ];
+  $("#kpis").replaceChildren(...tiles.map(([a, b, c]) => {
+    const d = document.createElement("div"); d.className = "kpi";
+    for (const [cl, t] of [["et", a], ["v", b], ["d", c]]) { const s = document.createElement("div"); s.className = cl; s.textContent = t; d.appendChild(s); }
+    return d;
+  }));
+}
+
+// ---------- volumen ----------
+function volumen(rs) {
+  const paso = intervalo(rs), bs = cubetas(paso), pls = [...new Set(rs.map(r => r.pl))].sort();
+  const plsTodas = D.plataformas.map((_, i) => i).filter(i => D.registros.some(r => r.pl === i));
+  const m = bs.map(() => Object.fromEntries(pls.map(p => [p, 0])));
+  for (const r of rs) { const i = idxCubeta(r.ts, bs[0], paso); if (i >= 0 && i < bs.length) m[i][r.pl]++; }
+  $("#n-volumen").textContent = `Publicaciones por ${paso < 86400 ? "hora" : "día"} (hora del centro de México), por plataforma.`;
+  const color = p => css(SLOT[plsTodas.indexOf(p)] || "--s4");  // el color sigue a la plataforma, no al orden
+  $("#ley-volumen").replaceChildren(...pls.map(p => { const s = document.createElement("span"); const i = document.createElement("i");
+    i.style.background = color(p); s.append(i, NOMBRE_PL[D.plataformas[p]] || p); return s; }));
+  const W = anchoDe("#c-volumen"), H = 230, ml = 40, mb = 24, mt = 8, cont = $("#c-volumen .grafica");
+  const s = svg(cont, W, H), tot = m.map(c => Object.values(c).reduce((a, b) => a + b, 0));
+  const [tope, ticks] = escala(Math.max(1, ...tot)), y = v => H - mb - (H - mb - mt) * v / tope;
+  for (const t of ticks) { el("line", {x1: ml, x2: W, y1: y(t), y2: y(t), class: t ? "grid" : "eje"}, s); texto(s, ml - 6, y(t) + 4, fmt(t), {"text-anchor": "end"}); }
+  const bw = (W - ml) / bs.length, cw = Math.max(2, Math.min(28, bw * 0.7));
+  const cadaN = Math.ceil(bs.length / Math.max(1, Math.floor((W - ml) / 56)));
+  bs.forEach((b, i) => {
+    const x = ml + i * bw + (bw - cw) / 2; let base = H - mb;
+    const visibles = pls.filter(p => m[i][p] > 0);
+    visibles.forEach((p, k) => { const h = (H - mb - mt) * m[i][p] / tope, gap = k ? 2 : 0;
+      columna(s, x, base - gap, h - gap, cw, color(p), k === visibles.length - 1); base -= h; });
+    if (i % cadaN === 0) texto(s, ml + i * bw + bw / 2, H - 6, etiquetaT(b, paso, true), {"text-anchor": "middle"});
+    const hit = el("rect", {x: ml + i * bw, y: mt, width: bw, height: H - mb - mt, class: "hit"}, s);
+    conTip(hit, () => `${etiquetaT(b, paso)}\nTotal: ${fmt(tot[i])}\n` + pls.map(p => `${NOMBRE_PL[D.plataformas[p]]}: ${fmt(m[i][p])}`).join("\n"));
+  });
+  tabla($("#c-volumen .tablavista"), ["Periodo", ...pls.map(p => NOMBRE_PL[D.plataformas[p]]), "Total"],
+        bs.map((b, i) => [etiquetaT(b, paso), ...pls.map(p => fmt(m[i][p])), fmt(tot[i])]), pls.map((_, i) => i + 1).concat(pls.length + 1));
+}
+
+// ---------- postura ----------
+function conteoPosturas(rs) {
+  const c = {};
+  for (const r of rs) for (const [a, p] of Object.entries(r.po)) { c[a] ??= {f: 0, c: 0, n: 0}; c[a][p]++; }
+  return c;
+}
+function postura(rs) {
+  const c = conteoPosturas(filtrar({actor: true}).filter(r => rs.length === 0 || true));
+  const filas = Object.entries(c).filter(([, v]) => v.f + v.c > 0).sort((a, b) => (b[1].f + b[1].c) - (a[1].f + a[1].c));
+  const cont = $("#c-postura .grafica");
+  if (!filas.length) { cont.replaceChildren(Object.assign(document.createElement("div"), {className: "vacio", textContent: "Sin posturas en este filtro."})); $("#c-postura .tablavista").replaceChildren(); return; }
+  const W = anchoDe("#c-postura"), fh = 30, H = filas.length * fh + 22, nomW = Math.min(170, W * 0.3), neuW = 74;
+  const s = svg(cont, W, H), mitad = nomW + (W - nomW - neuW) / 2, media = (W - nomW - neuW) / 2 - 30;
+  const max = Math.max(...filas.map(([, v]) => Math.max(v.f, v.c)));
+  el("line", {x1: mitad, x2: mitad, y1: 0, y2: filas.length * fh, class: "eje"}, s);
+  texto(s, W, filas.length * fh + 16, "neutral", {"text-anchor": "end"});
+  filas.forEach(([a, v], i) => {
+    const y = i * fh + 6, h = 18, g = el("g", {}, s), activo = E.actor === a;
+    texto(g, 0, y + 13, nombreActor(a).slice(0, 26), {class: "nom", "font-weight": activo ? 700 : 400});
+    const lc = media * v.c / max, lf = media * v.f / max;
+    barraHizq(g, mitad - 1, y, lc, h, css("--contra")); barraH(g, mitad + 1, y, lf, h, css("--favor"));
+    if (v.c) texto(g, mitad - lc - 5, y + 13, fmt(v.c), {class: "val", "text-anchor": "end"});
+    if (v.f) texto(g, mitad + lf + 5, y + 13, fmt(v.f), {class: "val"});
+    texto(g, W, y + 13, fmt(v.n), {"text-anchor": "end"});
+    const hit = el("rect", {x: 0, y: i * fh, width: W, height: fh, class: "hit"}, g);
+    const bal = v.f + v.c >= 10 ? `Balance: ${pct(v.f, v.f + v.c)} % a favor de quienes toman postura` : "Menos de 10 casos: no hay balance confiable";
+    conTip(hit, () => `${nombreActor(a)}\nA favor: ${fmt(v.f)} · En contra: ${fmt(v.c)} · Neutral: ${fmt(v.n)}\n${bal}\nClic para ${activo ? "quitar" : "aplicar"} filtro`);
+    hit.addEventListener("click", () => { E.actor = activo ? "" : a; render(); });
+  });
+  tabla($("#c-postura .tablavista"), ["Actor", "A favor", "En contra", "Neutral", "% a favor (con postura)"],
+        filas.map(([a, v]) => [nombreActor(a), fmt(v.f), fmt(v.c), fmt(v.n), v.f + v.c >= 10 ? pct(v.f, v.f + v.c) + " %" : "n < 10"]), [1, 2, 3, 4]);
+}
+
+// ---------- barras horizontales (emociones / técnicas) ----------
+function barras(card, claves, campo, rs) {
+  const filas = claves.map(k => [k, rs.filter(r => r[campo].includes(k)).length]).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]);
+  const cont = $(card + " .grafica"), total = rs.length;
+  if (!filas.length) { cont.replaceChildren(Object.assign(document.createElement("div"), {className: "vacio", textContent: "Sin señales en este filtro."})); $(card + " .tablavista").replaceChildren(); return; }
+  const W = anchoDe(card), fh = 26, H = filas.length * fh + 4, nomW = Math.min(230, W * 0.42), s = svg(cont, W, H);
+  const max = Math.max(...filas.map(f => f[1])), largo = W - nomW - 60;
+  filas.forEach(([k, n], i) => {
+    const y = i * fh + 4, activo = E[campo === "em" ? "em" : "te"] === k, g = el("g", {}, s);
+    texto(g, 0, y + 12, etq(k), {class: "nom", "font-weight": activo ? 700 : 400});
+    const l = largo * n / max; barraH(g, nomW, y, l, 16, css("--s1"));
+    texto(g, nomW + l + 6, y + 12, pct(n, total) + " %", {class: "val"});
+    const hit = el("rect", {x: 0, y: i * fh, width: W, height: fh, class: "hit"}, g);
+    conTip(hit, () => `${etq(k)}: ${fmt(n)} de ${fmt(total)} publicaciones (${(100 * n / total).toFixed(1)} %)\nClic para ${activo ? "quitar" : "aplicar"} filtro`);
+    hit.addEventListener("click", () => { const c = campo === "em" ? "em" : "te"; E[c] = activo ? "" : k; render(); });
+  });
+  tabla($(card + " .tablavista"), ["Señal", "Publicaciones", "%"], filas.map(([k, n]) => [etq(k), fmt(n), (100 * n / total).toFixed(1) + " %"]), [1, 2]);
+}
+
+// ---------- hilo conductual (múltiplos pequeños) ----------
+function hilo(rs) {
+  const paso = intervalo(rs), bs = cubetas(paso), todas = [...D.emociones.map(k => ["em", k]), ...D.tecnicas.map(k => ["te", k])];
+  const totB = bs.map(() => 0);
+  for (const r of rs) { const i = idxCubeta(r.ts, bs[0], paso); if (i >= 0 && i < bs.length) totB[i]++; }
+  const series = todas.map(([c, k]) => {
+    const n = bs.map(() => 0); let tot = 0;
+    for (const r of rs) if (r[c].includes(k)) { tot++; const i = idxCubeta(r.ts, bs[0], paso); if (i >= 0 && i < bs.length) n[i]++; }
+    return {c, k, tot, v: n.map((x, i) => totB[i] >= 5 ? 100 * x / totB[i] : null)};
+  }).filter(s => s.tot >= 3).sort((a, b) => b.tot - a.tot).slice(0, 12);
+  $("#n-hilo").textContent = `% de publicaciones de cada ${paso < 86400 ? "hora" : "día"} que contienen cada señal (misma escala en todos los cuadros; los huecos son periodos con menos de 5 publicaciones). Compara la última mitad del periodo con la primera.`;
+  const cont = $("#c-hilo .grafica"); cont.replaceChildren();
+  if (!series.length) { cont.appendChild(Object.assign(document.createElement("div"), {className: "vacio", textContent: "Sin señales suficientes."})); return; }
+  const tope = escala(Math.max(5, ...series.flatMap(s => s.v.filter(v => v !== null))))[0];
+  for (const se of series) {
+    const d = document.createElement("div"); d.className = "multiple";
+    const vals = se.v.filter(v => v !== null), mitad = Math.floor(se.v.length / 2);
+    const prom = a => { const b = a.filter(v => v !== null); return b.length ? b.reduce((x, y) => x + y, 0) / b.length : null; };
+    const a0 = prom(se.v.slice(0, mitad)), a1 = prom(se.v.slice(mitad));
+    const cambio = a0 !== null && a1 !== null ? a1 - a0 : null;
+    const h4 = document.createElement("h4"), sp = document.createElement("span");
+    sp.textContent = cambio === null ? "" : `${cambio >= 0 ? "▲ +" : "▼ "}${cambio.toFixed(1)} pts`;
+    h4.append(etq(se.k), sp); d.appendChild(h4); cont.appendChild(d);
+    const W = Math.max(200, d.clientWidth), H = 74, mt = 6, mb = 14, s = svg(d, W, H);
+    d.prepend(h4);
+    const x = i => se.v.length === 1 ? W / 2 : 4 + (W - 8) * i / (se.v.length - 1), y = v => H - mb - (H - mb - mt) * v / tope;
+    el("line", {x1: 0, x2: W, y1: y(0), y2: y(0), class: "eje"}, s);
+    el("line", {x1: 0, x2: W, y1: y(tope), y2: y(tope), class: "grid"}, s);
+    texto(s, 0, y(tope) - 1 + 10, tope + " %", {"font-size": 10});
+    let dPath = "", pluma = false;
+    se.v.forEach((v, i) => { if (v === null) { pluma = false; return; } dPath += `${pluma ? "L" : "M"}${x(i)},${y(v)}`; pluma = true; });
+    el("path", {d: dPath, fill: "none", stroke: css("--s1"), "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round"}, s);
+    const ult = se.v.map((v, i) => [v, i]).filter(([v]) => v !== null).pop();
+    if (ult) el("circle", {cx: x(ult[1]), cy: y(ult[0]), r: 4, fill: css("--s1"), stroke: css("--surface"), "stroke-width": 2}, s);
+    texto(s, 0, H - 2, etiquetaT(bs[0], paso, true), {"font-size": 10});
+    texto(s, W, H - 2, etiquetaT(bs[bs.length - 1], paso, true), {"font-size": 10, "text-anchor": "end"});
+    const cruz = el("line", {y1: mt, y2: H - mb, class: "eje", visibility: "hidden"}, s);
+    const hit = el("rect", {x: 0, y: 0, width: W, height: H, class: "hit"}, s);
+    hit.addEventListener("mousemove", ev => { const bb = s.getBoundingClientRect(), i = Math.max(0, Math.min(se.v.length - 1, Math.round((ev.clientX - bb.left) / bb.width * (W - 8) / ((W - 8) / Math.max(1, se.v.length - 1)))));
+      cruz.setAttribute("x1", x(i)); cruz.setAttribute("x2", x(i)); cruz.setAttribute("visibility", "visible");
+      hit.dataset.i = i; });
+    hit.addEventListener("mouseleave", () => cruz.setAttribute("visibility", "hidden"));
+    conTip(hit, () => { const i = +hit.dataset.i || 0; return `${etq(se.k)} · ${etiquetaT(bs[i], paso)}\n${se.v[i] === null ? "pocas publicaciones" : se.v[i].toFixed(1) + " % de " + fmt(totB[i])}`; });
+  }
+  tabla($("#c-hilo .tablavista"), ["Periodo", "Publicaciones", ...series.map(s => etq(s.k))],
+        bs.map((b, i) => [etiquetaT(b, paso), fmt(totB[i]), ...series.map(s => s.v[i] === null ? "—" : s.v[i].toFixed(1) + " %")]), series.map((_, i) => i + 1).concat(series.length + 1));
+}
+
+// ---------- grupos ----------
+function distintivos(sub, base, excluir) {
+  const df = (rs) => { const c = new Map(); for (const r of rs) for (const t of new Set(r.tk.split(" "))) if (t) c.set(t, (c.get(t) || 0) + 1); return c; };
+  const a = df(sub), b = df(base), na = sub.length, nb = base.length;
+  return [...a].filter(([t, n]) => n >= Math.max(3, na * 0.03) && !excluir.has(t))
+    .map(([t, n]) => [t, n, Math.log((n + 0.5) / (na + 1)) - Math.log(((b.get(t) || 0) + 0.5) / (nb + 1))])
+    .filter(([, , s]) => nb === na || s > 0.2).sort((x, y) => (y[2] * Math.sqrt(y[1])) - (x[2] * Math.sqrt(x[1]))).slice(0, 7).map(x => x[0]);
+}
+function moda(lista) { const c = {}; for (const x of lista) c[x] = (c[x] || 0) + 1; return Object.entries(c).sort((a, b) => b[1] - a[1])[0]; }
+function grupos(rs) {
+  const cont = $("#grupos"); cont.replaceChildren();
+  const base = filtrar({actor: true});
+  const claves = Object.keys(D.actores).map(a => [a, base.filter(r => r.ac.includes(a) || r.cx.includes(a))]).filter(([, s]) => s.length >= 5)
+    .sort((a, b) => b[1].length - a[1].length);
+  if (!claves.length) { cont.appendChild(Object.assign(document.createElement("div"), {className: "vacio", textContent: "Ningún actor con 5+ publicaciones en este filtro."})); return; }
+  for (const [a, sub] of claves) {
+    const v = {f: 0, c: 0, n: 0}; for (const r of sub) if (r.po[a]) v[r.po[a]]++;
+    const excl = new Set(norm(nombreActor(a)).split(/[^a-z0-9]+/).concat(a));
+    const narr = moda(sub.filter(r => r.na >= 0).map(r => r.na)), emo = moda(sub.flatMap(r => r.em)), tec = moda(sub.flatMap(r => r.te));
+    const d = document.createElement("div"); d.className = "grupo";
+    const h3 = document.createElement("h3"), b = document.createElement("button");
+    b.textContent = E.actor === a ? "Quitar filtro" : "Filtrar"; b.onclick = () => { E.actor = E.actor === a ? "" : a; render(); };
+    h3.append(nombreActor(a), b); d.appendChild(h3);
+    const meta = document.createElement("div"); meta.className = "sub";
+    meta.textContent = `${fmt(sub.length)} publicaciones · ${fmt(new Set(sub.map(r => r.au)).size)} cuentas`; d.appendChild(meta);
+    const t = v.f + v.c + v.n, barra = document.createElement("div"); barra.className = "barra100";
+    for (const [k, col] of [["c", "--contra"], ["n", "--mid"], ["f", "--favor"]]) if (v[k]) { const s = document.createElement("span"); s.style.flex = v[k]; s.style.background = css(col); barra.appendChild(s); }
+    d.appendChild(barra);
+    const lin = document.createElement("div"); lin.className = "sub";
+    lin.textContent = t ? `En contra ${fmt(v.c)} · Neutral ${fmt(v.n)} · A favor ${fmt(v.f)}` + (v.f + v.c >= 10 ? ` → ${pct(v.f, v.f + v.c)} % a favor de quienes toman postura` : " (pocos casos)") : "Sin postura detectada";
+    d.appendChild(lin);
+    const dl = document.createElement("dl"); dl.className = "dato";
+    const fila = (k, val) => { const dt = document.createElement("dt"), dd = document.createElement("dd"); dt.textContent = k; dd.textContent = val; dl.append(dt, dd); };
+    fila("Punto central", distintivos(sub, base, excl).join(", ") || "—");
+    fila("Narrativa", narr ? `${D.narrativas[narr[0]]?.etiqueta || "#" + narr[0]} (${narr[1]})` : "—");
+    fila("Emoción", emo ? `${etq(emo[0])} (${pct(emo[1], sub.length)} %)` : "—");
+    fila("Técnica", tec ? `${etq(tec[0])} (${pct(tec[1], sub.length)} %)` : "—");
+    d.appendChild(dl); cont.appendChild(d);
+  }
+}
+
+// ---------- alertas (CUSUM de Poisson, igual que radar/analisis/tendencias.py) ----------
+const suma = a => a.reduce((x, y) => x + y, 0);
+// Con `tot`, lo esperado = peso histórico de la serie × volumen del periodo:
+// si se recolectó el triple, todo sube y eso no es una tendencia.
+function cusum(c, tot = null, factor = 1.5, h = 3, minBase = 3, piso = 0.5) {
+  const al = []; let s = 0;
+  for (let t = minBase; t < c.length; t++) {
+    const prev = c.slice(0, t), base = tot ? suma(tot.slice(0, t)) : 0;
+    const l0 = Math.max(tot ? (base ? suma(prev) / base : 0) * tot[t] : suma(prev) / prev.length, piso), l1 = l0 * factor;
+    s = Math.max(0, s + c[t] * Math.log(l1 / l0) - (l1 - l0));
+    if (s > h) { al.push([t, l0, s]); s = 0; }
+  }
+  return al;
+}
+function alertas(rs) {
+  const paso = intervalo(rs), bs = cubetas(paso), defs = [];
+  const tot = bs.map(() => 0);
+  for (const r of rs) { const i = idxCubeta(r.ts, bs[0], paso); if (i >= 0 && i < bs.length) tot[i]++; }
+  for (const a of Object.keys(D.actores)) {
+    defs.push([`Menciones de ${nombreActor(a)}`, r => r.ac.includes(a)]);
+    defs.push([`En contra de ${nombreActor(a)}`, r => r.po[a] === "c"]);
+    defs.push([`A favor de ${nombreActor(a)}`, r => r.po[a] === "f"]);
+  }
+  for (const k of D.emociones) defs.push([`Emoción: ${etq(k)}`, r => r.em.includes(k)]);
+  for (const k of D.tecnicas) defs.push([`Técnica: ${etq(k)}`, r => r.te.includes(k)]);
+  for (const [id, n] of Object.entries(D.narrativas)) defs.push([`Narrativa: ${n.etiqueta}`, r => r.na === +id]);
+  const out = [];
+  for (const [nombre, f] of defs) {
+    const c = bs.map(() => 0);
+    for (const r of rs) if (f(r)) { const i = idxCubeta(r.ts, bs[0], paso); if (i >= 0 && i < bs.length) c[i]++; }
+    if (c.reduce((a, b) => a + b, 0) < 5) continue;
+    for (const [t, l0, s] of cusum(c, tot)) out.push({nombre, t: bs[t], obs: c[t], esp: l0, s, reciente: t >= bs.length - 2, paso});
+  }
+  for (const [t, l0, s] of cusum(tot)) out.push({nombre: "Volumen total de la conversación", t: bs[t], obs: tot[t], esp: l0, s, reciente: t >= bs.length - 2, paso});
+  // Solo la alarma más reciente de cada serie, y con al menos 5 publicaciones
+  // (con bases casi vacías, 3 publicaciones ya serían "+500 %").
+  const ultima = new Map();
+  for (const x of out) if (x.obs >= 5 && (!ultima.has(x.nombre) || x.t > ultima.get(x.nombre).t)) ultima.set(x.nombre, x);
+  return [...ultima.values()].sort((a, b) => b.t - a.t || b.s - a.s);
+}
+function pintarAlertas(al) {
+  const cont = $("#alertas"); cont.replaceChildren();
+  if (!al.length) { cont.appendChild(Object.assign(document.createElement("div"), {className: "vacio", textContent: "Sin aceleraciones en este filtro."})); return; }
+  for (const a of al.slice(0, 14)) {
+    const d = document.createElement("div"); d.className = "alerta";
+    const ic = document.createElement("div"); ic.className = "ic " + (a.reciente ? "critica" : "seria"); ic.textContent = "!";
+    ic.setAttribute("aria-label", a.reciente ? "activa" : "anterior");
+    const cuerpo = document.createElement("div"), t = document.createElement("div"), det = document.createElement("div");
+    t.textContent = a.nombre; det.className = "det";
+    det.textContent = `${etiquetaT(a.t, a.paso)} · ${fmt(a.obs)} publicaciones vs ${a.esp.toFixed(1)} esperadas ${a.esp <= 0.5 ? "(casi sin actividad antes: tema nuevo)" : `(${a.obs > a.esp ? "+" : ""}${Math.round(100 * (a.obs / a.esp - 1))} %)`}`;
+    cuerpo.append(t, det);
+    const est = document.createElement("div"); est.className = "det"; est.textContent = a.reciente ? "ACTIVA" : "anterior";
+    d.append(ic, cuerpo, est); cont.appendChild(d);
+  }
+}
+
+// ---------- reacción ----------
+function reaccion(rs) {
+  const base = rs.filter(r => !(r.ti === "p" && r.pl === 0));
+  const ord = base.map(r => r.li).sort((a, b) => a - b), tope = ord[Math.floor(ord.length * 0.99)] || 0;
+  const li = r => Math.min(r.li, tope);
+  const filas = [];
+  for (const [c, lista] of [["em", D.emociones], ["te", D.tecnicas]]) for (const k of lista) {
+    const con = base.filter(r => r[c].includes(k)), sin = base.filter(r => !r[c].includes(k));
+    if (con.length < 10 || !sin.length) continue;
+    const mc = con.reduce((s, r) => s + li(r), 0) / con.length, ms = sin.reduce((s, r) => s + li(r), 0) / sin.length;
+    filas.push([etq(k), con.length, mc, ms, ms ? mc / ms : 0]);
+  }
+  filas.sort((a, b) => b[4] - a[4]);
+  const cont = $("#reaccion");
+  if (!filas.length) { cont.replaceChildren(Object.assign(document.createElement("div"), {className: "vacio", textContent: "Pocos datos de reacción en este filtro."})); return; }
+  tabla(cont, ["Señal", "Casos", "Me gusta (con)", "Me gusta (sin)", "Multiplicador"],
+        filas.map(([k, n, mc, ms, l]) => [k, fmt(n), mc.toFixed(1), ms.toFixed(1), (l >= 1 ? "▲ " : "▼ ") + l.toFixed(2) + "×"]), [1, 2, 3, 4]);
+}
+
+// ---------- narrativas, voces, coordinación ----------
+function narrativas(rs) {
+  const c = {}; for (const r of rs) if (r.na >= 0) { c[r.na] ??= {n: 0, f: 0, ct: 0, pl: {}}; c[r.na].n++; c[r.na].pl[r.pl] = 1;
+    for (const p of Object.values(r.po)) { if (p === "f") c[r.na].f++; if (p === "c") c[r.na].ct++; } }
+  const filas = Object.entries(c).sort((a, b) => b[1].n - a[1].n);
+  const cont = $("#narrativas");
+  if (!filas.length) { cont.replaceChildren(Object.assign(document.createElement("div"), {className: "vacio", textContent: "Sin narrativas en este filtro."})); return; }
+  const t = tabla(cont, ["Narrativa", "Publicaciones", "% del filtro", "A favor / en contra", "Plataformas", "Términos"],
+    filas.map(([id, v]) => [D.narrativas[id]?.etiqueta || "#" + id, fmt(v.n), pct(v.n, rs.length) + " %", `${v.f} / ${v.ct}`,
+      Object.keys(v.pl).map(p => NOMBRE_PL[D.plataformas[p]]).join(", "), (D.narrativas[id]?.terminos || []).slice(0, 8).join(", ")]), [1, 2]);
+  [...t.tBodies[0].rows].forEach((tr, i) => { const id = +filas[i][0]; tr.style.cursor = "pointer";
+    if (E.na === id) tr.style.fontWeight = 700; tr.onclick = () => { E.na = E.na === id ? null : id; render(); }; });
+}
+function voces(rs) {
+  const cont = $("#voces"); cont.replaceChildren();
+  const top = rs.filter(r => !(r.ti === "p" && r.pl === 0) && r.li > 0).sort((a, b) => b.li - a.li).slice(0, 8);
+  if (!top.length) { cont.appendChild(Object.assign(document.createElement("div"), {className: "vacio", textContent: "Sin publicaciones con reacciones en este filtro."})); return; }
+  for (const r of top) {
+    const d = document.createElement("div"); d.className = "voz";
+    const t = document.createElement("div"); t.textContent = r.x.length > 280 ? r.x.slice(0, 280) + "…" : r.x;
+    const m = document.createElement("div"); m.className = "meta";
+    const po = Object.entries(r.po).filter(([, p]) => p !== "n").map(([a, p]) => `${p === "f" ? "a favor de" : "en contra de"} ${nombreActor(a)}`);
+    m.textContent = [NOMBRE_PL[D.plataformas[r.pl]], etiquetaT(r.ts, 3600), `${fmt(r.li)} me gusta`, ...po, ...r.em.map(etq), ...r.te.map(etq)].join(" · ");
+    d.append(t, m); cont.appendChild(d);
+  }
+}
+function coordinacion(rs) {
+  const ids = new Set(rs.map(r => r.gr).filter(Boolean));
+  const gs = D.grupos.filter(g => ids.has(g.id));
+  const nombres = {coordinacion: "Mismo texto, cuentas distintas", repeticion: "Una cuenta repitiendo", plantilla: "Plantilla", rafaga: "Ráfaga"};
+  if (!gs.length) { $("#coordinacion").replaceChildren(Object.assign(document.createElement("div"), {className: "vacio", textContent: "Nada sospechoso en este filtro."})); return; }
+  tabla($("#coordinacion"), ["Tipo", "Publicaciones", "Cuentas", "Ventana", "Ejemplo"],
+    gs.map(g => [nombres[g.tipo] || g.tipo, fmt(g.n), fmt(g.autores), etiquetaT(Date.parse(g.desde) / 1000, 3600) + " → " + etiquetaT(Date.parse(g.hasta) / 1000, 3600), (g.ejemplo || "").slice(0, 160)]), [1, 2]);
+}
+
+// ---------- orquestación ----------
+function chips() {
+  const cs = [];
+  if (E.actor) cs.push(["Actor: " + nombreActor(E.actor), () => E.actor = ""]);
+  if (E.em) cs.push(["Emoción: " + etq(E.em), () => E.em = ""]);
+  if (E.te) cs.push(["Técnica: " + etq(E.te), () => E.te = ""]);
+  if (E.na !== null) cs.push(["Narrativa: " + (D.narrativas[E.na]?.etiqueta || E.na), () => E.na = null]);
+  $("#chips").replaceChildren(...cs.map(([t, f]) => { const b = document.createElement("button"); b.className = "chip";
+    b.textContent = t + " ×"; b.setAttribute("aria-label", "Quitar " + t); b.onclick = () => { f(); render(); }; return b; }));
+}
+function render() {
+  const rs = filtrar(), al = alertas(rs);
+  chips(); kpis(rs, al); volumen(rs); postura(rs); grupos(rs);
+  barras("#c-emociones", D.emociones, "em", filtrar({em: true}));
+  barras("#c-tecnicas", D.tecnicas, "te", filtrar({te: true}));
+  hilo(rs); pintarAlertas(al); reaccion(rs); narrativas(rs); voces(rs); coordinacion(rs);
+}
+let espera;
+$("#q").addEventListener("input", e => { clearTimeout(espera); espera = setTimeout(() => { E.q = e.target.value; render(); }, 200); });
+$("#plat").addEventListener("change", e => { E.plat = e.target.value; render(); });
+$("#tipo").addEventListener("change", e => { E.tipo = e.target.value; render(); });
+document.querySelectorAll("#rango button").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll("#rango button").forEach(x => x.setAttribute("aria-pressed", x === b)); E.horas = +b.dataset.h; render(); }));
+document.querySelectorAll("button.tabla").forEach(b => b.addEventListener("click", () => {
+  const c = b.closest(".tarjeta"); c.classList.toggle("ver-tabla"); b.textContent = c.classList.contains("ver-tabla") ? "Ver gráfica" : "Ver tabla"; }));
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", render);
+let rz; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(render, 150); });
+$("#sub").textContent = `${fmt(D.registros.length)} publicaciones clasificadas como México · ${new Date(TMIN * 1000).toLocaleDateString("es-MX")} – ${new Date(TMAX * 1000).toLocaleDateString("es-MX")} · generado ${D.generado.replace("T", " ")} UTC`;
+$("#pie").textContent = "Fuentes: YouTube, Bluesky, Threads y páginas de Facebook (datos públicos). Autores anonimizados con HMAC; el análisis es agregado por grupos, no por persona. Emociones y técnicas: léxico adaptado de conceptos de psicología (emociones básicas, técnicas de manipulación y propaganda) y de estudios de difusión en redes (Brady et al. 2017; Rathje et al. 2021).";
+render();
+</script>
+</body>
+</html>
