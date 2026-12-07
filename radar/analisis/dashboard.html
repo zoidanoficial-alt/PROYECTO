@@ -41,7 +41,14 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .seg button[aria-pressed=true] { background: var(--ink); color: var(--surface); }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip { font-size: 12px; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--axis); background: var(--surface); }
-main { max-width: 1320px; margin: 0 auto; padding: 16px 24px 48px; }
+main.sin-datos > :not(#veredicto) { display: none; }
+.vacio-grande { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 22px 24px; grid-column: 1 / -1; }
+.vacio-grande h3 { margin: 0 0 6px; font-size: 18px; }
+.vacio-grande p { margin: 6px 0; color: var(--ink-2); }
+.vacio-grande code { background: var(--plane); border: 1px solid var(--border); border-radius: 6px; padding: 2px 6px; color: var(--ink); }
+.vacio-grande button { margin-top: 8px; background: var(--ink); color: var(--surface); border-color: var(--ink); font-weight: 600; }
+.foto { max-width: 1320px; margin: 6px auto 0; padding: 0 24px; font-size: 13px; color: var(--ink-2); }
+main { margin: 0 auto; padding: 16px 24px 48px; }
 .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 16px; }
 .kpi { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; }
 .kpi .et { color: var(--ink-2); font-size: 12px; }
@@ -169,6 +176,7 @@ footer { color: var(--ink-2); font-size: 12px; max-width: 1320px; margin: 0 auto
   </div>
 </section>
 <div id="resultado">
+<div class="foto" id="foto" hidden></div>
 <div class="filtros">
   <div class="fila">
     <input type="search" id="q" placeholder="Palabras clave: sheinbaum, reforma judicial, segur*  (comas = O)" aria-label="Palabras clave">
@@ -186,7 +194,7 @@ footer { color: var(--ink-2); font-size: 12px; max-width: 1320px; margin: 0 auto
     <div class="chips" id="chips"></div>
   </div>
 </div>
-<main>
+<main id="main">
   <div class="aviso">Lectura correcta: esto mide <b>la conversación pública visible</b> en estas plataformas, no a la población.
     Sirve para ver <b>hacia dónde se mueve</b> (cambios, aceleraciones, qué emociones crecen) y comparar grupos,
     no para estimar porcentajes de toda la población como lo haría una encuesta. Emociones y técnicas se detectan por léxico: no entienden ironía.</div>
@@ -682,8 +690,35 @@ function chips() {
   $("#chips").replaceChildren(...cs.map(([t, f]) => { const b = document.createElement("button"); b.className = "chip";
     b.textContent = t + " ×"; b.setAttribute("aria-label", "Quitar " + t); b.onclick = () => { f(); render(); }; return b; }));
 }
+function sinResultados() {
+  const q = E.q.trim(), d = document.createElement("div"); d.className = "vacio-grande";
+  const h = document.createElement("h3"), p1 = document.createElement("p"), p2 = document.createElement("p");
+  h.textContent = q ? `Ninguna publicación de estos datos menciona «${q}»` : "Ninguna publicación cumple estos filtros";
+  const temas = (D.consultas || []).join(", ");
+  if (MODO === "app") {
+    p1.textContent = "Este cuadro filtra dentro de los resultados que ya tienes. Para buscar un tema nuevo en las redes, investígalo:";
+    d.append(h, p1);
+    if (q) { const b = document.createElement("button"); b.textContent = `Investigar «${q}» en redes`;
+      b.onclick = () => { $("#consulta").value = q; E.q = ""; $("#q").value = ""; $("#form-buscar").requestSubmit(); scrollTo({top: 0, behavior: "smooth"}); };
+      d.appendChild(b); }
+  } else {
+    p1.textContent = "Este archivo es una foto fija de lo que ya se recolectó" + (temas ? ` (temas: ${temas})` : "") +
+      ". El cuadro de búsqueda solo filtra dentro de eso; no sale a buscar a las redes.";
+    p2.append("Para investigar un tema nuevo (por ejemplo «" + (q || "iphone 18") + "»), abre la app en tu computadora: en Windows, doble clic en ");
+    const c1 = document.createElement("code"); c1.textContent = "iniciar_radar.bat"; p2.append(c1, "; o en una terminal: ");
+    const c2 = document.createElement("code"); c2.textContent = "python -m radar app"; p2.append(c2, ". Ahí escribes el tema y la app lo busca en vivo.");
+    d.append(h, p1, p2);
+  }
+  if (E.plat !== "" || E.horas || E.tipo || E.actor || E.em || E.te || E.de || E.lz || E.pe >= 0 || E.na !== null) {
+    const p3 = document.createElement("p"); p3.textContent = "También tienes filtros activos (plataforma, fechas u otros); quítalos para ver más."; d.appendChild(p3);
+  }
+  $("#veredicto").replaceChildren(d);
+}
 function render() {
   const rs = filtrar(), al = alertas(rs);
+  chips();
+  $("#main").classList.toggle("sin-datos", !rs.length);
+  if (!rs.length) { sinResultados(); return; }
   chips(); kpis(rs, al); volumen(rs); postura(rs); grupos(rs);
   barras("#c-emociones", D.emociones, "em", filtrar({em: true}));
   barras("#c-tecnicas", D.tecnicas, "te", filtrar({te: true}));
@@ -718,6 +753,12 @@ function montar(datos, consulta) {
     (vacio ? "" : ` · ${new Date(TMIN * 1000).toLocaleDateString("es-MX")} – ${new Date(TMAX * 1000).toLocaleDateString("es-MX")}`) +
     ` · generado ${D.generado.replace("T", " ")} UTC`;
   $("#resultado").hidden = false;
+  $("#q").placeholder = `Filtrar dentro de estas ${fmt(D.registros.length)} publicaciones (comas = O)`;
+  if (MODO !== "app") {
+    const f = $("#foto"); f.hidden = false;
+    f.textContent = "📷 Foto fija de lo ya recolectado" + (D.consultas?.length ? ` sobre: ${D.consultas.join(", ")}` : "") +
+      ". Para investigar un tema nuevo usa la app (python -m radar app).";
+  }
   if (vacio) { $("#kpis").replaceChildren(); $("#veredicto").replaceChildren(Object.assign(document.createElement("div"), {className: "aviso", textContent: "No se encontraron publicaciones. Prueba otra palabra, un periodo más largo o quita «Solo México»."})); return; }
   render();
 }

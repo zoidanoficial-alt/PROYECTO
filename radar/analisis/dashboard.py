@@ -90,6 +90,7 @@ def datos(con: sqlite3.Connection, catalogo: CatalogoActores, solo_mexico: bool 
         "emociones": list(EMOCIONES), "tecnicas": list(TECNICAS),
         "etiquetas": {**ETIQUETAS, **ETIQUETAS_DESINF}, "desinformacion": list(ETIQUETAS_DESINF),
         "pensamientos": pensamientos, "motivos": MOTIVOS,
+        "consultas": [c for (c,) in con.execute("SELECT DISTINCT consulta FROM corridas WHERE consulta != ''")],
         "solo_mexico": solo_mexico, "busqueda": busqueda or {},
         "narrativas": narrativas, "grupos": grupos, "registros": registros,
     }

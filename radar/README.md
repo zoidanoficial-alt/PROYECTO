@@ -158,6 +158,12 @@ microexpresiones del segundo libro no aplican porque no existen en texto.
 
 ## La app: escribe un tema y se investiga en vivo
 
+> **En Windows:** doble clic en `iniciar_radar.bat`, en la raíz del proyecto. La primera vez crea su
+> entorno, instala todo, te pide (opcional) tu llave de YouTube y abre la app en el navegador.
+>
+> **Ojo:** un `dashboard.html` suelto es una *foto fija* de lo ya recolectado. Su buscador solo filtra
+> dentro de esos datos. Para investigar un tema nuevo hay que usar la app.
+
 ```bash
 python -m radar app        # abre http://127.0.0.1:8765 en tu navegador
 ```
