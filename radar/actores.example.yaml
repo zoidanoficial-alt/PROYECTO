@@ -1,0 +1,28 @@
+# Copia como actores.yaml y ajusta. Los alias se comparan sin acentos ni
+# mayúsculas, como palabras completas. `siglas` se buscan respetando MAYÚSCULAS.
+actores:
+  - clave: sheinbaum
+    nombre: Claudia Sheinbaum
+    bloque: 4T
+    alias: [sheinbaum, sheimbaum, sheinbaun, claudia, "la presidenta", presidenta, "la doctora", csp]
+  - clave: amlo
+    nombre: Andrés Manuel López Obrador
+    bloque: 4T
+    alias: [amlo, "lopez obrador", "andres manuel", peje, "el peje", obrador]
+  - clave: morena
+    nombre: Morena / 4T
+    bloque: 4T
+    alias: [morena, morenista, morenistas, "4t", "cuarta transformacion", "la transformacion"]
+  - clave: oposicion
+    nombre: Oposición (PRI, PAN, PRIAN)
+    bloque: oposicion
+    alias: [prian, prianista, prianistas, xochitl, alito, "marko cortes"]
+    siglas: [PRI, PAN]
+  - clave: tellez
+    nombre: Lilly Téllez
+    bloque: oposicion
+    alias: [tellez, "lilly tellez", "lili tellez", "lily tellez", lilly]
+  - clave: reforma_judicial
+    nombre: Reforma judicial
+    bloque: tema
+    alias: ["reforma judicial", "eleccion judicial", "reforma al poder judicial", scjn, "suprema corte"]

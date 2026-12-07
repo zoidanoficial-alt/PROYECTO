@@ -66,3 +66,35 @@ python -m radar resumen
 - **Cuota.** El colector de YouTube cuenta unidades y para antes de agotarlas.
 - **Un colector por plataforma**, todos con la misma interfaz. Agregar X u otra
   red después es escribir un archivo nuevo, sin tocar el resto.
+
+# Etapa 2: análisis
+
+```bash
+cp radar/actores.example.yaml actores.yaml   # define tus actores y alias
+python -m radar analizar --actores actores.yaml
+python -m radar reporte --actores actores.yaml --salida reporte.md
+```
+
+| Pieza | Qué hace | Calidad medida (dic. 2026, 1,071 publicaciones reales) |
+|---|---|---|
+| País | Separa la conversación mexicana de España, Argentina, inglés, etc. Cada decisión guarda sus señales | 998 de 1,071 clasificadas como MX; los errores revisados se corrigieron. No distingue idiomas parecidos al español (rumano): quedan como "?" |
+| Contexto | Un comentario sin mención hereda el actor del **título** del video o post padre | — |
+| Coordinación | Casi-duplicados entre cuentas (MinHash + LSH), plantillas de cuentas automatizadas, ráfagas | Encontró 9 cuentas con el mismo texto en 1 hora y una cuenta-plantilla de noticias |
+| Postura (léxico) | Expresiones de apoyo/ataque atribuidas al actor más cercano | **Precisión ≈ 70 % en auditoría manual, pero solo ~6 % de los comentarios tiene señal.** Insuficiente para conclusiones |
+| Narrativas | TF-IDF + SVD + k-means, etiquetas c-TF-IDF; marca el grupo disperso | Temas reconocibles; ~20 % cae en el grupo disperso. Mejora mucho con `pip install sentence-transformers` |
+
+## Cómo llegar a una postura confiable: enséñale al modelo
+
+El léxico es solo el arranque. La precisión real viene de tus etiquetas:
+
+```bash
+python -m radar etiquetar sheinbaum --n 40   # f = a favor, c = en contra, n = neutral
+python -m radar entrenar                       # muestra exactitud con validación cruzada
+python -m radar analizar --actores actores.yaml   # ya usa el modelo entrenado
+```
+
+- Con ~100-300 etiquetas por actor el modelo suele superar con claridad al léxico. El comando
+  `entrenar` te dice la exactitud real; no la supongas.
+- Después del primer entrenamiento, `etiquetar` te muestra primero los casos en los que el modelo
+  duda más (aprendizaje activo): cada etiqueta rinde más.
+- Las etiquetas viven en la tabla `etiquetas` y nunca se borran al re-analizar.

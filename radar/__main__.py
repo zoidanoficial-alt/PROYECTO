@@ -6,11 +6,16 @@
     python -m radar recolectar archivo export_tiktok.csv --plataforma-archivo tiktok
     python -m radar todo --config temas.yaml              # todas las fuentes
     python -m radar resumen
+    python -m radar analizar --actores actores.yaml       # etapa 2
+    python -m radar etiquetar sheinbaum --n 40            # enseñarle al modelo
+    python -m radar entrenar
+    python -m radar reporte --salida reporte.md
 """
 from __future__ import annotations
 
 import argparse
 import sys
+from pathlib import Path
 from datetime import datetime, timedelta, timezone
 
 from .almacen import Almacen
@@ -65,6 +70,70 @@ def cmd_resumen(args) -> int:
     return 0
 
 
+def _ruta_modelo(db: str) -> str:
+    return str(Path(db).with_suffix("")) + ".postura.pkl"
+
+
+def _catalogo(ruta: str):
+    from .analisis.actores import CatalogoActores
+    if not Path(ruta).exists():
+        raise SystemExit(f"No existe {ruta}. Copia radar/actores.example.yaml como {ruta} y ajústalo.")
+    return CatalogoActores.cargar(ruta)
+
+
+def cmd_analizar(args) -> int:
+    from .analisis.pipeline import analizar
+    from .analisis.postura import ClasificadorEntrenado, ClasificadorLexico
+    catalogo = _catalogo(args.actores)
+    clasificador = ClasificadorEntrenado.cargar(_ruta_modelo(args.db)) or ClasificadorLexico(catalogo)
+    analizar(Almacen(args.db).con, catalogo, clasificador, narrativas=not args.sin_narrativas)
+    return 0
+
+
+def cmd_etiquetar(args) -> int:
+    from .analisis.etiquetado import candidatos, sesion
+    from .analisis.postura import ClasificadorEntrenado
+    catalogo = _catalogo(args.actores)
+    if args.actor not in catalogo.actores:
+        raise SystemExit(f"Actor desconocido: {args.actor}. Opciones: {', '.join(catalogo.actores)}")
+    con = Almacen(args.db).con
+    filas = candidatos(con, args.actor, args.n, ClasificadorEntrenado.cargar(_ruta_modelo(args.db)))
+    if not filas:
+        print("No hay publicaciones pendientes para ese actor. ¿Ya corriste `python -m radar analizar`?")
+        return 1
+    sesion(con, args.actor, catalogo[args.actor].nombre, filas)
+    return 0
+
+
+def cmd_entrenar(args) -> int:
+    from .analisis.etiquetado import ejemplos_entrenamiento
+    from .analisis.postura import ClasificadorEntrenado
+    ejemplos = ejemplos_entrenamiento(Almacen(args.db).con)
+    if len(ejemplos) < 20:
+        print(f"Solo hay {len(ejemplos)} etiquetas. Etiqueta al menos 20 (ideal: 100+ por actor).")
+        return 1
+    modelo, m = ClasificadorEntrenado.entrenar(ejemplos)
+    print(f"Ejemplos: {m['n']} · por clase: {m['por_clase']}")
+    if "exactitud" in m:
+        print(f"Validación cruzada: exactitud {m['exactitud']:.0%} · F1 macro {m['f1_macro']:.2f}\n{m['detalle']}")
+    else:
+        print(m["aviso"])
+    modelo.guardar(_ruta_modelo(args.db))
+    print(f"Modelo guardado en {_ruta_modelo(args.db)}. `analizar` lo usará en lugar del léxico.")
+    return 0
+
+
+def cmd_reporte(args) -> int:
+    from .analisis.reporte import generar
+    texto = generar(Almacen(args.db).con, _catalogo(args.actores))
+    if args.salida:
+        Path(args.salida).write_text(texto, encoding="utf-8")
+        print(f"Reporte escrito en {args.salida}")
+    else:
+        print(texto)
+    return 0
+
+
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(prog="radar", description="Recolección de conversación pública")
     p.add_argument("--db", default="radar.db")
@@ -81,6 +150,21 @@ def main(argv=None) -> int:
     t.set_defaults(func=cmd_todo)
     s = sub.add_parser("resumen")
     s.set_defaults(func=cmd_resumen)
+    an = sub.add_parser("analizar", help="país, actores, coordinación, postura y narrativas")
+    an.add_argument("--actores", default="actores.yaml")
+    an.add_argument("--sin-narrativas", action="store_true")
+    an.set_defaults(func=cmd_analizar)
+    et = sub.add_parser("etiquetar", help="etiqueta posturas a mano para entrenar el modelo")
+    et.add_argument("actor")
+    et.add_argument("--n", type=int, default=30)
+    et.add_argument("--actores", default="actores.yaml")
+    et.set_defaults(func=cmd_etiquetar)
+    en = sub.add_parser("entrenar", help="entrena el modelo de postura con tus etiquetas")
+    en.set_defaults(func=cmd_entrenar)
+    rp = sub.add_parser("reporte")
+    rp.add_argument("--actores", default="actores.yaml")
+    rp.add_argument("--salida")
+    rp.set_defaults(func=cmd_reporte)
     args = p.parse_args(argv)
     return args.func(args)
 

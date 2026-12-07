@@ -25,3 +25,6 @@ run_cassandra*.sh
 *.db-shm
 temas.yaml
 exportaciones/
+actores.yaml
+*.postura.pkl
+reporte*.md
