@@ -181,9 +181,7 @@ def cmd_app(args) -> int:
     actores = args.actores if Path(args.actores).exists() else str(Path(__file__).with_name("actores.example.yaml"))
     modelo = _ruta_modelo(args.db)
     servicio = Servicio(args.carpeta, actores, modelo_postura=modelo if Path(modelo).exists() else None)
-    import os
-    puerto = args.puerto or int(os.environ.get("PORT", 8765))
-    servir(servicio, puerto, abrir=not args.no_abrir, servidor=args.servidor, clave=os.environ.get("RADAR_CLAVE"))
+    servir(servicio, args.puerto, abrir=not args.no_abrir)
     return 0
 
 
@@ -226,9 +224,7 @@ def main(argv=None) -> int:
     al.add_argument("-n", type=int, default=20)
     al.set_defaults(func=cmd_alertas)
     ap = sub.add_parser("app", help="aplicación web local: escribe un tema y se investiga en vivo")
-    ap.add_argument("--puerto", type=int, help="por defecto $PORT o 8765")
-    ap.add_argument("--servidor", action="store_true",
-                    help="para publicarla en internet: 0.0.0.0, contraseña obligatoria (RADAR_CLAVE)")
+    ap.add_argument("--puerto", type=int, default=8765)
     ap.add_argument("--carpeta", default="radar_busquedas")
     ap.add_argument("--actores", default="actores.yaml")
     ap.add_argument("--no-abrir", action="store_true")

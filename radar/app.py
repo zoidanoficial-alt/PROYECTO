@@ -9,20 +9,14 @@ Flujo de cada búsqueda (un hilo en segundo plano):
      postura, emociones, técnicas, desinformación y narrativas
   4. deja listos los datos del dashboard
 
-Dos modos:
-  * local (por defecto): escucha solo en 127.0.0.1 y exige que el Host sea
-    local (evita "DNS rebinding"). Sin contraseña: solo tu máquina llega.
-  * servidor (`--servidor`, para publicarla en internet): escucha en 0.0.0.0,
-    toma el puerto de $PORT y EXIGE contraseña (variable RADAR_CLAVE) con
-    autenticación HTTP Basic. Usar siempre detrás de HTTPS (los servicios de
-    hosting lo ponen solos).
-En ambos, las peticiones POST deben ser JSON (otra página no puede disparar
-búsquedas desde tu navegador) y las llaves de las APIs nunca llegan al navegador.
+Solo vive en tu computadora: escucha únicamente en 127.0.0.1 (ningún otro
+equipo de la red ni de internet puede entrar), exige que el Host sea local
+(evita "DNS rebinding") y que las peticiones POST sean JSON (otra página no
+puede disparar búsquedas desde tu navegador). Las llaves de las APIs nunca
+llegan al navegador.
 """
 from __future__ import annotations
 
-import base64
-import hmac
 import json
 import os
 import re
@@ -260,11 +254,8 @@ class Servicio:
         return {"fuentes": describir_fuentes(), "historial": self.historial(), "trabajo_activo": activo}
 
 
-def crear_manejador(servicio: Servicio, puerto: int, clave: str | None = None):
-    """Con `clave`, todo (salvo /salud) exige usuario cualquiera + esa contraseña
-    y no se revisa el Host; sin `clave`, solo se aceptan Host locales."""
+def crear_manejador(servicio: Servicio, puerto: int):
     hosts = {f"127.0.0.1:{puerto}", f"localhost:{puerto}"}
-    esperado = clave.encode("utf-8") if clave else None
 
     class Manejador(BaseHTTPRequestHandler):
         server_version = "Radar"
@@ -289,36 +280,16 @@ def crear_manejador(servicio: Servicio, puerto: int, clave: str | None = None):
         def _json(self, codigo: int, obj) -> None:
             self._enviar(codigo, json.dumps(obj, ensure_ascii=False))
 
-        def _autorizado(self) -> bool:
-            encabezado = self.headers.get("Authorization") or ""
-            if encabezado.startswith("Basic "):
-                try:
-                    _, _, dada = base64.b64decode(encabezado[6:]).decode("utf-8").partition(":")
-                    if hmac.compare_digest(dada.encode("utf-8"), esperado):
-                        return True
-                except ValueError:
-                    pass
-                time.sleep(1)  # frena intentos de adivinar la contraseña
-            self.send_response(401)
-            self.send_header("WWW-Authenticate", 'Basic realm="Radar", charset="UTF-8"')
-            self.send_header("Content-Length", "0")
-            self.end_headers()
-            return False
-
         def _host_ok(self) -> bool:
-            if esperado is not None:
-                return self._autorizado()
             if self.headers.get("Host") not in hosts:
                 self._json(403, {"error": "host no permitido"})
                 return False
             return True
 
         def do_GET(self):
-            ruta = self.path.split("?", 1)[0]
-            if ruta == "/salud":  # para el chequeo de vida del hosting; no revela nada
-                return self._json(200, {"ok": True})
             if not self._host_ok():
                 return
+            ruta = self.path.split("?", 1)[0]
             if ruta == "/":
                 return self._enviar(200, pagina(modo="app"), "text/html; charset=utf-8")
             if ruta == "/api/estado":
@@ -359,16 +330,12 @@ def crear_manejador(servicio: Servicio, puerto: int, clave: str | None = None):
     return Manejador
 
 
-def servir(servicio: Servicio, puerto: int = 8765, abrir: bool = True, servidor: bool = False,
-           clave: str | None = None) -> None:
-    if servidor and (not clave or len(clave) < 10):
-        raise SystemExit("Modo servidor sin contraseña segura: define RADAR_CLAVE (10+ caracteres).")
-    direccion = "0.0.0.0" if servidor else "127.0.0.1"
-    httpd = ThreadingHTTPServer((direccion, puerto), crear_manejador(servicio, puerto, clave if servidor else None))
+def servir(servicio: Servicio, puerto: int = 8765, abrir: bool = True) -> None:
+    # 127.0.0.1 a propósito: la app es solo para esta computadora, nunca para la red.
+    httpd = ThreadingHTTPServer(("127.0.0.1", puerto), crear_manejador(servicio, puerto))
     url = f"http://127.0.0.1:{puerto}/"
-    print(f"Radar listo en {'el puerto ' + str(puerto) + ' (modo servidor, con contraseña)' if servidor else url}"
-          "  (Ctrl+C para salir)", flush=True)
-    if abrir and not servidor:
+    print(f"Radar listo en {url}  (solo en esta computadora; Ctrl+C para salir)", flush=True)
+    if abrir:
         import webbrowser
         threading.Timer(0.5, webbrowser.open, args=(url,)).start()
     try:

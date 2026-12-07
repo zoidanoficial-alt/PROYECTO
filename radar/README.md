@@ -190,8 +190,13 @@ Puedes reabrirla desde "Búsquedas anteriores" o descargar su dashboard como un 
 - Threads necesita `pip install playwright` y `playwright install chromium`.
 - Si no defines `RADAR_SAL`, la app crea una sal aleatoria solo para ti en `radar_busquedas/.sal`.
 
-**Seguridad:** la app solo escucha en tu propia máquina (127.0.0.1), rechaza peticiones de otros
-dominios y nunca manda las llaves al navegador.
+**Seguridad:** la app vive **solo en tu computadora**. Escucha únicamente en 127.0.0.1, así que
+ningún otro equipo de tu red ni de internet puede entrar. Rechaza peticiones de otras páginas y
+nunca manda las llaves al navegador. Lo único que sale a internet son las búsquedas a YouTube,
+Bluesky y Threads.
+
+**Enlace directo:** `http://127.0.0.1:8765/?q=iphone 18` arranca la búsqueda al abrirlo. Puedes
+guardarlo en favoritos. Opciones extra: `&dias=3`, `&prof=rapida` y `&mx=0` (todos los países).
 
 **Límites:**
 - **"Solo México"** descarta lo que no puede ubicar en México. Para temas no políticos, Bluesky
@@ -232,42 +237,3 @@ La casilla **"Solo comentarios útiles"** (activa por defecto) aplica la limpiez
 personas; con 1,000 o más ya son patrones claros. Si instalas `sentence-transformers` en tu
 computadora, el agrupamiento entiende sinónimos y paráfrasis ("está carísimo" ≈ "no alcanza").
 
-
-## Publicarla en internet (para usarla desde cualquier lugar, también el celular)
-
-La app ya busca en tiempo real: escribes una palabra, das Enter y sale a YouTube, Bluesky y Threads
-en ese momento. Para no depender de tener tu computadora prendida, publícala en un servicio de
-hosting que construya imágenes Docker. El repo trae un `Dockerfile` listo, basado en la imagen
-oficial de Playwright, que ya incluye el navegador para Threads.
-
-**Modo servidor:** `python -m radar app --servidor`.
-- Escucha en todas las interfaces y toma el puerto de `$PORT`.
-- **Exige contraseña:** el navegador la pide al entrar, con cualquier usuario.
-- **No arranca sin `RADAR_CLAVE`.**
-
-**Pasos (en cualquier hosting con Docker; los nombres de los menús cambian un poco entre servicios):**
-1. Crea un servicio nuevo desde tu repositorio de GitHub, rama `claude/charming-wozniak-4ka100`.
-   El servicio detecta el `Dockerfile` solo.
-2. Elige un plan con **al menos 1 GB de RAM**: Chromium y el análisis no caben en 512 MB.
-3. Agrega estas variables de entorno (secretas):
-   - `RADAR_CLAVE`: tu contraseña, de 10 caracteres o más.
-   - `YOUTUBE_API_KEY`: tu llave. Es **indispensable** en un servidor, porque YouTube bloquea la
-     vía web desde centros de datos.
-   - `RADAR_SAL`: una cadena larga y aleatoria.
-4. Opcional: monta un volumen o disco en **`/datos`** para que el historial de búsquedas sobreviva
-   a cada reinicio o redespliegue.
-5. Ruta de salud para el monitoreo: `/salud`.
-6. Genera el dominio público. Esa dirección (siempre `https://`) es tu app: entra, escribe la
-   contraseña y busca.
-
-**Enlace directo:** `https://tu-app/?q=iphone 18` arranca la búsqueda al abrirlo. Opciones extra:
-- `&dias=3` para cambiar el periodo
-- `&prof=rapida` para cambiar la profundidad
-- `&mx=0` para incluir todos los países
-
-Puedes guardarlo en favoritos o en la pantalla de inicio del celular.
-
-**Límites en un servidor:**
-- Threads sin cuenta se lee con un navegador. Desde algunos centros de datos Threads puede pedir
-  iniciar sesión; si pasa, esa fuente se marca "error" y las otras dos siguen.
-- Se corre una búsqueda a la vez. Si lanzas otra mientras tanto, la app te pide esperar.
