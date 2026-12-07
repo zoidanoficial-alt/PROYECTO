@@ -4,6 +4,7 @@
     python -m radar recolectar bluesky "Sheinbaum" --dias 2
     python -m radar recolectar facebook 123456789          # ID de página
     python -m radar recolectar archivo export_tiktok.csv --plataforma-archivo tiktok
+    python -m radar todo --config temas.yaml              # todas las fuentes
     python -m radar resumen
 """
 from __future__ import annotations
@@ -15,25 +16,7 @@ from datetime import datetime, timedelta, timezone
 from .almacen import Almacen
 from .colectores.base import ErrorColector
 from .modelo import Anonimizador
-
-
-def _colector(nombre: str, anon: Anonimizador, args):
-    if nombre == "youtube":
-        from .colectores.youtube import ColectorYouTube
-        return ColectorYouTube(anon)
-    if nombre == "bluesky":
-        from .colectores.bluesky import ColectorBluesky
-        return ColectorBluesky(anon)
-    if nombre == "threads":
-        from .colectores.meta import ColectorThreads
-        return ColectorThreads(anon)
-    if nombre == "facebook":
-        from .colectores.meta import ColectorPaginaFacebook
-        return ColectorPaginaFacebook(anon)
-    if nombre == "archivo":
-        from .colectores.archivo import ImportadorArchivo
-        return ImportadorArchivo(anon, plataforma=args.plataforma_archivo)
-    raise SystemExit(f"plataforma desconocida: {nombre}")
+from .orquestador import Config, ejecutar, fabricar, recolectar_todo
 
 
 def cmd_recolectar(args) -> int:
@@ -41,32 +24,28 @@ def cmd_recolectar(args) -> int:
     almacen = Almacen(args.db)
     desde = datetime.now(timezone.utc) - timedelta(days=args.dias)
     try:
-        colector = _colector(args.plataforma, anon, args)
+        colector = fabricar(args.plataforma, anon, plataforma_archivo=args.plataforma_archivo)
     except ErrorColector as e:
         print(f"[{args.plataforma}] no configurado: {e}", file=sys.stderr)
         return 2
-    plataforma = colector.plataforma
-    corrida = almacen.iniciar_corrida(plataforma, args.consulta)
-    recibidas = nuevas = 0
-    error = None
-
-    def contar(gen):
-        nonlocal recibidas
-        for pub in gen:
-            recibidas += 1
-            yield pub
-
-    try:
-        _, nuevas = almacen.guardar(contar(colector.recolectar(args.consulta, desde, args.limite)), corrida)
-    except ErrorColector as e:
-        error = str(e)
-        print(f"[{plataforma}] detenido: {e}", file=sys.stderr)
-    finally:
-        # Lo recolectado antes de un error ya quedó guardado (commits por lote)
-        almacen.cerrar_corrida(corrida, recibidas, nuevas, error)
+    res = ejecutar(colector, args.consulta, desde, args.limite, almacen)
+    if res.error:
+        print(f"[{res.plataforma}] detenido: {res.error}", file=sys.stderr)
     extra = f" · cuota YouTube usada: {colector.unidades_usadas}" if hasattr(colector, "unidades_usadas") else ""
-    print(f"[{plataforma}] corrida #{corrida}: {recibidas} recibidas, {nuevas} nuevas{extra}")
-    return 1 if error else 0
+    print(f"[{res.plataforma}] {res.recibidas} recibidas, {res.nuevas} nuevas{extra}")
+    return 1 if res.error else 0
+
+
+def cmd_todo(args) -> int:
+    config = Config.cargar(args.config)
+    resultados = recolectar_todo(config, Almacen(args.db), Anonimizador.desde_entorno())
+    if not resultados:
+        print("Ninguna fuente quedó configurada. Revisa las variables de entorno (radar/README.md).")
+        return 2
+    total = sum(r.nuevas for r in resultados)
+    fallidas = sum(1 for r in resultados if r.error)
+    print(f"\nTotal: {total} publicaciones nuevas en {len(resultados)} consultas ({fallidas} con error).")
+    return 1 if fallidas == len(resultados) else 0
 
 
 def cmd_resumen(args) -> int:
@@ -97,6 +76,9 @@ def main(argv=None) -> int:
     r.add_argument("--limite", type=int, default=1000)
     r.add_argument("--plataforma-archivo", default="tiktok")
     r.set_defaults(func=cmd_recolectar)
+    t = sub.add_parser("todo", help="todas las fuentes y temas de un archivo YAML")
+    t.add_argument("--config", default="temas.yaml")
+    t.set_defaults(func=cmd_todo)
     s = sub.add_parser("resumen")
     s.set_defaults(func=cmd_resumen)
     args = p.parse_args(argv)

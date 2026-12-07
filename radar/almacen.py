@@ -75,26 +75,33 @@ class Almacen:
                 lote: int = 500) -> tuple[int, int]:
         """Devuelve (recibidas, nuevas). Hace commit cada `lote` filas."""
         recibidas = nuevas = 0
-        for pub in pubs:
-            recibidas += 1
-            metricas = json.dumps(pub.metricas, ensure_ascii=False)
-            cur = self.con.execute(
-                """INSERT OR IGNORE INTO publicaciones
-                   (plataforma, id_externo, tipo, texto, fecha, autor_hash, url, padre_id,
-                    fuente, metricas, consulta, corrida_id, recolectado_en)
-                   VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)""",
-                (pub.plataforma, pub.id_externo, pub.tipo, pub.texto, pub.fecha.isoformat(),
-                 pub.autor_hash, pub.url, pub.padre_id, pub.fuente, metricas, pub.consulta,
-                 corrida_id, _ahora()))
-            if cur.rowcount:
-                nuevas += 1
-            else:
-                self.con.execute("UPDATE publicaciones SET metricas=? WHERE plataforma=? AND id_externo=?",
-                                 (metricas, pub.plataforma, pub.id_externo))
-            if recibidas % lote == 0:
-                self.con.commit()
-        self.con.commit()
+        try:
+            for pub in pubs:
+                recibidas += 1
+                metricas = json.dumps(pub.metricas, ensure_ascii=False)
+                cur = self.con.execute(
+                    """INSERT OR IGNORE INTO publicaciones
+                       (plataforma, id_externo, tipo, texto, fecha, autor_hash, url, padre_id,
+                        fuente, metricas, consulta, corrida_id, recolectado_en)
+                       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                    (pub.plataforma, pub.id_externo, pub.tipo, pub.texto, pub.fecha.isoformat(),
+                     pub.autor_hash, pub.url, pub.padre_id, pub.fuente, metricas, pub.consulta,
+                     corrida_id, _ahora()))
+                if cur.rowcount:
+                    nuevas += 1
+                else:
+                    self.con.execute("UPDATE publicaciones SET metricas=? WHERE plataforma=? AND id_externo=?",
+                                     (metricas, pub.plataforma, pub.id_externo))
+                if recibidas % lote == 0:
+                    self.con.commit()
+        finally:
+            # si el colector falla a la mitad, lo ya recibido no se pierde
+            self.con.commit()
         return recibidas, nuevas
+
+    def nuevas_de_corrida(self, corrida_id: int) -> int:
+        return self.con.execute("SELECT COUNT(*) FROM publicaciones WHERE corrida_id=?",
+                                (corrida_id,)).fetchone()[0]
 
     def resumen(self) -> list[sqlite3.Row]:
         return self.con.execute(

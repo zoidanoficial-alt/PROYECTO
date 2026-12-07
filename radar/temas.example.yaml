@@ -1,0 +1,25 @@
+# Copia este archivo como temas.yaml (está en .gitignore) y ajústalo.
+# Uso: python -m radar todo --config temas.yaml
+
+dias: 2          # ventana hacia atrás en cada pasada
+limite: 1000     # máximo de publicaciones por consulta y plataforma
+
+# Fuentes que se consultan con cada tema. X queda fuera por ahora.
+plataformas: [youtube, bluesky, threads]
+
+temas:
+  - reforma judicial
+  - elección judicial
+  - Sheinbaum
+  - INE
+  - elecciones 2027
+
+# IDs de páginas de Facebook a las que tienes acceso con META_PAGE_TOKEN
+paginas_facebook: []
+
+# Exportaciones de proveedores (TikTok, Instagram). Ejemplo:
+# archivos:
+#   - ruta: exportaciones/tiktok_2026-12-07.csv
+#     plataforma: tiktok
+#     mapeo: {id: comment_id, texto: comment, fecha: created, autor: user}
+archivos: []

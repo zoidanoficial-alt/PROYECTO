@@ -23,3 +23,5 @@ run_cassandra*.sh
 *.db
 *.db-wal
 *.db-shm
+temas.yaml
+exportaciones/

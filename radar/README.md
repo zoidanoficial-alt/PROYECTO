@@ -23,6 +23,17 @@ export RADAR_SAL=$(python3 -c 'import secrets; print(secrets.token_hex(32))')
 
 ## Uso
 
+Lo normal: una lista de temas y un solo comando que corre todas las fuentes
+configuradas (las que no tengan credenciales se saltan con aviso):
+
+```bash
+cp radar/temas.example.yaml temas.yaml   # edita tus temas
+python -m radar todo --config temas.yaml
+python -m radar resumen
+```
+
+Una fuente y una consulta sueltas:
+
 ```bash
 python -m radar recolectar youtube "reforma judicial" --dias 7 --limite 2000
 python -m radar recolectar bluesky "INE" --dias 2
