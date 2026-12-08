@@ -9,6 +9,8 @@ Basado en el dashboard de Instagram (Windsor.ai, últimos 30 días al 8 dic):
 
 `{{entre llaves}}` = dato que tienes que poner tú. No se inventa.
 
+Antes de grabar o publicar cada pieza, pasarla por el checklist de `.claude/instagram/algoritmo.md` (4 S del gancho, Filtro 550, protocolo antibasura).
+
 ## Supuestos (confirmar)
 1. Las reuniones siguen viernes y sábado todo diciembre, salvo {{fechas sin reunión: 25-26 dic, 1-2 ene?}}.
 2. Hay un evento navideño: **{{nombre del evento}} el sábado 19 dic** ({{confirmar fecha, hora y lugar}}).
@@ -89,7 +91,7 @@ Total: 16 publicaciones (11 Reels, 5 carruseles) más historias diarias.
 
 **Mar 15 · Reel · Opinión**
 - Objetivo: alcance.
-- Gancho: "Dicen que diciembre es para descansar. Nosotros creemos que es para empezar."
+- Gancho: "Si tu plan de diciembre es descansar de todo, incluso de Dios, escucha esto."
 - Desarrollo: contraste rápido entre fiesta y desvelo contra reunión y oración. Sin juzgar, con humor.
 - CTA: "Síguenos para empezar distinto."
 - KPI: compartidos.
@@ -120,7 +122,7 @@ Total: 16 publicaciones (11 Reels, 5 carruseles) más historias diarias.
 
 **Jue 24 · Reel · Pregunta**
 - Gancho: "'¿Por qué celebran Navidad si Jesús no nació el 25?' Nos lo preguntan cada año."
-- Desarrollo: respuesta corta y honesta (la fecha no es el punto, el hecho sí). Un versículo.
+- Desarrollo: respuesta corta y honesta: nadie sabe el día exacto, y lo que celebramos es que Jesús nació. Un versículo.
 - CTA: "Guárdalo para cuando te lo pregunten."
 - KPI: guardados y comentarios.
 

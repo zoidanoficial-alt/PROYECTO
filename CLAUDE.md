@@ -10,6 +10,8 @@ Reglas:
   `~/.claude/instagram/...`, usa `.claude/instagram/...` de este repo. Lo mismo
   para `swipe.md` y cualquier archivo que las skills guarden.
 - Si `voice.md` sigue vacío, pide primero 3 reels o captions del usuario y llénalo.
+- Antes de entregar guiones, captions o carruseles, pásalos por el checklist de
+  `.claude/instagram/algoritmo.md` (4 S del gancho, Filtro 550, protocolo antibasura).
 - Nunca publicar ni automatizar acciones en Instagram: se entrega texto listo para
   copiar y el usuario publica.
 - Nunca inventar cifras, clientes ni resultados: usa `{{tu número}}` y avisa.
