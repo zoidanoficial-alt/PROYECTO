@@ -8,10 +8,12 @@ WHITE=(255,255,255)
 def font(n,s): return ImageFont.truetype(F+n,s)
 TITLE='PermanentMarker-Regular.ttf'; BODY='PatrickHandSC-Regular.ttf'; HAND='GochiHand-Regular.ttf'
 
-def base(path,off):
+def base(path,off,box=None):
     im=Image.open(D+path).convert('RGB')
+    if box: return im.crop(box).resize((W,H),Image.LANCZOS)
     s=W/im.width; im=im.resize((W,round(im.height*s)),Image.LANCZOS)
     return im.crop((0,off,W,off+H))
+EMB=Image.open(D+'out/logo_transforma_emblema.png'); EMB.thumbnail((230,230),Image.LANCZOS)
 
 class Layer:
     def __init__(s): s.im=Image.new('RGBA',(W,H),(0,0,0,0)); s.d=ImageDraw.Draw(s.im)
@@ -50,12 +52,14 @@ def ellipse(L,box,color=ACC,w=5):
 def footer(L):
     f=font(HAND,40)
     w1=L.d.textlength('Jóvenes ',font=f); w2=L.d.textlength('Transforma',font=f)
-    x=(W-(w1+w2))/2; y=H-70
+    x=W-70-(w1+w2); y=H-80
     L.d.text((x,y),'Jóvenes',font=f,fill=WHITE); L.d.text((x+w1,y),'Transforma',font=f,fill=ACC)
+    L.logo=True
 def finish(bg,L,name):
     sh=L.im.split()[3].filter(ImageFilter.GaussianBlur(6))
     shadow=Image.new('RGBA',(W,H),(0,0,0,0)); shadow.putalpha(sh.point(lambda v:int(v*0.55)))
     out=bg.convert('RGBA'); out.alpha_composite(shadow); out.alpha_composite(L.im)
+    out.alpha_composite(EMB,(50,H-40-EMB.height))
     out.convert('RGB').save(D+'out/'+name,quality=95)
 
 # 1 PORTADA
@@ -72,10 +76,10 @@ footer(L); finish(bg,L,'01_portada.jpg')
 # 2 CLAVE 1
 bg=base('11.jpg',150); L=Layer()
 text(L,(W-80,90),'Clave 1',font(HAND,58),fill=ACC,anchor='ra')
-rotated(L,(560,1010),'HÁBLALE\nDURANTE EL DÍA',font(TITLE,104),6,spacing=-6)
+rotated(L,(560,930),'HÁBLALE\nDURANTE EL DÍA',font(TITLE,104),6,spacing=-6)
 curl_arrow(L,(870,170),(930,330))
 text(L,(W-70,400),'BREVE Y SINCERO,\nDE LO QUE ESTÁS\nVIVIENDO.',font(BODY,52),anchor='ra',align='right',spacing=4)
-text(L,(80,1150),'No lo guardes solo para los momentos formales.',font(BODY,42))
+text(L,(80,1110),'No lo guardes solo para los momentos formales.',font(BODY,42))
 footer(L); finish(bg,L,'02_clave1.jpg')
 
 # 3 CLAVE 2
@@ -87,3 +91,32 @@ text(L,(80,520),'LLÉVALE LO QUE\nDE VERDAD TE\nINQUIETA,\nTAMBIÉN TUS\nFALLAS.
 curl_arrow(L,(150,840),(260,1000))
 text(L,(80,1060),'LA HONESTIDAD ACERCA\nMÁS QUE LA FORMALIDAD.',font(BODY,50),fill=ACC,spacing=4)
 footer(L); finish(bg,L,'03_clave2.jpg')
+
+# 4 CLAVE 3
+bg=base('16_look.jpg',0,(0,120,1334,120+1667)); L=Layer()
+text(L,(W-80,80),'Clave 3',font(HAND,58),fill=ACC,anchor='ra')
+rotated(L,(540,260),'AUNQUE NO\nLO SIENTAS',font(TITLE,124),-4,spacing=-8)
+underline(L,380,900,402)
+curl_arrow(L,(130,520),(200,700))
+text(L,(80,760),'SU FIDELIDAD\nNO DEPENDE DE\nTU ESTADO\nDE ÁNIMO.',font(BODY,54),spacing=4)
+footer(L); finish(bg,L,'04_clave3.jpg')
+
+# 5 ORACION
+bg=base('17_look.jpg',0,(170,150,1170,1400)); L=Layer()
+text(L,(80,70),'Oración',font(HAND,64),fill=ACC)
+curl_arrow(L,(300,110),(390,190),loop=False)
+ora=('“HOY DECIDO BUSCARTE CON SINCERIDAD.\nAYÚDAME A AQUIETAR EL RUIDO INTERIOR\nPARA NOTAR TU PRESENCIA EN LO COTIDIANO,\n'
+     'A HABLARTE CON HONESTIDAD SIN ESCONDER\nLO QUE SIENTO Y A CONFIAR EN TI INCLUSO\nCUANDO NO LO VEA TODO CLARO.”')
+text(L,(540,215),ora,font(BODY,42),anchor='ma',align='center',spacing=6)
+rotated(L,(540,1080),'AMÉN',font(TITLE,130),-5)
+ellipse(L,(380,990,700,1170))
+footer(L); finish(bg,L,'05_oracion.jpg')
+
+# 6 PARA HOY
+bg=base('13.jpg',0,(0,420,900,1545)); L=Layer()
+text(L,(80,70),'Para hoy',font(HAND,64),fill=ACC)
+rotated(L,(330,330),'HAZ DOS\nPAUSAS',font(TITLE,112),-5,spacing=-10)
+text(L,(80,580),'A MEDIA MAÑANA\nY AL CERRAR EL DÍA.\n\nRESPIRA HONDO,\nSUELTA LA PRISA\nUN MINUTO Y DILE\nUNA FRASE CORTA\nDE CONFIANZA\nO GRATITUD.',font(BODY,46),spacing=4)
+curl_arrow(L,(560,960),(640,1060),loop=False)
+text(L,(1010,1060),'Mándaselo a alguien que\nnecesite una pausa hoy',font(HAND,48),fill=ACC,anchor='ra',align='right')
+footer(L); finish(bg,L,'06_para_hoy.jpg')
