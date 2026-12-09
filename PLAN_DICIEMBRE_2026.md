@@ -77,7 +77,7 @@ Total: 16 publicaciones (11 Reels, 5 carruseles) más historias diarias.
 - Objetivo: alcance y compartidos.
 - Audiencia: asistentes y sus amigos.
 - Gancho de portada: "Esto pasó este fin de semana en Transforma."
-- Desarrollo: 6 a 8 fotos, una idea de la prédica, un versículo, la invitación. Etiquetar a quienes salen y a @tiempodegraciamexico.
+- Desarrollo: 5 o 6 diapositivas con música: la mejor foto, una idea de la prédica, un versículo, la invitación. La diapositiva 2 también tiene que funcionar como portada. Etiquetar a quienes salen y a @tiempodegraciamexico. Caption con palabras clave (jóvenes cristianos, Naucalpan) en vez de muchos hashtags.
 - CTA: "Etiqueta a quien tienes que traer el próximo viernes."
 - KPI: ER igual o mayor al 7% del recap de la Fogatada.
 
@@ -176,6 +176,8 @@ Comentar con algo real, nunca "🔥🔥🔥". Usar `/ig-comment` para redactar.
 - **2 cercanas:** {{2 cuentas locales de Naucalpan: escuelas, colectivos, eventos}}
 
 ## Cómo saber si funcionó (revisar el 31 de diciembre en el dashboard)
+- Top 5 publicaciones del mes: qué tienen en común. Eso define enero.
+- Compartidos ÷ alcance por publicación (hoy entre 0.1% y 0.24%): que suba.
 - Seguidores: de 82 a 100 o más.
 - Seguidores ganados por publicación: subir de los ~1 a 2 actuales por post.
 - Salto en 3 s de los Reels: por debajo del 59%.

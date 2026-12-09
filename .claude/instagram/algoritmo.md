@@ -63,8 +63,9 @@ Buscar referencias fuera del nicho cristiano (música, deporte, moda urbana).
   compartidos y los primeros 3 s. Un Reel puede despegar días después.
 - Cuenta en validación: buscar que las vistas superen el 100% de los seguidores
   (hoy ya pasa: 82 seguidores) y repetir lo que salga arriba de la media.
-- No hace falta publicar diario: mejor pocas piezas buenas, trabajadas por lotes
-  (un día guiones, un día grabar varias en tanda). Banco de b-roll de cada reunión.
+- No hace falta publicar diario: mejor pocas piezas buenas. Guiones por lotes, pero
+  grabar en tandas cortas (2 o 3 Reels) para meter lo aprendido de la retención de
+  la pieza anterior en la siguiente. Banco de b-roll de cada reunión.
 
 ## Cosas que NO aplicamos o vigilamos
 - **Avatares o entrevistas generadas con IA:** no. Un testimonio de fe tiene que ser
@@ -75,3 +76,33 @@ Buscar referencias fuera del nicho cristiano (música, deporte, moda urbana).
   decide. Nunca se activa desde aquí.
 - **Formato largo:** para Transforma el "formato largo" es la reunión del viernes y
   sábado. Instagram lleva a la gente al DM y del DM a la reunión.
+
+## Taller del 9 dic 2026 (videos 40medRC2-S8 y Bvi91Xnzr1M)
+
+### Jerarquía de señales (de más a menos peso)
+1. **Retención:** tiempo de visualización en video, avance de diapositivas en carrusel.
+   La vista cuenta desde los 3 s. Caída al inicio = gancho; caída a la mitad =
+   desarrollo flojo o demasiada venta.
+2. **Compartidos / envíos por alcance** (compartidos ÷ alcance). La métrica norte.
+   Quien envía la pieza a un amigo hace el "match" que el sistema intenta adivinar.
+3. Guardados, comentarios y me gusta: complementarias.
+
+### Cada formato tiene su sistema
+- **Reels:** para llegar a no seguidores.
+- **Carruseles:** primero a seguidores, luego se expanden. 5 o 6 diapositivas,
+  con música (puede salir en la pestaña de Reels). Si no hubo interacción,
+  Instagram puede volver a mostrarlo con otra diapositiva: la 2 también es portada.
+- **Historias:** para la comunidad; llegan a 2-3% de seguidores. 3 a 6 bien pensadas.
+- **Explorar/feed:** palabras clave en caption y texto en pantalla, más que hashtags.
+
+### Nicho y datos
+- Un solo tema claro por cuenta: jóvenes cristianos en Naucalpan. Mezclar confunde.
+- Cuenta con pocos datos = el sistema todavía no sabe a quién mostrarla. No es castigo.
+- Lo que la cuenta consume también la clasifica: seguir e interactuar con cuentas
+  de jóvenes cristianos y de Naucalpan (la ronda de interacción ya hace esto).
+- Diagnóstico: ~30 piezas con frecuencia fija, mensaje claro, probar formatos y
+  repetir lo que pegue para confirmar si es patrón o suerte.
+
+### Rutina
+- Cada mes: revisar las top 5 publicaciones y buscar qué tienen en común.
+- En cada pieza mirar envíos ÷ alcance y la curva de retención, no solo el total.
