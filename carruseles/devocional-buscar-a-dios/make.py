@@ -50,6 +50,7 @@ def ellipse(L,box,color=ACC,w=5):
     pts=[(cx+rx*math.cos(a)*(1+0.03*math.sin(3*a)),cy+ry*math.sin(a)) for a in [k/80*2.15*math.pi-0.3 for k in range(81)]]
     L.d.line(pts,fill=color,width=w,joint='curve')
 def footer(L):
+    return
     f=font(HAND,40)
     w1=L.d.textlength('Jóvenes ',font=f); w2=L.d.textlength('Transforma',font=f)
     x=W-70-(w1+w2); y=H-80
@@ -66,9 +67,9 @@ def finish(bg,L,name):
 bg=base('12.jpg',0); L=Layer()
 text(L,(80,60),'Devocional',font(HAND,58))
 curl_arrow(L,(320,110),(400,190))
-rotated(L,(560,300),'BUSCAR\nA DIOS',font(TITLE,140),4,spacing=-10)
-underline(L,495,815,402)
-text(L,(W-80,470),'en un día normal',font(HAND,64),anchor='ra')
+rotated(L,(560,330),'¿SIENTES A\nDIOS LEJOS?',font(TITLE,128),4,spacing=-6)
+underline(L,560,960,452)
+text(L,(W-80,520),'3 cosas que sí funcionan',font(HAND,62),fill=ACC,anchor='ra')
 text(L,(W-140,H-150),'desliza',font(HAND,48),fill=ACC,anchor='ra')
 L.d.line([(W-125,H-125),(W-70,H-125)],fill=ACC,width=5); L.d.line([(W-90,H-142),(W-70,H-125),(W-90,H-108)],fill=ACC,width=5)
 footer(L); finish(bg,L,'01_portada.jpg')
@@ -76,10 +77,10 @@ footer(L); finish(bg,L,'01_portada.jpg')
 # 2 CLAVE 1
 bg=base('11.jpg',150); L=Layer()
 text(L,(W-80,90),'Clave 1',font(HAND,58),fill=ACC,anchor='ra')
-rotated(L,(560,930),'HÁBLALE\nDURANTE EL DÍA',font(TITLE,104),6,spacing=-6)
+rotated(L,(560,830),'HÁBLALE\nDURANTE EL DÍA',font(TITLE,104),6,spacing=-6)
 curl_arrow(L,(870,170),(930,330))
 text(L,(W-70,400),'BREVE Y SINCERO,\nDE LO QUE ESTÁS\nVIVIENDO.',font(BODY,52),anchor='ra',align='right',spacing=4)
-text(L,(80,1110),'No lo guardes solo para los momentos formales.',font(BODY,42))
+text(L,(80,1010),'NO LO GUARDES SOLO PARA\nLOS MOMENTOS FORMALES.',font(BODY,54),fill=ACC,spacing=4)
 footer(L); finish(bg,L,'02_clave1.jpg')
 
 # 3 CLAVE 2
@@ -116,7 +117,7 @@ footer(L); finish(bg,L,'05_oracion.jpg')
 bg=base('13.jpg',0,(0,420,900,1545)); L=Layer()
 text(L,(80,70),'Para hoy',font(HAND,64),fill=ACC)
 rotated(L,(330,330),'HAZ DOS\nPAUSAS',font(TITLE,112),-5,spacing=-10)
-text(L,(80,580),'A MEDIA MAÑANA\nY AL CERRAR EL DÍA.\n\nRESPIRA HONDO,\nSUELTA LA PRISA\nUN MINUTO Y DILE\nUNA FRASE CORTA\nDE CONFIANZA\nO GRATITUD.',font(BODY,46),spacing=4)
+text(L,(80,580),'A MEDIA MAÑANA\nY AL CERRAR EL DÍA:\n\nRESPIRA HONDO\nY DILE UNA FRASE\nDE CONFIANZA\nO GRATITUD.',font(BODY,52),spacing=4)
 curl_arrow(L,(560,960),(640,1060),loop=False)
 text(L,(1010,1060),'Mándaselo a alguien que\nnecesite una pausa hoy',font(HAND,48),fill=ACC,anchor='ra',align='right')
 footer(L); finish(bg,L,'06_para_hoy.jpg')
