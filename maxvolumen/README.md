@@ -15,7 +15,7 @@ Hecha para reemplazar apps tipo "EQ Blue / volume booster" sin sus fallas:
 
 ## Instalar
 
-1. Descarga `MaxVolumen.apk` (sale de GitHub Actions → *MaxVolumen APK* → artefacto `MaxVolumen-apk`).
+1. Descarga `MaxVolumen.apk` desde la sección **Releases** del repo (la más reciente).
 2. Ábrelo en el teléfono y permite "instalar apps de origen desconocido".
 3. Abre MaxVolumen, enciende **Potenciador** y sube el volumen.
 4. Una sola vez, en la tarjeta **Que nunca se apague**:
