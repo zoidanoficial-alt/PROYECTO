@@ -1,0 +1,31 @@
+# MaxVolumen
+
+App Android para subir el volumen de **todo el teléfono** por encima del 100 %
+(hasta 300 %), con ecualizador de 5 bandas, graves y sonido envolvente 3D.
+
+Hecha para reemplazar apps tipo "EQ Blue / volume booster" sin sus fallas:
+
+| Falla de la otra app | MaxVolumen |
+|---|---|
+| Burbuja / pestaña flotante en la pantalla | No tiene. Los controles están en la notificación (−10 %, +10 %, Apagar) y en un botón de ajustes rápidos. |
+| El potenciador se apaga solo cada ~5 min | No hay temporizador. Un vigilante revisa cada 2 s que el efecto siga activo y lo repara solo si Android u otra app se lo quitan. |
+| Se pierde al conectar/desconectar audífonos Bluetooth | Detecta el cambio de salida y vuelve a aplicar el efecto. |
+| Anuncios | Cero anuncios, cero internet (la app no pide permiso de internet). |
+| Se cierra / "continúa fallando" | Todo el acceso a efectos de audio está protegido; si algo falla, reintenta en vez de cerrarse. |
+
+## Instalar
+
+1. Descarga `MaxVolumen.apk` (sale de GitHub Actions → *MaxVolumen APK* → artefacto `MaxVolumen-apk`).
+2. Ábrelo en el teléfono y permite "instalar apps de origen desconocido".
+3. Abre MaxVolumen, enciende **Potenciador** y sube el volumen.
+4. Una sola vez, en la tarjeta **Que nunca se apague**:
+   - **Quitar ahorro de batería** → Permitir.
+   - **Inicio automático (Xiaomi)** → activa MaxVolumen.
+   - En Xiaomi/Redmi además: Ajustes de la app → Ahorro de batería → **Sin restricciones**.
+5. Si tienes EQ Blue u otro ecualizador instalado, desinstálalo para que no peleen por el control del audio.
+
+## Compilar
+
+`./gradlew assembleRelease` (requiere Android SDK). El APK queda en
+`app/build/outputs/apk/release/app-release.apk`. Se firma con la llave fija
+`app/maxvolumen.keystore` para que cada versión nueva se instale encima de la anterior.
