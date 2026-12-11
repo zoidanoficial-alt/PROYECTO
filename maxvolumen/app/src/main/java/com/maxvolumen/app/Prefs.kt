@@ -13,13 +13,22 @@ class Prefs(context: Context) {
         get() = sp.getBoolean(KEY_ENABLED, false)
         set(v) = sp.edit().putBoolean(KEY_ENABLED, v).apply()
 
-    /** Volumen total en %, de 100 (normal) a 300. */
+    /** Volumen total en %, de 100 (normal) a 500. */
     var boostPercent: Int
         get() = sp.getInt(KEY_BOOST, 200).coerceIn(MIN_BOOST, MAX_BOOST)
         set(v) = sp.edit().putInt(KEY_BOOST, v.coerceIn(MIN_BOOST, MAX_BOOST)).apply()
 
-    /** Ganancia para LoudnessEnhancer en milibeles (300 % = +30 dB). */
-    val gainMb: Int get() = (boostPercent - 100) * 15
+    /** Ganancia para LoudnessEnhancer en milibeles (200 % = +20 dB, 500 % = +80 dB). */
+    val gainMb: Int get() = (boostPercent - 100) * 20
+
+    /** Modo Turbo: segunda etapa de amplificación con limitador. */
+    var turbo: Boolean
+        get() = sp.getBoolean(KEY_TURBO, true)
+        set(v) = sp.edit().putBoolean(KEY_TURBO, v).apply()
+
+    /** Ganancia extra del Turbo en dB (crece con el volumen, hasta +14 dB). */
+    val turboDb: Float
+        get() = if (!turbo) 0f else ((boostPercent - 100) / 400f * 14f).coerceIn(0f, 14f)
 
     /** Refuerzo de graves 0..1000. */
     var bass: Int
@@ -63,9 +72,10 @@ class Prefs(context: Context) {
         const val KEY_EQ_ON = "eq_on"
         const val KEY_BOOT = "boot"
         const val KEY_PRESET = "preset"
+        const val KEY_TURBO = "turbo"
 
         const val MIN_BOOST = 100
-        const val MAX_BOOST = 300
+        const val MAX_BOOST = 500
         const val EQ_MAX_DB = 12
 
         /** Frecuencias que muestra la app (las mismas 5 bandas típicas de Android). */

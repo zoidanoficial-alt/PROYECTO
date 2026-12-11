@@ -1,7 +1,7 @@
 # MaxVolumen
 
 App Android para subir el volumen de **todo el teléfono** por encima del 100 %
-(hasta 300 %), con ecualizador de 5 bandas, graves y sonido envolvente 3D.
+(hasta 500 %, con modo Turbo), con ecualizador de 5 bandas, graves y sonido envolvente 3D.
 
 Hecha para reemplazar apps tipo "EQ Blue / volume booster" sin sus fallas:
 

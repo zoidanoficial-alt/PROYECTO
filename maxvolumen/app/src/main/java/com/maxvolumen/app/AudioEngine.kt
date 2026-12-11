@@ -2,6 +2,8 @@ package com.maxvolumen.app
 
 import android.media.audiofx.AudioEffect
 import android.media.audiofx.BassBoost
+import android.media.audiofx.DynamicsProcessing
+import android.os.Build
 import android.media.audiofx.Equalizer
 import android.media.audiofx.LoudnessEnhancer
 import android.media.audiofx.Virtualizer
@@ -22,6 +24,7 @@ class AudioEngine {
     private var eq: Equalizer? = null
     private var bass: BassBoost? = null
     private var virt: Virtualizer? = null
+    private var turbo: AudioEffect? = null
 
     /** Descripción del último problema al crear los efectos, o null. */
     var lastProblem: String? = null
@@ -42,6 +45,7 @@ class AudioEngine {
         eq = tryCreate { Equalizer(PRIORITY, SESSION) }
         bass = tryCreate { BassBoost(PRIORITY, SESSION) }
         virt = tryCreate { Virtualizer(PRIORITY, SESSION) }
+        turbo = if (Build.VERSION.SDK_INT >= 28) tryCreate { createTurbo() } else null
         apply(p)
     }
 
@@ -78,6 +82,33 @@ class AudioEngine {
                 v.setEnabled(p.virtualizer > 0)
             }
         }
+        turbo?.let { t -> safe { applyTurbo(t, p) } }
+    }
+
+    val hasTurbo: Boolean get() = turbo != null
+
+    private fun createTurbo(): AudioEffect {
+        val cfg = DynamicsProcessing.Config.Builder(
+            DynamicsProcessing.VARIANT_FAVOR_TIME_RESOLUTION,
+            2,
+            false, 0,
+            false, 0,
+            false, 0,
+            true,
+        ).build()
+        return DynamicsProcessing(PRIORITY, SESSION, cfg)
+    }
+
+    private fun applyTurbo(fx: AudioEffect, p: Prefs) {
+        if (Build.VERSION.SDK_INT < 28) return
+        val dp = fx as DynamicsProcessing
+        val db = p.turboDb
+        dp.setInputGainAllChannelsTo(db)
+        // Limitador rápido: deja subir todo sin que truene la bocina.
+        dp.setLimiterAllChannelsTo(
+            DynamicsProcessing.Limiter(true, true, 0, 1f, 80f, 12f, -1f, 0f)
+        )
+        dp.setEnabled(db > 0f)
     }
 
     /** Revisa que el potenciador siga vivo, encendido y con el control. */
@@ -90,7 +121,7 @@ class AudioEngine {
         } catch (t: Throwable) {
             return Health.DEAD
         }
-        for (fx in listOf<AudioEffect?>(eq, bass, virt)) {
+        for (fx in listOf<AudioEffect?>(eq, bass, virt, turbo)) {
             if (fx == null) continue
             try {
                 if (!fx.hasControl()) return Health.LOST_CONTROL
@@ -102,6 +133,7 @@ class AudioEngine {
             eq?.let { if (it.getEnabled() != p.eqEnabled) reapply = true }
             bass?.let { if (it.getEnabled() != (p.bass > 0)) reapply = true }
             virt?.let { if (it.getEnabled() != (p.virtualizer > 0)) reapply = true }
+            turbo?.let { if (it.getEnabled() != (p.turboDb > 0f)) reapply = true }
         } catch (t: Throwable) {
             return Health.DEAD
         }
@@ -113,7 +145,7 @@ class AudioEngine {
     }
 
     fun release() {
-        for (fx in listOf<AudioEffect?>(loudness, eq, bass, virt)) {
+        for (fx in listOf<AudioEffect?>(loudness, eq, bass, virt, turbo)) {
             try {
                 fx?.setEnabled(false)
             } catch (_: Throwable) {
@@ -127,6 +159,7 @@ class AudioEngine {
         eq = null
         bass = null
         virt = null
+        turbo = null
     }
 
     private fun createLoudness(): LoudnessEnhancer {

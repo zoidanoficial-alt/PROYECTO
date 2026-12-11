@@ -39,6 +39,7 @@ class MainActivity : Activity() {
     private lateinit var eqSwitch: Switch
     private lateinit var bootSwitch: Switch
     private lateinit var btnBattery: Button
+    private lateinit var turboSwitch: Switch
 
     private val quickButtons = mutableListOf<Pair<Int, TextView>>()
     private val presetButtons = mutableListOf<Pair<String, TextView>>()
@@ -69,9 +70,11 @@ class MainActivity : Activity() {
         eqSwitch = findViewById(R.id.eqSwitch)
         bootSwitch = findViewById(R.id.bootSwitch)
         btnBattery = findViewById(R.id.btnBattery)
+        turboSwitch = findViewById(R.id.turboSwitch)
 
         setupMaster()
         setupBoost()
+        setupTurbo()
         setupEffects()
         setupEqualizer()
         setupKeepAlive()
@@ -144,7 +147,7 @@ class MainActivity : Activity() {
         })
 
         val row = findViewById<LinearLayout>(R.id.quickBoostRow)
-        listOf(100, 150, 200, 250, 300).forEachIndexed { i, pct ->
+        listOf(100, 200, 300, 400, 500).forEachIndexed { i, pct ->
             val b = chip("$pct%")
             val lp = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
             if (i > 0) lp.marginStart = dp(6)
@@ -157,6 +160,14 @@ class MainActivity : Activity() {
             row.addView(b)
             quickButtons += pct to b
         }
+    }
+
+    private fun setupTurbo() {
+        if (Build.VERSION.SDK_INT < 28) {
+            turboSwitch.isEnabled = false
+            findViewById<TextView>(R.id.turboHint).text = "Requiere Android 9 o superior"
+        }
+        turboSwitch.setOnCheckedChangeListener { _, checked -> prefs.turbo = checked }
     }
 
     private fun highlightQuick(pct: Int) {
@@ -352,6 +363,7 @@ class MainActivity : Activity() {
         virtSeek.progress = prefs.virtualizer / 10
         virtValue.text = "${prefs.virtualizer / 10}%"
         eqSwitch.isChecked = prefs.eqEnabled
+        turboSwitch.isChecked = prefs.turbo && Build.VERSION.SDK_INT >= 28
         bootSwitch.isChecked = prefs.startOnBoot
         applyingPreset = true
         for (i in Prefs.BAND_HZ.indices) bandSeeks[i]?.progress = prefs.band(i) + Prefs.EQ_MAX_DB
