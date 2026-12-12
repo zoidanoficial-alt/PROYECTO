@@ -6,6 +6,8 @@ import android.app.Activity
 import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.media.AudioManager
+import android.media.Spatializer
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -40,12 +42,17 @@ class MainActivity : Activity() {
     private lateinit var bootSwitch: Switch
     private lateinit var btnBattery: Button
     private lateinit var turboSwitch: Switch
+    private lateinit var binauralSwitch: Switch
+    private lateinit var compSeek: SeekBar
+    private lateinit var compValue: TextView
+    private val styleButtons = mutableListOf<Pair<String, TextView>>()
 
     private val quickButtons = mutableListOf<Pair<Int, TextView>>()
     private val presetButtons = mutableListOf<Pair<String, TextView>>()
     private val bandSeeks = arrayOfNulls<SeekBar>(Prefs.BAND_HZ.size)
     private val bandValues = arrayOfNulls<TextView>(Prefs.BAND_HZ.size)
     private var applyingPreset = false
+    private var syncing = false
 
     private val statusTick = object : Runnable {
         override fun run() {
@@ -71,11 +78,16 @@ class MainActivity : Activity() {
         bootSwitch = findViewById(R.id.bootSwitch)
         btnBattery = findViewById(R.id.btnBattery)
         turboSwitch = findViewById(R.id.turboSwitch)
+        binauralSwitch = findViewById(R.id.binauralSwitch)
+        compSeek = findViewById(R.id.compSeek)
+        compValue = findViewById(R.id.compValue)
 
         setupMaster()
         setupBoost()
         setupTurbo()
+        setupStyles()
         setupEffects()
+        setupSpatial()
         setupEqualizer()
         setupKeepAlive()
         askNotificationPermission()
@@ -86,6 +98,7 @@ class MainActivity : Activity() {
         // Si estaba encendido pero el sistema lo cerró, lo revivimos al abrir la app.
         if (prefs.enabled && !BoostService.running) startBoost()
         syncFromPrefs()
+        refreshSpatial()
         handler.post(statusTick)
     }
 
@@ -132,6 +145,25 @@ class MainActivity : Activity() {
         if (BoostService.status.startsWith("⚠")) statusText.setTextColor(getColor(R.color.accent))
         boostValue.alpha = if (on) 1f else 0.4f
         refreshBatteryButton()
+        refreshCapabilities()
+    }
+
+    /** Avisa qué partes no soporta este teléfono (se sabe al encender el potenciador). */
+    private fun refreshCapabilities() {
+        val compHint = findViewById<TextView>(R.id.compHint)
+        if (BoostService.advancedEq == false) {
+            compSeek.isEnabled = false
+            compHint.text = "Tu teléfono no permite el compresor ni el EQ de 10 bandas; el ecualizador se adapta a las 5 bandas básicas."
+        } else {
+            compSeek.isEnabled = true
+            compHint.text = "Aprieta graves, medios y agudos por separado: suena más lleno y con más golpe, tipo cine."
+        }
+        val binHint = findViewById<TextView>(R.id.binauralHint)
+        binHint.text = when (BoostService.binauralSupported) {
+            false -> "Tu teléfono no tiene modo binaural; se usa el 3D automático"
+            true -> "El 3D se calcula para audífonos, no para bocinas"
+            null -> "El 3D se calcula para audífonos, no para bocinas"
+        }
     }
 
     // ---------- Volumen ----------
@@ -180,15 +212,122 @@ class MainActivity : Activity() {
         bassSeek.setOnSeekBarChangeListener(object : SimpleSeek() {
             override fun onProgressChanged(sb: SeekBar, progress: Int, fromUser: Boolean) {
                 bassValue.text = "$progress%"
-                if (fromUser) prefs.bass = progress * 10
+                if (fromUser) {
+                    prefs.bass = progress * 10
+                    customStyle()
+                }
             }
         })
         virtSeek.setOnSeekBarChangeListener(object : SimpleSeek() {
             override fun onProgressChanged(sb: SeekBar, progress: Int, fromUser: Boolean) {
                 virtValue.text = "$progress%"
-                if (fromUser) prefs.virtualizer = progress * 10
+                if (fromUser) {
+                    prefs.virtualizer = progress * 10
+                    customStyle()
+                }
             }
         })
+        compSeek.setOnSeekBarChangeListener(object : SimpleSeek() {
+            override fun onProgressChanged(sb: SeekBar, progress: Int, fromUser: Boolean) {
+                compValue.text = "$progress%"
+                if (fromUser) {
+                    prefs.compressor = progress
+                    customStyle()
+                }
+            }
+        })
+        binauralSwitch.setOnCheckedChangeListener { _, checked ->
+            if (syncing) return@setOnCheckedChangeListener
+            prefs.binaural = checked
+            // El modo binaural vive dentro del envolvente: si estaba en 0, lo prendemos.
+            if (checked && prefs.virtualizer == 0) {
+                prefs.virtualizer = 700
+                virtSeek.progress = 70
+            }
+            customStyle()
+        }
+    }
+
+    // ---------- Estilos ----------
+
+    private fun setupStyles() {
+        val row = findViewById<LinearLayout>(R.id.styleRow)
+        Prefs.STYLES.keys.forEachIndexed { i, name ->
+            val b = chip(name)
+            val lp = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+            if (i > 0) lp.marginStart = dp(6)
+            b.layoutParams = lp
+            b.setOnClickListener {
+                prefs.applyStyle(name)
+                syncFromPrefs()
+            }
+            row.addView(b)
+            styleButtons += name to b
+        }
+    }
+
+    private fun customStyle() {
+        if (prefs.styleName.isNotEmpty()) {
+            prefs.styleName = ""
+            highlightStyle()
+        }
+    }
+
+    private fun highlightStyle() {
+        val current = prefs.styleName
+        styleButtons.forEach { (n, b) -> b.isSelected = n == current }
+    }
+
+    // ---------- Audio espacial del sistema ----------
+
+    private fun setupSpatial() {
+        findViewById<Button>(R.id.btnSpatial).setOnClickListener { openSpatialSettings() }
+    }
+
+    private fun refreshSpatial() {
+        val t = findViewById<TextView>(R.id.spatialStatus)
+        if (Build.VERSION.SDK_INT < 32) {
+            t.text = "Tu Android no tiene audio espacial del sistema (llegó en Android 12L). Si tu teléfono trae Dolby Atmos, búscalo con el botón."
+            return
+        }
+        val am = getSystemService(AudioManager::class.java)
+        val sp = am.spatializer
+        if (sp.immersiveAudioLevel == Spatializer.SPATIALIZER_IMMERSIVE_LEVEL_NONE) {
+            t.text = "Tu teléfono no trae el audio espacial de Android. Si es Xiaomi, puede tener Dolby Atmos: ábrelo con el botón."
+            return
+        }
+        val head = if (Build.VERSION.SDK_INT >= 33) {
+            if (sp.isHeadTrackerAvailable) "sí (tus audífonos tienen sensor)" else "no con estos audífonos"
+        } else "—"
+        t.text = buildString {
+            append("Compatible ✓\n")
+            append("Activado: ").append(if (sp.isEnabled) "sí" else "no").append('\n')
+            append("Con la salida actual: ").append(if (sp.isAvailable) "disponible" else "no disponible").append('\n')
+            append("Sigue tu cabeza: ").append(head)
+        }
+    }
+
+    private fun openSpatialSettings() {
+        val candidates = listOf(
+            ComponentName("com.miui.misound", "com.miui.misound.HeadsetSettingsActivity"),
+            ComponentName("com.miui.misound", "com.miui.misound.dolby.DolbyEqualizerActivity"),
+            ComponentName("com.dolby.daxappui", "com.dolby.daxappui.MainActivity"),
+            ComponentName("com.samsung.android.setting.multisound", "com.samsung.android.setting.multisound.SoundQualityAndEffectsActivity"),
+        )
+        for (c in candidates) {
+            try {
+                startActivity(Intent().setComponent(c).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                return
+            } catch (_: Throwable) {
+            }
+        }
+        try {
+            startActivity(Intent(Settings.ACTION_SOUND_SETTINGS))
+            Toast.makeText(this, "Busca «Audio espacial» o «Dolby Atmos»", Toast.LENGTH_LONG).show()
+        } catch (_: Throwable) {
+        }
     }
 
     // ---------- Ecualizador ----------
@@ -211,26 +350,29 @@ class MainActivity : Activity() {
 
         val container = findViewById<LinearLayout>(R.id.bandContainer)
         for (i in Prefs.BAND_HZ.indices) {
+            // Una fila por banda: frecuencia | control | dB
             val header = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
-                setPadding(0, dp(10), 0, 0)
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(0, dp(2), 0, dp(2))
             }
             val label = TextView(this).apply {
                 text = Prefs.BAND_LABELS[i]
                 setTextColor(getColor(R.color.text))
-                textSize = 14f
-                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                textSize = 13f
+                layoutParams = LinearLayout.LayoutParams(dp(38), LinearLayout.LayoutParams.WRAP_CONTENT)
             }
             val value = TextView(this).apply {
                 setTextColor(getColor(R.color.text_dim))
-                textSize = 14f
+                textSize = 13f
+                gravity = Gravity.END
+                layoutParams = LinearLayout.LayoutParams(dp(50), LinearLayout.LayoutParams.WRAP_CONTENT)
             }
-            header.addView(label)
-            header.addView(value)
 
             val seek = SeekBar(this).apply {
                 max = Prefs.EQ_MAX_DB * 2
-                setPadding(dp(16), dp(8), dp(16), dp(8))
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                setPadding(dp(12), dp(10), dp(12), dp(10))
                 setOnSeekBarChangeListener(object : SimpleSeek() {
                     override fun onProgressChanged(sb: SeekBar, progress: Int, fromUser: Boolean) {
                         val db = progress - Prefs.EQ_MAX_DB
@@ -243,12 +385,15 @@ class MainActivity : Activity() {
                             prefs.setBand(i, db)
                             prefs.presetName = "Personalizado"
                             highlightPreset()
+                            customStyle()
                         }
                     }
                 })
             }
+            header.addView(label)
+            header.addView(seek)
+            header.addView(value)
             container.addView(header)
-            container.addView(seek)
             bandSeeks[i] = seek
             bandValues[i] = value
         }
@@ -266,6 +411,7 @@ class MainActivity : Activity() {
         values.forEachIndexed { i, db -> bandSeeks[i]?.progress = db + Prefs.EQ_MAX_DB }
         applyingPreset = false
         highlightPreset()
+        customStyle()
     }
 
     private fun highlightPreset() {
@@ -355,6 +501,7 @@ class MainActivity : Activity() {
     // ---------- Utilidades ----------
 
     private fun syncFromPrefs() {
+        syncing = true
         boostSeek.progress = prefs.boostPercent - Prefs.MIN_BOOST
         boostValue.text = "${prefs.boostPercent}%"
         highlightQuick(prefs.boostPercent)
@@ -364,11 +511,16 @@ class MainActivity : Activity() {
         virtValue.text = "${prefs.virtualizer / 10}%"
         eqSwitch.isChecked = prefs.eqEnabled
         turboSwitch.isChecked = prefs.turbo && Build.VERSION.SDK_INT >= 28
+        binauralSwitch.isChecked = prefs.binaural
+        compSeek.progress = prefs.compressor
+        compValue.text = "${prefs.compressor}%"
         bootSwitch.isChecked = prefs.startOnBoot
         applyingPreset = true
         for (i in Prefs.BAND_HZ.indices) bandSeeks[i]?.progress = prefs.band(i) + Prefs.EQ_MAX_DB
         applyingPreset = false
         highlightPreset()
+        highlightStyle()
+        syncing = false
         refreshStatus()
     }
 

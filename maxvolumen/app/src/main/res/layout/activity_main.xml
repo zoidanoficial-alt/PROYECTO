@@ -132,6 +132,31 @@
                 android:text="100% = volumen normal. Con Turbo y arriba de 300% suena muy fuerte: puede distorsionar en bocinas pequeñas y lastimar tus oídos con audífonos." />
         </LinearLayout>
 
+        <!-- Estilo de sonido -->
+        <LinearLayout style="@style/Card">
+
+            <TextView
+                style="@style/CardTitle"
+                android:text="Estilo de sonido" />
+
+            <TextView
+                style="@style/Hint"
+                android:text="Un toque ajusta ecualizador, graves, 3D y cuerpo juntos. Luego puedes retocar cada cosa." />
+
+            <HorizontalScrollView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:scrollbars="none">
+
+                <LinearLayout
+                    android:id="@+id/styleRow"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal" />
+            </HorizontalScrollView>
+        </LinearLayout>
+
         <!-- Efectos -->
         <LinearLayout style="@style/Card">
 
@@ -199,9 +224,75 @@
                 android:paddingTop="10dp"
                 android:paddingBottom="10dp" />
 
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="🎧 Modo audífonos (3D binaural)"
+                        android:textColor="@color/text"
+                        android:textSize="15sp" />
+
+                    <TextView
+                        android:id="@+id/binauralHint"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="El 3D se calcula para audífonos, no para bocinas"
+                        android:textColor="@color/text_dim"
+                        android:textSize="12sp" />
+                </LinearLayout>
+
+                <Switch
+                    android:id="@+id/binauralSwitch"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="Cuerpo (compresor)"
+                    android:textColor="@color/text"
+                    android:textSize="15sp" />
+
+                <TextView
+                    android:id="@+id/compValue"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="0%"
+                    android:textColor="@color/text_dim" />
+            </LinearLayout>
+
+            <SeekBar
+                android:id="@+id/compSeek"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:max="100"
+                android:paddingTop="10dp"
+                android:paddingBottom="10dp" />
+
             <TextView
+                android:id="@+id/compHint"
                 style="@style/Hint"
-                android:text="El efecto 3D se nota más con audífonos." />
+                android:text="Aprieta graves, medios y agudos por separado: suena más lleno y con más golpe, tipo cine." />
         </LinearLayout>
 
         <!-- Ecualizador -->
@@ -244,6 +335,29 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
                 android:orientation="vertical" />
+        </LinearLayout>
+
+        <!-- Audio espacial del sistema -->
+        <LinearLayout style="@style/Card">
+
+            <TextView
+                style="@style/CardTitle"
+                android:text="Audio espacial del teléfono" />
+
+            <TextView
+                android:id="@+id/spatialStatus"
+                style="@style/Hint"
+                android:text="Revisando…" />
+
+            <Button
+                android:id="@+id/btnSpatial"
+                style="@style/ActionButton"
+                android:text="Abrir Dolby Atmos / audio espacial" />
+
+            <TextView
+                style="@style/Hint"
+                android:layout_marginTop="10dp"
+                android:text="Es el 3D del propio sistema (el más parecido al de Apple). Solo Android puede prenderlo; MaxVolumen te lleva al ajuste y se suma encima." />
         </LinearLayout>
 
         <!-- Que no se apague -->

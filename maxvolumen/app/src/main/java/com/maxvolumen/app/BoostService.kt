@@ -170,6 +170,8 @@ class BoostService : Service() {
     // ---------- Estado ----------
 
     private fun updateStatus() {
+        advancedEq = engine.hasAdvancedEq
+        binauralSupported = engine.binauralSupported
         val device = currentOutputName()
         status = when {
             engine.lastProblem != null -> "⚠ ${engine.lastProblem}. Reintentando…"
@@ -271,6 +273,15 @@ class BoostService : Service() {
 
         @Volatile
         var status: String = "Apagado"
+            private set
+
+        /** Lo que el teléfono soporta (null = todavía no se sabe). */
+        @Volatile
+        var advancedEq: Boolean? = null
+            private set
+
+        @Volatile
+        var binauralSupported: Boolean? = null
             private set
 
         fun start(context: Context) {

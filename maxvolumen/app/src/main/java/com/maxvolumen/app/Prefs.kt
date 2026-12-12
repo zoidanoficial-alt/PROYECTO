@@ -52,16 +52,53 @@ class Prefs(context: Context) {
         get() = sp.getString(KEY_PRESET, "Plano") ?: "Plano"
         set(v) = sp.edit().putString(KEY_PRESET, v).apply()
 
-    /** Nivel de la banda [i] en dB, de -12 a +12. */
-    fun band(i: Int): Int = sp.getInt("band_$i", 0).coerceIn(-EQ_MAX_DB, EQ_MAX_DB)
+    /** Compresor multibanda ("cuerpo") 0..100. */
+    var compressor: Int
+        get() = sp.getInt(KEY_COMP, 0).coerceIn(0, 100)
+        set(v) = sp.edit().putInt(KEY_COMP, v.coerceIn(0, 100)).apply()
+
+    /** Envolvente en modo binaural (para audífonos). */
+    var binaural: Boolean
+        get() = sp.getBoolean(KEY_BINAURAL, false)
+        set(v) = sp.edit().putBoolean(KEY_BINAURAL, v).apply()
+
+    var styleName: String
+        get() = sp.getString(KEY_STYLE, "") ?: ""
+        set(v) = sp.edit().putString(KEY_STYLE, v).apply()
+
+    /** Nivel de la banda [i] (de 10) en dB, de -12 a +12. */
+    fun band(i: Int): Int = sp.getInt("eq10_$i", 0).coerceIn(-EQ_MAX_DB, EQ_MAX_DB)
 
     fun setBands(values: IntArray) {
         val e = sp.edit()
-        values.forEachIndexed { i, v -> e.putInt("band_$i", v.coerceIn(-EQ_MAX_DB, EQ_MAX_DB)) }
+        values.forEachIndexed { i, v -> e.putInt("eq10_$i", v.coerceIn(-EQ_MAX_DB, EQ_MAX_DB)) }
         e.apply()
     }
 
-    fun setBand(i: Int, db: Int) = sp.edit().putInt("band_$i", db.coerceIn(-EQ_MAX_DB, EQ_MAX_DB)).apply()
+    fun setBand(i: Int, db: Int) = sp.edit().putInt("eq10_$i", db.coerceIn(-EQ_MAX_DB, EQ_MAX_DB)).apply()
+
+    /** Aplica un estilo completo (EQ, graves, 3D, compresor) de una sola vez. */
+    fun applyStyle(name: String) {
+        val st = STYLES[name] ?: return
+        val e = sp.edit()
+        st.eq.forEachIndexed { i, v -> e.putInt("eq10_$i", v) }
+        e.putBoolean(KEY_EQ_ON, st.eq.any { it != 0 })
+        e.putString(KEY_PRESET, if (st.eq.any { it != 0 }) "Personalizado" else "Plano")
+        e.putInt(KEY_BASS, st.bass)
+        e.putInt(KEY_VIRT, st.virtualizer)
+        e.putBoolean(KEY_BINAURAL, st.binaural)
+        e.putInt(KEY_COMP, st.compressor)
+        e.putString(KEY_STYLE, name)
+        e.apply()
+    }
+
+    class Style(
+        val eq: IntArray,
+        val bass: Int,
+        val virtualizer: Int,
+        val binaural: Boolean,
+        val compressor: Int,
+    )
 
     companion object {
         const val NAME = "maxvolumen"
@@ -73,24 +110,37 @@ class Prefs(context: Context) {
         const val KEY_BOOT = "boot"
         const val KEY_PRESET = "preset"
         const val KEY_TURBO = "turbo"
+        const val KEY_COMP = "comp"
+        const val KEY_BINAURAL = "binaural"
+        const val KEY_STYLE = "style"
 
         const val MIN_BOOST = 100
         const val MAX_BOOST = 500
         const val EQ_MAX_DB = 12
 
-        /** Frecuencias que muestra la app (las mismas 5 bandas típicas de Android). */
-        val BAND_HZ = intArrayOf(60, 230, 910, 3600, 14000)
-        val BAND_LABELS = arrayOf("60 Hz", "230 Hz", "910 Hz", "3.6 kHz", "14 kHz")
+        /** Ecualizador gráfico de 10 bandas (octavas). */
+        val BAND_HZ = intArrayOf(31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000)
+        val BAND_LABELS = arrayOf("31", "62", "125", "250", "500", "1k", "2k", "4k", "8k", "16k")
 
         val PRESETS: LinkedHashMap<String, IntArray> = linkedMapOf(
-            "Plano" to intArrayOf(0, 0, 0, 0, 0),
-            "Graves" to intArrayOf(7, 4, 0, 0, 1),
-            "Fiesta" to intArrayOf(6, 3, -1, 3, 5),
-            "Voz" to intArrayOf(-2, 0, 3, 4, 1),
-            "Rock" to intArrayOf(5, 2, -1, 3, 5),
-            "Pop" to intArrayOf(-1, 2, 4, 2, -1),
-            "Agudos" to intArrayOf(0, 0, 1, 4, 6),
-            "Cine" to intArrayOf(4, 1, 0, 2, 4),
+            "Plano" to intArrayOf(0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
+            "Graves" to intArrayOf(7, 6, 5, 2, 0, 0, 0, 0, 1, 1),
+            "Fiesta" to intArrayOf(6, 5, 3, 0, -1, 0, 2, 3, 4, 4),
+            "Voz" to intArrayOf(-3, -2, -1, 0, 2, 3, 4, 3, 1, 0),
+            "Rock" to intArrayOf(5, 4, 2, 0, -1, -1, 1, 3, 4, 5),
+            "Pop" to intArrayOf(-1, 0, 2, 3, 4, 3, 1, 0, -1, -1),
+            "Agudos" to intArrayOf(0, 0, 0, 0, 0, 1, 2, 4, 5, 6),
+            "Cine" to intArrayOf(5, 4, 2, 0, -1, 0, 1, 2, 3, 3),
+        )
+
+        /** Estilos de sonido: combinan EQ, graves, 3D y compresor. */
+        val STYLES: LinkedHashMap<String, Style> = linkedMapOf(
+            "Natural" to Style(IntArray(10), 0, 0, false, 0),
+            "Cine 3D" to Style(intArrayOf(5, 4, 2, 0, -1, 0, 1, 2, 3, 3), 300, 750, true, 50),
+            "Concierto" to Style(intArrayOf(3, 2, 1, 0, 0, 1, 2, 2, 3, 2), 200, 900, true, 30),
+            "Fiesta" to Style(intArrayOf(6, 5, 3, 0, -1, 0, 2, 3, 4, 4), 500, 300, false, 60),
+            "Voz clara" to Style(intArrayOf(-3, -2, -1, 0, 2, 3, 4, 3, 1, 0), 0, 0, false, 40),
+            "Graves" to Style(intArrayOf(7, 6, 5, 2, 0, 0, 0, 0, 1, 1), 700, 0, false, 30),
         )
     }
 }

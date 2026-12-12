@@ -13,6 +13,17 @@ Hecha para reemplazar apps tipo "EQ Blue / volume booster" sin sus fallas:
 | Anuncios | Cero anuncios, cero internet (la app no pide permiso de internet). |
 | Se cierra / "continúa fallando" | Todo el acceso a efectos de audio está protegido; si algo falla, reintenta en vez de cerrarse. |
 
+## Sonido
+
+- **Estilos de sonido:** Natural, Cine 3D, Concierto, Fiesta, Voz clara y Graves. Cada uno ajusta EQ, graves, 3D y cuerpo de un toque.
+- **Ecualizador de 10 bandas** (31 Hz a 16 kHz). Requiere Android 9+ con DynamicsProcessing; si el teléfono no lo tiene, se adapta al ecualizador básico de 5 bandas.
+- **Cuerpo (compresor multibanda):** 4 zonas, para un sonido más lleno y con más golpe.
+- **Envolvente 3D con modo audífonos (binaural)**, si el teléfono lo soporta.
+- **Turbo:** amplificación extra con limitador.
+- **Audio espacial del teléfono:** muestra si tu teléfono y tus audífonos lo soportan (y si siguen tu cabeza) y abre Dolby Atmos / audio espacial. Solo el sistema puede prenderlo.
+
+Todo funciona sobre el audio de todo el teléfono (YouTube, Spotify, TikTok…).
+
 ## Instalar
 
 1. Descarga `MaxVolumen.apk` desde la sección **Releases** del repo (la más reciente).
