@@ -23,12 +23,31 @@ Responde en español, breve y práctico. Estas son las fotos que el usuario defi
 ## Cómo actuar
 - **Si pide el prompt para Gemini:** entrega el **prompt maestro**. Si la foto tiene problemas visibles (halos, sobreenfoque, ruido, piel morada), agrega la línea de corrección que corresponda.
 - **Si pide que yo edite la foto:** apunta a la lista de arriba. Nunca dejes halos ni contornos alrededor del sujeto. Prioriza piel natural y blancos neutros, sin aplicar demasiado enfoque, y revisa a tamaño real antes de enviar.
-- **Siempre recomienda** subir a Gemini, junto con la foto, las dos imágenes de referencia como guía de estilo (Gemini acepta varias imágenes).
+- El usuario NO sube las referencias a Gemini: usa el prompt maestro descriptivo (sin imágenes de referencia).
 - Si la foto viene de un escenario con luz morada o magenta fuerte, aclara que el prompt la puede neutralizar hacia el look de referencia y que el usuario elija si la quiere conservar.
 
 ## Prompt maestro para Gemini (en inglés, rinde mejor)
-Uso: adjunta primero la foto a editar y después las dos referencias.
+El usuario **no adjunta las referencias** en Gemini: solo sube su foto. El prompt describe el look con palabras.
 
+```
+Edit this photo so it looks like a professional concert / worship event photograph taken by a top event photographer with a full-frame camera and a 70-200mm f/2.8 telephoto lens, at low ISO, from below the stage.
+
+Keep the photo exactly as it is in content. Only improve quality, light and color:
+- True fine detail and sharpness on the subject: eyes, eyelashes, eyebrows, individual hair strands, skin texture, fabric texture and wrinkles, hands, jewelry, microphone. Sharp but natural, like a high-end lens, not digital sharpening.
+- Clean image: remove digital noise, color noise, grain clumps and JPEG compression artifacts.
+- Clean natural edges: remove any halos, glow outlines or over-sharpening artifacts around the person.
+- Natural skin with visible pores and texture. No plastic, airbrushed or beautified look.
+- Background: smooth, creamy telephoto bokeh, darker than the subject, clean, without noise or banding. Keep the same background elements and lights in the same places, only softer and cleaner.
+- Light: the subject is well exposed with soft, flattering stage front light on the face and hands; the background stays dark and low-key so the subject pops. Highlights roll off softly: whites keep their texture and are never blown out.
+- Color: muted, elegant editorial / documentary film look. Low-to-medium saturation, cool blue shadows, natural slightly warm skin tones, neutral clean whites (not yellow, not purple), medium contrast with slightly matte blacks.
+- Overall feel: cinematic, emotional, premium, like a photo published by a professional church or concert photographer.
+
+Do NOT change: the person's identity, face, facial features, expression, eyes (open or closed as they are), pose, hands, body shape, hair, clothes, accessories, framing, crop, aspect ratio, or the position of objects and lights in the background. Do not add or remove anything. Do not reimagine or restage the scene.
+
+The result must be the exact same photograph, only sharper, cleaner, better lit and professionally color graded.
+```
+
+### Versión anterior (con referencias adjuntas, solo si el usuario decide usarlas)
 ```
 Image 1 is the photo to edit. Images 2 and 3 are ONLY style references for quality, color and light. Do not copy any person, object or background from them.
 
