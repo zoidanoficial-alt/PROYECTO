@@ -33,7 +33,7 @@ await page.click('[data-cbv=cb-push]'); await page.clock.runFor(300);
 R.ficha = await page.evaluate(() => ({ title: document.querySelector('.cb h3').textContent, yt: (document.querySelector('.cb-yt') || {}).href, steps: [...document.querySelectorAll('.cb .pn-steps li')].map(x => x.innerText.replace(/\s+/g, ' ')), tips: document.querySelectorAll('.cb .pg-rec').length, moms: [...document.querySelectorAll('.cb-moms a')].slice(0, 3).map(a => a.getAttribute('href')) }));
 await shot('v53-2-ficha.png');
 await shot('v53-3-ficha-entreno.png', '.cb .pn-hero');
-await page.click('#cb-go'); await page.clock.runFor(500);
+await page.click('[data-cbgo]'); await page.clock.runFor(500);
 R.session = await page.evaluate(() => ({ name: activeSession().dayName, ex: sessionExercises(activeSession()).map(e => e[0] + ' ' + e[1] + '×' + e[2]), cues: [...document.querySelectorAll('.cb-cues li')].length, cut: !!document.querySelector('.cb-sess .pv-foot'), saved: DB.workouts.filter(w => w.cb).map(w => w.name) }));
 await shot('v53-4-sesion.png');
 // El brazo: entreno de bombeo sin link
