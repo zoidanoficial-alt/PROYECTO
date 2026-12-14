@@ -595,7 +595,7 @@ public class MainActivity extends Activity {
         public void copyText(String text) {
             ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
             if (cm != null) {
-                cm.setPrimaryClip(ClipData.newPlainText("Mi Progreso", text));
+                cm.setPrimaryClip(ClipData.newPlainText("FIERRO", text));
             }
         }
 

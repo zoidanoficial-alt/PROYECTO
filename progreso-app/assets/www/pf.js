@@ -1,5 +1,5 @@
 'use strict';
-/* Mi Progreso 14.0 · Tu Planet Fitness.
+/* FIERRO 14.0 · Tu Planet Fitness.
    Catálogo de equipo de Planet Fitness México según el informe que compartió el usuario
    ("Planet Fitness México: caminadoras y catálogo completo de máquinas"). Cada máquina dice qué tan
    seguro es que exista en México: 'mx' confirmado en México, 'prob' probable (estándar de la cadena),

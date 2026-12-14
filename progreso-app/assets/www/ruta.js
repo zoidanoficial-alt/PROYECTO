@@ -1,5 +1,5 @@
 'use strict';
-/* Mi Progreso 19.0 · Arquitectura de producto: un camino claro.
+/* FIERRO 19.0 · Arquitectura de producto: un camino claro.
    Objetivo: que alguien abra la app por primera vez y entienda en cinco segundos qué puede hacer,
    qué debería hacer ahora y qué va a conseguir.
    - Nivel 1 (Hoy): una sola acción principal, tu objetivo y lo que consigues al hacerla.

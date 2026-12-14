@@ -150,7 +150,7 @@ public class WatchService extends Service {
         session.setMetadata(new MediaMetadata.Builder()
                 .putString(MediaMetadata.METADATA_KEY_TITLE, title)
                 .putString(MediaMetadata.METADATA_KEY_ARTIST, subtitle)
-                .putString(MediaMetadata.METADATA_KEY_ALBUM, "Mi Progreso · HYROX Lab")
+                .putString(MediaMetadata.METADATA_KEY_ALBUM, "FIERRO · HYROX Lab")
                 .build());
         NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
         if (nm != null) nm.notify(NOTIFICATION_ID, buildNotification());

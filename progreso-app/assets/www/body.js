@@ -3,8 +3,8 @@
  *  30.0 · Tu cuerpo hoy (Health Connect) y entrenamientos iniciados en el reloj
  *  - Sueño con fases, pulso, presión arterial y oxígeno: lo que Mi Fitness (u otra app) comparte.
  *  - Energía y Estrés: Xiaomi no los comparte con ninguna app (no existen en Health Connect).
- *    Mi Progreso calcula su propia versión con HRV, pulso en reposo, pulso del día, sueño y carga,
- *    y lo dice siempre: "estimado por Mi Progreso".
+ *    FIERRO calcula su propia versión con HRV, pulso en reposo, pulso del día, sueño y carga,
+ *    y lo dice siempre: "estimado por FIERRO".
  *  - Entrenamientos del reloj: inícialos y páralos en la muñeca (modo Entrenamiento); al sincronizar
  *    la app pregunta qué fueron y los registra en HYROX Lab con su pulso y sus vueltas.
  * ===================================================================== */
@@ -96,7 +96,7 @@ function bodyCard() {
       ${tile('energy', '⚡', 'Energía', en ? en.v : '—', en ? energyLabel(en.v) : 'faltan datos', true)}
       ${tile('stress', '🧠', 'Estrés', sr ? sr.v : '—', sr ? stressLabel(sr.v) : 'faltan datos', true)}
     </div>
-    ${DB.watch.hcSync ? `<p class="small muted" style="margin:8px 0 0">Del reloj vía Mi Fitness · ${new Date(DB.watch.hcSync).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' })}. Energía y estrés los calcula Mi Progreso.</p>` : ''}</div>`;
+    ${DB.watch.hcSync ? `<p class="small muted" style="margin:8px 0 0">Del reloj vía Mi Fitness · ${new Date(DB.watch.hcSync).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' })}. Energía y estrés los calcula FIERRO.</p>` : ''}</div>`;
 }
 function bindBodyCard(root) {
   $$('[data-bd]', root).forEach(b => b.onclick = () => openBodyDetail(b.dataset.bd));
@@ -112,8 +112,8 @@ function openBodyDetail(k) {
     hr: ['Pulso', 'Pulso en reposo y pulso medio del día fuera de tus entrenamientos. Un reposo 5+ lpm arriba de tu media suele indicar fatiga, poco sueño o que te estás enfermando.'],
     bp: ['Presión arterial', 'Se llena con cualquier app que comparta presión con Health Connect (por ejemplo, un baumanómetro conectado). El Mi Watch XMWTCL02 no tiene sensor de presión. Es informativa: no es un diagnóstico; si ves valores altos, consulta a tu médico.'],
     spo2: ['Oxígeno en sangre', 'SpO₂ del reloj si Mi Fitness la comparte. En reposo suele estar entre 95 y 100 %. Es informativa, no un diagnóstico.'],
-    energy: ['Energía (estimada por Mi Progreso)', 'Xiaomi no comparte su "energía corporal" con ninguna app. Esta es nuestra versión: parte de cómo dormiste (horas y fases), tu HRV y tu pulso en reposo comparados con tu propia media de 7 días, y si ayer tuviste una sesión dura.'],
-    stress: ['Estrés (estimado por Mi Progreso)', 'Xiaomi tampoco comparte su medición de estrés. La nuestra sube cuando tu HRV baja de tu media, tu pulso en reposo sube y tu pulso durante el día (fuera de entrenos) va muy por encima de tu reposo.']
+    energy: ['Energía (estimada por FIERRO)', 'Xiaomi no comparte su "energía corporal" con ninguna app. Esta es nuestra versión: parte de cómo dormiste (horas y fases), tu HRV y tu pulso en reposo comparados con tu propia media de 7 días, y si ayer tuviste una sesión dura.'],
+    stress: ['Estrés (estimado por FIERRO)', 'Xiaomi tampoco comparte su medición de estrés. La nuestra sube cuando tu HRV baja de tu media, tu pulso en reposo sube y tu pulso durante el día (fuera de entrenos) va muy por encima de tu reposo.']
   }[k];
   const est = k === 'energy' ? bodyEnergy(t) : k === 'stress' ? bodyStress(t) : null;
   openModal(`<h3>${info[0]}</h3><p class="small muted" style="margin-top:0">${info[1]}</p>

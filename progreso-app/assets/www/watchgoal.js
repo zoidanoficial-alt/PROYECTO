@@ -75,7 +75,7 @@ function wgPush(force) {
 function wgLoop() {
   const mode = wgMode();
   if ((mode === 'gym' || mode === 'run') && wgRemote()) {
-    if (!WG.started) { WG.started = true; bridge.watchStart(mode === 'gym' ? 'Gimnasio' : 'Carrera', 'Controla Mi Progreso desde tu reloj'); if (typeof hrAutoConnect === 'function') hrAutoConnect(); }
+    if (!WG.started) { WG.started = true; bridge.watchStart(mode === 'gym' ? 'Gimnasio' : 'Carrera', 'Controla FIERRO desde tu reloj'); if (typeof hrAutoConnect === 'function') hrAutoConnect(); }
     wgPush(false);
   } else if (WG.started && mode !== 'hyrox') { WG.started = false; if (hasBridge('watchStop')) bridge.watchStop(); }
   wgRestHr();

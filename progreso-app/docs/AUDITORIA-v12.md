@@ -1540,3 +1540,29 @@ Fuente: el resumen con marcas de tiempo que el usuario sacó de dos videos de CB
 - **En la sesión:** "Indicaciones de CBum para hoy", plegable. En definición añade "mantener tu fuerza ya es ganar".
 - **Ficha de cada video:** resumen, entreno con indicaciones, criterios y momentos con su minuto. Los momentos y "Ver el video" abren YouTube en ese segundo. El video de brazos queda sin link hasta que el usuario lo pase.
 - Pruebas: e2e v53. Build versionCode 55.
+
+## 45.0 · FIERRO: nuevo nombre, logo, entrada animada y más de CBum
+
+- **Estudio de nombre (diciembre de 2026):**
+  - El espacio de apps de HYROX está saturado de "Rox" e "Hybrid": RoxFit, TrainRox, Roxya, ROX AI, Hybrid Flow, HYBRD, HybridWod, Hybrid Rockstar y Repz (socio oficial de HYROX).
+  - "Temple" ya existe ("Temple: Hybrid Training AI", competidor directo, y "Temple - AI Fitness"). "Forja" choca con "La Forja", app de un gimnasio de Guadalajara, y con ForgeX, FORGE y FitForge.
+  - **FIERRO** no apareció en las tiendas: la más parecida es "Fierce". Además es jerga del gym mexicano ("darle al fierro").
+  - **Pendiente antes de publicar:** buscar la marca en el IMPI (clases 9 y 41) y registrarla.
+- **Logo** (`brand/fierro_gen.py`, letras dibujadas a mano, sin fuentes de terceros):
+  - Hexágono con degradado limón y brillo, F en cursiva de acero cepillado y una chispa.
+  - Palabra FIERRO en bloques con chaflanes y cursiva de 12°.
+  - Archivos: `fierro-logo.svg/png`, `fierro-mark*.svg`, `fierro-palabra*.svg`, `fierro-1024.png` y `preview-icono.png`.
+  - Ícono adaptativo de Android dentro de la zona segura, logo del encabezado y versión rosa para el Modo Ella.
+- **Nombre:** se cambió "Mi Progreso" por **FIERRO** en todos los textos visibles, en el nombre de la app, en el reloj y en el portapapeles.
+  - Se conservan las claves internas (`miprogreso.v1`, el paquete `com.zoidan.progreso` y las copias de seguridad): los datos siguen al actualizar.
+- **Entrada animada** (`brand.css`):
+  - El hexágono se dibuja, la F entra de golpe, brilla la chispa y suben "FIERRO" y "DALE FIERRO".
+  - Dura 1.5 s, no bloquea toques y se omite con "reducir movimiento".
+- **Más de CBum** (`cbum.js`):
+  - "Sus 10 mejores ejercicios" en dos entrenos (tren superior y pierna).
+  - "Lo esencial para un físico estético" (hombro, brazo y femoral) con caminata inclinada como cardio (`cd6`).
+  - "Su día de espalda": activación escapular, jalón neutro cerrado, remo moderado, remo con pecho apoyado, máquina y curl en polea apretando.
+  - Indicaciones por ejercicio y por entreno, y principios: longevidad, rango con contexto, no todo al fallo, simplicidad y tempo.
+  - Nueva técnica: "Negativa lenta (tempo)".
+  - Nuevos ejercicios: "Remo con pecho apoyado (mancuernas)" y "Colgado en barra con retracción escapular".
+- Pruebas: e2e v54. Build versionCode 56.

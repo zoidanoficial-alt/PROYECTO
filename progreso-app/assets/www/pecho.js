@@ -1,5 +1,5 @@
 'use strict';
-/* Mi Progreso 17.0.1 · Ejercicios de pecho con peso libre.
+/* FIERRO 17.0.1 · Ejercicios de pecho con peso libre.
    Generado del archivo ejercicios_pecho_peso_libre.xlsx (24 ejercicios, ID PEC-001…PEC-024).
    Los que ya existían en la app conservan su nombre (para no romper tu historial) y reciben la ficha del
    archivo; los nuevos se suman al catálogo. Series, repeticiones y descanso son la referencia del archivo

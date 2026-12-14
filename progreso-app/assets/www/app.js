@@ -1,5 +1,5 @@
 'use strict';
-/* Mi Progreso 2.0 — lógica de la app. Contenido en data.js, estilos en styles.css. */
+/* FIERRO 2.0 — lógica de la app. Contenido en data.js, estilos en styles.css. */
 
 /* ------------------------------------------------------------------ *
  *  Utilidades
@@ -47,7 +47,7 @@ function snack(msg, action, fn, ms) {
   snack._t = setTimeout(hide, ms || 6000);
 }
 
-const APP_VERSION = '44.0';
+const APP_VERSION = '45.0';
 const bridge = window.AndroidBridge || null;
 function vibrate(ms) {
   try {
@@ -2666,7 +2666,7 @@ async function openGhostCamera() {
         stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing, width: { ideal: 1280 }, height: { ideal: 1706 } }, audio: false });
         video.srcObject = stream;
         video.style.transform = facing === 'user' ? 'scaleX(-1)' : 'none';
-      } catch (e) { toast('Sin permiso de cámara: actívalo en Ajustes → Apps → Mi Progreso'); }
+      } catch (e) { toast('Sin permiso de cámara: actívalo en Ajustes → Apps → FIERRO'); }
       setGhost();
     };
     const shoot = async () => {
@@ -2900,7 +2900,7 @@ function renderMore() {
     </div>
 
     <div class="card"><h2>Zona peligrosa</h2><button class="danger block" id="reset">Borrar todos los datos</button></div>
-    <p class="small muted" id="more-foot" style="text-align:center;margin-top:20px">Mi Progreso ${APP_VERSION} · sin anuncios y sin cuenta<br>Fotos de ejercicios: Free Exercise DB (dominio público)</p>`;
+    <p class="small muted" id="more-foot" style="text-align:center;margin-top:20px">FIERRO ${APP_VERSION} · sin anuncios y sin cuenta<br>Fotos de ejercicios: Free Exercise DB (dominio público)</p>`;
 
   $('#mo-export').onclick = openExport;
   const saveRe = () => { saveData(); renderMore(); };
@@ -2998,7 +2998,7 @@ function importBackup(ev) {
   r.onload = async () => {
     try {
       const obj = JSON.parse(r.result);
-      if (obj.app !== 'miprogreso' || !obj.data) throw new Error('No es una copia de Mi Progreso');
+      if (obj.app !== 'miprogreso' || !obj.data) throw new Error('No es una copia de FIERRO');
       const nPhotos = (obj.photos || []).length;
       if (!confirm(`Copia del ${obj.exportedAt ? obj.exportedAt.slice(0, 10) : '?'}: ${Object.keys(obj.data.days || {}).length} días, ${(obj.data.lifts || []).length} series, ${nPhotos} fotos.\n\nReemplazará los datos actuales. ¿Continuar?`)) return;
       localStorage.setItem(KEY, JSON.stringify(obj.data));

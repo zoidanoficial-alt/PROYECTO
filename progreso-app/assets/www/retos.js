@@ -1,5 +1,5 @@
 'use strict';
-/* Mi Progreso 15.0 · Retos de peso corporal (benchmarks).
+/* FIERRO 15.0 · Retos de peso corporal (benchmarks).
    Inspirados en lo que está documentado de la preparación de Tom Holland para Spider-Man
    (informe "El entrenamiento de Tom Holland para Spider-Man (2016–2026): qué está confirmado y
    qué no"): "Cindy" (AMRAP de 5 dominadas, 10 flexiones y 15 sentadillas) y la escalera de

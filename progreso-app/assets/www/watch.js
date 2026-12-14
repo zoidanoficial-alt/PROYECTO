@@ -1,10 +1,10 @@
 'use strict';
 /* =====================================================================
  *  28.0 · Mi reloj: Mi Fitness → Health Connect, pulso en vivo y control remoto
- *  Xiaomi no deja instalar apps en el Mi Watch ni dentro de Mi Fitness. Mi Progreso se conecta así:
+ *  Xiaomi no deja instalar apps en el Mi Watch ni dentro de Mi Fitness. FIERRO se conecta así:
  *   1) Health Connect: Mi Fitness escribe pulso, sueño, pulso en reposo, HRV, pasos y entrenos;
  *      la app los lee (Android 14+), sin internet y sin cuentas.
- *   2) Control remoto: el reloj controla la música del teléfono; Mi Progreso se presenta como
+ *   2) Control remoto: el reloj controla la música del teléfono; FIERRO se presenta como
  *      reproductor y play/pausa/siguiente manejan el temporizador HYROX.
  *   3) Pulso en vivo: perfil Bluetooth estándar (bandas de pecho y relojes que lo transmiten).
  * ===================================================================== */
@@ -90,7 +90,7 @@ const fromMiFitness = () => (wst().hcOrigins || []).some(p => /com\.mi\.health|c
 
 /* ---------- Control remoto desde el reloj ---------- */
 window.onWatchCmd = (c, at) => {
-  if (WATCH.testing) { WATCH.testing = false; wst().remoteOk = true; saveData(); toast('¡Tu reloj controla Mi Progreso!'); if (hasBridge('watchStop')) bridge.watchStop(); if ($('#wt-root')) wtRender(); return; }
+  if (WATCH.testing) { WATCH.testing = false; wst().remoteOk = true; saveData(); toast('¡Tu reloj controla FIERRO!'); if (hasBridge('watchStop')) bridge.watchStop(); if ($('#wt-root')) wtRender(); return; }
   if (typeof hxtCommand === 'function') hxtCommand(c, at || Date.now());
 };
 /** Toques que llegaron mientras la página estaba cerrada (con su hora real). */
@@ -120,20 +120,20 @@ function wtRender() {
     : st === 'checking' ? '<p class="small muted">Revisando Health Connect…</p>'
     : `<ol class="wt-steps">
         <li class="${fromMiFitness() ? 'ok' : ''}"><b>En Mi Fitness:</b> Perfil → Health Connect (o “Compartir datos”) → activa pulso, sueño y entrenos.<button class="secondary" id="wt-mif">Abrir Mi Fitness</button></li>
-        <li class="${st === 'granted' ? 'ok' : ''}"><b>En Mi Progreso:</b> permite leer esos datos.${st === 'granted' ? ' <span class="ev-ver ok"><i></i>Permitido</span>' : `<button id="wt-hcp">${st === 'partial' ? 'Completar permisos' : 'Dar permiso'}</button>`}</li>
+        <li class="${st === 'granted' ? 'ok' : ''}"><b>En FIERRO:</b> permite leer esos datos.${st === 'granted' ? ' <span class="ev-ver ok"><i></i>Permitido</span>' : `<button id="wt-hcp">${st === 'partial' ? 'Completar permisos' : 'Dar permiso'}</button>`}</li>
       </ol>
       ${w.hcOn ? `<p class="small">${w.hcSync ? 'Última sincronización: ' + new Date(w.hcSync).toLocaleString('es-MX', { hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short' }) : 'Aún sin sincronizar'}${w.hcOrigins.length ? ' · fuentes: ' + esc(w.hcOrigins.map(p => /mi\.health|xiaomi/.test(p) ? 'Mi Fitness' : p).join(', ')) : ''}</p>
         ${w.hcOn && w.hcSync && !fromMiFitness() ? '<p class="small muted">Aún no veo datos de Mi Fitness. Abre Mi Fitness y espera a que sincronice tu reloj.</p>' : ''}
         <div class="row" style="gap:8px"><button class="secondary" id="wt-sync" style="flex:1">Sincronizar ahora</button><button class="ghost" id="wt-hcs">Ajustes de Health Connect</button></div>` : ''}`;
   root.innerHTML = `<div class="hx-eyebrow">MI RELOJ</div><h3 style="margin-top:4px">Conecta tu reloj</h3>
-    <p class="small muted" style="margin-top:0">Xiaomi no permite instalar apps en el Mi Watch, así que Mi Progreso se conecta por tres vías. Todo se queda en tu teléfono.</p>
+    <p class="small muted" style="margin-top:0">Xiaomi no permite instalar apps en el Mi Watch, así que FIERRO se conecta por tres vías. Todo se queda en tu teléfono.</p>
     <div class="wt-sec"><div class="wt-h">${ico('activity', 20)}<b>1 · Datos de Mi Fitness</b></div>
       <p class="small">Sueño con fases, pulso, HRV, presión arterial y oxígeno en sangre. Alimentan tu recuperación y la tarjeta “Tu cuerpo hoy”; el pulso de cada sesión HYROX se agrega cuando el reloj sincroniza.</p>
-      <p class="small muted">Energía y estrés: Xiaomi no los comparte con ninguna app. Mi Progreso calcula los suyos con tu HRV, pulso y sueño.</p>${hcBlock}</div>
+      <p class="small muted">Energía y estrés: Xiaomi no los comparte con ninguna app. FIERRO calcula los suyos con tu HRV, pulso y sueño.</p>${hcBlock}</div>
     <div class="wt-sec"><div class="wt-h">${ico('play', 20)}<b>2 · Controlar el temporizador desde el reloj</b>${w.remoteOk ? '<span class="ev-ver ok"><i></i>Probado</span>' : ''}</div>
       <p class="small"><b>En tiempo real:</b> el cronómetro del reloj no se comunica con ninguna app, así que se usa el control de <b>música</b> de tu reloj: <b>▶/⏸</b> inicia o pausa, <b>⏭</b> marca la siguiente estación y <b>⏮</b> deshace. En la pantalla de música del reloj verás la estación y el tiempo.</p>
       ${native ? `<button class="${WATCH.testing ? 'secondary' : ''} block" id="wt-test">${WATCH.testing ? 'Esperando… toca ▶ o ⏭ en tu reloj' : 'Probar con mi reloj'}</button>` : '<p class="small muted">Disponible en la app de Android.</p>'}
-      <p class="small"><b>Desde el modo Entrenamiento del reloj:</b> inicia y para un entrenamiento en tu Mi Watch (carrera, HIIT o libre). Cuando Mi Fitness sincroniza, Mi Progreso te pregunta qué fue (1 km, estación o simulación) y lo registra con su pulso y sus vueltas. No es en vivo: llega minutos después.</p>
+      <p class="small"><b>Desde el modo Entrenamiento del reloj:</b> inicia y para un entrenamiento en tu Mi Watch (carrera, HIIT o libre). Cuando Mi Fitness sincroniza, FIERRO te pregunta qué fue (1 km, estación o simulación) y lo registra con su pulso y sus vueltas. No es en vivo: llega minutos después.</p>
       <p class="small muted">Si escuchas música con otra app, el control del reloj manejará la última que empezó a sonar: abre el temporizador después de poner tu música.</p></div>
     <div class="wt-sec"><div class="wt-h">${ico('heart-pulse', 20)}<b>3 · Pulso en vivo</b></div>
       <p class="small">Durante el temporizador ves tu pulso y tu zona en tiempo real. Funciona con bandas de pecho (Polar, Garmin, Coospo…) y con relojes que transmiten el pulso por Bluetooth.</p>
@@ -149,7 +149,7 @@ function wtRender() {
   on('wt-hci', () => bridge.hcInstall());
   on('wt-hcs', () => bridge.hcOpenSettings());
   on('wt-sync', () => hcSync(true).then(() => wtRender()));
-  on('wt-test', () => { if (WATCH.testing) { WATCH.testing = false; bridge.watchStop(); } else { WATCH.testing = true; bridge.watchStart('Toca ▶ en tu reloj', 'Prueba de Mi Progreso'); } wtRender(); });
+  on('wt-test', () => { if (WATCH.testing) { WATCH.testing = false; bridge.watchStop(); } else { WATCH.testing = true; bridge.watchStart('Toca ▶ en tu reloj', 'Prueba de FIERRO'); } wtRender(); });
   on('wt-scan', () => { WATCH.devices = []; bridge.hrScan(); wtRender(); });
   on('wt-forget', () => { wst().hrDev = null; saveData(); if (hasBridge('hrDisconnect')) bridge.hrDisconnect(); wtRender(); });
   on('wt-priv', openWatchPrivacy);
@@ -160,7 +160,7 @@ function wtRender() {
 function openWatchPrivacy() {
   openModal(`<h3>Tus datos de salud</h3>
     <ul class="comp-list">
-      <li>${ico('check', 16)}<span>Mi Progreso <b>solo lee</b> de Health Connect: pulso, pulso en reposo, HRV, sueño, pasos y entrenos. No escribe ni borra nada.</span></li>
+      <li>${ico('check', 16)}<span>FIERRO <b>solo lee</b> de Health Connect: pulso, pulso en reposo, HRV, sueño, pasos y entrenos. No escribe ni borra nada.</span></li>
       <li>${ico('check', 16)}<span>Se usan para tu recuperación diaria, el pulso de tus sesiones HYROX y tus decisiones de entrenamiento.</span></li>
       <li>${ico('check', 16)}<span>Todo se guarda en tu teléfono. No se envía a ningún servidor ni se comparte; no hay cuentas.</span></li>
       <li>${ico('check', 16)}<span>Si escribes un dato a mano, el del reloj no lo reemplaza.</span></li>

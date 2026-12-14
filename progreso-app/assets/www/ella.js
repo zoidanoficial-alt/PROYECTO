@@ -1,5 +1,5 @@
 'use strict';
-/* Mi Progreso 13.0 · Modo Ella 🎀
+/* FIERRO 13.0 · Modo Ella 🎀
    Dos ajustes independientes que el botón "Modo Ella" activa juntos:
    - look 'rosa': colores rosa y blanco, logo rosa, confeti de corazones y emojis en femenino.
    - sex 'f': textos en femenino, referencias de fuerza para mujer y perfil "mujer" al exportar.

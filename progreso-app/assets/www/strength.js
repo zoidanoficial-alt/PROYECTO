@@ -1,4 +1,4 @@
-/* Mi Progreso 11.0 · Fuerza general, objetivo de series semanal, ficha de técnica y
+/* FIERRO 11.0 · Fuerza general, objetivo de series semanal, ficha de técnica y
    celebración de récords. Todo se calcula con tus series registradas. */
 
 /* ------------------------------------------------------------------ *

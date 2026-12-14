@@ -1,6 +1,6 @@
 'use strict';
 /* =====================================================================
- *  44.0 · Aprende de los mejores: enseñanzas de Chris Bumstead llevadas a Mi Progreso
+ *  44.0 · Aprende de los mejores: enseñanzas de Chris Bumstead llevadas a FIERRO
  *  Fuente: el resumen con marcas de tiempo que el usuario sacó de dos videos de CBum
  *  (no se copian los videos: solo ideas de entrenamiento, con el link para verlos).
  *  - Dos entrenos listos para empezar: "Pecho y tríceps: pesado + 10×10" y "Brazos: día de bombeo".
@@ -18,13 +18,16 @@
   ['Extensión a un brazo en polea alta', 'triceps', 'a', 'triceps', 'polea', 1, 'triceps'],
   ['Extensión de tríceps declinada', 'triceps', 'a', 'triceps', 'manc', 1, 'triceps'],
   ['Curl predicador semipronado', 'biceps', 'a', 'curl', 'maq', 1, 'curl'],
-  ['Curl inverso con barra', 'biceps', 'a', 'curl', 'barra', 0, 'curl']
+  ['Curl inverso con barra', 'biceps', 'a', 'curl', 'barra', 0, 'curl'],
+  ['Remo con pecho apoyado (mancuernas)', 'espalda', 'c', 'remo', 'manc', 1, 'row'],
+  ['Colgado en barra con retracción escapular', 'espalda', 'a', 'jalon', 'fija', 1, 'pullup']
 ].forEach(([n, g, t, p, e, pf, icon]) => { if (!EX[n]) EX[n] = { g, t, p, e, pf: !!pf, icon }; });
 
 Object.assign(TECHNIQUES, {
   x10: { name: '10 × 10', short: '10×10', text: 'Diez series de 10 con el mismo peso y 60 s de descanso. Elige un peso con el que la primera serie te saldría de ~12 y la última caiga a ~8. Acércate a 10 en todas.' },
   mdrop: { name: 'Drop set mecánico', short: 'MEC', text: 'Sin cambiar el peso: empiezas en la postura más difícil (más estricta) y al llegar al fallo pasas a una más fuerte para sacar más reps. Ej.: extensión en polea sentado e inclinado atrás → de pie inclinado al frente.' },
   partial: { name: 'Pausa en ¼ de recorrido', short: '¼', text: 'Un cuarto de recorrido con una pausa corta en el punto que quieres enfatizar (estiramiento o contracción) antes de completar la rep.' },
+  tempo: { name: 'Negativa lenta (tempo)', short: 'TEMPO', text: 'Baja en 4 a 10 segundos o pausa en el estiramiento, sin inercia. Menos peso, más tensión real y conexión mente-músculo.' },
   tri: { name: 'Triserie', short: 'TRI', text: 'Tres ejercicios del mismo músculo seguidos, con ~10 s entre ellos, atacando distintos rangos y longitudes. Descansa al terminar los tres.' }
 });
 
@@ -53,6 +56,46 @@ const CB_VIDEOS = [
     ]
   }
 ];
+CB_VIDEOS.push(
+  {
+    id: 'cb-top10', yt: null, title: 'Sus 10 mejores ejercicios', src: 'Chris Bumstead · Top 10 (pásame el link para ligarlo)', wids: ['cb-w3', 'cb-w4'],
+    resumen: 'Del 10 al 1: gemelo de pie, press de hombro con mancuernas, remo con pecho apoyado, curl inclinado, rompecráneos declinado, sentadilla con barra, curl femoral tumbado, dominadas supinas, press inclinado y peso muerto. Repartidos en tren superior y pierna.',
+    momentos: [[24, '#10 Elevación de gemelos de pie'], [58, 'Rodillas bloqueadas y glúteo apretado: aísla el gemelo'], [77, 'El rango importa, pero depende del contexto'], [92, '#9 Press de hombros con mancuernas'], [139, 'Escápulas atrás y hombros abajo; sin abrir de más los codos'], [159, 'Longevidad: ajustar ángulos para cuidar las articulaciones'], [223, 'No todo al fallo absoluto'], [272, '#8 Remo con pecho apoyado: no engrosa la cintura'], [331, 'Protracción abajo y llevar los codos atrás'], [440, '#7 Curl inclinado: pausa abajo, sin balanceo'], [452, 'Estiramiento profundo por la extensión del hombro'], [475, 'Simplicidad y constancia sobre la parálisis por análisis'], [520, '#6 Rompecráneos declinado con mancuernas'], [708, '#5 Sentadilla trasera: isquio contra el gemelo'], [835, 'Apoyo para ganar estiramiento en el curl femoral'], [858, '#4 Curl femoral: controla la bajada'], [906, '#3 Dominadas supinas contra la postura encorvada'], [948, '#2 Press inclinado a ~35°'], [1081, '#1 Peso muerto convencional, con straps si cede el agarre']],
+    tips: [
+      ['Longevidad primero', 'Tras lesiones y cirugías ajusta ángulos: codos más cerrados y escápula controlada para seguir entrenando con los años.'],
+      ['El rango importa, con contexto', 'Un buen estiramiento es una herramienta poderosa, pero no hay una regla rígida: "depende" del objetivo y del momento.'],
+      ['No todo al fallo', 'No todas las series van al límite extremo ni a medias: la intensidad cambia con la fase (técnica vs. máxima exigencia).'],
+      ['Simple y constante', 'Ejecuta bien los básicos, adapta lo que necesites y sostenlo en el tiempo. Sin parálisis por análisis.'],
+      ['Press inclinado a 35°', 'Menos inclinación de la que muchos creen (no 45°), codos recogidos y escápulas atrás: estira el pectoral superior y cuida el hombro.'],
+      ['Femoral: la bajada es vital', 'Controla la excéntrica y calienta bien; él se desgarró un isquiotibial por ir rápido o en frío.']
+    ]
+  },
+  {
+    id: 'cb-esenciales', yt: null, title: 'Lo esencial para un físico estético', src: 'Chris Bumstead · básicos y estética (pásame el link para ligarlo)', wids: ['cb-w6'], cardio: 'cd6',
+    resumen: 'Primero los básicos (sentadilla, banca, peso muerto y press de hombro pesado). Luego lo que más se ve: hombro lateral para la X, femoral completo, braquial y cabeza larga del tríceps, y cardio que no se coma tus piernas.',
+    momentos: [[44, 'Sentadilla, banca y peso muerto: la base'], [57, 'Press de hombro pesado antes del aislamiento'], [59, 'Elevaciones laterales: hombro ancho, cintura que se ve más estrecha'], [122, 'Dorsales anchos y erectores gruesos'], [152, 'Cuida el core sin ensanchar la cintura'], [298, 'Curl femoral (parte baja) vs. peso muerto rumano (parte alta)'], [398, 'Tempo: negativas de 4 a 10 segundos'], [475, 'Braquial para llenar el hueco del brazo'], [503, 'Cabeza larga del tríceps: grosor y caída'], [849, 'Caminata inclinada: cardio sin sacrificar músculo']],
+    tips: [
+      ['Básicos antes que todo', 'Al empezar, sentadilla, banca y peso muerto semana a semana construyen la base de fuerza y técnica.'],
+      ['Femoral completo', 'El curl femoral (más flexión de rodilla) trabaja la parte baja; el peso muerto rumano (extensión de cadera), la parte alta.'],
+      ['Brazo que se ve grande', 'Braquial (curl martillo) para rellenar el hueco del codo y cabeza larga del tríceps (press francés) para el grosor.'],
+      ['Tempo sobre ego', 'Negativas de 4 a 10 segundos o pausas en el estiramiento, con tensión real. Si la inercia se roba el estímulo, baja el peso.'],
+      ['Cardio en definición', 'Caminata inclinada: suma gasto y pulsaciones sin desgastar tu recuperación ni tus piernas como el exceso de carrera.']
+    ]
+  },
+  {
+    id: 'cb-espalda', yt: null, title: 'Su día de espalda', src: 'Chris Bumstead · espalda (pásame el link para ligarlo)', wids: ['cb-w5'],
+    resumen: 'Activa la escápula antes de cargar, varía los agarres, usa remos con apoyo cuando quieras aislar sin la espalda baja, y aprieta cada rep del bíceps en polea.',
+    momentos: [[242, 'El apretón y la negativa antes que el ego'], [278, 'Baja el peso si la inercia se roba el estímulo'], [345, 'Jalón con agarre neutro cerrado: espalda media'], [364, 'Dead hang y encogimientos escapulares'], [384, 'Retraer, protraer y extender la escápula'], [428, 'Sentir qué zona trabajas: dorsal vs. espalda media'], [534, 'Remo con barra: moderado, cuida la zona lumbar'], [683, 'Remo con pecho apoyado y agarre neutro'], [817, 'Remo en máquina cargada con discos'], [1420, 'Curl en polea: aprieta como si flexionaras']],
+    tips: [
+      ['Activación escapular primero', 'Unos segundos de colgado y encogimientos escapulares antes de jalones y remos: sientes qué zona trabajas.'],
+      ['Agarres distintos', 'Jalón con agarre neutro cerrado para espalda media; el agarre ancho en pronación queda para otro día.'],
+      ['Remo libre, pero moderado', 'El remo con barra pide estabilidad y carga la zona lumbar: mantenlo moderado en vez de forzar el peso.'],
+      ['Aísla con apoyo', 'Si sientes la espalda baja, cambia a remo con pecho apoyado o en máquina: llevas la espalda al límite sin depender de la lumbar.'],
+      ['Apretón en el bíceps', 'En el curl en polea aprieta al máximo cada rep: fatiga rápida y conexión mente-músculo sin cargas extremas.']
+    ]
+  }
+);
+CB_VIDEOS.forEach(v => { if (!v.wids) v.wids = [v.wid]; });
 const CB_WORKOUTS = {
   'cb-w1': { name: 'Pecho y tríceps · pesado + 10×10', ex: [
     ['Press inclinado con mancuernas', 4, '8', 180], ['Chest press (máquina)', 10, '10', 60],
@@ -62,10 +105,21 @@ const CB_WORKOUTS = {
     ['Curl predicador semipronado', 2, '10–12', 10], ['Extensión de tríceps declinada', 2, '10–12', 60],
     ['Curl inverso con barra', 2, '12–15', 10], ['Press francés con cuerda en polea', 2, '12–15', 60],
     ['Curl inclinado con mancuernas', 2, '10–12', 10], ['Extensión de tríceps en polea', 2, '12–15', 60],
-    ['Curl en polea', 1, '30 (drop set)', 10], ['Extensión de tríceps (máquina)', 1, '30 (drop set)', 0]] }
+    ['Curl en polea', 1, '30 (drop set)', 10], ['Extensión de tríceps (máquina)', 1, '30 (drop set)', 0]] },
+  'cb-w3': { name: 'Top 10 · tren superior', ex: [
+    ['Press inclinado con mancuernas', 3, '8–10', 150], ['Remo con pecho apoyado (mancuernas)', 3, '8–12', 120], ['Press militar con mancuernas', 3, '8–10', 120],
+    ['Dominadas / chin-ups', 3, '6–10', 120], ['Curl inclinado con mancuernas', 3, '10–12', 75], ['Extensión de tríceps declinada', 3, '10–12', 75]] },
+  'cb-w4': { name: 'Top 10 · pierna', ex: [
+    ['Sentadilla con barra', 4, '6–8', 180], ['Peso muerto', 3, '5', 180], ['Curl femoral tumbado', 3, '10–12', 90], ['Elevación de talones de pie', 4, '10–15', 60]] },
+  'cb-w5': { name: 'Espalda de CBum', ex: [
+    ['Colgado en barra con retracción escapular', 2, '30–45 s', 60], ['Jalón al pecho', 3, '10–12', 90], ['Remo con barra', 3, '8–10', 120],
+    ['Remo con pecho apoyado (mancuernas)', 3, '10–12', 90], ['Remo sentado (máquina)', 3, '8–12', 90], ['Curl en polea', 3, '12–15', 60]] },
+  'cb-w6': { name: 'Estética: hombro, brazo y femoral', ex: [
+    ['Press militar con mancuernas', 3, '8–10', 120], ['Elevaciones laterales', 4, '12–15', 60], ['Curl femoral sentado', 3, '10–12', 90],
+    ['Peso muerto rumano', 3, '8–10', 120], ['Curl martillo', 3, '10–12', 60], ['Press francés', 3, '10–12', 75]] }
 };
 const CB_CUES = {
-  'Press inclinado con mancuernas': () => `Escápula atrás y fija. ${cbNeutralToday() ? 'Hoy agarre NEUTRO (palmas enfrentadas).' : 'Hoy agarre normal; la próxima, neutro.'}`,
+  'Press inclinado con mancuernas': () => `Banco a ~35°, codos recogidos y escápula atrás. ${cbNeutralToday() ? 'Hoy agarre NEUTRO (palmas enfrentadas).' : 'Hoy agarre normal; la próxima, neutro.'}`,
   'Chest press (máquina)': () => cbX10Txt('Chest press (máquina)'),
   'Press JM con barra': () => 'Triserie 1/3 · ~10 s y pasa a fondos en máquina',
   'Fondos en máquina sentado': () => 'Triserie 2/3 · ~10 s y pasa a press francés con cuerda',
@@ -73,14 +127,32 @@ const CB_CUES = {
   'Extensión a un brazo en polea alta': () => 'Superserie con face pull, sin descanso',
   'Face pull': () => 'Postura y escápulas: codos altos, aprieta atrás',
   'Curl predicador semipronado': () => 'Superserie con tríceps · pausa en ¼ de recorrido',
-  'Extensión de tríceps declinada': () => 'Codo hacia arriba para estirar más el tríceps',
+  'Extensión de tríceps declinada': () => 'Codos cerrados y hacia arriba: tensión constante y más estiramiento',
+  'Remo con pecho apoyado (mancuernas)': () => 'Protracción abajo y lleva los codos atrás como jalados por un hilo; agarre neutro',
+  'Press militar con mancuernas': () => 'Escápulas atrás, hombros abajo; empuja sin abrir de más los codos',
+  'Dominadas / chin-ups': () => 'Supinas: extensión completa arriba y buen estiramiento abajo',
+  'Sentadilla con barra': () => 'Baja hasta que el isquio toque el gemelo; rodillas siguen la punta de los pies',
+  'Peso muerto': () => 'Convencional; usa straps cuando el agarre ceda',
+  'Curl femoral tumbado': () => 'Bajada controlada (3–4 s) y calienta bien: aquí se desgarran isquios',
+  'Elevación de talones de pie': () => 'Rodillas bloqueadas y glúteo apretado para aislar el gemelo',
+  'Colgado en barra con retracción escapular': () => 'Cuelga y retrae / protrae la escápula: prepara la espalda',
+  'Jalón al pecho': () => 'Agarre neutro cerrado: enfoca la espalda media',
+  'Remo con barra': () => 'Moderado: si la zona lumbar trabaja de más, baja el peso',
+  'Remo sentado (máquina)': () => 'Pesado pero controlado: aprieta atrás un segundo',
+  'Elevaciones laterales': () => 'Hombro ancho para la X: sube controlado, sin impulso',
+  'Curl femoral sentado': () => 'Parte baja del femoral: bajada lenta',
+  'Peso muerto rumano': () => 'Parte alta del femoral: cadera atrás, espalda neutra',
+  'Curl martillo': () => 'Braquial: rellena el hueco del brazo',
+  'Press francés': () => 'Cabeza larga del tríceps: grosor y caída del brazo',
   'Curl inverso con barra': () => 'Antebrazo y agarre',
-  'Curl inclinado con mancuernas': () => 'Estiramiento profundo abajo y contrae desde ahí',
+  'Curl inclinado con mancuernas': () => 'Estiramiento profundo abajo, pausa breve y contrae sin balanceo',
   'Extensión de tríceps en polea': () => 'Drop set mecánico: sentado e inclinado atrás → de pie al frente',
   'Curl en polea': () => 'Drop set hasta llegar a 30 reps',
   'Extensión de tríceps (máquina)': () => 'Drop set hasta llegar a 30 reps'
 };
 
+const CB_CUES_W = { 'cb-w5': { 'Curl en polea': () => 'Aprieta al máximo cada rep, como si flexionaras' } };
+function cbCue(wid, ex) { const f = (CB_CUES_W[wid] && CB_CUES_W[wid][ex]) || CB_CUES[ex]; return f ? f() : ''; }
 /** ¿Toca agarre neutro hoy? Alterna por sesión del press inclinado. */
 function cbNeutralToday() { const n = new Set(DB.lifts.filter(l => l.ex === 'Press inclinado con mancuernas').map(l => l.sid || l.date)).size; return n % 2 === 1; }
 /** Peso del 10×10: el que te daría ~12 reps (1RM estimado / 1.4). */
@@ -134,27 +206,29 @@ const cbYtAt = (id, s) => `https://youtu.be/${id}?t=${s}`;
 const cbMmss = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 
 function openCbVideo(id, back) {
-  const V = CB_VIDEOS.find(v => v.id === id), W = CB_WORKOUTS[V.wid], mine = DB.workouts.find(x => x.cb === V.wid);
+  const V = CB_VIDEOS.find(v => v.id === id);
   openModal(`<div class="cb">
     <div class="hx-eyebrow">APRENDE DE LOS MEJORES</div><h3 style="margin:4px 44px 2px 0">${esc(V.title)}</h3><p class="small muted" style="margin:0 0 10px">${esc(V.src)}</p>
     <p class="cb-sum">${esc(V.resumen)}</p>
     ${V.yt ? `<a class="cb-yt" href="${cbYtAt(V.yt, 0)}">${ico('play', 18)}<span><b>Ver el video</b><small>Se abre en YouTube</small></span>${ico('chevron-right', 16)}</a>` : ''}
-    <div class="pn-hero"><small>EL ENTRENO</small><h2 style="font-size:20px">${esc(W.name)}</h2>
-      <ol class="pn-steps">${W.ex.map(e => `<li><b>${esc(e[0])}</b><span>${e[1]} × ${esc(e[2])}</span>${CB_CUES[e[0]] ? `<em class="cb-cue">${esc(CB_CUES[e[0]]())}</em>` : ''}</li>`).join('')}</ol>
-      <button class="block" id="cb-go">${ico('play', 18, 'lead')}Empezar este entreno</button>
-      <button class="secondary block" id="cb-add" style="margin-top:8px"${mine ? ' disabled' : ''}>${mine ? 'Ya está en Mis entrenos' : 'Agregar a Mis entrenos'}</button></div>
+    ${V.wids.map(wid => { const W = CB_WORKOUTS[wid], mine = DB.workouts.find(x => x.cb === wid); return `<div class="pn-hero"><small>${V.wids.length > 1 ? 'ENTRENO ' + (V.wids.indexOf(wid) + 1) + ' DE ' + V.wids.length : 'EL ENTRENO'}</small><h2 style="font-size:20px">${esc(W.name)}</h2>
+      <ol class="pn-steps">${W.ex.map(e => { const c = cbCue(wid, e[0]); return `<li><b>${esc(e[0])}</b><span>${e[1]} × ${esc(e[2])}</span>${c ? `<em class="cb-cue">${esc(c)}</em>` : ''}</li>`; }).join('')}</ol>
+      <button class="block" data-cbgo="${wid}">${ico('play', 18, 'lead')}Empezar este entreno</button>
+      <button class="secondary block" data-cbadd="${wid}" style="margin-top:8px"${mine ? ' disabled' : ''}>${mine ? 'Ya está en Mis entrenos' : 'Agregar a Mis entrenos'}</button></div>`; }).join('')}
+    ${V.cardio ? `<button class="kit-item cb-cardio" data-cbcardio="${V.cardio}">${ico('heart-pulse', 22)}<span class="grow"><b>Caminata inclinada</b><small>El cardio que recomienda en definición · 35 min</small></span>${ico('play', 16)}</button>` : ''}
     <div class="ds-h">Sus criterios</div>
     ${V.tips.map(([a, b]) => `<div class="pg-rec"><b>${esc(a)}</b><small>${esc(b)}</small></div>`).join('')}
     <details class="pn-more"><summary>Momentos del video · ${V.momentos.length}</summary><div class="cb-moms">${V.momentos.map(([s, t]) => V.yt ? `<a href="${cbYtAt(V.yt, s)}"><b>${cbMmss(s)}</b><span>${esc(t)}</span></a>` : `<div><b>${cbMmss(s)}</b><span>${esc(t)}</span></div>`).join('')}</div></details>
     <p class="small muted">Ideas de entrenamiento tomadas de un resumen del video; la app no copia ni guarda el video.</p>
     <button class="ghost block" id="cb-x">← Volver</button></div>`, m => {
-    $('#cb-go', m).onclick = () => cbStart(V.wid);
-    const a = $('#cb-add', m); if (a && !mine) a.onclick = () => { cbEnsureWorkout(V.wid); toast('Agregado a Mis entrenos'); openCbVideo(id, back); };
+    $$('[data-cbgo]', m).forEach(b => b.onclick = () => cbStart(b.dataset.cbgo));
+    $$('[data-cbadd]', m).forEach(b => { if (!b.disabled) b.onclick = () => { cbEnsureWorkout(b.dataset.cbadd); toast('Agregado a Mis entrenos'); openCbVideo(id, back); }; });
+    const cc = $('[data-cbcardio]', m); if (cc) cc.onclick = () => { closeModal(true); startWod(cc.dataset.cbcardio); };
     $('#cb-x', m).onclick = back || (() => closeModal());
   });
 }
 function cbCard() {
-  return `<div class="ds-h">Aprende de los mejores</div><div class="kit-list cb-list">${CB_VIDEOS.map(v => `<button class="kit-item" data-cbv="${v.id}">${ico('play', 22)}<span class="grow"><b>${esc(v.title)}</b><small>Chris Bumstead · ${CB_WORKOUTS[v.wid].ex.length} ejercicios</small></span>${ico('chevron-right', 16)}</button>`).join('')}</div>`;
+  return `<div class="ds-h">Aprende de los mejores</div><div class="kit-list cb-list">${CB_VIDEOS.map(v => `<button class="kit-item" data-cbv="${v.id}">${ico('play', 22)}<span class="grow"><b>${esc(v.title)}</b><small>Chris Bumstead · ${v.wids.map(w => CB_WORKOUTS[w].ex.length).reduce((a, b) => a + b, 0)} ejercicios${v.wids.length > 1 ? ' en ' + v.wids.length + ' entrenos' : ''}</small></span>${ico('chevron-right', 16)}</button>`).join('')}</div>`;
 }
 
 /* Integración: Plan → Gimnasio (termómetro + biblioteca) y avisos dentro de la sesión */
@@ -176,7 +250,7 @@ window.addEventListener('load', () => {
     const root = $('#view-train');
     if (root && w && w.cb && !$('.cb-sess', root)) {
       const ex = sessionExercises(s), cut = DB.profile.phase === 'definicion';
-      root.insertAdjacentHTML('afterbegin', `<details class="pn-more cb-sess"><summary>Indicaciones de CBum para hoy</summary><ul class="cb-cues">${ex.filter(e => CB_CUES[e[0]]).map(e => `<li><b>${esc(e[0])}</b><span>${esc(CB_CUES[e[0]]())}</span></li>`).join('')}</ul>${cut ? '<p class="pv-foot">Estás en definición: mantener tu fuerza ya es ganar. No persigas las marcas de semanas pasadas.</p>' : ''}</details>`);
+      root.insertAdjacentHTML('afterbegin', `<details class="pn-more cb-sess"><summary>Indicaciones de CBum para hoy</summary><ul class="cb-cues">${ex.filter(e => cbCue(w.cb, e[0])).map(e => `<li><b>${esc(e[0])}</b><span>${esc(cbCue(w.cb, e[0]))}</span></li>`).join('')}</ul>${cut ? '<p class="pv-foot">Estás en definición: mantener tu fuerza ya es ganar. No persigas las marcas de semanas pasadas.</p>' : ''}</details>`);
     }
     return r;
   };

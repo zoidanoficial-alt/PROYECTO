@@ -1,5 +1,5 @@
 'use strict';
-/* Mi Progreso 17.0 · Notificaciones (recordatorios locales).
+/* FIERRO 17.0 · Notificaciones (recordatorios locales).
    La app calcula la agenda de los próximos 7 días con tus datos y Android la dispara aunque la
    app esté cerrada (y la vuelve a programar si reinicias el teléfono). Cada vez que sales de la
    app la agenda se recalcula: si ya entrenaste, te pesaste o llegaste a tu meta de agua, ese aviso
@@ -81,7 +81,7 @@ function buildReminders(now) {
     const pend = (DB.commits || []).find(c => !commitDone(c, date));
     if (on('commits') && pend) add('commits', T.commits.time, '🤝 Tu compromiso de hoy', pend.title + '. Si hoy no sale, mañana sigue igual.', 'home');
     // Resumen semanal (domingo)
-    if (on('weekly') && parseDate(date).getDay() === 0) add('weekly', T.weekly.time, '📊 Tu semana en Mi Progreso', 'Mira lo que lograste esta semana y elige el plan de la siguiente.', 'progress');
+    if (on('weekly') && parseDate(date).getDay() === 0) add('weekly', T.weekly.time, '📊 Tu semana en FIERRO', 'Mira lo que lograste esta semana y elige el plan de la siguiente.', 'progress');
     // Ciclo: discreto por privacidad (se ve en la pantalla bloqueada)
     if (on('cycle') && DB.profile.cycleOn && DB.profile.cycleConsent && typeof cycStats === 'function') {
       const st = cycStats();

@@ -1,5 +1,5 @@
 /* =====================================================================
- *  25.0 · Laboratorio HYROX dentro de Mi Progreso
+ *  25.0 · Laboratorio HYROX dentro de FIERRO
  *  Evaluación por partes, 8 estaciones, running fresco y bajo fatiga (RDI),
  *  índice interno (HPI) con calidad de datos, cuello de botella, predictor
  *  con rango y "¿Y si…?", estrategia de carrera y la misión de hoy.
@@ -97,7 +97,7 @@ function hxFatigue() {
 const HX_WEIGHTS = { run: 25, st: 25, str: 15, fat: 15, race: 10, rec: 10 };
 const HX_PILLAR = { run: 'Motor de running', st: 'Estaciones', str: 'Fuerza', fat: 'Resistencia a la fatiga', race: 'Ejecución de carrera', rec: 'Recuperación y constancia' };
 function hxStrength() {
-  // Fuerza relativa con lo que ya registras en Mi Progreso (sentadilla y peso muerto, e1RM / peso).
+  // Fuerza relativa con lo que ya registras en FIERRO (sentadilla y peso muerto, e1RM / peso).
   const bw = currentWeight();
   if (!bw) return null;
   const best = re => DB.lifts.filter(l => re.test(l.ex) && l.r && l.r <= 12 && l.date >= addDays(todayStr(), -90)).reduce((a, l) => Math.max(a, l.w * (1 + l.r / 30)), 0);

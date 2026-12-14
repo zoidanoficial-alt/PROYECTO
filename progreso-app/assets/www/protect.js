@@ -1,5 +1,5 @@
 'use strict';
-/* Mi Progreso 24.0 · Principios aplicados a tus datos.
+/* FIERRO 24.0 · Principios aplicados a tus datos.
    1. Protección del rendimiento en definición: no asume que hay que bajar pesos ni sumar cardio. Observa
       rendimiento (fuerza estimada por ejercicio), esfuerzo y recuperación (sueño, energía, dolor, check-ins,
       ritmo de pérdida de peso) y solo sugiere cambios cuando la tendencia es preocupante.

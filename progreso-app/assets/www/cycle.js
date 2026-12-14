@@ -1,4 +1,4 @@
-/* Mi Progreso 9.0 · Ciclo menstrual conectado con el entrenamiento (opcional).
+/* FIERRO 9.0 · Ciclo menstrual conectado con el entrenamiento (opcional).
    Principios: responder a los datos y preferencias de la usuaria, no a estereotipos;
    nunca bajar la exigencia solo por la fase; mostrar la incertidumbre; no diagnosticar.
    Los datos viven solo en el teléfono. */

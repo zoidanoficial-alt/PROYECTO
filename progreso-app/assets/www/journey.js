@@ -1,4 +1,4 @@
-/* Mi Progreso 8.0 · Tu camino: etapas, agenda flexible, modo mantenimiento, actividades,
+/* FIERRO 8.0 · Tu camino: etapas, agenda flexible, modo mantenimiento, actividades,
    compromisos, lo que te funciona, misiones por ejercicio, dolor, entorno (gym/casa/hotel),
    niveles por trayectoria e historia personal. Todo local y sin castigar los descansos. */
 

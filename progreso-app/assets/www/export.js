@@ -223,7 +223,7 @@ async function makePdf(R, opts) {
   doc.setTextColor(...CYAN); doc.setFont('helvetica', 'bold'); doc.setFontSize(20);
   doc.text('Reporte de progreso', M, 16);
   doc.setFont('helvetica', 'normal'); doc.setFontSize(11); doc.setTextColor(238, 246, 247);
-  doc.text(`${p.name ? p.name + ' · ' : ''}${longDate(R.from)} a ${longDate(R.to)} · Mi Progreso`, M, 25);
+  doc.text(`${p.name ? p.name + ' · ' : ''}${longDate(R.from)} a ${longDate(R.to)} · FIERRO`, M, 25);
   doc.setTextColor(17); y = 44;
 
   const h2 = txt => {
@@ -342,7 +342,7 @@ async function makePdf(R, opts) {
   para('Glosario: RIR = repeticiones en reserva (0 = fallo). RPE = 10 - RIR. 1RM estimado = peso × (1 + reps/30). Serie efectiva = serie de trabajo con RIR de 3 o menos. Media de 7 días = promedio del peso de los últimos 7 días.');
 
   const pages = doc.getNumberOfPages();
-  for (let i = 1; i <= pages; i++) { doc.setPage(i); doc.setFontSize(8); doc.setTextColor(...GRAY); doc.text(`Mi Progreso · página ${i} de ${pages}`, W / 2, 292, { align: 'center' }); }
+  for (let i = 1; i <= pages; i++) { doc.setPage(i); doc.setFontSize(8); doc.setTextColor(...GRAY); doc.text(`FIERRO · página ${i} de ${pages}`, W / 2, 292, { align: 'center' }); }
   return new Uint8Array(doc.output('arraybuffer'));
 }
 

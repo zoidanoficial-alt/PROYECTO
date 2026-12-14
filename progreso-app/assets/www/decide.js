@@ -1,5 +1,5 @@
 'use strict';
-/* Mi Progreso 20.0 · Los datos se convierten en decisiones.
+/* FIERRO 20.0 · Los datos se convierten en decisiones.
    - Cada ejercicio responde tres cosas: esto hiciste, esto has mejorado y este es tu siguiente objetivo.
    - El primer entreno es guiado: qué ejercicio toca, cómo se hace, cuánto descansar y cuándo terminaste.
    - En días de descanso la misión es recuperar, no ir al gimnasio.
@@ -252,7 +252,7 @@ function usageReport() {
   const since = m.since, back = n => m.days.some(d => d > since && daysBetween(since, d) <= n);
   const firstDone = m.ev.session_done && m.ev.session_done.first, onb = m.ev.onboarded && m.ev.onboarded.first;
   return {
-    app: 'Mi Progreso', version: APP_VERSION, nivel: userLevel(), etapa: p.stage || null, dias_meta: p.weeklyTarget || null, minutos: p.minutes || null,
+    app: 'FIERRO', version: APP_VERSION, nivel: userLevel(), etapa: p.stage || null, dias_meta: p.weeklyTarget || null, minutos: p.minutes || null,
     desde: since, dias_con_uso: m.days.length, volvio_dia_1: back(1), volvio_semana_1: m.days.some(d => { const k = daysBetween(since, d); return k >= 2 && k <= 7; }),
     entrenos_empezados: ev('session_start'), entrenos_terminados: ev('session_done'), entrenos_cancelados: ev('session_exit'), descansos_hechos: ev('rest_done'),
     horas_hasta_primer_entreno: firstDone && onb ? Math.round((firstDone - onb) / 36e5 * 10) / 10 : null,
@@ -275,7 +275,7 @@ function bindFeedbackCard(root) {
     const txt = JSON.stringify(usageReport(), null, 2), name = `miprogreso_reporte_${todayStr()}.json`;
     let uri = null;
     try { uri = saveBinary(name, 'application/json', new TextEncoder().encode(txt)); } catch (e) {}
-    if (uri && bridge && bridge.shareFile) bridge.shareFile(uri, 'application/json', 'Reporte de uso de Mi Progreso');
+    if (uri && bridge && bridge.shareFile) bridge.shareFile(uri, 'application/json', 'Reporte de uso de FIERRO');
     else if (navigator.clipboard) navigator.clipboard.writeText(txt).then(() => toast('Reporte copiado: pégalo en un mensaje'), () => toast('Reporte descargado'));
   };
 }

@@ -1,4 +1,4 @@
-/* Mi Progreso 12.0 · Running: GPS con parciales, guía por voz, récords, historial,
+/* FIERRO 12.0 · Running: GPS con parciales, guía por voz, récords, historial,
    GPX (importar/exportar) y la pantalla de carrera. Los datos de cada carrera van en DB.runs;
    la ruta completa en IndexedDB para no llenar el almacenamiento principal. */
 
@@ -56,7 +56,7 @@ function attachGps() {
   if (navigator.geolocation && RUN.watch == null) {
     RUN.watch = navigator.geolocation.watchPosition(
       p => ingestPoint({ lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy, t: p.timestamp || Date.now() }),
-      e => { RUN.gpsError = e.code === 1 ? 'Permiso de ubicación denegado. Actívalo en Ajustes → Apps → Mi Progreso → Permisos.' : 'Buscando señal GPS…'; renderRunLive(); },
+      e => { RUN.gpsError = e.code === 1 ? 'Permiso de ubicación denegado. Actívalo en Ajustes → Apps → FIERRO → Permisos.' : 'Buscando señal GPS…'; renderRunLive(); },
       { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 });
   }
 }
@@ -214,7 +214,7 @@ function runFromGpx(text) {
 async function exportGpx(id) {
   const r = DB.runs.find(x => x.id === id), pts = await trackStore.get(id).catch(() => null);
   if (!r || !pts || !pts.length) { toast('Esta carrera no tiene ruta guardada'); return; }
-  const gpx = `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Mi Progreso" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>${esc(r.title)}</name><type>running</type><trkseg>${pts.map(p => `<trkpt lat="${p[0]}" lon="${p[1]}"><time>${new Date(r.start + p[2] * 1000).toISOString()}</time></trkpt>`).join('')}</trkseg></trk></gpx>`;
+  const gpx = `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="FIERRO" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>${esc(r.title)}</name><type>running</type><trkseg>${pts.map(p => `<trkpt lat="${p[0]}" lon="${p[1]}"><time>${new Date(r.start + p[2] * 1000).toISOString()}</time></trkpt>`).join('')}</trkseg></trk></gpx>`;
   const name = 'carrera-' + r.date + '.gpx';
   if (bridge && bridge.saveFile) { if (bridge.saveFile(name, gpx)) toast('GPX guardado en Descargas/MiProgreso'); return; }
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([gpx], { type: 'application/gpx+xml' })); a.download = name; document.body.appendChild(a); a.click(); a.remove();

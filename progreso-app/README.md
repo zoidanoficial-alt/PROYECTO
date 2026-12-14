@@ -1,4 +1,4 @@
-# Mi Progreso 20.0 (app Android)
+# FIERRO (antes Mi Progreso)
 
 > Para evaluarla o adquirirla, ver `venta/00-LEEME.md`. El historial técnico por versión está en `docs/AUDITORIA-v12.md`.
 

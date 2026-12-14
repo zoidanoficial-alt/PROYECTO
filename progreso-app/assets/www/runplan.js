@@ -1,4 +1,4 @@
-/* Mi Progreso 12.0 · Planes de running, planificación de carrera, siguiente sesión con su
+/* FIERRO 12.0 · Planes de running, planificación de carrera, siguiente sesión con su
    misión, recomendaciones según historial y coordinación con la fuerza.
    Reglas de seguridad: el volumen semanal sube como máximo 10 %, una semana de descarga cada
    4 y reducción antes de la carrera. Nunca se recuperan sesiones perdidas acumulándolas. */

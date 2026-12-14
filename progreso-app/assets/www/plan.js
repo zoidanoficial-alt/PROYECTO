@@ -160,6 +160,7 @@ const WODS = {
     { id: 'cd2', n: 'Intervalos 4 × 4', type: 'intervals', b: [['Calentamiento suave', '10min'], ['Fuerte (85–95 % FC máx.)', '4min'], ['Suave', '3min'], ['Fuerte (85–95 % FC máx.)', '4min'], ['Suave', '3min'], ['Fuerte (85–95 % FC máx.)', '4min'], ['Suave', '3min'], ['Fuerte (85–95 % FC máx.)', '4min'], ['Vuelta a la calma', '5min']], why: 'El protocolo 4 × 4 sube el VO₂máx (Helgerud 2007).' },
     { id: 'cd3', n: '20/10 × 8', type: 'intervals', rounds: 8, b: [['Máximo esfuerzo', '20s'], ['Descanso', '10s']], why: '4 minutos muy intensos (Tabata 1996). Calienta 10 min antes.' },
     { id: 'cd4', n: 'Contrarreloj 5 km', type: 'fortime', cap: 40, b: [['5 km en bici, caminadora o remo', '5 km']], why: 'Tu marca de referencia: repítela cada 4 semanas.' },
+    { id: 'cd6', n: 'Caminata inclinada', type: 'intervals', b: [['Calentamiento: caminata plana', '5min'], ['Caminadora a 10–12 % · 5–5.5 km/h (sin agarrarte)', '25min'], ['Vuelta a la calma', '5min']], why: 'Cardio de bajo impacto para definición: suma gasto sin comerse tu recuperación ni tus piernas (Chris Bumstead).' },
     { id: 'cd5', n: 'Pirámide 1-2-3-2-1', type: 'intervals', b: [['Calentamiento', '8min'], ['Fuerte', '1min'], ['Suave', '1min'], ['Fuerte', '2min'], ['Suave', '2min'], ['Fuerte', '3min'], ['Suave', '2min'], ['Fuerte', '2min'], ['Suave', '1min'], ['Fuerte', '1min'], ['Vuelta a la calma', '5min']], why: 'Cambios de ritmo: umbral y recuperación activa.' }
   ],
   yoga: [

@@ -1,5 +1,5 @@
 'use strict';
-/* Mi Progreso 21.0 · Fisicoculturismo para competir.
+/* FIERRO 21.0 · Fisicoculturismo para competir.
    - Programas listos para elegir y empezar, inspirados en lo que se ha publicado de cómo entrenaban
      Arnold Schwarzenegger (Golden Six, Arnold split nivel I y su volumen de competencia de los 70)
      y Chris Bumstead (rotación 3-1-3-1 de su preparación 2023 para el Olympia).

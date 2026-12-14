@@ -1,5 +1,5 @@
 'use strict';
-/* Mi Progreso 22.0 · Kit del competidor de fisicoculturismo.
+/* FIERRO 22.0 · Kit del competidor de fisicoculturismo.
    - Sesiones de CBUM: entrenamientos concretos de sus videos y newsletter (orden real de ejercicios y técnicas),
      para "entrenar como él hoy"; y dos rotaciones completas (preparación 2023 y off-season 2024).
    - Poses obligatorias por categoría y federación, con modo práctica cronometrado.

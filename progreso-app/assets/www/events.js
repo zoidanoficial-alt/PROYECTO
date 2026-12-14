@@ -549,7 +549,7 @@ function openEvResult(e) {
 /* ---------- Exportar y compartir ---------- */
 function evIcs(e) {
   const d = x => x.replace(/-/g, ''), end = addDays(e.endDate || e.startDate, 1);
-  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//HYROX LAB//Mi Progreso//ES', 'BEGIN:VEVENT', 'UID:' + e.id + '@miprogreso', 'DTSTAMP:' + new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z',
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//HYROX LAB//FIERRO//ES', 'BEGIN:VEVENT', 'UID:' + e.id + '@miprogreso', 'DTSTAMP:' + new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z',
     'DTSTART;VALUE=DATE:' + d(e.startDate), 'DTEND;VALUE=DATE:' + d(end), 'SUMMARY:' + e.eventName.replace(/[,;]/g, ' '), 'LOCATION:' + [e.venue, e.city, e.country].filter(Boolean).join(' - '),
     'DESCRIPTION:' + ((EV_VER[e.verificationStatus] || EV_VER.unconfirmed)[0] + '. ' + (e.officialEventUrl || e.sourceUrl || '')).replace(/[,;]/g, ' '), 'END:VEVENT', 'END:VCALENDAR'];
   try { saveBinary(e.id + '.ics', 'text/calendar', new TextEncoder().encode(lines.join('\r\n'))); toast('Archivo de calendario guardado: ábrelo para agregarlo'); } catch (err) { toast('No se pudo crear el archivo'); }

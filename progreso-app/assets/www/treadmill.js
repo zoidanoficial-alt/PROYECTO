@@ -1,5 +1,5 @@
 'use strict';
-/* Mi Progreso 14.0 · Caminadora (sin GPS).
+/* FIERRO 14.0 · Caminadora (sin GPS).
    Pensado para las caminadoras Matrix de Planet Fitness México: rango de 0.8–20 km/h y 0–15 % de
    inclinación (ficha de la Matrix Endurance, el modelo más probable; la marca está confirmada, el
    modelo no). La distancia se calcula con la velocidad que marcas × el tiempo; al terminar puedes

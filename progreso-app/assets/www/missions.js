@@ -1,4 +1,4 @@
-/* Mi Progreso 12.0 · Motor de misiones personales y gamificación sana.
+/* FIERRO 12.0 · Motor de misiones personales y gamificación sana.
    Cada misión tiene objetivo, criterio de éxito y por qué. Si la recuperación lo pide, la
    misión cambia a una alternativa suave. Nada premia entrenar de más. */
 

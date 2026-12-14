@@ -1,5 +1,5 @@
 'use strict';
-/* Mi Progreso 17.0.1 · "Fácil de usar".
+/* FIERRO 17.0.1 · "Fácil de usar".
    Respuesta al primer feedback de usuarios ("es un laberinto", "no motiva"):
    - Modo Ella a un toque desde la cabecera de Inicio.
    - Una sola tarjeta "Tu rutina" en Entreno: ves tus días, empiezas, cambias o editas sin buscar.

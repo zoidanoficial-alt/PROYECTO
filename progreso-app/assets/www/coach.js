@@ -1,4 +1,4 @@
-/* Mi Progreso 7.0 · Coach: chequeo de recuperación, plan de hoy, análisis de progreso,
+/* FIERRO 7.0 · Coach: chequeo de recuperación, plan de hoy, análisis de progreso,
    simulador de metas, retos semanales y resumen de sesión. Todo se calcula con tus
    datos guardados; cada recomendación dice qué datos la sustentan. */
 
