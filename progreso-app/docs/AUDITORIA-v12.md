@@ -1519,3 +1519,24 @@ Se integra el método que compartió un atleta con experiencia en HYROX: "sé el
 - **Accesos:** Plan → HYROX ("Rutina por pesos", con semana, fase y versión) y los botones de lunes y jueves de la semana tipo del Proyecto.
 - **Corrección:** una constante `LB` repetida rompía la carga de la app; se renombró a `HR_LB`.
 - Pruebas: e2e v52. Build versionCode 54.
+
+## 44.0 · Aprende de los mejores: enseñanzas de Chris Bumstead
+
+Fuente: el resumen con marcas de tiempo que el usuario sacó de dos videos de CBum. No se descargaron videos: desde la nube YouTube bloquea las descargas ("confirma que no eres un robot") y su servidor de video no está permitido en la red de la sesión.
+
+- **Nuevos ejercicios:** Press JM con barra, Fondos en máquina sentado, Press francés con cuerda en polea, Extensión a un brazo en polea alta, Extensión de tríceps declinada, Curl predicador semipronado y Curl inverso con barra.
+- **Nuevas técnicas:** 10 × 10, Drop set mecánico, Pausa en ¼ de recorrido y Triserie.
+- **"Pecho y tríceps · pesado + 10×10":**
+  - Press inclinado con mancuernas 4 × 8 (180 s), chest press 10 × 10 (60 s).
+  - Triserie de tríceps: JM press → fondos en máquina → press francés con cuerda.
+  - Superserie final: extensión a un brazo + face pull.
+- **"Brazos · día de bombeo":** superseries bíceps/tríceps de 2 series y cierre con drop sets hasta 30 reps.
+- **10 × 10:** el peso sugerido es el 1RM estimado ÷ 1.4 (~12 reps en la primera serie y ~8 en la última). Si no hay historial del ejercicio, usa tu press de banca con −10 %.
+- **Termómetro de fuerza:**
+  - Compara tus 3 ejercicios más frecuentes: mejor 1RM estimado de los últimos 10 días contra los 25 anteriores.
+  - Si cae 6 % o más, avisa en Plan → Gimnasio.
+  - En definición con el peso estancado propone un día de recarga (más carbohidratos, mismas proteínas) o un descanso extra.
+- **Agarre neutro alterno** en el press inclinado: una sesión sí, otra no.
+- **En la sesión:** "Indicaciones de CBum para hoy", plegable. En definición añade "mantener tu fuerza ya es ganar".
+- **Ficha de cada video:** resumen, entreno con indicaciones, criterios y momentos con su minuto. Los momentos y "Ver el video" abren YouTube en ese segundo. El video de brazos queda sin link hasta que el usuario lo pase.
+- Pruebas: e2e v53. Build versionCode 55.
