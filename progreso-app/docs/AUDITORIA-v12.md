@@ -1572,3 +1572,10 @@ Fuente: el resumen con marcas de tiempo que el usuario sacó de dos videos de CB
 - Fichas nuevas `cb-pecho2` / `cb-w7` y `cb-brazo2` / `cb-w8`; 4 ejercicios nuevos en el catálogo; técnica `squeeze` (apretón 2 s + bajada en 4 s).
 - Contador dentro de la sesión (`cbTempo`): APRIETA 2-1 → BAJA 4-3-2-1 por rep, con vibración y conteo de reps. No guarda nada.
 - Prueba v55. Regresión corrida: v9 v10 v22 v50 v53 v54 persist, nutrición y ovf 320/393, todo OK. La batería completa no se corrió.
+
+## 45.2 · Versión navideña
+- `navidad.js` / `navidad.css`. Se prende sola del 1 de diciembre al 6 de enero; Perfil → "Modo navideño" cambia entre Automático, Siempre y Apagado (`DB.profile.xmas`).
+- Nieve ligera (22 copos, sin animación si el sistema pide menos movimiento), gorro sobre el logo, entrada con "FELIZ NAVIDAD" y acento rojo.
+- Inicio: tarjeta "12 días de FIERRO" con cuenta regresiva a Nochebuena y 12 esferas; cuenta días activos (entreno, actividad o carrera) del 1 dic al 6 ene. Al llegar a 12 sale el logro una sola vez por temporada (`DB.profile.xmasDone`).
+- WOD navideño `xm1` (escalera 12 → 1) en CrossFit.
+- Prueba v56. Regresión: v9 v10 v22 v41 v50 v53 v55 persist y ovf 320/393/360 OK con el modo encendido. La batería completa no se corrió.
