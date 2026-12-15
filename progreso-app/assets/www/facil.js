@@ -332,7 +332,7 @@ function exDefaults(name) {
 /* ---------- Guía de 3 pasos (una sola vez) ---------- */
 function openGuide() {
   const S = [
-    ['🎯', 'Hoy: una sola cosa', 'En <b>Hoy</b> ves tu objetivo y tu misión del día. Un toque en <b>Empezar entrenamiento</b> y la app te guía serie por serie.'],
+    ['🎯', 'Hoy: una sola cosa', 'En <b>Hoy</b> ves tu objetivo y tu misión del día. Un toque en <b>Empezar</b> y la app te guía serie por serie.'],
     ['📈', 'Qué vas a conseguir', 'Cada misión te dice qué logras al terminarla. ' + (typeof isBeginner === 'function' && isBeginner() ? 'En <b>Tu camino</b> ves tu siguiente hito: al avanzar se desbloquean tus récords y estadísticas.' : 'Tus tendencias y récords están en <b>Progreso</b>.')],
     ['📋', 'Plan: tu rutina', 'En <b>Plan</b> está tu rutina. Toca un día para verlo, <b>Cambiar</b> para elegir otra o <b>Crear mi rutina en 3 pasos</b>.'],
     ['🧭', 'Explorar, cuando quieras', 'Nutrición, running, retos y ajustes viven en <b>Explorar</b>. Ahí también eliges <b>Principiante</b> o <b>Avanzado</b>, y el botón de arriba activa Modo Ella.']

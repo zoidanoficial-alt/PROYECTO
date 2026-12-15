@@ -103,6 +103,8 @@ public class MainActivity extends Activity {
         s.setGeolocationEnabled(true);
         // Open Food Facts pide identificar la app en cada consulta (solo nombre, sin datos del usuario).
         s.setUserAgentString(s.getUserAgentString() + " FIERRO-Android");
+        // 46.7: respeta la letra grande del sistema, pero con tope (115 %) para que el diseño no se rompa.
+        s.setTextZoom(Math.max(85, Math.min(115, Math.round(getResources().getConfiguration().fontScale * 100))));
 
         tts = new TextToSpeech(this, new TextToSpeech.OnInitListener() {
             @Override

@@ -1705,3 +1705,19 @@ Fuente: el resumen con marcas de tiempo que el usuario sacó de dos videos de CB
   - Teléfono nuevo: pausa, restaurar con basura al final del archivo.
   - Aviso de archivo local; overflow a 320.
 - **Sin probar:** el selector y la escritura real en Google Drive o Dropbox de un teléfono. En particular, falta comprobar que Drive conserva el permiso y acepta sobrescribir.
+
+## 46.7 · Pulido de interfaz (primera pasada)
+- Causa principal de que "se salgan los títulos" en el teléfono: el WebView agranda el texto según la letra del sistema (`textZoom` = `fontScale`), y las pruebas siempre se habían hecho al 100 %.
+  - Ahora se respeta con tope: `setTextZoom` queda entre 85 % y 115 %.
+  - Nueva auditoría `tests/e2e/textaudit.mjs <ancho> <zoom> [shots]`. Detecta texto cortado, botones o etiquetas cortos partidos, títulos con una palabra sola en la última línea y texto fuera de su caja.
+- `ui.css` (se carga al final):
+  - `text-wrap: balance` en títulos y botones, y `pretty` en párrafos.
+  - Los encabezados de sección con nota a la derecha mandan la nota al siguiente renglón en lugar de partir el título.
+  - Tarjetas de cifras del perfil más parejas.
+  - La nieve navideña va detrás del contenido y más tenue (antes parecían manchas sobre el texto).
+- Barra inferior:
+  - Ícono y nombre siempre visibles (antes solo el activo tenía nombre).
+  - 6 secciones: Hoy, Plan, HYROX, Comida, Progreso, Perfil. Logros sale de la barra; sigue en Perfil y en el inicio, y al abrirlo se ilumina Perfil.
+- Botón +: se esconde mientras tapa un botón o un campo y vuelve al hacer scroll (`ui.js`).
+- El botón del inicio dice "Empezar" (antes "Empezar entrenamiento", que se partía en dos líneas).
+- Logo personal de HYROX en la barra: ajustado para el estado activo y para que no se corte a 360 px.

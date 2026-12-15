@@ -1,0 +1,55 @@
+/* =====================================================================
+ *  46.7 · Pulido de interfaz (se carga al final: manda sobre lo anterior).
+ *  Problemas que corrige, vistos con letra del sistema agrandada:
+ *  - barra inferior solo con íconos → íconos con nombre siempre visible
+ *  - títulos que dejan una palabra sola en la última línea
+ *  - encabezados de sección partidos en dos columnas
+ *  - nieve navideña encima del texto (parecían manchas)
+ *  - botón + tapando los botones principales (ver ui.js)
+ * ===================================================================== */
+
+/* ---------- Texto: cortes de línea limpios ---------- */
+h1, h2, h3, h4, .ds-h, .hx-eyebrow, .eyebrow, summary, .kit-item b, .card h2, .fl-ed b, .cbk-item b { text-wrap: balance; }
+p, li, small, .small { text-wrap: pretty; }
+button, .chip-btn { text-wrap: balance; }
+h1, h2, h3 { overflow-wrap: anywhere; hyphens: manual; }
+
+/* Encabezado de sección con nota a la derecha: si no cabe, la nota baja de renglón (antes partía el título) */
+.ds-h { flex-wrap: wrap; row-gap: 2px; }
+.ds-h-r { text-align: right; }
+
+/* Tarjetas de cifras del perfil: etiqueta compacta, alturas parejas */
+.pf-stats > div { display: flex; flex-direction: column; justify-content: flex-start; }
+.pf-stats small { display: block; line-height: 1.25; text-wrap: balance; }
+
+/* ---------- Barra inferior: ícono + nombre en todas ---------- */
+nav.tabs { display: flex; gap: 0; padding: 6px 4px env(safe-area-inset-bottom); }
+nav.tabs button, nav.tabs button.on {
+  flex: 1 1 0; min-width: 0; flex-direction: column; gap: 3px; padding: 4px 0 2px;
+  background: transparent; box-shadow: none; border-radius: 12px;
+}
+nav.tabs button[hidden] { display: none; }
+nav.tabs button svg { width: 22px; height: 22px; padding: 4px 14px; box-sizing: content-box; border-radius: 99px; transition: background .2s; }
+nav.tabs button .tl, nav.tabs button.on .tl {
+  display: block; max-width: 100%; padding: 0 1px; font-size: 10.5px; font-weight: 600; letter-spacing: -.01em; line-height: 1.15;
+  white-space: nowrap; overflow: hidden; text-overflow: clip;
+}
+nav.tabs button.on { color: var(--accent); }
+nav.tabs button.on svg { background: var(--accent-soft, rgba(198, 244, 50, .16)); }
+nav.tabs button.on .tl { font-weight: 800; }
+html.xmas nav.tabs button.on { box-shadow: none; }
+
+/* ---------- Botón + ---------- */
+.fab { transition: opacity .18s, transform .18s; }
+.fab.fab-dodge { opacity: 0; transform: scale(.6); pointer-events: none; }
+
+/* ---------- Nieve navideña: detrás del contenido, no encima del texto ---------- */
+#xm-snow { z-index: -1; }
+#xm-snow i { opacity: .28; }
+/* Logo personal de HYROX en la barra: blanco en tema oscuro (ya no hay píldora verde detrás) */
+:root[data-theme="dark"] #tabs button.on .pz-mark, :root[data-theme="dark"] #tabs button.on .pz-word { filter: none; }
+:root[data-theme="light"] #tabs button.on .pz-mark, :root[data-theme="light"] #tabs button.on .pz-word { filter: brightness(0); }
+#tabs [data-tab=hyrox] .tl { overflow: hidden !important; }
+#tabs [data-tab=hyrox] .pz-word { height: 7px !important; max-width: 100% !important; width: auto; object-fit: contain; }
+#tabs button .pz-mark { padding: 4px 12px; box-sizing: content-box; border-radius: 99px; transition: background .2s; }
+#tabs button.on .pz-mark { background: var(--accent-soft, rgba(198, 244, 50, .16)); }
