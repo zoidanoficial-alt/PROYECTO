@@ -104,7 +104,7 @@ function openHxRoutine(back) {
     <div class="hr-weeks">${HR_WEEKS.map((x, i) => `<button data-hrw="${i}" class="${i === w ? 'on' : ''}${i === now ? ' now' : ''} ${x.n === 'Descarga' ? 'dl' : x.f > 1 ? 'ov' : ''}"><b>${i + 1}</b><i style="height:${Math.round(x.f * 26)}px"></i></button>`).join('')}</div>
     <p class="small muted hr-wd">${esc(wk.d)}${w === now ? ' · esta semana' : ''}</p>
     ${S.map(s => `<div class="pn-hero hr-day"><small>${esc(s.day.toUpperCase())} · ${esc(s.n.toUpperCase())}</small>
-      <ol class="pn-steps">${s.b.map(([n, a, l]) => `<li><b>${esc(n)}</b><span>${esc(a)}<br><em class="${/\d\s?(kg|lb)/.test(l) ? 'ld' : ''}">${esc(l)}</em></span></li>`).join('')}</ol>
+      <ol class="pn-steps">${s.b.map(([n, a, l]) => `<li><i class="pn-th">${exThumb(n, 40)}</i><b>${esc(n)}</b><span>${esc(a)}<br><em class="${/\d\s?(kg|lb)/.test(l) ? 'ld' : ''}">${esc(l)}</em></span></li>`).join('')}</ol>
       <div class="pn-rec">${ico('trophy', 16)}${(() => { const best = Object.keys(wodDB().best).filter(k => k.startsWith('hyrox|') && s.b.some(e => k === 'hyrox|' + e[0])); return best.length ? `${best.length} récords de peso en esta sesión` : 'Elige "Por ejercicio" en Plan y guarda los kilos que usas'; })()}</div>
       <button class="block" data-hrgo="${s.id}">${ico('play', 18, 'lead')}Empezar</button></div>`).join('')}
     <div class="pg-rec"><b>Cómo progresar</b><small>Si terminas todas las series sin soltar el implemento ni parar más de 10 s, la siguiente semana sube como marca el plan. Si no, repite la semana. Miércoles zona 2, martes intervalos, viernes umbral y sábado compromised running (en tu Proyecto).</small></div>

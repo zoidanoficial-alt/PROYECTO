@@ -240,7 +240,8 @@ function wpDraw() {
     <div class="wp-top"><div><small>${esc(DISC[w.disc].n.toUpperCase())} · ${esc(WOD_TYPE[w.type])}${cap ? ' · ' + (w.type === 'fortime' ? 'tope ' : '') + cap + ' min' : ''}</small><b>${esc(w.n)}</b></div><span class="wp-clock" id="wp-clock">0:00</span></div>
     <div class="wp-bar"><i style="width:${pct}%"></i></div>
     ${w.type === 'amrap' ? `<div class="wp-rounds">Ronda <b>${WP.rounds + 1}</b></div>` : `<div class="wp-rounds">Paso <b>${Math.min(WP.i + 1, tot)}</b> de ${tot}${s && s.round > 1 || (w.rounds || 1) > 1 ? ` · ronda ${s ? s.round : ''}` : ''}</div>`}
-    ${s ? `<div class="wp-step">
+    ${s ? `<div class="wp-step${typeof exVisual === 'function' && exVisual(s.n) ? ' has-xv' : ''}">
+      ${typeof exVisual === 'function' ? exVisual(s.n, 150) : ''}
       <b class="wp-name">${esc(s.n)}</b>
       <div class="wp-amt" id="wp-amt">${s.t ? hxT(s.t) : s.max ? '0:00' : esc(amtTxt(s))}</div>
       <small>${s.t ? 'cuenta regresiva' : s.max ? 'aguanta lo más que puedas y toca Listo' : s.load ? 'carga sugerida: ' + esc(s.load) : '&nbsp;'}</small>
@@ -418,7 +419,7 @@ function wodView(v, pl) {
   v.innerHTML = `<div class="pn-hero">
       <small>SESIÓN DE HOY · ${esc(WOD_TYPE[nx.type].toUpperCase())}${cap ? ' · ' + cap + ' MIN' : ''}</small>
       <h2>${esc(nx.n)}</h2><p>${esc(nx.why)}</p>
-      <ol class="pn-steps">${nx.b.map(([n, a, load]) => { const s = parseAmt(a); if (s.r) s.r = Math.max(1, Math.round(s.r * (LV_MULT[pl.level] || 0.8))); return `<li><b>${esc(n)}</b><span>${esc(amtTxt(s))}${load ? ' · ' + esc(load) : ''}</span></li>`; }).join('')}</ol>
+      <ol class="pn-steps">${nx.b.map(([n, a, load]) => { const s = parseAmt(a); if (s.r) s.r = Math.max(1, Math.round(s.r * (LV_MULT[pl.level] || 0.8))); return `<li><i class="pn-th">${exThumb(n, 40)}</i><b>${esc(n)}</b><span>${esc(amtTxt(s))}${load ? ' · ' + esc(load) : ''}</span></li>`; }).join('')}</ol>
       ${nx.rounds > 1 ? `<p class="pn-rounds">${steps.length / nx.b.length} rondas</p>` : ''}
       <div class="pn-rec">${ico('trophy', 16)}${best ? `Tu récord: <b>${esc(wodScoreTxt(nx, best))}</b>` : 'Sin récord todavía: hoy pones la marca'}</div>
       <button class="block" id="pn-start" data-wod="${nx.id}">${ico('play', 18, 'lead')}Empezar</button></div>

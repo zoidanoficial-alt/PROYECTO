@@ -94,11 +94,11 @@ function runReto(type, size, variant) {
       <div class="run-time" id="rt-clock">${R.kind === 'amrap' ? mmss(total) : '0:00'}</div>
       ${R.kind === 'amrap' ? `
         <div class="reto-count"><b>${st.rounds}</b><small>rondas</small></div>
-        <div class="reto-moves">${R.moves.map(([x, r]) => `<span><b>${r}</b> ${x.toLowerCase()}</span>`).join('')}</div>
+        <div class="reto-moves">${R.moves.map(([x, r]) => `<span>${exThumb(x, 34)}<b>${r}</b> ${x.toLowerCase()}</span>`).join('')}</div>
         <button class="block reto-big" id="rt-plus">+1 ronda</button>
         <button class="ghost block" id="rt-undo" ${st.rounds ? '' : 'disabled'}>Deshacer última</button>` : `
         <div class="reto-count"><b>${st.step + 1}</b><small>de ${rounds.length} rondas · ronda de ${n}</small></div>
-        <div class="reto-moves">${R.moves.map(([x, k]) => `<span><b>${k * n}</b> ${x.toLowerCase()}</span>`).join('')}</div>
+        <div class="reto-moves">${R.moves.map(([x, k]) => `<span>${exThumb(x, 34)}<b>${k * n}</b> ${x.toLowerCase()}</span>`).join('')}</div>
         <div class="xp" style="margin:8px 0"><div class="xp-track"><div class="xp-fill" style="width:${st.step / rounds.length * 100}%"></div></div></div>
         <button class="block reto-big" id="rt-next">✓ Ronda lista</button>`}
       <div class="row" style="margin-top:10px"><button class="secondary" id="rt-pause" style="flex:1">${st.pauseAt ? '▶ Reanudar' : '⏸ Pausa'}</button><button class="secondary" id="rt-stop" style="flex:1">■ Terminar</button></div>

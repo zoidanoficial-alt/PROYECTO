@@ -53,3 +53,30 @@ html.xmas nav.tabs button.on { box-shadow: none; }
 #tabs [data-tab=hyrox] .pz-word { height: 7px !important; max-width: 100% !important; width: auto; object-fit: contain; }
 #tabs button .pz-mark { padding: 4px 12px; box-sizing: content-box; border-radius: 99px; transition: background .2s; }
 #tabs button.on .pz-mark { background: var(--accent-soft, rgba(198, 244, 50, .16)); }
+
+/* 46.8 · Imagen de cada ejercicio (reproductor, temporizador, listas) */
+.xv { position: relative; width: 100%; max-width: 260px; aspect-ratio: 3 / 2; margin: -10px auto 12px; border-radius: 14px; overflow: hidden; background: #0e0e0e; }
+.xv:empty { display: none; }
+.xv > .hx-art, .xv .xv-phase > .hx-art { display: block; width: 100%; height: 100%; }
+.xv-ph img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.xv-ph .xv-b { animation: xvSwap 3.2s ease-in-out infinite; }
+@keyframes xvSwap { 0%, 38% { opacity: 0; } 50%, 88% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .xv-ph .xv-b { animation: none; opacity: 0; } }
+.xv-phase { position: relative; width: 100%; height: 100%; }
+.xv-ic { display: grid; place-items: center; width: 100%; height: 100%; color: var(--accent); }
+.xv-lv { position: absolute; right: 10px; bottom: 10px; display: flex; align-items: center; gap: 6px; padding: 4px 8px; border-radius: 99px; background: rgba(0,0,0,.6); color: #fff; font-size: 11px; font-weight: 800; }
+.xv-lv b { display: inline-flex; gap: 2px; align-items: flex-end; }
+.xv-lv i { width: 4px; height: 10px; border-radius: 2px; background: #555; }
+.xv-lv i:nth-child(n) { height: calc(4px + var(--h, 0px)); }
+.xv-lv i:nth-child(1) { --h: 2px; } .xv-lv i:nth-child(2) { --h: 4px; } .xv-lv i:nth-child(3) { --h: 6px; } .xv-lv i:nth-child(4) { --h: 8px; } .xv-lv i:nth-child(5) { --h: 10px; }
+.xv-lv i.on { background: var(--accent); }
+.wp-step.has-xv { padding-top: 14px; }
+.xv-th { display: inline-block; flex: none; border-radius: 10px; overflow: hidden; background: #0e0e0e; vertical-align: middle; }
+.xv-th > svg { display: block; width: 100%; height: 100%; }
+.xv-th-ic { display: inline-grid; place-items: center; color: var(--accent); }
+.pn-steps li { align-items: center; }
+.pn-steps li > b { flex: 1; min-width: 0; }
+.pn-th { display: inline-flex; flex: none; font-style: normal; }
+.pn-th .ex-photo, .pn-th .ex-ico { border-radius: 10px; object-fit: cover; }
+.reto-moves span { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px 4px 4px; }
+.reto-moves span .ex-photo, .reto-moves span .xv-th { border-radius: 99px; object-fit: cover; }
