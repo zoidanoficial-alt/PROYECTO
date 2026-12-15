@@ -11,7 +11,12 @@ import android.content.ClipboardManager;
 import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
+import android.database.Cursor;
+import android.provider.OpenableColumns;
+import org.json.JSONObject;
+import java.io.ByteArrayOutputStream;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -73,6 +78,7 @@ public class MainActivity extends Activity {
     private boolean ttsReady;
     private static final int REQ_BT = 5;
     private static final int REQ_HC = 6;
+    private static final int REQ_BK = 7;   // 46.6: archivo de respaldo en la nube del usuario
     /** 28.0 · Reloj: pulso por Bluetooth y Health Connect (se crean al usarlos). */
     private HrLink hr;
     private HcLink hc;
@@ -185,6 +191,7 @@ public class MainActivity extends Activity {
             hcLink().refresh(true);
             return;
         }
+        if (requestCode == REQ_BK) { bkResult(resultCode, data); return; }
         if (requestCode == REQ_FILE && fileCallback != null) {
             fileCallback.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(resultCode, data));
             fileCallback = null;
@@ -289,6 +296,36 @@ public class MainActivity extends Activity {
             pendingPermission = request;
             requestPermissions(new String[] { Manifest.permission.CAMERA }, REQ_CAMERA);
         }
+    }
+
+    /* ---------- 46.6 · Respaldo en la nube del usuario ----------
+     * El usuario elige (o crea) un archivo en Google Drive, Dropbox, OneDrive… con el selector
+     * de Android. Guardamos el permiso persistente sobre ese archivo y lo sobrescribimos cuando
+     * cambian los datos. La app de la nube lo sube por su cuenta. Sin cuentas ni servidores nuestros. */
+    private SharedPreferences bkPrefs() { return getSharedPreferences("nube", MODE_PRIVATE); }
+    private Uri bkUri() { String u = bkPrefs().getString("uri", null); return u == null ? null : Uri.parse(u); }
+    private String bkName(Uri uri) {
+        try (Cursor c = getContentResolver().query(uri, new String[] { OpenableColumns.DISPLAY_NAME }, null, null, null)) {
+            if (c != null && c.moveToFirst()) { String n = c.getString(0); if (n != null) return n; }
+        } catch (Exception ignored) { }
+        String last = uri.getLastPathSegment();
+        return last == null ? "respaldo" : last;
+    }
+    private void bkResult(int resultCode, Intent data) {
+        Uri uri = (resultCode == RESULT_OK && data != null) ? data.getData() : null;
+        if (uri == null) { js("window.nbPicked && nbPicked(null)"); return; }
+        try {
+            getContentResolver().takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+        } catch (SecurityException e) {
+            js("window.nbPicked && nbPicked(null, 'perm')"); return;
+        }
+        Uri old = bkUri();
+        if (old != null && !old.equals(uri)) {
+            try { getContentResolver().releasePersistableUriPermission(old, Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION); } catch (Exception ignored) { }
+        }
+        String name = bkName(uri);
+        bkPrefs().edit().putString("uri", uri.toString()).putString("name", name).putString("host", String.valueOf(uri.getAuthority())).apply();
+        js("window.nbPicked && nbPicked(" + JSONObject.quote(name) + ", " + JSONObject.quote(String.valueOf(uri.getAuthority())) + ")");
     }
 
     /** Ejecuta JS en el hilo principal (los callbacks nativos llegan desde otros hilos). */
@@ -644,6 +681,70 @@ public class MainActivity extends Activity {
                     }
                 }
             });
+        }
+
+        /** 46.6 · mode "new": crea un archivo nuevo; "open": usa uno que ya existe (teléfono nuevo). */
+        @JavascriptInterface
+        public void bkPick(final String mode) {
+            runOnUiThread(new Runnable() { @Override public void run() {
+                Intent i = new Intent("open".equals(mode) ? Intent.ACTION_OPEN_DOCUMENT : Intent.ACTION_CREATE_DOCUMENT);
+                i.addCategory(Intent.CATEGORY_OPENABLE);
+                i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+                if ("open".equals(mode)) i.setType("*/*"); else { i.setType("application/json"); i.putExtra(Intent.EXTRA_TITLE, "FIERRO-respaldo.json"); }
+                try { startActivityForResult(i, REQ_BK); } catch (ActivityNotFoundException e) { js("window.nbPicked && nbPicked(null, 'nopicker')"); }
+            } });
+        }
+
+        /** {"name","host"} del archivo conectado, o "" si no hay. */
+        @JavascriptInterface
+        public String bkInfo() {
+            Uri u = bkUri(); if (u == null) return "";
+            try { return new JSONObject().put("name", bkPrefs().getString("name", "")).put("host", bkPrefs().getString("host", "")).toString(); }
+            catch (Exception e) { return ""; }
+        }
+
+        /** Sobrescribe el archivo conectado. Devuelve "" si salió bien o el motivo del error. */
+        @JavascriptInterface
+        public String bkWrite(String content) {
+            Uri u = bkUri(); if (u == null) return "nolink";
+            byte[] bytes = content.getBytes(StandardCharsets.UTF_8);
+            ContentResolver r = getContentResolver();
+            for (String mode : new String[] { "wt", "rwt", "w" }) {
+                try (OutputStream out = r.openOutputStream(u, mode)) {
+                    if (out == null) continue;
+                    out.write(bytes); out.flush();
+                    return "";
+                } catch (SecurityException e) {
+                    return "perm";
+                } catch (java.io.FileNotFoundException e) {
+                    return "gone";
+                } catch (IllegalArgumentException | UnsupportedOperationException e) {
+                    // el proveedor no acepta ese modo: probar el siguiente
+                } catch (Exception e) {
+                    return "io:" + e.getClass().getSimpleName();
+                }
+            }
+            return "mode";
+        }
+
+        /** Lee el archivo conectado (para restaurar). "" si no se pudo. */
+        @JavascriptInterface
+        public String bkRead() {
+            Uri u = bkUri(); if (u == null) return "";
+            try (InputStream in = getContentResolver().openInputStream(u)) {
+                if (in == null) return "";
+                ByteArrayOutputStream bo = new ByteArrayOutputStream(); byte[] buf = new byte[65536]; int n;
+                while ((n = in.read(buf)) > 0) bo.write(buf, 0, n);
+                return new String(bo.toByteArray(), StandardCharsets.UTF_8);
+            } catch (Exception e) { return ""; }
+        }
+
+        /** Desconecta el archivo (no lo borra de la nube). */
+        @JavascriptInterface
+        public void bkForget() {
+            Uri u = bkUri();
+            if (u != null) { try { getContentResolver().releasePersistableUriPermission(u, Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION); } catch (Exception ignored) { } }
+            bkPrefs().edit().clear().apply();
         }
 
         /** Guarda un archivo de texto en Descargas/MiProgreso y devuelve dónde quedó (o "" si falla). */

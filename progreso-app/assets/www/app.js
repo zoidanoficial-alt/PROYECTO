@@ -47,7 +47,7 @@ function snack(msg, action, fn, ms) {
   snack._t = setTimeout(hide, ms || 6000);
 }
 
-const APP_VERSION = '46.5';
+const APP_VERSION = '46.6';
 const bridge = window.AndroidBridge || null;
 function vibrate(ms) {
   try {
@@ -2996,7 +2996,7 @@ function importBackup(ev) {
   const r = new FileReader();
   r.onload = async () => {
     try {
-      const obj = JSON.parse(r.result);
+      const obj = JSON.parse(String(r.result).split('\n')[0]);   // 46.6: el respaldo en la nube termina en salto de línea
       if (obj.app !== 'miprogreso' || !obj.data) throw new Error('No es una copia de FIERRO');
       const nPhotos = (obj.photos || []).length;
       if (!confirm(`Copia del ${obj.exportedAt ? obj.exportedAt.slice(0, 10) : '?'}: ${Object.keys(obj.data.days || {}).length} días, ${(obj.data.lifts || []).length} series, ${nPhotos} fotos.\n\nReemplazará los datos actuales. ¿Continuar?`)) return;

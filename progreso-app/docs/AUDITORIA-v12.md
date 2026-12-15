@@ -1683,3 +1683,25 @@ Fuente: el resumen con marcas de tiempo que el usuario sacó de dos videos de CB
   - Open Food Facts simulado: encontrado, no encontrado y sin conexión.
   - Mis productos sin red, captura por porción, conversión 100 g ↔ porción, interruptor apagado (0 llamadas), persistencia tras recargar y overflow a 320/360.
 - **Sin probar:** la lectura con la cámara de un teléfono real (luz, enfoque) y si el WebView del teléfono trae `BarcodeDetector` o usa ZXing.
+
+## 46.6 · Respaldo en tu nube
+- **Dónde:** Más → Copia de seguridad → "Respaldo en tu nube" (`nube.js` y puente `bk*` en `MainActivity`).
+- **Cómo funciona:** con el selector de Android eliges o creas un archivo en Google Drive, Dropbox, OneDrive, etc.
+  - Se guarda un permiso persistente sobre ese archivo (SharedPreferences "nube"). No hace falta cuenta, proyecto en Google Cloud ni servidor propio.
+  - La app de la nube se encarga de subirlo.
+- **Cuándo se escribe:** unos 60 s después de cada cambio (con debounce), al pasar la app a segundo plano y a los 5 s de abrirla.
+  - Solo si cambió algo: se compara un hash FNV de los datos más el número y la fecha de las fotos.
+- **Formato:** el mismo de Exportar, con `auto: true`, en una sola línea JSON seguida de `\n`.
+  - Al sobrescribir se prueban los modos "wt", luego "rwt" y al final "w".
+  - Si un proveedor no recorta el archivo, al restaurar se lee solo la primera línea. `importBackup` también lee solo la primera línea.
+- **Seguridad de los datos:**
+  - Al conectar un respaldo que ya existe (teléfono nuevo) no se escribe nada (`hold`) hasta restaurarlo o confirmar que se sobrescribe.
+  - No se escribe automáticamente si el teléfono tiene menos de 2 días de datos y el respaldo pesa más de 50 KB.
+  - Los datos del ciclo menstrual no se incluyen salvo que se marquen; las fotos sí, con opción para quitarlas.
+  - Si el archivo quedó en la memoria del teléfono y no en una nube, aparece un aviso.
+- **Errores mostrados:** permiso perdido, archivo borrado y proveedor que no acepta escritura. Se reintenta en el siguiente cambio.
+- **Prueba v62 (puente simulado):**
+  - Crear, respaldo al minuto, sin cambios no se escribe, ciclo excluido, respaldo al salir, error y recuperación.
+  - Teléfono nuevo: pausa, restaurar con basura al final del archivo.
+  - Aviso de archivo local; overflow a 320.
+- **Sin probar:** el selector y la escritura real en Google Drive o Dropbox de un teléfono. En particular, falta comprobar que Drive conserva el permiso y acepta sobrescribir.

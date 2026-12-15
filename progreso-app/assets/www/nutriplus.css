@@ -62,3 +62,6 @@ nav.tabs button.on .tl { font-size: 12.5px; letter-spacing: -.02em; }
 .bf-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
 .bf-err{color:var(--danger,#e5484d);margin:0 0 8px;min-height:1em}
 .fl-lists{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-left:-2px;margin-right:-2px;padding:0 2px}.fl-lists::-webkit-scrollbar{display:none}.fl-lists .chip-btn{flex:none}
+/* 46.6 · Respaldo en tu nube */
+.nb-file{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:12px;background:var(--surface-2);margin:0 0 8px}.nb-file span{display:grid;min-width:0}.nb-file b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.nb-file small{color:var(--muted)}
+.nb-warn{color:var(--warn,#f5a524);margin:6px 0}
