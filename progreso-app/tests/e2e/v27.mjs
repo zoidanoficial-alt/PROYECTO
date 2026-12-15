@@ -11,7 +11,7 @@ for (let k = 0; k < 6; k++) await page.click('#ob-next');
 R.obLevel = await page.evaluate(() => [...document.querySelectorAll('[data-ch^="level|"]')].map(b => b.dataset.ch + (b.classList.contains('on') ? '*' : '')));
 await page.screenshot({ path: D + 'v27-ob.png' });
 await page.click('#ob-next'); await page.waitForTimeout(900);
-for (let i = 0; i < 4; i++) await page.click('#gd-next');
+for (let i = 0; i < 3; i++) await page.click('#gd-next');
 await page.waitForTimeout(2600);
 await page.evaluate(() => scrollTo(0, 0));
 R.beginner = await page.evaluate(() => ({ level: DB.profile.level, tabs: [...document.querySelectorAll('nav.tabs button')].filter(b => !b.hidden).map(b => b.textContent.trim()),

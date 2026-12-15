@@ -6,7 +6,7 @@
  *    resistencia), tus días, tu tiempo, tu equipo y TUS datos (grupos rezagados, ejercicios
  *    estancados). Se recalcula cada 4 semanas o cuando quieras. Funciona sin internet.
  *  - Running y HYROX: su entrenamiento completo vive aquí; la pestaña HYROX queda para
- *    resultados, rankings, HYROX Lab y tus tiempos.
+ *    resultados, rankings, Centro HYROX y tus tiempos.
  *  - CrossFit, Spartan, Cardio, Yoga y Pilates: programas con sesiones guiadas (temporizador,
  *    rondas, AMRAP, EMOM, posturas) y récords por sesión o por ejercicio.
  *  El chequeo de hoy y los retos de peso corporal se mudan a Perfil.

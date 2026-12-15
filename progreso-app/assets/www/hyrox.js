@@ -305,7 +305,7 @@ function hyroxCard(inTab) {
     : m.assess ? `<h2 style="margin:4px 0">Prueba de hoy: ${esc(m.assess === 'run1k' ? '1 km fresco' : m.assess === 'comp' ? 'running bajo fatiga' : (typeof pfStName === 'function' ? pfStName(m.assess) : HX_ST[m.assess].n))}</h2><p class="small">${esc(m.why)}</p><button class="block" id="hx-test" data-st="${m.assess}">${ico('timer', 18, 'lead')}Cronometrar la prueba</button>`
     : `<h2 style="margin:4px 0">${esc(m.ses.n)}</h2><p class="small muted" style="margin:0 0 6px">${m.ses.min} min · ${esc(m.ses.goal)}</p><p class="small"><b>Por qué hoy:</b> ${esc(m.why)}</p>${m.changes.length ? `<div class="adapt-note">${ico('refresh-cw', 16, 'lead')}${esc(m.changes[0])}</div>` : ''}<button class="block" id="hx-start">Empezar sesión</button>`}
     ${inTab ? '' : hxTelemetry(days)}
-    ${inTab ? '</div>' : '<div class="row" style="margin-top:4px"><span class="grow"></span><button class="ghost" id="hx-open">Abrir HYROX Lab →</button></div></div>'}`;
+    ${inTab ? '</div>' : '<div class="row" style="margin-top:4px"><span class="grow"></span><button class="ghost" id="hx-open">Abrir Centro HYROX →</button></div></div>'}`;
 }
 function bindHyrox(root, rerender) {
   const on = (id, f) => { const b = $('#' + id, root); if (b) b.onclick = f; };
@@ -318,7 +318,7 @@ function bindHyrox(root, rerender) {
 
 /* ---------- Hub ---------- */
 function openHyrox() {
-  // 31.0: HYROX Lab vive en su propia pestaña
+  // 31.0: Centro HYROX vive en su propia pestaña
   if (typeof showTab === 'function' && document.getElementById('view-hyrox')) {
     closeModal();
     if (!hxOn()) { openHxSetup(() => { closeModal(); showTab('hyrox'); }); return; }
@@ -342,7 +342,7 @@ function openHyrox() {
     ['setup', 'sliders-horizontal', 'Mi carrera y perfil', `${HX_CATS[p.cat]} · ${p.sex === 'f' ? 'Mujeres' : 'Hombres'}${p.date ? ' · ' + shortDate(p.date) : ''}`]
   ];
   openModal(`<div class="hx-eyebrow">HYROX LAB · THE SCIENCE OF YOUR NEXT PR</div>
-    ${days != null && days >= 0 ? `<div class="hx-count"><b class="t-display-l">${days}</b><span>días para<br>tu carrera</span></div>` : '<h3 style="margin-top:4px">Tu laboratorio</h3>'}
+    ${days != null && days >= 0 ? `<div class="hx-count"><b class="t-display-l">${days}</b><span>días para<br>tu carrera</span></div>` : '<h3 style="margin-top:4px">Tu plan HYROX</h3>'}
     <div class="hx-kpis"><div><b>${perf.hpi != null ? perf.hpi : '—'}</b><small>HPI</small></div><div><b>${pr.ok ? hxT(pr.total) : '—'}</b><small>Predicción</small></div><div><b>${doneN}/10</b><small>Evaluación</small></div></div>
     ${perf.hpi == null ? `<div class="status info"><b>Evaluación incompleta</b>Falta: ${[!perf.run && '1 km fresco', perf.tested.length < 6 && `${6 - perf.tested.length} estación(es) más`, !perf.fat && 'running bajo fatiga'].filter(Boolean).join(', ') || perf.missing.map(k => HX_PILLAR[k]).join(', ')}. Hazlas en días distintos; no hace falta todo junto.</div>` : ''}
     ${bn && bn.main ? `<div class="hx-bn"><small>CUELLO DE BOTELLA PRINCIPAL</small><b>${esc(bn.main.n)}</b><p class="small">${esc(bn.main.why)}</p>${bn.second ? `<small>SECUNDARIO</small><b class="hx-b2">${esc(bn.second.n)}</b>` : ''}${bn.maint.length ? `<p class="small muted">Mantener: ${esc(bn.maint.join(', '))}</p>` : ''}</div>` : ''}
@@ -608,23 +608,23 @@ function hxSummary(s, prev) {
   openModal(`<div class="hx-eyebrow">SESIÓN COMPLETA</div><h3 style="margin-top:4px">${esc(s.n)}</h3>${L.map(([t, x]) => `<div class="pg-rec"><b>${t}</b><small>${esc(x)}</small></div>`).join('')}<button class="block" id="hsum-ok">Listo</button>`, m => { $('#hsum-ok', m).onclick = () => { closeModal(); rerenderHx(); }; });
 }
 
-/* ---------- 27.0 · HYROX Lab como día de tu rutina ---------- */
+/* ---------- 27.0 · Centro HYROX como día de tu rutina ---------- */
 /** Pone en ese día de la semana la sesión que decide el laboratorio (un solo entreno reutilizable). */
 function assignHyroxDay(k) {
   let w = DB.workouts.find(x => x.hyrox);
-  if (!w) { w = { id: uid(), name: 'HYROX Lab', ex: [], hyrox: true, fam: '__hyrox' }; DB.workouts.push(w); }
+  if (!w) { w = { id: uid(), name: 'Centro HYROX', ex: [], hyrox: true, fam: '__hyrox' }; DB.workouts.push(w); }
   DB.plan[k] = w.id;
   DB.profile.trainDays = DB.plan.map((x, j) => x ? j : null).filter(x => x != null); DB.profile.weeklyTarget = Math.max(1, DB.profile.trainDays.length);
   saveData();
 }
 /** Misión de Hoy en un día HYROX: la sesión (o prueba) que decide el laboratorio. */
 function hyroxHero() {
-  if (!hxOn()) return `<div class="hero"><div class="eyebrow">HYROX Lab · hoy</div><h3>Configura tu carrera</h3><p>Hoy toca HYROX. Dime tu categoría y fecha para decidir la sesión correcta.</p><button id="hx-open">Configurar HYROX Lab</button></div>`;
+  if (!hxOn()) return `<div class="hero"><div class="eyebrow">Centro HYROX · hoy</div><h3>Configura tu carrera</h3><p>Hoy toca HYROX. Dime tu categoría y fecha para decidir la sesión correcta.</p><button id="hx-open">Configurar Centro HYROX</button></div>`;
   const m = hxMission(), a = hx().active;
-  if (a) return `<div class="hero"><div class="eyebrow">HYROX Lab · sesión en curso</div><h3>${esc(a.n)}</h3><p>${hxT(hxElapsed(a))} transcurridos</p><button id="hx-resume">Continuar sesión</button></div>`;
-  if (typeof hxt === 'function' && hxt()) return `<div class="hero"><div class="eyebrow">HYROX Lab · temporizador en curso</div><h3>${esc(hxt().segs[hxt().i].n)}</h3><p>${esc(HXT_TITLE[hxt().mode])}</p><button id="hx-tmr">Volver al temporizador</button></div>`;
-  if (m.assess) return `<div class="hero"><div class="eyebrow">HYROX Lab · prueba de hoy</div><h3>${esc(m.assess === 'run1k' ? '1 km fresco' : m.assess === 'comp' ? 'Running bajo fatiga' : (typeof pfStName === 'function' ? pfStName(m.assess) : HX_ST[m.assess].n))}</h3><p>${esc(m.why)}</p><button id="hx-test" data-st="${m.assess}">${ico('timer', 18)} Cronometrar la prueba</button></div>`;
-  return `<div class="hero"><div class="eyebrow">HYROX Lab · ${esc(m.ph.n)}</div><h3>${esc(m.ses.n)}</h3><p>${m.ses.min} min · ${esc(m.why)}</p><button id="hx-start">${ico('play', 18)} Empezar sesión</button></div>`;
+  if (a) return `<div class="hero"><div class="eyebrow">Centro HYROX · sesión en curso</div><h3>${esc(a.n)}</h3><p>${hxT(hxElapsed(a))} transcurridos</p><button id="hx-resume">Continuar sesión</button></div>`;
+  if (typeof hxt === 'function' && hxt()) return `<div class="hero"><div class="eyebrow">Centro HYROX · temporizador en curso</div><h3>${esc(hxt().segs[hxt().i].n)}</h3><p>${esc(HXT_TITLE[hxt().mode])}</p><button id="hx-tmr">Volver al temporizador</button></div>`;
+  if (m.assess) return `<div class="hero"><div class="eyebrow">Centro HYROX · prueba de hoy</div><h3>${esc(m.assess === 'run1k' ? '1 km fresco' : m.assess === 'comp' ? 'Running bajo fatiga' : (typeof pfStName === 'function' ? pfStName(m.assess) : HX_ST[m.assess].n))}</h3><p>${esc(m.why)}</p><button id="hx-test" data-st="${m.assess}">${ico('timer', 18)} Cronometrar la prueba</button></div>`;
+  return `<div class="hero"><div class="eyebrow">Centro HYROX · ${esc(m.ph.n)}</div><h3>${esc(m.ses.n)}</h3><p>${m.ses.min} min · ${esc(m.why)}</p><button id="hx-start">${ico('play', 18)} Empezar sesión</button></div>`;
 }
 
 /** Abre el temporizador listo para la prueba que toca (sin escribir tiempos). */

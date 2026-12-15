@@ -34,7 +34,7 @@ await page.goto('http://127.0.0.1:8765/index.html');
 const R = {};
 await page.fill('#ob-name', 'Daniel'); for (let k = 0; k < 6; k++) await page.click('#ob-next');
 await page.click('[data-ch="level|avanzado"]'); await page.click('#ob-next');
-await page.clock.runFor(900); for (let i = 0; i < 4; i++) await page.click('#gd-next'); await page.clock.runFor(2600);
+await page.clock.runFor(900); for (let i = 0; i < 3; i++) await page.click('#gd-next'); await page.clock.runFor(2600);
 // Una semana de historial (para tus medias de HRV y pulso en reposo) y la carrera conectada
 await page.evaluate(() => {
   for (let i = 1; i <= 7; i++) { const d = addDays(todayStr(), -i); DB.days[d] = { rec: { hrv: 60, rhr: 53, sleepH: 7 } }; }

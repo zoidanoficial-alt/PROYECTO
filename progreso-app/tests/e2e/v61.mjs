@@ -16,7 +16,7 @@ const pause = ms => new Promise(r => setTimeout(r, ms));
 await page.goto('http://127.0.0.1:8765/index.html');
 await page.fill('#ob-name', 'Daniel'); for (let k = 0; k < 6; k++) await page.click('#ob-next');
 await page.click('[data-ch="level|avanzado"]'); await page.click('#ob-next');
-await pause(900); for (let i = 0; i < 4; i++) await page.click('#gd-next'); await pause(1500);
+await pause(900); for (let i = 0; i < 3; i++) await page.click('#gd-next'); await pause(1500);
 const ev = (f, a) => page.evaluate(f, a);
 const clean = () => ev(() => { const p = document.getElementById('md-pop'); if (p) p.remove(); document.querySelectorAll('.hy-toast,.hype').forEach(x => x.remove()); });
 const R = {};

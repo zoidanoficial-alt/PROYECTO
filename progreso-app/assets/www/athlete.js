@@ -1,6 +1,6 @@
 'use strict';
 /* =====================================================================
- *  35.0 · Proyecto Atleta: tu transformación en atleta de alto rendimiento (meta: los 40)
+ *  35.0 · Plan Atleta: tu transformación en atleta de alto rendimiento (meta: los 40)
  *  - Perfil de capacidades contra rangos ORIENTATIVOS de alto rendimiento (no requisitos oficiales).
  *  - Nada se inventa: cada capacidad dice de dónde sale su dato o que falta medirla.
  *  - No se mejora todo a la vez: plan por años y bloques de 6 semanas con 1 foco principal.
@@ -61,7 +61,7 @@ function athCapacities() {
   out.push({ k: 'rec', n: 'Pulso en reposo', area: 'Recuperación', v: rhr, show: rhr ? Math.round(rhr) + ' lpm' + (hv.length >= 3 ? ` · HRV ${Math.round(hv.reduce((a, b) => a + b, 0) / hv.length)} ms` : '') : null, target: '40–55 lpm', score: rhr ? scale(-rhr, -75, -55) : null, src: rhr ? 'Media de 7 días (reloj o chequeo diario)' : 'Conecta tu reloj o llena el chequeo diario 3+ días', block: 'aerobico' });
   // Fatiga repetida / esfuerzos repetidos: caída de ritmo bajo fatiga (RDI de HYROX)
   const fat = typeof hxFatigue === 'function' ? hxFatigue() : null;
-  out.push({ k: 'rep', n: 'Repetir esfuerzos', area: 'Fuerza', v: fat && fat.rdi, show: fat ? `caída ${fmt(fat.rdi, 1)} % bajo fatiga` : null, target: 'caída ≤ 5 %', score: fat ? scale(-fat.rdi, -25, -5) : null, src: fat ? 'Running bajo fatiga de HYROX Lab' : 'Mide un 1 km después de una estación', block: 'especifico' });
+  out.push({ k: 'rep', n: 'Repetir esfuerzos', area: 'Fuerza', v: fat && fat.rdi, show: fat ? `caída ${fmt(fat.rdi, 1)} % bajo fatiga` : null, target: 'caída ≤ 5 %', score: fat ? scale(-fat.rdi, -25, -5) : null, src: fat ? 'Running bajo fatiga de Centro HYROX' : 'Mide un 1 km después de una estación', block: 'especifico' });
   return out;
 }
 
@@ -168,8 +168,8 @@ function openAthlete() {
 function athApplyBlock(k) {
   const B = ATH_BLOCKS[k];
   if (B.resist) { if (!DB.resist || !DB.resist.start) { resState().start = todayStr(); saveData(); } openResist(); return; }
-  if (B.method && typeof hxOn === 'function' && hxOn()) { hx().profile.method = B.method; hx().profile.methodStart = todayStr(); saveData(); toast(`Bloque ${B.n}: método ${CHAMPS[B.method].short} activado en HYROX Lab`); closeModal(); showTab('hyrox'); return; }
-  if (B.method) { toast('Configura tu carrera en HYROX Lab para activar el método'); closeModal(); showTab('hyrox'); return; }
+  if (B.method && typeof hxOn === 'function' && hxOn()) { hx().profile.method = B.method; hx().profile.methodStart = todayStr(); saveData(); toast(`Bloque ${B.n}: método ${CHAMPS[B.method].short} activado en Centro HYROX`); closeModal(); showTab('hyrox'); return; }
+  if (B.method) { toast('Configura tu carrera en Centro HYROX para activar el método'); closeModal(); showTab('hyrox'); return; }
   if (k === 'pico') { openEvents(); return; }
   toast('Transición: semana suave, chequeo médico y revisión del año'); openAthArea('med');
 }
@@ -178,7 +178,7 @@ function openAthArea(k) {
   let body = `<p class="small">${esc(x.next)}</p>`;
   if (k === 'med') body += `<div class="kit-list">${ATH_MED.map(([id, n, days]) => { const d = a.med[id], over = !d || daysBetween(d, todayStr()) > days; return `<button class="kit-item" data-med="${id}"><span class="grow"><b>${esc(n)}</b><small>${d ? 'Último: ' + longDate(d) : 'Sin registro'} · cada ${days === 365 ? 'año' : '6 meses'}</small></span><span class="pf-tag ${over ? '' : 'ok'}">${over ? 'pendiente' : 'al día'}</span></button>`; }).join('')}</div><p class="small muted">Toca para marcar que lo hiciste hoy. La app no sustituye a tu médico: un electrocardiograma es la base antes de entrenar a alta intensidad.</p>`;
   if (k === 'psy') { const wk = a.psy[athWeekKey()] || []; body += `<div class="kit-list">${ATH_PSY.map(([id, n]) => `<button class="kit-item" data-psy="${id}"><span class="grow"><b>${esc(n)}</b></span><span class="pf-tag ${wk.includes(id) ? 'ok' : ''}">${wk.includes(id) ? 'hecho' : 'esta semana'}</span></button>`).join('')}</div>`; }
-  const links = { train: ['Ir a HYROX Lab', () => { closeModal(); showTab('hyrox'); }], food: ['Ir a Nutrición', () => { closeModal(); showTab('food'); }], sleep: ['Mi reloj (sueño automático)', () => openWatch()], rec: ['Tu cuerpo hoy', () => { closeModal(); showTab('home'); }], tech: ['Conectar Mi reloj', () => openWatch()] }[k];
+  const links = { train: ['Ir a Centro HYROX', () => { closeModal(); showTab('hyrox'); }], food: ['Ir a Nutrición', () => { closeModal(); showTab('food'); }], sleep: ['Mi reloj (sueño automático)', () => openWatch()], rec: ['Tu cuerpo hoy', () => { closeModal(); showTab('home'); }], tech: ['Conectar Mi reloj', () => openWatch()] }[k];
   openModal(`<h3>${esc(x.n)}</h3><p class="small muted" style="margin-top:0">${esc(x.v)}</p>${body}
     ${links ? `<button class="block" id="aa-go">${links[0]}</button>` : ''}<button class="ghost block" id="aa-x">← Volver</button>`, m => {
     $$('[data-med]', m).forEach(b => b.onclick = () => { a.med[b.dataset.med] = todayStr(); saveData(); openAthArea(k); });

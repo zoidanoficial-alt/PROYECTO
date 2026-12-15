@@ -15,7 +15,7 @@ R.bootGone = await page.evaluate(() => !document.getElementById('fx-boot'));
 await page.screenshot({ path: D + 'v54-2-bienvenida.png' });
 await page.fill('#ob-name', 'Daniel'); for (let k = 0; k < 6; k++) await page.click('#ob-next');
 await page.click('[data-ch="level|avanzado"]'); await page.click('#ob-next');
-await pause(900); for (let i = 0; i < 4; i++) await page.click('#gd-next'); await pause(2600);
+await pause(900); for (let i = 0; i < 3; i++) await page.click('#gd-next'); await pause(2600);
 await page.evaluate(() => { const p = document.getElementById('md-pop'); if (p) p.remove(); showTab('train'); });
 await pause(500);
 R.fichas = await page.$$eval('[data-cbv]', x => x.map(y => y.innerText.replace(/\s+/g, ' ')));

@@ -92,7 +92,7 @@ function mdCatalog() {
   // HYROX
   ['ski', 'push', 'pull', 'bbj', 'row', 'farm', 'lunge', 'wb'].forEach(st => {
     const nm = { ski: 'SkiErg', push: 'Sled push', pull: 'Sled pull', bbj: 'Burpee broad jumps', row: 'Remo', farm: 'Farmers carry', lunge: 'Sandbag lunges', wb: 'Wall balls' }[st];
-    fam('hyrox', 'hs-' + st, [10, 25, 40, 55, 70, 85, 95], s => ({ id: `hs-${st}-${s}`, n: `${nm} · nivel ${s}`, d: `Alcanza un puntaje de ${s}/100 en ${nm} (modelo interno de HYROX Lab).`, lab: String(s), sub: 'PUNTOS', stat: 'hxSt', arg: st, goal: s }));
+    fam('hyrox', 'hs-' + st, [10, 25, 40, 55, 70, 85, 95], s => ({ id: `hs-${st}-${s}`, n: `${nm} · nivel ${s}`, d: `Alcanza un puntaje de ${s}/100 en ${nm} (modelo interno de Centro HYROX).`, lab: String(s), sub: 'PUNTOS', stat: 'hxSt', arg: st, goal: s }));
     fam('hyrox', 'hn-' + st, [1, 5, 10, 25], n => ({ id: `hn-${st}-${n}`, n: `${nm} · ${n} ${n === 1 ? 'prueba' : 'pruebas'}`, d: `Cronometra ${nm} ${n} ${n === 1 ? 'vez' : 'veces'}.`, lab: '×' + n, sub: 'PRUEBAS', stat: 'hxN', arg: st, goal: n }));
   });
   fam('hyrox', 'hsim', [120, 110, 100, 95, 90, 85, 80, 75, 70, 65, 60, 57], m => ({ id: `hsim-${m}`, n: `Simulación sub ${mdT(m, true)}`, d: `Completa una simulación HYROX completa en menos de ${mdT(m, true)}.`, lab: mdT(m, true), sub: 'SIMULACIÓN', stat: 'hxSim', goal: m * 60, dir: 'down' }));

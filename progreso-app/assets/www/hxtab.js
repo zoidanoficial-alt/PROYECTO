@@ -9,12 +9,12 @@ const HX_FIX = {   // qué entrenar según tu punto débil (lo aplica hxMission 
   comp: 'Una sesión de carrera bajo fatiga por semana: 1 km justo después de cada estación.',
   st: 'Técnica y volumen específico de la estación, 2 veces por semana, al peso de competencia.'
 };
-/** 43.0 · mode 'res' (pestaña HYROX: resultados, rankings, HYROX Lab y tus tiempos) o 'train' (Plan). */
+/** 43.0 · mode 'res' (pestaña HYROX: resultados, rankings, Centro HYROX y tus tiempos) o 'train' (Plan). */
 function renderHyroxTab(root0, mode) {
   const root = root0 || $('#view-hyrox'); if (!root) return;
   mode = mode || 'res';
   const rer = mode === 'train' ? () => render(currentTab) : renderHyroxTab;
-  const lab = `<button class="pl-card-btn" data-hxp="lab">${ico('trending-up', 24)}<span><b>Rankings y laboratorio</b><small>${esc(plSummary())}</small></span>${ico('chevron-right', 16)}</button>`;
+  const lab = `<button class="pl-card-btn" data-hxp="lab">${ico('trending-up', 24)}<span><b>Rankings y análisis</b><small>${esc(plSummary())}</small></span>${ico('chevron-right', 16)}</button>`;
   if (!hxOn() && mode === 'res') {
     const me = typeof hxMyBest === 'function' ? hxMyBest() : null;
     root.innerHTML = `<div class="cp-hero"><div class="hx-eyebrow">TUS RESULTADOS HYROX</div>
@@ -35,7 +35,7 @@ function renderHyroxTab(root0, mode) {
       <div class="ds-h">Entrena una estación <span class="ds-h-r">sin preparar una carrera</span></div>${hxsGrid(null, null)}
       ${champMethodCard()}
       <div class="ds-h">Herramientas</div>
-      <div class="kit-list">${hxpItem('watch', 'heart-pulse', 'Mi reloj', 'Mi Fitness, pulso en vivo y control remoto')}${hxpItem('resist', 'dumbbell', 'Resistencia', '¿Más peso o más reps? Programa de 6 semanas')}${hxpItem('athlete', 'trophy', 'Proyecto Atleta', 'Tu transformación hasta los 40')}</div>`;
+      <div class="kit-list">${hxpItem('watch', 'heart-pulse', 'Mi reloj', 'Mi Fitness, pulso en vivo y control remoto')}${hxpItem('resist', 'dumbbell', 'Resistencia', '¿Más peso o más reps? Programa de 6 semanas')}${hxpItem('athlete', 'trophy', 'Plan Atleta', 'Tu transformación hasta los 40')}</div>`;
     hxpBind(root); $$('[data-cpst]', root).forEach(b => b.onclick = () => openHxStation(b.dataset.cpst, () => closeModal())); return;
   }
   const perf = hxPerformance(), bn = hxBottleneck(perf), pr = hxPredict(), p = hx().profile, ph = hxPhase();
@@ -96,7 +96,7 @@ function renderHyroxTab(root0, mode) {
     <div class="ds-h">Herramientas</div>
     <div class="kit-list">
       ${hxpItem('strat', 'route', 'Estrategia de carrera', 'Ritmos, sets y transiciones con tus datos')}
-      ${hxpItem('athlete', 'trophy', 'Proyecto Atleta', typeof athOn === 'function' && athOn() ? 'Bloque: ' + ATH_BLOCKS[athPlan().cur].n : 'Tu transformación hasta los 40')}
+      ${hxpItem('athlete', 'trophy', 'Plan Atleta', typeof athOn === 'function' && athOn() ? 'Bloque: ' + ATH_BLOCKS[athPlan().cur].n : 'Tu transformación hasta los 40')}
       ${hxpItem('resist', 'dumbbell', 'Resistencia', DB.resist && DB.resist.start ? `Semana ${resWeek()} · ${resPhase().n}` : '¿Más peso o más reps? Programa de 6 semanas')}
       ${hxpItem('method', 'book-open', 'Metodología', 'Por qué entrenas lo que entrenas')}
       ${hxpItem('setup', 'sliders-horizontal', 'Mi carrera y perfil', `${HX_CATS[p.cat]} · ${p.sex === 'f' ? 'Mujeres' : 'Hombres'}${p.date ? ' · ' + shortDate(p.date) : ''}`)}
@@ -108,7 +108,7 @@ function renderHyroxTab(root0, mode) {
       ${me ? `<h2 class="cp-big">${hxT(me.sec)}</h2><p class="cp-lead">${esc(me.src)} · tu mejor marca${days != null && days >= 0 ? ` · faltan ${days} días para ${ev ? esc(ev.eventName) : 'tu carrera'}` : ''}</p>` : `<h2 class="cp-big">Sin simulación todavía</h2><p class="cp-lead">Tus tiempos aparecen aquí en cuanto entrenes desde Plan → HYROX.</p>`}
       <button class="secondary block" data-hxp="toplan">${ico('timer', 18, 'lead')}Ir a entrenar</button></div>
     <div class="ds-h">Rankings México 2026 <span class="ds-h-r">CDMX y Guadalajara</span></div>${lab}
-    <div class="ds-h">HYROX Lab</div>
+    <div class="ds-h">Centro HYROX</div>
     ${hxFold('hx-diag-r', 'Diagnóstico', hxDiagSub(bn), diag.replace('<div class="ds-h">Diagnóstico</div>', ''))}
     ${pred}
     ${hpCard()}

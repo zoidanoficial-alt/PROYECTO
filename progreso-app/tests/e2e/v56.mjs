@@ -11,7 +11,7 @@ await page.goto('http://127.0.0.1:8765/index.html');
 const R = {};
 await page.fill('#ob-name', 'Daniel'); for (let k = 0; k < 6; k++) await page.click('#ob-next');
 await page.click('[data-ch="level|avanzado"]'); await page.click('#ob-next');
-await page.clock.runFor(900); for (let i = 0; i < 4; i++) await page.click('#gd-next'); await page.clock.runFor(8600);
+await page.clock.runFor(900); for (let i = 0; i < 3; i++) await page.click('#gd-next'); await page.clock.runFor(8600);
 R.boot = await page.evaluate(() => (document.querySelector('#fx-boot .fxb-tag') || {}).textContent || 'ya se quitó');
 await page.evaluate(() => { showTab('home'); }); await page.clock.runFor(6000);
 await page.evaluate(() => { const p = document.getElementById('md-pop'); if (p) p.remove(); });

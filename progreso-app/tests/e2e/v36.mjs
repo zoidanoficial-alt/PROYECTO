@@ -20,7 +20,7 @@ await page.goto('http://127.0.0.1:8765/index.html');
 const R = {};
 await page.fill('#ob-name', 'Daniel'); for (let k = 0; k < 6; k++) await page.click('#ob-next');
 await page.click('[data-ch="level|avanzado"]'); await page.click('#ob-next');
-await page.clock.runFor(900); for (let i = 0; i < 4; i++) await page.click('#gd-next'); await page.clock.runFor(2600);
+await page.clock.runFor(900); for (let i = 0; i < 3; i++) await page.click('#gd-next'); await page.clock.runFor(2600);
 await page.evaluate(() => openWatch()); await page.clock.runFor(300);
 R.installShown = await page.evaluate(() => !!document.querySelector('#wt-hci') && document.querySelector('.wt-sec .status').innerText.slice(0, 40));
 await pause(500); await page.screenshot({ path: D + 'v36-instalar-hc.png' });

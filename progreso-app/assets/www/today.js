@@ -18,7 +18,7 @@ function todayGoal() {
   }
   if (typeof athOn === 'function' && athOn()) {
     const P = athPlan(), B = ATH_BLOCKS[P.cur];
-    return { k: 'ath', tag: 'Proyecto Atleta', title: B.n, meta: `Semana ${P.weekInBlock} de 6 del bloque · año ${P.yearIdx + 1} de ${P.years}`, pct: P.weekInBlock / 6 * 100, go: () => openAthlete() };
+    return { k: 'ath', tag: 'Plan Atleta', title: B.n, meta: `Semana ${P.weekInBlock} de 6 del bloque · año ${P.yearIdx + 1} de ${P.years}`, pct: P.weekInBlock / 6 * 100, go: () => openAthlete() };
   }
   if (['run', 'tri', 'spartan', 'bici'].includes(sp)) {
     const ge = DB.ev && DB.ev.goal && typeof evById === 'function' ? evById(DB.ev.goal) : null, n = sessionsThisWeek(), g = weekTarget();

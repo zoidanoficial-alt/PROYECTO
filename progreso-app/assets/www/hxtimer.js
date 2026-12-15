@@ -5,7 +5,7 @@ if (typeof ICONS_L === 'object' && !ICONS_L.pause) ICONS_L.pause = '<rect x="14"
  *  Modos: carrera completa (8 km + 8 estaciones), una estación, 1 km fresco, estación + 1 km.
  *  Se controla en pantalla o desde el reloj (▶/⏸ iniciar-pausar · ⏭ siguiente · ⏮ deshacer).
  *  Cada toque guarda su hora real; el estado vive en DB.hyrox.timer y sobrevive a cierres.
- *  Al terminar registra solo las pruebas en HYROX Lab, con el pulso de cada tramo.
+ *  Al terminar registra solo las pruebas en Centro HYROX, con el pulso de cada tramo.
  * ===================================================================== */
 
 function hxtSegments(mode, st) {
@@ -170,7 +170,7 @@ function hxtFinish() {
   const run = { id: t.id, mode: t.mode, st: t.st, date, t0: t.t0, t1: segs.length ? segs[segs.length - 1].end : Date.now(), total, segs, hrLive: t.hrLive, hr: t.hr,
     hrAvg: t.hrLive ? Math.round(segs.filter(s => s.hrAvg).reduce((a, s) => a + s.hrAvg * s.sec, 0) / Math.max(1, segs.filter(s => s.hrAvg).reduce((a, s) => a + s.sec, 0))) : null, hrMax: t.hrLive ? Math.max(...segs.map(s => s.hrMax || 0)) : null };
   hx().runs = (hx().runs || []).concat(run);
-  // Registro automático en HYROX Lab (mismas reglas que las pruebas escritas a mano)
+  // Registro automático en Centro HYROX (mismas reglas que las pruebas escritas a mano)
   const ladderPrev = typeof hxMyBest === 'function' ? (hxMyBest() || {}).sec : null;
   const base = { date, t: Date.now(), rpe: null, auto: true, timerId: t.id };
   let prevBest = t.mode === 'station' || t.mode === 'comp' || t.mode === 'blk' ? hxBest('st', t.st) : t.mode === 'run1k' ? hxBest('run1k') : null;
@@ -239,7 +239,7 @@ function hxSessionCommand(c, at) {
 function openHxTimerPicker(back) {
   if (hxt()) return openHxTimer();
   openModal(`<div class="hx-eyebrow">TEMPORIZADOR</div><h3 style="margin-top:4px">¿Qué vas a cronometrar?</h3>
-    <p class="small muted" style="margin-top:0">Los tiempos se guardan solos en HYROX Lab. Contrólalo desde la pantalla o desde tu reloj.</p>
+    <p class="small muted" style="margin-top:0">Los tiempos se guardan solos en Centro HYROX. Contrólalo desde la pantalla o desde tu reloj.</p>
     <div class="kit-list">
       <button class="kit-item" data-tm="race">${ico('timer', 22)}<span class="grow"><b>Simulación de carrera</b><small>8 × (1 km + estación) · parcial de cada tramo</small></span>${ico('chevron-right', 16)}</button>
       <button class="kit-item" data-tm="run1k">${ico('footprints', 22)}<span class="grow"><b>1 km fresco</b><small>Tu ritmo base</small></span>${ico('chevron-right', 16)}</button>

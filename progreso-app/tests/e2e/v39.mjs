@@ -9,7 +9,7 @@ await page.goto('http://127.0.0.1:8765/index.html');
 const R = {};
 await page.fill('#ob-name', 'Daniel'); for (let k = 0; k < 6; k++) await page.click('#ob-next');
 await page.click('[data-ch="level|avanzado"]'); await page.click('#ob-next');
-await page.clock.runFor(900); for (let i = 0; i < 4; i++) await page.click('#gd-next'); await page.clock.runFor(2600);
+await page.clock.runFor(900); for (let i = 0; i < 3; i++) await page.click('#gd-next'); await page.clock.runFor(2600);
 // Perfil y una referencia antigua (27.0) que debe migrar a rival
 await page.evaluate(() => { hx().profile = { cat: 'open', sex: 'm', date: '2027-03-19', equip: 'gym', days: 4, exp: 'nuevo' }; hx().refs = [{ name: 'Ref vieja', sec: 4700, splits: null }]; saveData(); });
 await page.click('#tabs [data-tab=hyrox]'); await page.clock.runFor(300);

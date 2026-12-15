@@ -90,14 +90,14 @@ function hxMethodPick(lib, bn, ph) {
   if (ph.k === 'perf' && (type === 'run' || type === 'tempo')) type = 'sim';
   const stK = bn && bn.main && HX_ST[bn.main.k] ? bn.main.k : (bn && bn.second && HX_ST[bn.second.k] ? bn.second.k : 'wb');
   const ses = type === 'station' ? lib.station(stK) : lib[type] || lib.z2;
-  const why = `Método ${c.short}${wk.label ? ' · ' + wk.label : ''}: ${c.tag.toLowerCase()}. ${type === 'station' ? `La estación la elige tu laboratorio: ${HX_ST[stK].n}${bn && bn.main && bn.main.k === stK ? ', tu cuello de botella' : ''}.` : bn && bn.main ? `Tu cuello de botella (${bn.main.n}) se ataca en las sesiones de estación y bajo fatiga.` : ''}`;
+  const why = `Método ${c.short}${wk.label ? ' · ' + wk.label : ''}: ${c.tag.toLowerCase()}. ${type === 'station' ? `La estación la elige tu plan: ${HX_ST[stK].n}${bn && bn.main && bn.main.k === stK ? ', tu cuello de botella' : ''}.` : bn && bn.main ? `Tu cuello de botella (${bn.main.n}) se ataca en las sesiones de estación y bajo fatiga.` : ''}`;
   return { ses, type, why, note };
 }
 
 /* ---------- Pantallas ---------- */
 function champMethodCard() {
   const p = hxOn() ? hx().profile : null, c = p && CHAMPS[p.method];
-  if (!c) return `<button class="card keep ch-cta" id="ch-open"><div class="hx-eyebrow">ENTRENA COMO LOS CAMPEONES</div><b>Rončević · Wenisch · McIntyre · Wietrzyk</b><span class="small muted">Elige el método de un campeón; tu laboratorio lo adapta a tus días, tu nivel y tu punto débil.</span>${ico('chevron-right', 18)}</button>`;
+  if (!c) return `<button class="card keep ch-cta" id="ch-open"><div class="hx-eyebrow">ENTRENA COMO LOS CAMPEONES</div><b>Rončević · Wenisch · McIntyre · Wietrzyk</b><span class="small muted">Elige el método de un campeón; tu plan lo adapta a tus días, tu nivel y tu punto débil.</span>${ico('chevron-right', 18)}</button>`;
   const wk = hxMethodWeek(), from = hxWeekStart(), done = hx().sessions.filter(s => s.date >= from).length;
   return `<div class="card keep ch-card"><div class="row spread"><div><div class="hx-eyebrow">MÉTODO ${esc(c.short.toUpperCase())}${wk.label ? ' · ' + esc(wk.label.toUpperCase()) : ''}</div><h2 style="margin:2px 0">${esc(c.tag)}</h2></div><button class="ghost" id="ch-open">Cambiar</button></div>
     <div class="ch-week">${wk.types.map((t, i) => `<span class="${i < done ? 'done' : i === done ? 'now' : ''}"><small>${i + 1}</small>${esc(SES_NAME[t] || t)}</span>`).join('')}</div>
@@ -124,7 +124,7 @@ function openChamp(k, back) {
     <div class="rir-label"><span>Tu versión (${n} días)</span></div>
     ${c.blocks ? `<p class="small">Ciclo de 8 semanas: 3 de resistencia, 1 de descarga, 3 de fuerza, 1 de descarga.</p>${['E', 'S', 'D'].map(b => `<div class="ch-week">${c.blocks[b].slice(0, n).map((t, i) => `<span><small>${i + 1}</small>${esc(SES_NAME[t])}</span>`).join('')}</div><p class="small muted" style="margin:2px 0 8px">${{ E: 'Resistencia', S: 'Fuerza', D: 'Descarga' }[b]}</p>`).join('')}`
       : `<div class="ch-week">${tpl.slice(0, n).map((t, i) => `<span><small>${i + 1}</small>${esc(SES_NAME[t])}</span>`).join('')}</div>`}
-    <p class="small muted">Las sesiones se hacen en orden durante la semana. Tu laboratorio cambia la estación por tu punto débil, baja a recuperación si tu chequeo sale bajo y nunca pasa de 3 sesiones duras en 7 días.</p>
+    <p class="small muted">Las sesiones se hacen en orden durante la semana. Tu plan cambia la estación por tu punto débil, baja a recuperación si tu chequeo sale bajo y nunca pasa de 3 sesiones duras en 7 días.</p>
     <div class="rir-label"><span>Fuentes</span></div><div class="ev-links">${c.sources.map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)} ↗</a>`).join('')}</div>
     <button class="block" id="ch-apply" style="margin-top:12px">Entrenar con este método</button><button class="ghost block" id="ch-b">← Volver</button>`, m => {
     $('#ch-apply', m).onclick = () => {

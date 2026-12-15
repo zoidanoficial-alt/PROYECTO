@@ -8,7 +8,7 @@ page.on('dialog', d => d.accept());
 await page.goto('http://127.0.0.1:8765/index.html');
 await page.fill('#ob-name', 'Dan'); for (let k = 0; k < 7; k++) await page.click('#ob-next'); await page.waitForTimeout(900); await page.evaluate(() => { /*__guideFix*/ /*__lvlFix*/ DB.profile.guideSeen = true; DB.profile.level = 'avanzado'; if (DB.profile.routine === 'custom') DB.profile.routine = 'pro'; saveData(); showTab(currentTab); if (document.querySelector('.guide')) closeModal(); }); await page.waitForTimeout(300); await page.evaluate(() => document.querySelectorAll('details.fold').forEach(d => d.open = true));
 await page.waitForTimeout(300);
-await page.click('[data-tab=more]'); await page.click('#pf-food');
+await page.click('[data-tab=more]'); await page.click('[data-pfg=perfil]'); await page.click('#pf-food');
 await page.evaluate(() => document.querySelectorAll('details.fold').forEach(d => d.open = true)); // OPENFOLDS
 await page.click('#fd-hunger');
 for (const [id, v] of [['any', 0], ['sudden', 1], ['hours', 0], ['trigger', 1], ['sleep', 0]]) await page.click(`[data-hq="${id}|${v}"]`);
@@ -20,10 +20,11 @@ for (const [id, v] of [['any', 1], ['sudden', 0], ['hours', 1], ['trigger', 0], 
 console.log('real:', (await page.textContent('.status')).slice(0, 60));
 await page.click('#hc-close');
 await page.click('[data-q="verde"]'); await page.click('[data-q="fruta"]');
+await page.evaluate(() => { nutTab = 'apr'; renderFood(); document.querySelectorAll('details.fold').forEach(d => d.open = true); });   // 46.8: las guías de salud viven en Comida › Aprende
 for (let k = 0; k < 3; k++) { await page.click('#fd-gut'); await page.click('[data-gs="hinchazon"]'); await page.click('[data-gx="lacteos"]'); await page.click('#gf-save'); await page.waitForTimeout(100); }
 await page.screenshot({ path: 'v9-food.png', fullPage: true });
 console.log('pattern:', await page.locator('.status.warn').first().textContent());
-await page.click('#fab'); await page.click('[data-qs="export"]'); await page.click('[data-per="all"]');
+await page.click('[data-tab=more]'); await page.click('[data-pfg=datos]'); await page.evaluate(() => document.querySelectorAll('details.fold').forEach(d => d.open = true)); await page.evaluate(() => openExport());   // 46.8: Exportar vive en Tus datos await page.click('[data-per="all"]');
 const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#ex-xlsx')]);
 console.log('xlsx size', fs.statSync(await dl.path()).size);
 console.log('ERRORS', JSON.stringify(errors)); await b.close();

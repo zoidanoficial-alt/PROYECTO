@@ -11,7 +11,7 @@ await page.goto('http://127.0.0.1:8765/index.html');
 const R = {};
 await page.fill('#ob-name', 'Daniel'); for (let k = 0; k < 6; k++) await page.click('#ob-next');
 await page.click('[data-ch="level|avanzado"]'); await page.click('#ob-next');
-await page.clock.runFor(900); for (let i = 0; i < 4; i++) await page.click('#gd-next'); await page.clock.runFor(2600);
+await page.clock.runFor(900); for (let i = 0; i < 3; i++) await page.click('#gd-next'); await page.clock.runFor(2600);
 await page.evaluate(() => { DB.profile.age = 32; DB.profile.height = 178; DB.profile.sex = 'm'; for (let i = 0; i < 7; i++) DB.days[addDays(todayStr(), -i)] = Object.assign(DB.days[addDays(todayStr(), -i)] || {}, { weight: 80 }); saveData(); });
 R.before = await page.evaluate(() => ({ on: nOn(), kcal: targets().kcal }));
 

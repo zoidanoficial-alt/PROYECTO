@@ -13,7 +13,7 @@ await page.click('[data-ch="phase|definicion"]'); await page.click('#ob-next');
 await page.click('#ob-next'); await page.click('#ob-next');
 R.obNote = await page.textContent('.adapt-note');
 await page.click('#ob-next');
-await page.clock.runFor(900); for (let i = 0; i < 4; i++) await page.click('#gd-next'); await page.clock.runFor(2600);
+await page.clock.runFor(900); for (let i = 0; i < 3; i++) await page.click('#gd-next'); await page.clock.runFor(2600);
 R.plan = await page.evaluate(() => ({ why: DB.profile.planWhy, wos: DB.workouts.map(w => ({ n: w.name, ex: w.ex.map(e => e[0] + ' ' + e[1] + 'x' + e[2] + ' ' + e[3]) })), days: DB.plan.map(x => !!x) }));
 // 1) Día de descanso: misión de recuperación
 await page.evaluate(() => scrollTo(0, 0));

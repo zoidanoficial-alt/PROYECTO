@@ -11,7 +11,7 @@ await page.fill('#ob-name', 'Ana'); for (let k = 0; k < 7; k++) await page.click
 await page.waitForTimeout(1200);
 R.guide = await page.evaluate(() => !!document.querySelector('.guide'));
 await page.screenshot({ path: D + 'v25-guide.png' });
-for (let i = 0; i < 4; i++) await page.click('#gd-next');
+for (let i = 0; i < 3; i++) await page.click('#gd-next');
 R.guideSeen = await page.evaluate(() => DB.profile.guideSeen);
 await page.waitForTimeout(2600);
 // Inicio

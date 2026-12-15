@@ -9,7 +9,7 @@ for (const W of [320, 360, 393]) {
   await page.goto('http://127.0.0.1:8765/index.html');
   await page.fill('#ob-name', 'Daniel'); for (let k = 0; k < 6; k++) await page.click('#ob-next');
   await page.click('[data-ch="level|avanzado"]'); await page.click('#ob-next');
-  await page.clock.runFor(900); for (let i = 0; i < 4; i++) await page.click('#gd-next'); await page.clock.runFor(8600);
+  await page.clock.runFor(900); for (let i = 0; i < 3; i++) await page.click('#gd-next'); await page.clock.runFor(8600);
   await page.evaluate(() => { const p = document.getElementById('md-pop'); if (p) p.remove(); });
   const r = {};
   for (const t of ['food', 'home', 'train', 'hyrox', 'progress', 'logros', 'more']) {

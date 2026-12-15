@@ -6,7 +6,7 @@
  *    FIERRO calcula su propia versión con HRV, pulso en reposo, pulso del día, sueño y carga,
  *    y lo dice siempre: "estimado por FIERRO".
  *  - Entrenamientos del reloj: inícialos y páralos en la muñeca (modo Entrenamiento); al sincronizar
- *    la app pregunta qué fueron y los registra en HYROX Lab con su pulso y sus vueltas.
+ *    la app pregunta qué fueron y los registra en Centro HYROX con su pulso y sus vueltas.
  * ===================================================================== */
 
 const STAGE = { 1: 'awake', 7: 'awake', 3: 'awake', 4: 'light', 2: 'light', 5: 'deep', 6: 'rem' };
@@ -130,7 +130,7 @@ function exInboxCard() {
   return `<div class="card keep ex-inbox"><div class="hx-eyebrow">ENTRENAMIENTO DEL RELOJ${w.exInbox.length > 1 ? ` · 1 de ${w.exInbox.length}` : ''}</div>
     <h2 style="margin:4px 0">${esc(EX_TYPE[x.type] || x.title || 'Entrenamiento')} · ${hxT(dur)}</h2>
     <p class="small muted" style="margin:0 0 8px">${new Date(x.start).toLocaleString('es-MX', { weekday: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}${x.hrAvg ? ` · ${x.hrAvg} lpm (máx ${x.hrMax})` : ''}${x.laps.length > 1 ? ` · ${x.laps.length} vueltas` : ''}</p>
-    <p class="small">¿Qué fue? Lo registro en HYROX Lab con su tiempo y su pulso.</p>
+    <p class="small">¿Qué fue? Lo registro en Centro HYROX con su tiempo y su pulso.</p>
     <div class="ex-opts">
       ${dur <= 600 ? '<button class="chip" data-exa="run1k">1 km fresco</button>' : ''}
       <button class="chip" data-exa="station">Una estación</button>
@@ -167,6 +167,6 @@ function exAssign(kind, stKey) {
   }
   w.exInbox.shift(); saveData();
   const beaten = kind === 'race' && typeof hxLadderBeaten === 'function' ? hxLadderBeaten(ladderPrev, sec) : [];
-  toast(beaten.length ? (beaten.some(b => !b.goal) ? '¡Superaste a ' + beaten.filter(b => !b.goal).map(b => b.name).join(', ') + '! Subes en Mi escalera' : '¡Rompiste ' + beaten[0].name + '!') : kind === 'keep' ? 'Guardado' : 'Registrado en HYROX Lab con el pulso del reloj');
+  toast(beaten.length ? (beaten.some(b => !b.goal) ? '¡Superaste a ' + beaten.filter(b => !b.goal).map(b => b.name).join(', ') + '! Subes en Mi escalera' : '¡Rompiste ' + beaten[0].name + '!') : kind === 'keep' ? 'Guardado' : 'Registrado en Centro HYROX con el pulso del reloj');
   if (typeof render === 'function') render(currentTab);
 }

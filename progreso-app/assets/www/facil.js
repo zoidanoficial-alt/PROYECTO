@@ -71,7 +71,7 @@ function routineCard() {
     <div class="rc-head"><span class="rc-ico">${rIco}</span><div class="grow"><div class="small muted">Tu rutina</div><b class="rc-name">${esc(key === 'custom' ? 'Mi rutina' : r.name)}</b><div class="small muted">${n} día${n === 1 ? '' : 's'} de entreno${key === 'custom' ? ' por semana' : ' por ciclo'}</div></div></div>
     <div class="rd-strip" role="list">${days}</div>
     ${key === 'custom' && p.planWhy && p.planWhy.length ? `<details class="rc-why"><summary>${ico('lightbulb', 16)} Por qué esta rutina</summary><ul>${p.planWhy.map(t => `<li>${esc(t)}</li>`).join('')}</ul><button class="secondary block" id="rc-tune">Ajustar a mi tiempo y recuperación</button></details>` : ''}
-    <div class="rc-actions"><button class="secondary" id="rc-change">🔄 Cambiar rutina</button><button class="secondary" id="rc-edit">✏️ ${key === 'custom' ? 'Editar' : 'Personalizar'}</button></div>
+    <div class="rc-actions"><button class="secondary" id="rc-change">🔄 Cambiar</button><button class="secondary" id="rc-edit">✏️ ${key === 'custom' ? 'Editar' : 'Personalizar'}</button></div>
   </div>`;
 }
 function bindRoutineCard(v) {
@@ -259,12 +259,12 @@ function openWeekEditor(focusDay) {
         <div class="we-fcards">${fam.map(k => { const { n, ico: ri } = routineMeta(k); return `<button class="we-fc" data-wef="${k}"><span class="we-fi">${ri}</span><b>${esc(FAMOUS_SHORT[k] || ROUTINES[k].name)}</b><small>${n} entrenos${ROUTINES[k].days.length !== 7 && ROUTINES[k].days.length > n ? ' · ciclo de ' + ROUTINES[k].days.length + ' días' : ' por semana'} · ${esc(ROUTINE_LEVEL[k] || '')}</small></button>`; }).join('')}</div>
         <p class="small muted" style="margin:6px 0 0">Vienen con sus ejercicios, series y orden. Tócala para verla y empezar hoy.</p></div>` : ''}
       <div class="we-fh" style="margin-top:14px">O arma tu semana</div>
-      <p class="small muted" style="margin:0 0 4px">En cada día elige: tu propio entreno, entrenar como CBUM, Tom Holland o Arnold, HYROX Lab o descanso. El lápiz cambia sus ejercicios.</p>
+      <p class="small muted" style="margin:0 0 4px">En cada día elige: tu propio entreno, entrenar como CBUM, Tom Holland o Arnold, Centro HYROX o descanso. El lápiz cambia sus ejercicios.</p>
       ${WEEKDAYS.map((n, k) => { const w = workoutById(DB.plan[k]); return `<div class="we-row ${focusDay === k ? 'focus' : ''}"><b title="${n}">${short(n)}</b>
         <select data-wep="${k}" aria-label="Entreno del ${n}"><option value="">Descanso</option><option value="__new">＋ Crear mi propio entreno…</option>
           ${DB.workouts.some(x => !x.fam) ? `<optgroup label="Mis entrenos">${DB.workouts.filter(x => !x.fam).map(x => `<option value="${x.id}" ${w && w.id === x.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</optgroup>` : ''}
           ${typeof famousDayOptions === 'function' ? famousDayOptions(DB.plan[k]) : ''}
-          <optgroup label="HYROX Lab"><option value="__hyrox" ${w && w.hyrox ? 'selected' : ''}>HYROX Lab · la sesión que decide tu laboratorio</option></optgroup></select>
+          <optgroup label="Centro HYROX"><option value="__hyrox" ${w && w.hyrox ? 'selected' : ''}>Centro HYROX · la sesión que decide tu plan</option></optgroup></select>
         ${w && !w.hyrox ? `<button class="icon-btn" data-wee="${w.id}" aria-label="Editar ${esc(w.name)}">${ico('pencil', 18)}</button>` : '<span class="icon-btn-sp"></span>'}</div>`; }).join('')}
       <div class="row" style="margin-top:12px"><button class="secondary" id="we-wz" style="flex:1">${ico('sparkles', 18, 'lead')}Rehacer en 3 pasos</button><button id="we-ok" style="flex:1">Listo</button></div>`;
     $$('[data-wef]', m).forEach(b => b.onclick = () => previewRoutine(b.dataset.wef));

@@ -1,0 +1,14 @@
+import { chromium } from 'playwright';
+const b = await chromium.launch(); const page = await (await b.newContext({ viewport: { width: 393, height: 800 }, deviceScaleFactor: 1 })).newPage();
+await page.addInitScript(() => { window.MP_DEFAULT_PLAN = 'gym'; });
+await page.goto('http://127.0.0.1:8765/index.html');
+await page.fill('#ob-name', 'Daniel'); for (let k = 0; k < 6; k++) await page.click('#ob-next');
+await page.click('[data-ch="level|avanzado"]'); await page.click('#ob-next');
+await page.waitForTimeout(900); for (let i = 0; i < 3; i++) await page.click('#gd-next'); await page.waitForTimeout(1200);
+const shot = async (n, js) => { await page.evaluate(js => { document.getElementById('md-pop')?.remove(); try { closeModal(true); } catch (e) {} eval(js); }, js); await page.waitForTimeout(500); await page.screenshot({ path: 'g-' + n + '.png' }); };
+await shot('cbfeat', "showTab('train'); document.querySelector('[data-cbf], .cb-feat, [data-cbum]')?.click()");
+await shot('train2', "showTab('train'); scrollTo(0, 1500)");
+await shot('hyrox-st', "showTab('train'); planSetDisc('hyrox'); renderTrain(); scrollTo(0, 1100)");
+await shot('xmas', "showTab('home'); document.querySelector('.xm-card button, #xm-wod')?.click()");
+await shot('session', "planSetDisc('gym'); startSession(); showTab('train'); scrollTo(0,0)");
+await b.close();

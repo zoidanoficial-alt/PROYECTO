@@ -1721,3 +1721,58 @@ Fuente: el resumen con marcas de tiempo que el usuario sacó de dos videos de CB
 - Botón +: se esconde mientras tapa un botón o un campo y vuelve al hacer scroll (`ui.js`).
 - El botón del inicio dice "Empezar" (antes "Empezar entrenamiento", que se partía en dos líneas).
 - Logo personal de HYROX en la barra: ajustado para el estado activo y para que no se corte a 360 px.
+
+## 46.8 · Imágenes para todos los ejercicios y una app más fácil de entender
+### Imágenes
+- 34 fotos nuevas de Free Exercise DB (dominio público, The Unlicense), a 420 px como las demás.
+  - Cubren los 21 ejercicios de gym que no tenían foto y los pasos de rutinas que sí existen en esa base.
+  - Algunas son aproximaciones: el péndulo usa la sentadilla hack, el belt squat la sentadilla con mancuerna y la elevación tibial la elevación inversa en Smith.
+- `exfotos.js`: 30 posturas propias animadas de yoga y pilates (figura articulada de `hxart.js`). Esos movimientos no tienen foto libre.
+- Sled push, sled pull, burpees y carrera usan las ilustraciones de HYROX. Burpees no tiene fotos en la base libre.
+- Fases de cardio (calentamiento, fuerte, descanso…): figura corriendo con barra de intensidad, o icono si es descanso.
+- Dónde se ven:
+  - Reproductor guiado: la imagen va arriba del número verde y alterna posición inicial y final.
+  - Temporizador HYROX, listas de pasos de rutinas y rutinas HYROX, y retos (miniaturas).
+- Auditoría (`tests/e2e/xvshot.mjs`): 0 nombres sin imagen entre los 93 pasos de rutinas y los 150 ejercicios.
+
+### Orden (Fases 1–3)
+Nada se borró; todo se movió. Los datos no cambian.
+- **Barra de 5:** Hoy · Entrenar · Comida · Progreso · Perfil.
+  - Entrenar abre el centro HYROX si tu disciplina es HYROX, y se ilumina Entrenar.
+  - Si no es tu disciplina, el centro HYROX es una fila dentro de Entrenar.
+  - Logros vive en Progreso.
+- **Hoy:** lo que toca, "Tu día" y tu semana.
+  - "Tu día" son 4 cuadros (entreno, comida, agua, peso) con su palomita. Un toque registra; agua suma 250 ml.
+  - Abajo, una sola idea del día. Lo demás (12 piezas) va en "Ver más de hoy".
+  - El reto navideño queda como listón.
+- **Perfil:** 5 entradas (Tu perfil y objetivo, Ajustes, Herramientas, Tus datos y respaldo, Ayuda). Cada una abre su subpantalla con Volver; el botón atrás de Android también regresa.
+- **Botón +:** el único lugar para registrar.
+  - Principales: peso, comida (abre el registro con buscador y escáner), agua, entreno, foto y medidas.
+  - Secundarios: otra actividad y cómo dormiste. Exportar pasó a Tus datos.
+- **Comida:** de 8 pestañas a 4 más un engrane.
+  - Hoy: resumen y por comida.
+  - Plan: estrategia y plan del día.
+  - Avance: gráficas e historial (se llama Avance para no confundirse con la pestaña Progreso de la barra).
+  - Aprende: ahora incluye las guías de salud que estaban en Hoy.
+  - El engrane abre Ajustes.
+- **Entrenar:** tu sesión va primero y el Coach IA después. Las 7 sesiones de atletas quedan en una fila: "Rutinas de atletas".
+- **Aprende:** una biblioteca reúne rutinas de atletas, cocina de CBum, nutrición, suplementos, mente y hábitos y HYROX. Se abre desde la idea del día y desde Perfil › Ayuda.
+- **Recorrido:** ahora son 3 pasos (Hoy, el +, cada cosa en su lugar) y se puede repetir desde Ayuda.
+- **Pantallas vacías:** Comida › Por comida, Historial y Progreso dicen qué hacer y traen un botón.
+- **Nombres más simples:**
+  - HYROX Lab → Centro HYROX
+  - Laboratorio de rendimiento → Análisis de rendimiento
+  - Proyecto Atleta → Plan Atleta
+  - Herramientas y laboratorios → Herramientas
+  - "Cambiar rutina" → "Cambiar"
+- **Medición antes → después** (`tests/e2e/antesdespues.mjs`, 393 px; solo cuenta lo visible, sin lo que queda dentro de pliegues cerrados):
+
+| Pantalla | Antes | Después |
+|---|---|---|
+| Perfil | 4.1 pantallas, 21 botones | 0.7 pantallas, 5 botones |
+| Comida | 1.5 pantallas, 8 pestañas | 1.0 pantalla, 4 pestañas |
+| Entrenar | 2.1 pantallas | 1.7 pantallas |
+| Hoy | 1.7 pantallas | 1.4 pantallas |
+| Barra | 6 | 5 |
+
+- **Prueba v63:** barra, bloques de Hoy, agua en un toque, peso y comida abren, Ver más, 5 subpantallas con regreso, nada perdido de Perfil, re-render y botón atrás, Logros en Progreso, botón + y la redirección HYROX solo desde la barra.

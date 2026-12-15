@@ -7,7 +7,7 @@ await page.clock.install({ time: new Date('2026-11-24T10:00:00') });
 await page.goto('http://127.0.0.1:8765/index.html');
 await page.fill('#ob-name', 'Daniel'); for (let k = 0; k < 6; k++) await page.click('#ob-next');
 await page.click('[data-ch="level|avanzado"]'); await page.click('#ob-next');
-await page.clock.runFor(900); for (let i = 0; i < 4; i++) await page.click('#gd-next'); await page.clock.runFor(8600);
+await page.clock.runFor(900); for (let i = 0; i < 3; i++) await page.click('#gd-next'); await page.clock.runFor(8600);
 await page.evaluate(() => {
   hx().profile = { cat: 'open', sex: 'm', date: '2027-03-19', equip: 'gym', days: 4, exp: 'medio' };
   const d = addDays(todayStr(), -3); [['ski', 127], ['push', 179], ['pull', 311], ['bbj', 125], ['row', 230], ['farm', 95], ['lunge', 260], ['wb', 300]].forEach(([st, sec], i) => hx().results.push({ id: 'r' + i, kind: 'st', st, sec, date: d, t: i, std: true }));

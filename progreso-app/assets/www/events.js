@@ -381,7 +381,7 @@ function evAskGoal(e) {
     <p class="small">${esc(e.eventName)} · ${evDateRange(e)} · faltan <b>${ph.weeks} semanas</b>.</p>
     ${ph.short ? `<div class="status warn"><b>Tiempo corto</b>Para ${esc(sp.n)} se recomiendan al menos ${sp.min} semanas; el plan se comprime y la meta debe ser terminar con buenas sensaciones.</div>` : ''}
     ${evPhasesHtml(ph)}
-    <p class="small muted">${e.sport === 'hyrox' ? 'HYROX Lab usará esta fecha para tus fases, tu misión diaria y el taper.' : e.sport === 'bodybuilding' ? 'El kit del competidor usará esta fecha para tu preparación.' : 'Verás las fases en tu calendario y en Hoy.'}</p>
+    <p class="small muted">${e.sport === 'hyrox' ? 'Centro HYROX usará esta fecha para tus fases, tu misión diaria y el taper.' : e.sport === 'bodybuilding' ? 'El kit del competidor usará esta fecha para tu preparación.' : 'Verás las fases en tu calendario y en Hoy.'}</p>
     <div class="row"><button class="secondary" id="ag-no" style="flex:1">Solo guardar</button><button id="ag-yes" style="flex:1">Sí, es mi objetivo</button></div>`, m => {
     $('#ag-no', m).onclick = () => { if (!evState().saved.includes(e.id)) evToggleSave(e.id); openEvent(e.id); };
     $('#ag-yes', m).onclick = () => { evSetGoal(e); openEvGoalPlan(e); };
@@ -429,7 +429,7 @@ function openEvGoalPlan(e) {
   openModal(`<div class="hx-eyebrow">TU COMPETICIÓN OBJETIVO</div><h3 style="margin-top:4px">${esc(e.eventName)}</h3>
     <div class="hx-count"><b class="t-display-l">${Math.max(0, daysBetween(t, e.startDate))}</b><span>días · ${p.weeks} semanas<br>${cur ? 'fase: ' + esc(cur.n) : ''}</span></div>
     ${evPhasesHtml(p)}${cur && cur.why ? `<p class="small">${esc(cur.why)}</p>` : ''}
-    ${e.sport === 'hyrox' ? '<button class="block" id="gp-lab">Abrir HYROX Lab</button>' : e.sport === 'bodybuilding' && typeof openCompete === 'function' ? '<button class="block" id="gp-kit">Abrir kit del competidor</button>' : ''}
+    ${e.sport === 'hyrox' ? '<button class="block" id="gp-lab">Abrir Centro HYROX</button>' : e.sport === 'bodybuilding' && typeof openCompete === 'function' ? '<button class="block" id="gp-kit">Abrir kit del competidor</button>' : ''}
     <button class="ghost block" id="gp-drop" style="color:var(--bad)">Dejar de tenerlo como objetivo</button><button class="ghost block" id="gp-x">← Volver al evento</button>`, m => {
     const lab = $('#gp-lab', m); if (lab) lab.onclick = () => openHyrox();
     const kit = $('#gp-kit', m); if (kit) kit.onclick = () => openCompete();
@@ -479,7 +479,7 @@ function evAgenda(from, to) {
     const wd = (parseDate(d).getDay() + 6) % 7, w = typeof workoutById === 'function' ? workoutById((DB.plan || [])[wd]) : null;
     const doneLift = DB.sessions.some(x => x.end && x.date === d), doneHx = DB.hyrox && DB.hyrox.sessions.some(x => x.date === d);
     if (doneLift || doneHx) items.push({ d, k: 'done', t: doneHx ? 'Sesión HYROX hecha' : 'Entreno hecho' });
-    else if (w && d >= todayStr()) items.push({ d, k: w.hyrox ? 'hyrox' : 'train', t: w.hyrox ? 'HYROX Lab' : w.name });
+    else if (w && d >= todayStr()) items.push({ d, k: w.hyrox ? 'hyrox' : 'train', t: w.hyrox ? 'Centro HYROX' : w.name });
   }
   s.saved.map(evById).filter(Boolean).forEach(e => {
     if (e.startDate >= from && e.startDate <= to) items.push({ d: e.startDate, k: e.id === s.goal ? 'goal' : 'event', t: e.eventName, id: e.id });
@@ -518,7 +518,7 @@ function openEvResult(e) {
     <label>Tiempo final (h:mm:ss)<input id="er-t" value="${r.sec ? hxT(r.sec) : ''}" placeholder="1:24:30"></label>
     <div class="row" style="gap:8px"><label style="flex:1">Posición general<input id="er-pos" inputmode="numeric" value="${r.pos || ''}"></label><label style="flex:1">Posición en categoría<input id="er-cpos" inputmode="numeric" value="${r.cpos || ''}"></label></div>
     <label>Categoría<input id="er-cat" value="${esc(r.cat || '')}" placeholder="${hyroxE ? 'Men Open 30-34' : ''}"></label>
-    ${splits.length ? `<details ${r.splits ? 'open' : ''}><summary class="small"><b>Parciales (opcional)</b> · alimentan tu HYROX Lab</summary><div class="ev-splits">${splits.map((n, i) => `<label>${n}<input data-sp="${i}" value="${r.splits && r.splits[i] ? hxT(r.splits[i]) : ''}" placeholder="m:ss"></label>`).join('')}</div></details>` : ''}
+    ${splits.length ? `<details ${r.splits ? 'open' : ''}><summary class="small"><b>Parciales (opcional)</b> · alimentan tu Centro HYROX</summary><div class="ev-splits">${splits.map((n, i) => `<label>${n}<input data-sp="${i}" value="${r.splits && r.splits[i] ? hxT(r.splits[i]) : ''}" placeholder="m:ss"></label>`).join('')}</div></details>` : ''}
     <label>Sensaciones y aprendizajes<input id="er-n" value="${esc(r.note || '')}" placeholder="Qué funcionó, qué te frenó"></label>
     <div class="row"><button class="secondary" id="er-c" style="flex:1">← Volver</button><button id="er-s" style="flex:1">Guardar</button></div>`, m => {
     $('#er-c', m).onclick = () => openEvent(e.id);
@@ -540,7 +540,7 @@ function openEvResult(e) {
       if (hyroxE && typeof fieldReact === 'function') setTimeout(() => fieldReact(ladderPrev, sec), 900);
       openModal(`<div class="hx-eyebrow">${res.pr ? 'NUEVO RÉCORD PERSONAL' : 'RESULTADO GUARDADO'}</div><h3 style="margin-top:4px">${hxT(sec)}</h3>${beaten.length ? hxLadderCelebrateHtml(beaten) : ''}
         ${prev ? `<p class="small">${sec < prev.sec ? `${hxT(prev.sec - sec)} más rápido que ${esc(prev.name)}.` : `Tu mejor marca sigue siendo ${hxT(prev.sec)} (${esc(prev.name)}).`}</p>` : '<p class="small">Tu primera marca en esta disciplina: el punto de partida.</p>'}
-        ${hyroxE ? '<p class="small muted">Se agregó a HYROX Lab como simulación medida' + (res.splits ? ' y con tus parciales por estación' : '') + '. Tu predicción y tu cuello de botella ya lo usan.</p>' : ''}
+        ${hyroxE ? '<p class="small muted">Se agregó a Centro HYROX como simulación medida' + (res.splits ? ' y con tus parciales por estación' : '') + '. Tu predicción y tu cuello de botella ya lo usan.</p>' : ''}
         <button class="block" id="er-ok">Listo</button>`, mm => { if (beaten.length) hxLadderBurst(mm); $('#er-ok', mm).onclick = () => openEvent(e.id); });
     };
   });

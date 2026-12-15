@@ -40,7 +40,7 @@ window.addEventListener('load', () => {
     const st = showTab;
     showTab = function (tab) {
       const r = st.apply(this, arguments); uiNav();
-      if (tab === 'logros') { const m = document.querySelector('#tabs [data-tab=more]'); if (m) m.classList.add('on'); } setTimeout(uiFabSoon, 60); return r;
+      setTimeout(uiFabSoon, 60); return r;
     };
   }
   addEventListener('scroll', uiFabSoon, { passive: true });

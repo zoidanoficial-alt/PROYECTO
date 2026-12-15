@@ -5,7 +5,7 @@ await page.addInitScript(() => { window.MP_DEFAULT_PLAN = 'gym'; });
 await page.goto('http://127.0.0.1:8765/index.html');
 await page.fill('#ob-name', 'Daniel'); for (let k = 0; k < 6; k++) await page.click('#ob-next');
 await page.click('[data-ch="level|avanzado"]'); await page.click('#ob-next');
-await page.waitForTimeout(900); for (let i = 0; i < 4; i++) await page.click('#gd-next'); await page.waitForTimeout(1200);
+await page.waitForTimeout(900); for (let i = 0; i < 3; i++) await page.click('#gd-next'); await page.waitForTimeout(1200);
 const inv = async (label, js) => {
   await page.evaluate(js => { document.getElementById('md-pop')?.remove(); try { closeModal(true); } catch (e) {} eval(js); scrollTo(0, 0); }, js); await page.waitForTimeout(350);
   const r = await page.evaluate(() => {

@@ -47,7 +47,7 @@ function snack(msg, action, fn, ms) {
   snack._t = setTimeout(hide, ms || 6000);
 }
 
-const APP_VERSION = '46.7';
+const APP_VERSION = '46.8';
 const bridge = window.AndroidBridge || null;
 function vibrate(ms) {
   try {
@@ -308,7 +308,7 @@ function weekRoutine() {
     name: 'Mi semana', desc: 'Tú decides qué entreno toca cada día de la semana.',
     days: WEEKDAYS.map((n, k) => {
       const w = workoutById(DB.plan[k]);
-      return w && w.hyrox ? { id: 'w' + k, name: n + ' · HYROX Lab', ex: [], wid: w.id, hyrox: true } : w ? { id: 'w' + k, name: n + ' · ' + w.name, ex: w.ex, wid: w.id } : { id: 'w' + k, name: n + ' · Descanso', rest: true, ex: [] };
+      return w && w.hyrox ? { id: 'w' + k, name: n + ' · Centro HYROX', ex: [], wid: w.id, hyrox: true } : w ? { id: 'w' + k, name: n + ' · ' + w.name, ex: w.ex, wid: w.id } : { id: 'w' + k, name: n + ' · Descanso', rest: true, ex: [] };
     })
   };
 }
@@ -863,7 +863,7 @@ function renderHome() {
     ${todayKpisHtml()}
     ${full ? todayFoodHtml() : ''}
     ${typeof evGoalCard === 'function' && todayGoal().k !== 'hyrox' ? evGoalCard() : ''}
-    ${typeof athCard === 'function' && !athOn() ? athCard().replace('class="card keep ath-cta"', 'data-fold-title="Proyecto Atleta" data-fold-sum="Tu transformación hasta los 40" class="card ath-cta"') : ''}
+    ${typeof athCard === 'function' && !athOn() ? athCard().replace('class="card keep ath-cta"', 'data-fold-title="Plan Atleta" data-fold-sum="Tu transformación hasta los 40" class="card ath-cta"') : ''}
     ${typeof bodyCard === 'function' ? bodyCard().replace('class="card keep bd-card"', 'data-fold-title="Tu cuerpo hoy" data-fold-sum="Datos del reloj vía Mi Fitness" class="card bd-card"') : ''}
     ${comebackCard()}
     ${notifPromptCard()}

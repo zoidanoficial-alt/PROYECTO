@@ -49,7 +49,7 @@ function renderWodProgress(el, disc) {
     ${recs.length ? `<div class="ds-h">Récord por ejercicio</div><table class="small hx-tbl"><tbody>${recs.map(k => { const r = wodDB().best[k]; return `<tr><td>${esc(k.split('|')[1])}</td><td><b>${r.u === 's' ? hxT(r.v) : r.v + ' ' + esc(r.u || '')}</b></td><td class="muted">${shortDate(r.date)}</td></tr>`; }).join('')}</tbody></table>` : ''}`;
 }
 function psLab(el, fn, attr, setter) {
-  el.innerHTML = fn() + `<button class="secondary block" id="ps-lab">${ico('trending-up', 18, 'lead')}Abrir laboratorio completo</button>`;
+  el.innerHTML = fn() + `<button class="secondary block" id="ps-lab">${ico('trending-up', 18, 'lead')}Ver análisis completo</button>`;
   $$(`[data-${attr}]`, el).forEach(b => b.onclick = () => { setter(b.dataset[attr]); psLab(el, fn, attr, setter); });
   $$('[data-plriv]', el).forEach(b => b.onclick = () => { plAddRival(b.dataset.plriv); psLab(el, fn, attr, setter); });
   $('#ps-lab', el).onclick = () => openPerfLab(attr === 'plf' ? 'hyrox' : attr === 'plr' ? 'run' : 'gym', () => closeModal());

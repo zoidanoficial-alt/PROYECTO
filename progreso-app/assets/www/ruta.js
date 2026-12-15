@@ -113,14 +113,14 @@ function explorarCard() {
     ['run', 'footprints', 'Running', 'Planes, GPS y caminadora'],
     ['retos', 'medal', 'Retos', 'Pruebas de peso corporal'],
     ['ex', 'book-open', 'Ejercicios', 'Técnica de cada ejercicio'],
-    ['athlete', 'trophy', 'Proyecto Atleta', 'Tu transformación en atleta de alto rendimiento'],
+    ['athlete', 'trophy', 'Plan Atleta', 'Tu transformación en atleta de alto rendimiento'],
     ['resist', 'dumbbell', 'Resistencia', 'Más reps, más peso o las dos: programa de 6 semanas'],
     ['watch', 'heart-pulse', 'Mi reloj', 'Mi Fitness, pulso en vivo y control del temporizador'],
     ['events', 'calendar', 'Competiciones', 'HYROX, running, triatlón, fisicoculturismo y más'],
     ['compite', 'trophy', 'Competir', 'Kit del fisicoculturista: programas, poses y nutrición'],
     ['act', 'activity', 'Otra actividad', 'Caminar, yoga, bici…']
   ];
-  return `<div class="card keep explore-card"><h2>Herramientas y laboratorios</h2>
+  return `<div class="card keep explore-card"><h2>Herramientas</h2>
     <div class="ex-grid">${items.map(([k, i, t, s]) => `<button class="ex-item" data-explore="${k}">${ico(i, 22)}<b>${t}</b><small>${s}</small></button>`).join('')}</div></div>`;
 }
 function bindExplore(root) {

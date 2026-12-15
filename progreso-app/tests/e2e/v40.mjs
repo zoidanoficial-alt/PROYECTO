@@ -9,7 +9,7 @@ await page.goto('http://127.0.0.1:8765/index.html');
 const R = {};
 await page.fill('#ob-name', 'Daniel'); for (let k = 0; k < 6; k++) await page.click('#ob-next');
 await page.click('[data-ch="level|avanzado"]'); await page.click('#ob-next');
-await page.clock.runFor(900); for (let i = 0; i < 4; i++) await page.click('#gd-next'); await page.clock.runFor(2600);
+await page.clock.runFor(900); for (let i = 0; i < 3; i++) await page.click('#gd-next'); await page.clock.runFor(2600);
 // Historial de sentadilla (máximo estimado ~100 kg) para la carga del 60 %
 await page.evaluate(() => { const d = '2026-11-10', t0 = parseDate(d).getTime() + 3.6e7; DB.sessions.push({ id: 'h1', routine: 'libre', dayName: 'Pierna', date: d, start: t0, end: t0 + 3e6, extra: [], swaps: {} }); DB.lifts.push({ id: 'l1', ex: 'Sentadilla con barra', w: 87.5, r: 5, rir: 1, date: d, t: t0, sid: 'h1' }, { id: 'l2', ex: 'Sentadilla goblet con mancuerna', w: 30, r: 12, rir: 2, date: d, t: t0 + 1, sid: 'h1' }); saveData(); });
 // Explorar → Resistencia
