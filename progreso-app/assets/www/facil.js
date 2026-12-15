@@ -151,6 +151,12 @@ function useRoutine(key) {
 }
 /** Copia una rutina de la app a "Mi rutina" (entrenos editables asignados a tus días). */
 function personalizeRoutine(key) {
+  const sevenDay = routineToWeek(key);
+  saveData(); closeModal(); if (currentTab === 'train') renderTrain(); else showTab('train'); window.scrollTo(0, 0);
+  toast(sevenDay ? '✓ En tu semana de lunes a domingo: toca un día para editarlo' : '✓ Ahora es tuya: toca un día para editarlo');
+}
+/** 47.0 · Copia una rutina de la app a tu semana (datos solamente, sin pantallas). Devuelve true si respetó 7 días. */
+function routineToWeek(key) {
   const r0 = ROUTINES[key];
   if (r0.days.length >= 7) {   // 22.0: rutinas de 7 u 8 días: se respeta su orden y sus descansos de lunes a domingo
     const plan = Array(7).fill(null), made = {};
@@ -161,8 +167,7 @@ function personalizeRoutine(key) {
       plan[i] = made[nm];
     });
     DB.plan = plan; DB.profile.routine = 'custom'; DB.profile.trainDays = plan.map((x, j) => x ? j : null).filter(x => x != null); DB.profile.weeklyTarget = DB.profile.trainDays.length;
-    saveData(); closeModal(); if (currentTab === 'train') renderTrain(); else showTab('train'); window.scrollTo(0, 0);
-    toast('✓ En tu semana de lunes a domingo: toca un día para editarlo'); return;
+    return true;
   }
   const r = ROUTINES[key], work = r.days.filter(d => !d.rest && d.ex.length);
   const days = (plannedDays().length === work.length ? plannedDays() : DEFAULT_DAYS[Math.min(7, work.length)] || plannedDays()).slice().sort();
@@ -173,10 +178,7 @@ function personalizeRoutine(key) {
     if (days[i] != null) plan[days[i]] = w.id;
   });
   DB.plan = plan; DB.profile.routine = 'custom'; DB.profile.trainDays = days.slice(0, work.length); DB.profile.weeklyTarget = Math.min(7, work.length);
-  saveData(); closeModal();
-  if (currentTab === 'train') renderTrain(); else showTab('train');
-  window.scrollTo(0, 0);
-  toast('✓ Ahora es tuya: toca un día para editarlo');
+  return false;
 }
 
 /* ---------- Crear mi rutina en 3 pasos ---------- */

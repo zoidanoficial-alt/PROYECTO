@@ -163,7 +163,65 @@ function mrGalleryRow() {
   return `<button class="rg-card rg-make" id="rg-mine"><span class="rg-ico">📂</span><span class="grow"><b>Mis rutinas</b><small>${n ? n + ' guardada' + (n > 1 ? 's' : '') + ' · ' : ''}${w} entreno${w === 1 ? '' : 's'} tuyos · cambia, copia o borra</small></span><span aria-hidden="true">›</span></button>`;
 }
 
+/* ---------- 47.0 · Tu rutina viene armada y es tuya desde el día uno ----------
+   Los testers no veían que podían construir su rutina: la app les daba una "de la app" y un botón
+   "Crear" de la IA. Ahora la recomendada se copia a TU semana (lunes a domingo, editable) y la IA y las
+   rutinas listas quedan como opciones. Solo una vez, y solo si aún no entrenaste con la de la app. */
+function mrAutoAdopt() {
+  const p = DB.profile, k = p.routine;
+  if (!p.onboarded || p.mrAdopted || k === 'custom' || !ROUTINES[k] || DB.active || DB.sessions.some(x => x.end)) return false;
+  p.mrAdopted = true;
+  if (typeof routineToWeek !== 'function') return false;
+  routineToWeek(k); p.customName = ROUTINES[k].name; p.mrFrom = k;
+  saveData(); return true;
+}
+/** Tarjeta "Tu rutina" para tu semana: editar es lo principal; IA y rutinas listas, opciones. */
+function mrCard() {
+  const p = DB.profile, today = weekdayIdx(todayStr()), n = DB.plan.filter(x => workoutById(x)).length;
+  const days = WEEKDAYS.map((name, k) => { const w = workoutById(DB.plan[k]); return `<button class="rd-chip ${w ? 'work' : 'rest'} ${k === today ? 'today' : ''}" data-rday="${k}"><b>${name.slice(0, 3)}</b><small>${w ? esc(w.name) : 'Descanso'}</small></button>`; }).join('');
+  return `<div class="card keep routine-card mr-card">
+    <div class="rc-head"><span class="rc-ico">${ico('pencil', 22)}</span><div class="grow"><div class="small muted">Tu rutina · hecha a tu medida</div><b class="rc-name">${esc(mrName())}</b>
+      <div class="small muted">${n} día${n === 1 ? '' : 's'} de entreno · toca un día para ver o cambiar sus ejercicios</div></div></div>
+    <div class="rd-strip" role="list">${days}</div>
+    ${p.planWhy && p.planWhy.length ? `<details class="rc-why"><summary>${ico('lightbulb', 16)} Por qué esta rutina</summary><ul>${p.planWhy.map(t => `<li>${esc(t)}</li>`).join('')}</ul><button class="secondary block" id="rc-tune">Ajustar</button></details>` : ''}
+    <button class="block" id="rc-edit">${ico('pencil', 18, 'lead')}Editar mi semana</button>
+    <p class="small muted mr-free">Tú decides: días, ejercicios, series, reps y descansos. Cambia lo que quieras cuando quieras.</p>
+    <div class="rc-actions mr-alt"><button class="secondary" id="rc-ai">${ico('sparkles', 16, 'lead')}Que la IA la arme</button><button class="secondary" id="rc-change">Rutinas listas</button></div>
+  </div>`;
+}
+function mrBindCard(v) {
+  const e = $('#rc-edit', v); if (!e) return;
+  e.onclick = () => openMyRoutines();
+  const c = $('#rc-change', v); if (c) c.onclick = openRoutineGallery;
+  const tu = $('#rc-tune', v); if (tu && typeof openPlanTune === 'function') tu.onclick = openPlanTune;
+  const ai = $('#rc-ai', v); if (ai) ai.onclick = () => {
+    const go = $('#pn-ai-go'); if (go) { go.click(); return; }
+    const re = $('#pn-ai-re'); if (re) { re.click(); return; }
+    toast('El coach IA está en Entrenar → Gimnasio');
+  };
+  $$('[data-rday]', v).forEach(b => b.onclick = () => openRoutineDay(b.dataset.rday));
+}
+
 window.addEventListener('load', () => {
+  /* Tarjeta de rutina: si es tuya, la nueva; si es de la app, la de siempre (con "Personalizar"). */
+  if (typeof routineCard === 'function') {
+    const _rc = routineCard, _bc = bindRoutineCard;
+    routineCard = function () { return DB.profile.routine === 'custom' ? mrCard() : _rc(); };
+    bindRoutineCard = function (v) { return DB.profile.routine === 'custom' ? mrBindCard(v) : _bc(v); };
+  }
+  if (typeof renderTrain === 'function') {
+    const _rt = renderTrain;
+    renderTrain = function () {
+      mrAutoAdopt();
+      const out = _rt.apply(this, arguments), v = $('#view-train');
+      if (v && DB.profile.routine === 'custom') {
+        const rc = $('.mr-card', v), pc = $('.plan-card', v);
+        if (rc && pc && pc.nextElementSibling !== rc) pc.after(rc);
+        const go = $('#pn-ai-go', v); if (go) go.closest('.pn-ai-card').hidden = true;   // la IA vive como opción dentro de la tarjeta
+      }
+      return out;
+    };
+  }
   /* Hacer tuya una rutina de la app o usar otra: la semana anterior queda guardada. */
   if (typeof personalizeRoutine === 'function') {
     const _pr = personalizeRoutine;
@@ -174,5 +232,8 @@ window.addEventListener('load', () => {
     useRoutine = function (key) { if (key !== 'custom') mrKeepPrev(); return _ur(key); };
   }
   /* El lápiz de "Mi rutina" y el editor de la semana abren el gestor. */
-  if (typeof openWeekEditor === 'function') openWeekEditor = function () { openMyRoutines(); };
+  if (typeof openWeekEditor === 'function') openWeekEditor = function (k) {
+    if (typeof k === 'number') { openWorkoutEditor(null, { id: uid(), isNew: true, name: '', ex: [], days: WEEKDAYS.map((_, j) => j === k) }); return; }
+    openMyRoutines();
+  };
 });

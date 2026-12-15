@@ -205,3 +205,7 @@ html.xmas nav.tabs button.on { box-shadow: none; }
 .wo-ex > .row > .icon-btn { margin-left: auto; }
 .wo-ex > .row > .icon-btn ~ .icon-btn { margin-left: 0; }
 .wo-ex label.mini { overflow-wrap: anywhere; }
+/* 47.0 · Tu rutina: editar es lo principal */
+.mr-card .rc-ico { display: grid; place-items: center; color: var(--accent); }
+.mr-card .mr-free { margin: -4px 0 0; }
+.mr-card .mr-alt button { font-size: 14px; }

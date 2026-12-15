@@ -1799,3 +1799,15 @@ Nada se borró; todo se movió. Los datos no cambian.
 
 Pruebas: v64 nueva (rutinas, deshacer, persistencia, histórico, fotos, foto propia) + v63, v62, v61, v60, v59, v57, v58, v9, v10, v22, v41, persist, ovf 300/320/360/360 oscuro 1.15, 29 unitarias: sin errores. `v64ovf` 320/393 con letra 1.15: sin cortes.
 Sin probar en teléfono real: tomar la foto con la cámara desde la ficha (selector de archivos de Android).
+
+## 47.0 · La personalización primero
+
+Feedback de testers: veían una rutina "de la app" y un botón "Crear" del Coach IA, y no entendían que podían armar la suya.
+- Al terminar el registro, la rutina recomendada se copia **a tu semana** (lunes a domingo) y queda como tuya y editable (`mrAutoAdopt`, una sola vez, solo si aún no entrenaste con la de la app).
+- Tarjeta "Tu rutina · hecha a tu medida" justo después de "Tu plan de hoy": días tocables, botón principal **Editar mi semana**, y como opciones **Que la IA la arme** y **Rutinas listas**. La tarjeta suelta "Coach IA · Crear" se oculta.
+- Día de descanso → "Poner un entreno este día" abre directo el editor con ese día marcado.
+- Quien elige una rutina de la app "tal cual" la conserva; no se vuelve a convertir.
+- `routineToWeek(key)` separa los datos de la pantalla en `personalizeRoutine`.
+
+Pruebas: v65 nueva + v64…v9, v10, v22, v41, persist, ovf: sin errores.
+Fotos de Wikimedia Commons: en proceso (el servidor limita la velocidad; script en segundo plano).
