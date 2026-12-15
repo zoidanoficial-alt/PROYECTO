@@ -1600,3 +1600,20 @@ Fuente: el resumen con marcas de tiempo que el usuario sacó de dos videos de CB
 - Nutrición tiene su propio botón en la barra (antes estaba escondido y se entraba por Perfil o por Hoy; esas entradas siguen).
 - Con 7 botones, el activo crece más y la letra de su nombre baja un poco para que "Nutrición" y "Progreso" quepan completos desde 320 px (`nutriplus.css`).
 - Prueba v58 (320/360/393, las 7 pestañas). Regresión: v57 v9 v10 v22 v41 v50 v55 v56 persist, nutrición y ovf 300/320/360.
+
+## 46.2 · Restaurantes con tabla oficial
+- FatSecret Platform API descartada: sus condiciones (punto 1.5) obligan a borrar o volver a pedir los datos antes de 24 h, prohíben la extracción automática en masa (1.7.iv) y piden atribución en cada pantalla (1.3). Además, los planes gratis solo traen datos de EE. UU. y la llave exige registrar IPs fijas.
+- En su lugar, `restaurantes.js` con 161 productos tomados de tablas oficiales mexicanas:
+  - **Subway México:** PDF "Información nutrimental", noviembre de 2025 (sándwiches y series de 15 cm, ensaladas, panes, aderezos, quesos, carnes extra y postres).
+  - **Panda Express México:** PDF "Información nutricional y alergénica" en pandaexpress.com.mx. Es de 2017; las porciones venían en onzas y se pasaron a gramos. Sin bebidas.
+  - **Carl's Jr. México:** fichas del menú en carlsjr.com.mx (30 productos). 16 fichas del sitio no traen datos y no se incluyeron. A Teriyaki Burger le falta la grasa total y se calculó con "calorías de la grasa ÷ 9".
+  - Se guardan por 100 g a partir de la porción publicada; al elegir el platillo, la unidad "porción" da los valores originales. También se guarda el sodio de cada porción y se muestra con la fuente.
+  - Revisión: en los 161, las kcal cuadran con 4P + 4C + 9G (tolerancia 25 %).
+- No se incluyeron por falta de tabla mexicana descargable:
+  - McDonald's y Dairy Queen: su sitio rechaza descargas automáticas (403).
+  - Burger King México: solo publica alérgenos.
+  - Domino's y Chili's: no hay tabla de México.
+  - Casa de Toño, Monkeys Papas, Mr Sushi y Sushi Roll: no publican información nutricional; el sitio de Sushi Roll no respondió.
+  - Para esas sigue el botón "Escribir macros a mano o restaurante".
+- Registro de comidas: nueva lista "Restaurantes" con botones por cadena. "Todos" ya no mezcla los restaurantes. La búsqueda sí los encuentra ("subway pollo").
+- Prueba v59.

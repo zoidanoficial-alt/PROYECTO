@@ -73,13 +73,15 @@ function flRender() {
   else if (FL.list === 'rec') rows = nuRecent().slice(0, 15);
   else if (FL.list === 'fav') rows = s.favs.map(id => ({ f: NF_BY[id] })).filter(r => r.f);
   else if (FL.list === 'saved') rows = null;
-  else rows = NF.map(f => ({ f }));
+  else if (FL.list === 'rest') rows = NF.filter(f => f[6] === 'rest' && f[9] && f[9].ch === (FL.chain || RST_CHAINS[0])).map(f => ({ f }));
+  else rows = NF.filter(f => f[6] !== 'rest').map(f => ({ f }));
   const btot = FL.basket.reduce((a, b) => ({ kcal: a.kcal + b.m.kcal, p: a.p + b.m.p, c: a.c + b.m.c, f: a.f + b.m.f }), { kcal: 0, p: 0, c: 0, f: 0 });
-  const row = r => { const m = r.g ? nfMacros(r.f, r.g) : null; return `<div class="fl-row"><button class="fl-pick" data-fid="${r.f[0]}"><b>${esc(nfName(r.f))}</b><small>${m ? `${r.u && r.u !== 'g' ? r.n + ' ' + r.u : r.g + ' g'} · ${m.kcal} kcal · P ${m.p}` : `100 g · ${r.f[2]} kcal · P ${r.f[3]} · C ${r.f[4]} · G ${r.f[5]}`}</small></button>${r.g ? `<button class="fl-quick" data-qadd="${r.f[0]}" aria-label="Agregar igual">＋</button>` : ''}</div>`; };
+  const row = r => { const rp = !r.g && r.f[6] === 'rest' ? Object.entries(r.f[8])[0] : null; if (rp) { const m2 = nfMacros(r.f, rp[1]); return `<div class="fl-row"><button class="fl-pick" data-fid="${r.f[0]}"><b>${esc(nfName(r.f))}</b><small>${esc(rp[0])} (${rp[1]} g) · ${m2.kcal} kcal · P ${m2.p} · C ${m2.c} · G ${m2.f}</small></button></div>`; } const m = r.g ? nfMacros(r.f, r.g) : null; return `<div class="fl-row"><button class="fl-pick" data-fid="${r.f[0]}"><b>${esc(nfName(r.f))}</b><small>${m ? `${r.u && r.u !== 'g' ? r.n + ' ' + r.u : r.g + ' g'} · ${m.kcal} kcal · P ${m.p}` : `100 g · ${r.f[2]} kcal · P ${r.f[3]} · C ${r.f[4]} · G ${r.f[5]}`}</small></button>${r.g ? `<button class="fl-quick" data-qadd="${r.f[0]}" aria-label="Agregar igual">＋</button>` : ''}</div>`; };
   root.innerHTML = `<h3 style="margin:0 0 8px">Registrar comida</h3>
     <div class="seg nu-slotseg">${Object.keys(SLOTS).map(k => `<button data-fls="${k}" class="${FL.slot === k ? 'on' : ''}">${SLOTS[k]}</button>`).join('')}</div>
     <input id="fl-q" class="fl-q" placeholder="Busca: pollo, tortilla, arroz cocido…" value="${esc(FL.q)}" autocomplete="off">
-    ${FL.q ? '' : `<div class="chips fl-lists">${[['rec', 'Recientes'], ['fav', 'Favoritos'], ['saved', 'Comidas guardadas'], ['all', 'Todos']].map(([k, n]) => `<button class="chip-btn ${FL.list === k ? 'on' : ''}" data-fll="${k}">${n}</button>`).join('')}</div>`}
+    ${FL.q ? '' : `<div class="chips fl-lists">${[['rec', 'Recientes'], ['fav', 'Favoritos'], ['saved', 'Comidas guardadas'], ['rest', 'Restaurantes'], ['all', 'Todos']].map(([k, n]) => `<button class="chip-btn ${FL.list === k ? 'on' : ''}" data-fll="${k}">${n}</button>`).join('')}</div>`}
+    ${!FL.q && FL.list === 'rest' ? `<div class="chips fl-chains">${RST_CHAINS.map(c => `<button class="chip-btn ${(FL.chain || RST_CHAINS[0]) === c ? 'on' : ''}" data-flc="${esc(c)}">${esc(c)}</button>`).join('')}</div>` : ''}
     ${FL.sel ? flEditor() : ''}
     <div class="fl-list">${rows === null ? (s.saved.length ? s.saved.map((sv, i) => `<div class="fl-row"><button class="fl-pick" data-saved="${i}"><b>${esc(sv.name)}</b><small>${sv.items.length} ingredientes · ${nKcal(sv.items.reduce((a, it) => a + nfMacros(it.id, it.g).kcal, 0))} kcal</small></button><button class="fl-quick" data-savedel="${i}" aria-label="Borrar">✕</button></div>`).join('') : '<p class="small muted">Arma un plato con varios ingredientes y toca "Guardar como comida frecuente".</p>')
       : rows.length ? rows.map(row).join('') : '<p class="small muted">Sin resultados. Puedes escribir los macros a mano abajo.</p>'}</div>
@@ -87,12 +89,13 @@ function flRender() {
       ${FL.basket.map((b, i) => `<div class="fl-bi"><span>${esc(b.label)}</span><small>${b.m.kcal} kcal</small><button data-bdel="${i}" aria-label="Quitar">✕</button></div>`).join('')}
       <button class="block" id="fl-save">Guardar en ${SLOTS[FL.slot].toLowerCase()}</button>
       ${FL.basket.length > 1 ? '<button class="ghost block" id="fl-keep">Guardar como comida frecuente</button>' : ''}</div>` : ''}
-    <p class="small muted" style="margin:10px 0 4px">Hoy llevas ${nKcal(tot.kcal)} de ${nKcal(tg.kcal)} kcal. Valores USDA/SMAE por 100 g: si tienes la etiqueta, úsala.</p>
+    <p class="small muted" style="margin:10px 0 4px">Hoy llevas ${nKcal(tot.kcal)} de ${nKcal(tg.kcal)} kcal. ${!FL.q && FL.list === 'rest' ? 'Fuente: ' + esc(RST_SRC[FL.chain || RST_CHAINS[0]]) + ' Si no está tu restaurante, usa el botón de abajo.' : 'Valores USDA/SMAE por 100 g: si tienes la etiqueta, úsala.'}</p>
     <button class="ghost block" id="fl-manual">Escribir macros a mano o restaurante</button>`;
   const q = $('#fl-q', root); q.oninput = () => { FL.q = q.value; const pos = q.selectionStart; flRender(); const n = $('#fl-q'); n.focus(); n.setSelectionRange(pos, pos); };
   $$('[data-fls]', root).forEach(b => b.onclick = () => { FL.slot = b.dataset.fls; flRender(); });
   $$('[data-fll]', root).forEach(b => b.onclick = () => { FL.list = b.dataset.fll; flRender(); });
-  $$('[data-fid]', root).forEach(b => b.onclick = () => { const r = nuRecent().find(x => x.id === b.dataset.fid); FL.sel = { id: b.dataset.fid, u: r ? r.u : 'g', n: r ? r.n : 100 }; flRender(); });
+  $$('[data-flc]', root).forEach(b => b.onclick = () => { FL.chain = b.dataset.flc; FL.sel = null; flRender(); });
+  $$('[data-fid]', root).forEach(b => b.onclick = () => { const r = nuRecent().find(x => x.id === b.dataset.fid); const fx = NF_BY[b.dataset.fid], ru = fx && fx[6] === 'rest' ? Object.keys(fx[8])[0] : null; FL.sel = { id: b.dataset.fid, u: r ? r.u : ru || 'g', n: r ? r.n : ru ? 1 : 100 }; flRender(); });
   $$('[data-qadd]', root).forEach(b => b.onclick = () => { const r = nuRecent().find(x => x.id === b.dataset.qadd); flAdd(r.id, r.u, r.n); flRender(); });
   $$('[data-saved]', root).forEach(b => b.onclick = () => { const sv = s.saved[+b.dataset.saved]; sv.items.forEach(it => flAdd(it.id, 'g', it.g)); flRender(); });
   $$('[data-savedel]', root).forEach(b => b.onclick = () => { s.saved.splice(+b.dataset.savedel, 1); saveData(); flRender(); });
@@ -107,7 +110,8 @@ function flEditor() {
   return `<div class="fl-ed"><div class="row spread"><b>${esc(nfName(f))}</b><button class="ghost fl-fav ${fav ? 'on' : ''}" id="fl-fav" aria-label="Favorito">${fav ? '★' : '☆'}</button></div>
     <div class="fl-qty"><button id="fl-m">−</button><input id="fl-n" inputmode="decimal" value="${FL.sel.n}"><button id="fl-p">+</button>
       <select id="fl-u">${Object.keys(U).map(u => `<option value="${esc(u)}" ${u === FL.sel.u ? 'selected' : ''}>${esc(u)}${u !== 'g' ? ` (${U[u]} g)` : ''}</option>`).join('')}</select></div>
-    <div class="fl-prev">${Math.round(g)} g · <b>${m.kcal} kcal</b> · P ${m.p} · C ${m.c} · G ${m.f}</div>
+    <div class="fl-prev">${Math.round(g)} g · <b>${m.kcal} kcal</b> · P ${m.p} · C ${m.c} · G ${m.f}${f[6] === 'rest' && f[9] ? ` · Sodio ${Math.round(f[9].na * g / Object.values(f[8])[0])} mg` : ''}</div>
+    ${f[6] === 'rest' && f[9] ? `<p class="small muted" style="margin:4px 0 8px">${esc(RST_SRC[f[9].ch])}</p>` : ''}
     <button class="block" id="fl-add">Agregar al plato</button></div>`;
 }
 function flBindEditor(root) {
