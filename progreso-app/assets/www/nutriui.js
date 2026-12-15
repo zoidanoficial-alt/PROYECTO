@@ -81,7 +81,7 @@ function flRender() {
     <div class="seg nu-slotseg">${Object.keys(SLOTS).map(k => `<button data-fls="${k}" class="${FL.slot === k ? 'on' : ''}">${SLOTS[k]}</button>`).join('')}</div>
     <input id="fl-q" class="fl-q" placeholder="Busca: pollo, tortilla, arroz cocido…" value="${esc(FL.q)}" autocomplete="off">
     ${FL.q ? '' : `<div class="chips fl-lists">${[['rec', 'Recientes'], ['fav', 'Favoritos'], ['saved', 'Comidas guardadas'], ['rest', 'Restaurantes'], ['all', 'Todos']].map(([k, n]) => `<button class="chip-btn ${FL.list === k ? 'on' : ''}" data-fll="${k}">${n}</button>`).join('')}</div>`}
-    ${!FL.q && FL.list === 'rest' ? `<div class="chips fl-chains">${RST_CHAINS.map(c => `<button class="chip-btn ${(FL.chain || RST_CHAINS[0]) === c ? 'on' : ''}" data-flc="${esc(c)}">${esc(c)}</button>`).join('')}</div>` : ''}
+    ${!FL.q && FL.list === 'rest' ? `<div class="chips fl-chains" data-hscroll>${RST_CHAINS.map(c => `<button class="chip-btn ${(FL.chain || RST_CHAINS[0]) === c ? 'on' : ''}" data-flc="${esc(c)}">${esc(c)}</button>`).join('')}</div>` : ''}
     ${FL.sel ? flEditor() : ''}
     <div class="fl-list">${rows === null ? (s.saved.length ? s.saved.map((sv, i) => `<div class="fl-row"><button class="fl-pick" data-saved="${i}"><b>${esc(sv.name)}</b><small>${sv.items.length} ingredientes · ${nKcal(sv.items.reduce((a, it) => a + nfMacros(it.id, it.g).kcal, 0))} kcal</small></button><button class="fl-quick" data-savedel="${i}" aria-label="Borrar">✕</button></div>`).join('') : '<p class="small muted">Arma un plato con varios ingredientes y toca "Guardar como comida frecuente".</p>')
       : rows.length ? rows.map(row).join('') : '<p class="small muted">Sin resultados. Puedes escribir los macros a mano abajo.</p>'}</div>
@@ -95,6 +95,7 @@ function flRender() {
   $$('[data-fls]', root).forEach(b => b.onclick = () => { FL.slot = b.dataset.fls; flRender(); });
   $$('[data-fll]', root).forEach(b => b.onclick = () => { FL.list = b.dataset.fll; flRender(); });
   $$('[data-flc]', root).forEach(b => b.onclick = () => { FL.chain = b.dataset.flc; FL.sel = null; flRender(); });
+  const fch = $('.fl-chains', root), fon = fch && $('.on', fch); if (fon) fch.scrollLeft = Math.max(0, fon.offsetLeft - fch.offsetLeft - 24);
   $$('[data-fid]', root).forEach(b => b.onclick = () => { const r = nuRecent().find(x => x.id === b.dataset.fid); const fx = NF_BY[b.dataset.fid], ru = fx && fx[6] === 'rest' ? Object.keys(fx[8])[0] : null; FL.sel = { id: b.dataset.fid, u: r ? r.u : ru || 'g', n: r ? r.n : ru ? 1 : 100 }; flRender(); });
   $$('[data-qadd]', root).forEach(b => b.onclick = () => { const r = nuRecent().find(x => x.id === b.dataset.qadd); flAdd(r.id, r.u, r.n); flRender(); });
   $$('[data-saved]', root).forEach(b => b.onclick = () => { const sv = s.saved[+b.dataset.saved]; sv.items.forEach(it => flAdd(it.id, 'g', it.g)); flRender(); });

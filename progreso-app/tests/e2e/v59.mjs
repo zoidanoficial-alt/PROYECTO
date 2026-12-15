@@ -32,6 +32,9 @@ await ev(() => document.getElementById('fl-add').click());
 await ev(() => { const q = document.getElementById('fl-q'); q.value = ''; q.oninput(); document.querySelector('[data-fll=rest]').click(); document.querySelector('[data-flc="Carl\'s Jr."]').click(); });
 await page.screenshot({ path: 'v59-2-carls.png' });
 R.basket = await ev(() => [...document.querySelectorAll('.fl-bi span')].map(s => s.textContent));
+R.extra = await ev(() => { const pick = (ch, re) => { document.querySelector('[data-flc="' + ch + '"]').click(); const b = [...document.querySelectorAll('.fl-pick')].find(x => re.test(x.textContent)); return b ? b.textContent : null; };
+  return { mc: pick("McDonald's (EE. UU.)", /Big Mac \(EE/), dom: pick("Domino's (EE. UU.)", /pepperoni 14", masa clásica/), tono: pick('Casa de Toño (genérico)', /Pozole/), sushi: pick('Mr Sushi / Sushi Roll (genérico)', /Rollo California/), note: [...document.querySelectorAll('#fl-root p.small')].map(p => p.textContent).find(t => /Fuente/.test(t)), nChips: document.querySelectorAll('[data-flc]').length }; });
+await page.screenshot({ path: 'v59-3-sushi.png' });
 await ev(() => document.getElementById('fl-save').click());
 R.meals = await ev(() => (DB.days[todayStr()].meals || []).map(m => [m.name, m.kcal, m.p, m.fid]));
 // persistencia

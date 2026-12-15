@@ -1617,3 +1617,26 @@ Fuente: el resumen con marcas de tiempo que el usuario sacó de dos videos de CB
   - Para esas sigue el botón "Escribir macros a mano o restaurante".
 - Registro de comidas: nueva lista "Restaurantes" con botones por cadena. "Todos" ya no mezcla los restaurantes. La búsqueda sí los encuentra ("subway pollo").
 - Prueba v59.
+
+## 46.3 · Las otras 9 cadenas
+- Se quitaron platform.fatsecret.com y oauth.fatsecret.com de la red del entorno.
+- Fuentes descargables y libres que sí se usaron (ambas son de dominio público):
+  - **USDA FoodData Central, SR Legacy (abril de 2018).** Trae productos de marca analizados en laboratorio:
+    - McDonald's: 45
+    - Burger King: 18
+    - Domino's: 10
+    - Son recetas de EE. UU. y se marcan "(EE. UU.)". Ejemplo: Big Mac 563 kcal en el USDA contra 541 kcal en mcdonalds.com.mx.
+  - **USDA FNDDS 2021–2023 (FoodData Central, octubre de 2024).** Se usan platillos genéricos parecidos, marcados "(genérico)", para las cadenas sin datos. La fuente aclara que no son la receta del restaurante.
+    - Casa de Toño (18): pozole, sopes y gorditas, flautas, enchiladas, quesadillas, tacos, tamales, chilaquiles.
+    - Mr Sushi y Sushi Roll (11): rollos y nigiris. Se advierte que los rollos con queso crema o empanizados suelen tener más.
+    - Monkeys Papas (3).
+    - Dairy Queen (7): helado suave, sundaes y malteadas, sin Blizzard.
+    - Chili's (7): fajitas, nachos y hamburguesas.
+- Descartadas:
+  - Sitios oficiales de Dairy Queen (www y static) y McDonald's México: rechazan descargas automáticas (403) y no se intentó brincar el bloqueo.
+  - PDF de Burger King en bbbprograms.org: solo trae combos infantiles, sin macros.
+  - Open Food Facts: no tiene productos de McDonald's México.
+- Porciones en unidades reales: rebanada o pizza entera, rollo de 8 piezas, plato de pozole de 2 tazas, orden de papas, etc. El sodio se muestra por porción.
+- Las cadenas quedan en una fila que se desliza de lado.
+- 280 productos en total; las kcal cuadran con los macros en todos.
+- Prueba v59 ampliada.

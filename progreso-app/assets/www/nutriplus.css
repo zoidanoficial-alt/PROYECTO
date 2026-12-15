@@ -27,3 +27,8 @@ nav.tabs { gap: 2px; padding: 6px 5px; }
 nav.tabs button { padding: 0 4px; gap: 5px; }
 nav.tabs button.on { flex-grow: 4.6; padding: 0 8px; }
 nav.tabs button.on .tl { font-size: 12.5px; letter-spacing: -.02em; }
+
+/* 46.3 · Cadenas de restaurantes en una fila deslizable */
+.fl-chains { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -2px 8px; padding: 0 2px; }
+.fl-chains::-webkit-scrollbar { display: none; }
+.fl-chains .chip-btn { flex: none; }
