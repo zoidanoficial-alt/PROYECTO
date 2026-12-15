@@ -1640,3 +1640,22 @@ Fuente: el resumen con marcas de tiempo que el usuario sacó de dos videos de CB
 - Las cadenas quedan en una fila que se desliza de lado.
 - 280 productos en total; las kcal cuadran con los macros en todos.
 - Prueba v59 ampliada.
+
+## 46.4 · Cocina de CBum
+- Nutrición → Aprende → "Cocina de CBum" (`cbcocina.js`): 15 recetas de comidas que Chris Bumstead mostró en sus videos de "full day of eating", agrupadas por fase:
+  - Definición: prep del Olympia 2022, 5 semanas antes (BarBend).
+  - Regreso: feb. 2023 (Fitness Volt).
+  - Volumen: off-season 2023 (Fitness Volt, Generation Iron).
+  - De tus videos: lechuga, pico de gallo y licuado.
+- Cada receta indica su momento respecto al entreno: después del cardio en ayunas, pre, post, a media jornada, última comida o entre comidas. También explica por qué él la come así e incluye ingredientes en gramos, pasos, cambios para México y la fuente.
+- "Su porción" muestra las cantidades que él dijo. "Tu porción" escala la receta a tu proteína por comida (metas ÷ comidas del plan), con un factor limitado a 0.35–1.5 y redondeo a 5 g.
+- Los macros salen de la base de la app. Cuando él dio los de su app, se muestran aparte y se explica la diferencia (marcas, crudo/cocido).
+- "Registrar en hoy" abre el registro con los ingredientes ya cargados, en la comida que corresponde a su momento.
+- Bloque "Cómo come alrededor del entreno" con 6 reglas.
+- Ingredientes nuevos tomados de USDA SR Legacy: puré de calabaza, crema de almendra, pavo molido 93/7, bacalao, bisonte, mostaza, cátsup, sriracha y harina.
+- Supuestos:
+  - Los pesos son los que él dijo (la papa, en crudo).
+  - El pavo 95/5 se aproxima con 93/7.
+  - Pan Ezekiel → pan integral; mezcla Birch Benders → harina; proteína vegana → whey.
+  - Cuando él no dio cantidades (brócoli, lechuga, arroz de la cena, recetas de tus videos), se marca en la receta.
+- Prueba v60: lista, fases, reglas, su/tu porción, registro y overflow a 320/360.

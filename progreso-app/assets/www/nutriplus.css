@@ -32,3 +32,19 @@ nav.tabs button.on .tl { font-size: 12.5px; letter-spacing: -.02em; }
 .fl-chains { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -2px 8px; padding: 0 2px; }
 .fl-chains::-webkit-scrollbar { display: none; }
 .fl-chains .chip-btn { flex: none; }
+/* 46.4 · Cocina de CBum */
+.cbk-fases{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.cbk-fases::-webkit-scrollbar{display:none}.cbk-fases .chip-btn{flex:none}
+.cbk-list{display:grid;gap:8px;margin-bottom:12px}
+.cbk-item{display:grid;gap:2px;text-align:left;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--card,transparent);color:inherit;font:inherit}
+.cbk-item b{font-size:15px}.cbk-item small{color:var(--muted);font-size:12px}
+.cbk-mom{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--accent,#e8542f)}
+.cbk-reglas{margin:4px 0;border-top:1px solid var(--line);padding-top:8px}.cbk-reglas summary{font-weight:700;cursor:pointer;padding:6px 0}
+.cbk-regla{display:flex;gap:10px;align-items:flex-start;padding:8px 0}.cbk-regla span{display:grid;gap:2px}.cbk-regla small{color:var(--muted)}
+.cbk-back{display:inline-flex;align-items:center;gap:6px;margin:0 0 8px;padding:6px 10px}
+.cbk-seg{margin:0}
+.cbk-mac{display:grid;grid-template-columns:repeat(4,auto 1fr);align-items:baseline;gap:4px 6px;margin:12px 0;padding:10px 12px;border-radius:12px;background:var(--soft,rgba(127,127,127,.1))}
+.cbk-mac b{font-size:18px}.cbk-mac span{font-size:12px;color:var(--muted)}
+.cbk-ing{display:grid;margin:0 0 10px}.cbk-ing div{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.cbk-ing span{display:grid;gap:2px;min-width:0}.cbk-ing small{color:var(--muted);font-size:12px}.cbk-ing b{white-space:nowrap}
+.cbk-pasos{margin:0 0 10px;padding-left:20px}.cbk-pasos li{margin:4px 0;font-size:14px}
+.cbk-mx{display:flex;gap:8px;align-items:flex-start}
