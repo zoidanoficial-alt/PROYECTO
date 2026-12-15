@@ -47,7 +47,7 @@ function snack(msg, action, fn, ms) {
   snack._t = setTimeout(hide, ms || 6000);
 }
 
-const APP_VERSION = '46.0';
+const APP_VERSION = '46.1';
 const bridge = window.AndroidBridge || null;
 function vibrate(ms) {
   try {
@@ -721,11 +721,10 @@ const TITLES = { home: 'Hoy', train: 'Plan', hyrox: 'HYROX', food: 'Nutrición',
 let currentTab = 'home';
 function showTab(tab) {
   currentTab = tab;
-  // 36.0: cinco secciones (Hoy, Plan, Competir, Progreso, Perfil). Nutrición vive en Perfil y en Hoy.
-  const navTab = tab === 'food' ? 'more' : tab;
+  // 46.1: Nutrición tiene su propio botón en la barra.
+  const navTab = tab;
   $$('nav.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === navTab));
   $$('section.view').forEach(s => s.classList.toggle('active', s.id === 'view-' + tab));
-  $('#tabs [data-tab=food]').hidden = true;
   const ht = $('#hdr-title');
   if (tab === 'home') ht.innerHTML = DB.profile.name ? `<span class="hi">${esc(greeting())},</span><b>${esc(DB.profile.name)}</b>` : esc(greeting()); else ht.textContent = TITLES[tab];
   document.body.dataset.tab = tab;

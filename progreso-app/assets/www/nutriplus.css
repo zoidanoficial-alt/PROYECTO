@@ -21,3 +21,9 @@
 .np-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 10px; } .np-grid label { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; color: var(--muted); min-width: 0; } .np-grid input { width: 100%; min-width: 0; }
 .np-pnote { margin: -4px 0 12px; }
 .nu-kbi.guia small { color: #6EC1FF; } .nu-kbi.educ small { color: #B9A7FF; }
+
+/* 46.1 · Nutrición con botón propio: 7 botones en la barra; el activo crece más para que su nombre quepa. */
+nav.tabs { gap: 2px; padding: 6px 5px; }
+nav.tabs button { padding: 0 4px; gap: 5px; }
+nav.tabs button.on { flex-grow: 4.6; padding: 0 8px; }
+nav.tabs button.on .tl { font-size: 12.5px; letter-spacing: -.02em; }

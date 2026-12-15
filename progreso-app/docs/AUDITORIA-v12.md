@@ -1595,3 +1595,8 @@ Fuente: el resumen con marcas de tiempo que el usuario sacó de dos videos de CB
 - El conocimiento sale de Ajustes; ahí queda un botón a Aprende.
 - Nada de esto es consejo médico. La app lo dice en Aprende y en la herramienta de hambre.
 - Prueba v57.
+
+## 46.1 · Nutrición en la barra de abajo
+- Nutrición tiene su propio botón en la barra (antes estaba escondido y se entraba por Perfil o por Hoy; esas entradas siguen).
+- Con 7 botones, el activo crece más y la letra de su nombre baja un poco para que "Nutrición" y "Progreso" quepan completos desde 320 px (`nutriplus.css`).
+- Prueba v58 (320/360/393, las 7 pestañas). Regresión: v57 v9 v10 v22 v41 v50 v55 v56 persist, nutrición y ovf 300/320/360.
