@@ -1579,3 +1579,19 @@ Fuente: el resumen con marcas de tiempo que el usuario sacó de dos videos de CB
 - Inicio: tarjeta "12 días de FIERRO" con cuenta regresiva a Nochebuena y 12 esferas; cuenta días activos (entreno, actividad o carrera) del 1 dic al 6 ene. Al llegar a 12 sale el logro una sola vez por temporada (`DB.profile.xmasDone`).
 - WOD navideño `xm1` (escalera 12 → 1) en CrossFit.
 - Prueba v56. Regresión: v9 v10 v22 v41 v50 v53 v55 persist y ovf 320/393/360 OK con el modo encendido. La batería completa no se corrió.
+
+## 46.0 · Nutrición: pestaña Aprende
+- Material de nutrición que compartió el usuario (20 puntos de salud, 15 de culturismo y consejos prácticos) y tres videos: CBum sobre comidas libres, CBum sobre alimentos para definir y Chuyst (pasta y aguacate). Los videos se leyeron por los subtítulos en pantalla; el audio no se pudo transcribir aquí.
+- `nutriplus.js` / `nutriplus.css`. Pestaña nueva **Aprende** (antes de Ajustes):
+  - "Tu semana": alimentos distintos (meta 35), % de comidas con 3 grupos, plantas y % de calorías de caprichos (meta 10–15 %).
+  - ¿Hambre o antojo? (5 preguntas, solo orienta y remite a un profesional).
+  - Comida libre (la prueba de CBum): eliges el día, la app pregunta al día siguiente cómo te fue y con 3 registros da un veredicto. Se guarda en `DB.nutri.free`.
+  - Tasa de sudor (Sawka 2007 / ACSM), guardada en `DB.nutri.sweat`.
+  - Cómo leer etiquetas (NOM-051).
+  - Conocimiento: unas 35 entradas nuevas en `NUTRI_KB`. Cada una dice de dónde viene: evidencia citada, guía de salud pública o "material educativo / material que compartiste". La nutrigenética (LEPR, FTO, DRD2…) se marca como campo en desarrollo, sin recomendaciones por gen.
+- Hoy (solo en definición): tarjeta "Volumen casi gratis" con lechuga, pico de gallo y licuado de proteína en un toque.
+- Plan: se separan "Sin lácteos (alergia)" de "Intolerancia a la lactosa" y se agrega "Sin gluten (celiaquía)".
+- Alimentos nuevos: pico de gallo (estimado de receta) y kéfir (USDA).
+- El conocimiento sale de Ajustes; ahí queda un botón a Aprende.
+- Nada de esto es consejo médico. La app lo dice en Aprende y en la herramienta de hambre.
+- Prueba v57.
