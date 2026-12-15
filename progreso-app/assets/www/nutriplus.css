@@ -48,3 +48,17 @@ nav.tabs button.on .tl { font-size: 12.5px; letter-spacing: -.02em; }
 .cbk-ing span{display:grid;gap:2px;min-width:0}.cbk-ing small{color:var(--muted);font-size:12px}.cbk-ing b{white-space:nowrap}
 .cbk-pasos{margin:0 0 10px;padding-left:20px}.cbk-pasos li{margin:4px 0;font-size:14px}
 .cbk-mx{display:flex;gap:8px;align-items:flex-start}
+/* 46.5 · Código de barras */
+.fl-qrow{display:flex;gap:8px;align-items:stretch;margin-bottom:10px}.fl-qrow .fl-q{margin:0;flex:1;min-width:0}
+.fl-scan{flex:none;width:48px;min-height:0;padding:0;display:grid;place-items:center;border-radius:12px;background:var(--surface-2);color:var(--accent);box-shadow:none}
+.linkish{background:none;border:0;padding:0;min-height:0;box-shadow:none;color:var(--accent);font:inherit;text-decoration:underline;display:inline}
+.fl-src{margin:4px 0 8px}
+.bc-box{position:relative;border-radius:16px;overflow:hidden;background:#000;aspect-ratio:4/3}
+.bc-box video{width:100%;height:100%;object-fit:cover;display:block}
+.bc-aim{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
+.bc-aim i{width:78%;height:36%;border:3px solid var(--accent);border-radius:12px;box-shadow:0 0 0 999px rgba(0,0,0,.35)}
+.bc-type{display:flex;gap:8px}.bc-type input{flex:1;min-width:0}.bc-type button{flex:none}
+.bc-form label{display:grid;gap:4px;margin:0 0 8px;font-size:13px;color:var(--muted)}.bc-form label input{color:var(--text)}
+.bf-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.bf-err{color:var(--danger,#e5484d);margin:0 0 8px;min-height:1em}
+.fl-lists{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-left:-2px;margin-right:-2px;padding:0 2px}.fl-lists::-webkit-scrollbar{display:none}.fl-lists .chip-btn{flex:none}

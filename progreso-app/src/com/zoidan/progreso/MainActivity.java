@@ -95,6 +95,8 @@ public class MainActivity extends Activity {
         s.setAllowContentAccess(true);
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setGeolocationEnabled(true);
+        // Open Food Facts pide identificar la app en cada consulta (solo nombre, sin datos del usuario).
+        s.setUserAgentString(s.getUserAgentString() + " FIERRO-Android");
 
         tts = new TextToSpeech(this, new TextToSpeech.OnInitListener() {
             @Override

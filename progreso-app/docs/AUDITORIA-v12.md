@@ -1659,3 +1659,27 @@ Fuente: el resumen con marcas de tiempo que el usuario sacó de dos videos de CB
   - Pan Ezekiel → pan integral; mezcla Birch Benders → harina; proteína vegana → whey.
   - Cuando él no dio cantidades (brócoli, lechuga, arroz de la cena, recetas de tus videos), se marca en la receta.
 - Prueba v60: lista, fases, reglas, su/tu porción, registro y overflow a 320/360.
+
+## 46.5 · Código de barras por capas
+- **Dónde:** en Registrar comida, un botón con el ícono de código de barras junto al buscador. Hay una lista nueva, "Mis productos".
+- **Capa 1 · Escanear:** abre la cámara trasera.
+  - Si el sistema ofrece `BarcodeDetector`, la app lo usa. Si no, usa ZXing (`vendor/zxing-0.21.3.min.js`, Apache-2.0, licencia en `vendor/zxing-LICENSE.txt`), que se carga solo al escanear y funciona sin internet.
+  - Lee EAN-13, EAN-8, UPC-A y UPC-E, y revisa el dígito verificador.
+  - Para evitar errores con mala luz, pide la misma lectura dos veces seguidas.
+  - También se puede teclear el número.
+- **Capa 2 · Mis productos:** lo escaneado o capturado se guarda en `DB.nutri.prods` (dentro de `miprogreso.v1`, solo en el teléfono). Al volver a escanearlo sale sin internet. También aparece en la búsqueda.
+- **Capa 3 · Open Food Facts:** se consulta solo si el interruptor está encendido (lo está de entrada: Nutrición → Ajustes → Código de barras).
+  - Solo se envía el número del código. El WebView agrega "FIERRO-Android" al user agent, como pide Open Food Facts.
+  - Si faltan datos, se abre la captura con lo que sí trajo.
+  - Se cita la fuente: Open Food Facts, licencia ODbL, datos de la comunidad. Cada producto tiene el botón "Corregir datos".
+- **Capa 4 · Captura de la etiqueta:**
+  - Nombre, marca, porción, kcal, proteínas, carbohidratos, grasas y sodio.
+  - Se puede capturar por 100 g o por porción. Al cambiar de una a otra, los valores se convierten.
+  - Validaciones: P+C+G ≤ 100 g por 100 g; kcal ≤ 950 por 100 g.
+- **Sin conexión o con el interruptor apagado:** se pasa directo a la captura.
+- **Android:** solo cambió el user agent. Los permisos de cámara e internet ya existían.
+- **Prueba v61:**
+  - Cámara falsa con un EAN-13 real dibujado (`ean13.py` + ffmpeg); la lee ZXing.
+  - Open Food Facts simulado: encontrado, no encontrado y sin conexión.
+  - Mis productos sin red, captura por porción, conversión 100 g ↔ porción, interruptor apagado (0 llamadas), persistencia tras recargar y overflow a 320/360.
+- **Sin probar:** la lectura con la cámara de un teléfono real (luz, enfoque) y si el WebView del teléfono trae `BarcodeDetector` o usa ZXing.

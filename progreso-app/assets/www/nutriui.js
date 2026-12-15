@@ -67,29 +67,31 @@ function openFoodLog(date, slot) {
 function flUnits(f) { return Object.assign({ 'g': 1 }, Object.fromEntries(Object.entries(f[8] || {}).map(([k, g]) => [k, g]))); }
 function flRender() {
   const root = $('#fl-root'); if (!root) return;
+  if (typeof bcSync === 'function') bcSync();
   const s = nState(), tg = targets(), tot = dayTotals(FL.date);
   let rows;
   if (FL.q) rows = nfSearch(FL.q).map(f => ({ f }));
   else if (FL.list === 'rec') rows = nuRecent().slice(0, 15);
   else if (FL.list === 'fav') rows = s.favs.map(id => ({ f: NF_BY[id] })).filter(r => r.f);
   else if (FL.list === 'saved') rows = null;
+  else if (FL.list === 'emp') rows = Object.entries(s.prods || {}).sort((a, b) => (b[1].t || 0) - (a[1].t || 0)).map(([c]) => ({ f: NF_BY['bc_' + c] })).filter(r => r.f);
   else if (FL.list === 'rest') rows = NF.filter(f => f[6] === 'rest' && f[9] && f[9].ch === (FL.chain || RST_CHAINS[0])).map(f => ({ f }));
   else rows = NF.filter(f => f[6] !== 'rest').map(f => ({ f }));
   const btot = FL.basket.reduce((a, b) => ({ kcal: a.kcal + b.m.kcal, p: a.p + b.m.p, c: a.c + b.m.c, f: a.f + b.m.f }), { kcal: 0, p: 0, c: 0, f: 0 });
   const row = r => { const rp = !r.g && r.f[6] === 'rest' ? Object.entries(r.f[8])[0] : null; if (rp) { const m2 = nfMacros(r.f, rp[1]); return `<div class="fl-row"><button class="fl-pick" data-fid="${r.f[0]}"><b>${esc(nfName(r.f))}</b><small>${esc(rp[0])} (${rp[1]} g) · ${m2.kcal} kcal · P ${m2.p} · C ${m2.c} · G ${m2.f}</small></button></div>`; } const m = r.g ? nfMacros(r.f, r.g) : null; return `<div class="fl-row"><button class="fl-pick" data-fid="${r.f[0]}"><b>${esc(nfName(r.f))}</b><small>${m ? `${r.u && r.u !== 'g' ? r.n + ' ' + r.u : r.g + ' g'} · ${m.kcal} kcal · P ${m.p}` : `100 g · ${r.f[2]} kcal · P ${r.f[3]} · C ${r.f[4]} · G ${r.f[5]}`}</small></button>${r.g ? `<button class="fl-quick" data-qadd="${r.f[0]}" aria-label="Agregar igual">＋</button>` : ''}</div>`; };
   root.innerHTML = `<h3 style="margin:0 0 8px">Registrar comida</h3>
     <div class="seg nu-slotseg">${Object.keys(SLOTS).map(k => `<button data-fls="${k}" class="${FL.slot === k ? 'on' : ''}">${SLOTS[k]}</button>`).join('')}</div>
-    <input id="fl-q" class="fl-q" placeholder="Busca: pollo, tortilla, arroz cocido…" value="${esc(FL.q)}" autocomplete="off">
-    ${FL.q ? '' : `<div class="chips fl-lists">${[['rec', 'Recientes'], ['fav', 'Favoritos'], ['saved', 'Comidas guardadas'], ['rest', 'Restaurantes'], ['all', 'Todos']].map(([k, n]) => `<button class="chip-btn ${FL.list === k ? 'on' : ''}" data-fll="${k}">${n}</button>`).join('')}</div>`}
+    <div class="fl-qrow"><input id="fl-q" class="fl-q" placeholder="Busca: pollo, tortilla, arroz cocido…" value="${esc(FL.q)}" autocomplete="off"><button class="fl-scan" id="fl-scan" aria-label="Escanear código de barras">${ico('scan-barcode', 22)}</button></div>
+    ${FL.q ? '' : `<div class="chips fl-lists">${[['rec', 'Recientes'], ['fav', 'Favoritos'], ['emp', 'Mis productos'], ['saved', 'Comidas guardadas'], ['rest', 'Restaurantes'], ['all', 'Todos']].map(([k, n]) => `<button class="chip-btn ${FL.list === k ? 'on' : ''}" data-fll="${k}">${n}</button>`).join('')}</div>`}
     ${!FL.q && FL.list === 'rest' ? `<div class="chips fl-chains" data-hscroll>${RST_CHAINS.map(c => `<button class="chip-btn ${(FL.chain || RST_CHAINS[0]) === c ? 'on' : ''}" data-flc="${esc(c)}">${esc(c)}</button>`).join('')}</div>` : ''}
     ${FL.sel ? flEditor() : ''}
     <div class="fl-list">${rows === null ? (s.saved.length ? s.saved.map((sv, i) => `<div class="fl-row"><button class="fl-pick" data-saved="${i}"><b>${esc(sv.name)}</b><small>${sv.items.length} ingredientes · ${nKcal(sv.items.reduce((a, it) => a + nfMacros(it.id, it.g).kcal, 0))} kcal</small></button><button class="fl-quick" data-savedel="${i}" aria-label="Borrar">✕</button></div>`).join('') : '<p class="small muted">Arma un plato con varios ingredientes y toca "Guardar como comida frecuente".</p>')
-      : rows.length ? rows.map(row).join('') : '<p class="small muted">Sin resultados. Puedes escribir los macros a mano abajo.</p>'}</div>
+      : rows.length ? rows.map(row).join('') : FL.list === 'emp' && !FL.q ? '<p class="small muted">Aún no tienes productos. Toca el botón del código de barras junto al buscador y escanea un empaque.</p>' : '<p class="small muted">Sin resultados. Puedes escribir los macros a mano abajo.</p>'}</div>
     ${FL.basket.length ? `<div class="fl-basket"><div class="row spread"><b>Tu plato · ${SLOTS[FL.slot]}</b><span>${nKcal(btot.kcal)} kcal · P ${Math.round(btot.p)} · C ${Math.round(btot.c)} · G ${Math.round(btot.f)}</span></div>
       ${FL.basket.map((b, i) => `<div class="fl-bi"><span>${esc(b.label)}</span><small>${b.m.kcal} kcal</small><button data-bdel="${i}" aria-label="Quitar">✕</button></div>`).join('')}
       <button class="block" id="fl-save">Guardar en ${SLOTS[FL.slot].toLowerCase()}</button>
       ${FL.basket.length > 1 ? '<button class="ghost block" id="fl-keep">Guardar como comida frecuente</button>' : ''}</div>` : ''}
-    <p class="small muted" style="margin:10px 0 4px">Hoy llevas ${nKcal(tot.kcal)} de ${nKcal(tg.kcal)} kcal. ${!FL.q && FL.list === 'rest' ? 'Fuente: ' + esc(RST_SRC[FL.chain || RST_CHAINS[0]]) + ' Si no está tu restaurante, usa el botón de abajo.' : 'Valores USDA/SMAE por 100 g: si tienes la etiqueta, úsala.'}</p>
+    <p class="small muted" style="margin:10px 0 4px">Hoy llevas ${nKcal(tot.kcal)} de ${nKcal(tg.kcal)} kcal. ${!FL.q && FL.list === 'rest' ? 'Fuente: ' + esc(RST_SRC[FL.chain || RST_CHAINS[0]]) + ' Si no está tu restaurante, usa el botón de abajo.' : !FL.q && FL.list === 'emp' ? 'Productos escaneados: de Open Food Facts (licencia ODbL) o capturados por ti. Se guardan solo en tu teléfono.' : 'Valores USDA/SMAE por 100 g: si tienes la etiqueta, úsala.'}</p>
     <button class="ghost block" id="fl-manual">Escribir macros a mano o restaurante</button>`;
   const q = $('#fl-q', root); q.oninput = () => { FL.q = q.value; const pos = q.selectionStart; flRender(); const n = $('#fl-q'); n.focus(); n.setSelectionRange(pos, pos); };
   $$('[data-fls]', root).forEach(b => b.onclick = () => { FL.slot = b.dataset.fls; flRender(); });
@@ -104,6 +106,7 @@ function flRender() {
   const sv = $('#fl-save', root); if (sv) sv.onclick = () => { flCommit(); };
   const kp = $('#fl-keep', root); if (kp) kp.onclick = () => { const name = prompt('Nombre de la comida (ej. "Desayuno de siempre")'); if (!name) return; s.saved.push({ name: name.trim().slice(0, 40), items: FL.basket.map(b => ({ id: b.id, g: b.g })) }); saveData(); toast('Comida guardada'); };
   $('#fl-manual', root).onclick = () => { closeModal(); openMealForm(FL.date); };
+  const scn = $('#fl-scan', root); if (scn) scn.onclick = () => bcScan();
   flBindEditor(root);
 }
 function flEditor() {
@@ -113,6 +116,7 @@ function flEditor() {
       <select id="fl-u">${Object.keys(U).map(u => `<option value="${esc(u)}" ${u === FL.sel.u ? 'selected' : ''}>${esc(u)}${u !== 'g' ? ` (${U[u]} g)` : ''}</option>`).join('')}</select></div>
     <div class="fl-prev">${Math.round(g)} g · <b>${m.kcal} kcal</b> · P ${m.p} · C ${m.c} · G ${m.f}${f[6] === 'rest' && f[9] ? ` · Sodio ${Math.round(f[9].na * g / Object.values(f[8])[0])} mg` : ''}</div>
     ${f[6] === 'rest' && f[9] ? `<p class="small muted" style="margin:4px 0 8px">${esc(RST_SRC[f[9].ch])}</p>` : ''}
+    ${f[6] === 'emp' && f[9] ? `<p class="small muted fl-src">${f[9].na != null ? `Sodio ${Math.round(f[9].na * g / 100)} mg · ` : ''}${esc(BC_SRC[f[9].src] || '')} <button class="linkish" id="bc-fix">Corregir datos</button></p>` : ''}
     <button class="block" id="fl-add">Agregar al plato</button></div>`;
 }
 function flBindEditor(root) {
@@ -123,6 +127,7 @@ function flBindEditor(root) {
   $('#fl-n', root).onchange = e => { const v = num(e.target.value); if (v > 0 && v < 5000) FL.sel.n = v; flRender(); };
   $('#fl-u', root).onchange = e => { FL.sel.u = e.target.value; FL.sel.n = FL.sel.u === 'g' ? 100 : 1; flRender(); };
   $('#fl-fav', root).onclick = () => { const s = nState(), i = s.favs.indexOf(FL.sel.id); if (i >= 0) s.favs.splice(i, 1); else s.favs.unshift(FL.sel.id); saveData(); flRender(); };
+  const bfx = $('#bc-fix', root); if (bfx) bfx.onclick = () => { const c = NF_BY[FL.sel.id][9].code; bcForm(c, bcProds()[c], 'Corrige con lo que dice tu etiqueta.'); };
   $('#fl-add', root).onclick = () => { flAdd(FL.sel.id, FL.sel.u, FL.sel.n); FL.sel = null; FL.q = ''; flRender(); };
 }
 function flAdd(id, u, n) {
@@ -310,10 +315,14 @@ function nuAjustes(el) {
     ${s.adj ? `<button class="secondary block" id="na-reset">Quitar ajustes aceptados (${s.adj > 0 ? '+' : ''}${s.adj} kcal)</button>` : ''}
     <div class="ds-h">Centro de conocimiento</div>
     <div class="nu-kb">${Object.keys(NKB_TOPIC).map(tp => { const items = NUTRI_KB.filter(k => k.t === tp); return items.length ? `<details><summary>${esc(NKB_TOPIC[tp])} <span>${items.length}</span></summary>${items.map(k => `<div class="nu-kbi ${k.ty}"><small>${esc(NKB_TYPE[k.ty])}</small><b>${esc(k.h)}</b><p>${esc(k.x)}</p><em>${esc(k.s)}</em></div>`).join('')}</details>` : ''; }).join('')}</div>
+    <div class="ds-h">Código de barras</div>
+    <div class="seg" id="na-bc"><button data-bc="1" class="${s.bcOnline !== false ? 'on' : ''}">Buscar en internet</button><button data-bc="0" class="${s.bcOnline === false ? 'on' : ''}">Solo en mi teléfono</button></div>
+    <p class="small muted">Si un producto no está en Mis productos, la app consulta Open Food Facts enviando solo el número del código. Apagado, lo capturas tú de la etiqueta. Productos guardados: ${Object.keys(s.prods || {}).length}.</p>
     <div class="ds-h">Seguridad</div>
     <ul class="comp-list nu-safe">${['Sin deshidratación, sauna ni restricción de agua para bajar de peso.', 'Sin dietas de hambre: nunca por debajo de tu metabolismo basal estimado.', 'Sin laxantes, diuréticos ni manipulación de sodio.', 'Sin cortes de peso de combate ni protocolos de tarima automáticos.', 'Sin sustancias dopantes.', 'Si tienes una condición médica, un trastorno de la conducta alimentaria, estás embarazada o tomas medicamentos, consulta a un profesional de la salud.'].map(x => `<li>${ico('shield', 16)}<span>${esc(x)}</span></li>`).join('')}</ul>`;
   $$('[data-af]', el).forEach(b => b.onclick = () => { s.af = b.dataset.af; saveData(); nuAjustes(el); });
   $$('[data-exp]', el).forEach(b => b.onclick = () => { s.exp = b.dataset.exp; saveData(); nuAjustes(el); });
+  $$('[data-bc]', el).forEach(b => b.onclick = () => { s.bcOnline = b.dataset.bc === '1'; saveData(); nuAjustes(el); });
   $$('[data-rate]', el).forEach(b => b.onclick = () => { s.rate = Number(b.dataset.rate); saveData(); nuAjustes(el); });
   const r = $('#na-reset', el); if (r) r.onclick = () => { s.log.push({ date: todayStr(), delta: -s.adj, why: 'Ajustes reiniciados', applied: true }); s.adj = 0; saveData(); nuAjustes(el); };
 }
