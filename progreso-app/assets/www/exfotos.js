@@ -67,10 +67,54 @@ const XV_PHASE = {
   'Fuerte (85–95 % FC máx.)': ['run', 4, 'Fuerte'], 'Máximo esfuerzo': ['run', 5, 'Máximo'], 'Descanso': ['hourglass', 0, 'Descanso'],
   'Recupera': ['hourglass', 0, 'Recupera'], 'Recupera caminando': ['footprints', 0, 'Camina'], 'Vuelta a la calma': ['moon', 1, 'Afloja']
 };
+/* 46.9 · Fotos reales (Free Exercise DB) donde antes había dibujo: trineo, carrera, torsión y estiramientos de pilates. */
+const XV_REAL = { 'Sled push': 'Sled_Push', 'Sled pull': 'Sled_Row', 'Carrera': 'Trail_Running_Walking', '1 km a ritmo de carrera': 'Trail_Running_Walking',
+  '2 km fuerte pero sostenible': 'Trail_Running_Walking', 'Torsión supina': 'Knee_Across_The_Body', 'Torsión acostado': 'Knee_Across_The_Body',
+  'Estiramiento de una pierna': 'One_Knee_To_Chest', 'Estiramiento de dos piernas': 'Hug_Knees_To_Chest', 'Teaser': 'Jackknife_Sit-Up' };
+Object.keys(XV_REAL).forEach(k => { if (!EX_PHOTO[k]) EX_PHOTO[k] = XV_REAL[k]; });
+const XV_RUN_PH = 'Trail_Running_Walking';
+/* Estaciones del cronómetro HYROX con foto real. */
+const XV_ST_PH = { run: XV_RUN_PH, push: 'Sled_Push', pull: 'Sled_Row', row: 'Rowing_Stationary', farm: 'Farmers_Walk', lunge: 'Bodyweight_Walking_Lunge' };
+const xvPh = (id, cls) => `<div class="xv xv-ph${cls ? ' ' + cls : ''}"><img src="img/ex/${id}-0.jpg" alt="" loading="lazy"><img class="xv-b" src="img/ex/${id}-1.jpg" alt="" loading="lazy" onerror="this.remove()"></div>`;
+/** Imagen de una estación en el cronómetro: foto real si existe; si no, la ilustración. */
+function hxStVisual(k, pf, h) { return XV_ST_PH[k] && !pf ? xvPh(XV_ST_PH[k]).replace(/^<div class="xv xv-ph">|<\/div>$/g, '') : hxArt(k, pf, h); }
+
+/* 46.9 · Tu propia foto: para los ejercicios que aún tienen dibujo, tomas o eliges una foto real.
+   Se guarda solo en este teléfono (clave aparte para no inflar tus datos), reducida a 420 px. */
+const XV_OWN_KEY = 'fierro.exfotos';
+let XV_OWN = {};
+try { XV_OWN = JSON.parse(localStorage.getItem(XV_OWN_KEY) || '{}') || {}; } catch (e) { XV_OWN = {}; }
+function xvOwnSave() {
+  try { localStorage.setItem(XV_OWN_KEY, JSON.stringify(XV_OWN)); return true; } catch (e) { return false; }
+}
+const xvOwn = n => XV_OWN[n] || XV_OWN[xvBase(n)] || null;
+/** Botón dentro de la ficha del ejercicio (solo si no tiene foto real de la app). */
+function xvOwnBtn(name) {
+  if (EX_PHOTO[name] && !xvOwn(name)) return '';
+  const has = !!xvOwn(name);
+  return `<div class="xv-own"><label class="secondary xv-own-btn">${ico('camera', 17, 'lead')}${has ? 'Cambiar mi foto' : 'Poner foto real'}<input type="file" accept="image/*" id="xv-own-in" hidden></label>
+    ${has ? '<button class="ghost" id="xv-own-del">Quitar mi foto</button>' : '<small class="muted">Tómate una foto haciendo el ejercicio. Se queda solo en tu teléfono.</small>'}</div>`;
+}
+function xvOwnBind(m, name, redraw) {
+  const i = $('#xv-own-in', m);
+  if (i) i.onchange = async ev => {
+    const f = ev.target.files && ev.target.files[0]; if (!f) return;
+    try {
+      const url = await shrinkImage(f, 420, 0.72);
+      XV_OWN[xvBase(name)] = url;
+      if (!xvOwnSave()) { delete XV_OWN[xvBase(name)]; toast('No cabe otra foto: quita alguna que ya no uses'); return; }
+      toast('✓ Foto guardada'); redraw();
+    } catch (e) { toast('No se pudo leer la imagen'); }
+  };
+  const d = $('#xv-own-del', m);
+  if (d) d.onclick = () => { delete XV_OWN[name]; delete XV_OWN[xvBase(name)]; xvOwnSave(); toast('Foto quitada'); redraw(); };
+}
+
 /** Nombre base: quita "(cada lado)" y similares para encontrar la imagen. */
 function xvBase(n) { return String(n || '').replace(/\s*\((cada lado|por lado|c\/l)\)\s*$/i, '').trim(); }
 function xvFind(n) {
   const b = xvBase(n), cands = [n, b];
+  if (xvOwn(n)) return { k: 'own', id: xvOwn(n) };
   for (const c of cands) {
     if (EX_PHOTO[c]) return { k: 'ph', id: EX_PHOTO[c] };
     if (XV_ART[c]) return { k: 'art', id: XV_ART[c] };
@@ -82,7 +126,7 @@ function xvFind(n) {
   let x;
   if ((x = hit(EX_PHOTO))) return { k: 'ph', id: EX_PHOTO[x] };
   if ((x = hit(XV_POSE))) return { k: 'pose', id: XV_POSE[x] };
-  if (/^\d+(\.\d+)?\s*km\b|carrera|trote|corre/i.test(b)) return { k: 'art', id: 'run' };
+  if (/^\d+(\.\d+)?\s*km\b|carrera|trote|corre/i.test(b)) return { k: 'ph', id: XV_RUN_PH };
   if (/calentamiento/i.test(b)) return { k: 'phase', id: 'Calentamiento' };
   if (/descanso|recupera/i.test(b)) return { k: 'phase', id: 'Descanso' };
   return null;
@@ -95,13 +139,15 @@ function xvPose(k, h) {
 function xvPhase(name, h) {
   const [what, lv, lab] = XV_PHASE[name];
   const bars = [1, 2, 3, 4, 5].map(i => `<i class="${i <= lv ? 'on' : ''}"></i>`).join('');
-  const pic = ART[what] ? hxArt(what, false, h) : `<div class="xv-ic">${ico(what, 46)}</div>`;
+  const pic = what === 'run' ? `<div class="xv-ph xv-ph-in"><img src="img/ex/${XV_RUN_PH}-0.jpg" alt="" loading="lazy"><img class="xv-b" src="img/ex/${XV_RUN_PH}-1.jpg" alt="" loading="lazy"></div>`
+    : ART[what] ? hxArt(what, false, h) : `<div class="xv-ic">${ico(what, 46)}</div>`;
   return `<div class="xv-phase">${pic}<div class="xv-lv"><span>${esc(lab)}</span><b>${bars}</b></div></div>`;
 }
 /** Imagen grande de un ejercicio (reproductor, fichas). Devuelve '' si no hay nada. */
 function exVisual(name, h) {
   const f = xvFind(name); if (!f) return '';
-  if (f.k === 'ph') return `<div class="xv xv-ph"><img src="img/ex/${f.id}-0.jpg" alt="" loading="lazy"><img class="xv-b" src="img/ex/${f.id}-1.jpg" alt="" loading="lazy" onerror="this.remove()"></div>`;
+  if (f.k === 'own') return `<div class="xv xv-ph xv-own-ph"><img src="${f.id}" alt=""></div>`;
+  if (f.k === 'ph') return xvPh(f.id);
   if (f.k === 'art') return `<div class="xv">${hxArt(f.id, false, h)}</div>`;
   if (f.k === 'pose') return `<div class="xv">${xvPose(f.id, h)}</div>`;
   return `<div class="xv">${xvPhase(f.id, h)}</div>`;
@@ -111,10 +157,11 @@ function exThumb(name, size) {
   const s = size || 44, f = xvFind(name);
   if (!f) return exIcon(name, s);
   if (f.k === 'ph') return `<img class="ex-photo" src="img/ex/${f.id}-0.jpg" width="${s}" height="${s}" loading="lazy" alt="">`;
+  if (f.k === 'own') return `<img class="ex-photo" src="${f.id}" width="${s}" height="${s}" alt="">`;
   const svg = f.k === 'art' ? hxArt(f.id, false) : f.k === 'pose' ? xvPose(f.id) : XV_PHASE[f.id] && ART[XV_PHASE[f.id][0]] ? hxArt(XV_PHASE[f.id][0], false) : '';
   if (svg) return `<span class="xv-th" style="width:${s}px;height:${s}px">${svg.replace('<svg ', '<svg preserveAspectRatio="xMidYMid slice" ')}</span>`;
   return `<span class="xv-th xv-th-ic" style="width:${s}px;height:${s}px">${ico(XV_PHASE[f.id][0], Math.round(s * .55))}</span>`;
 }
 /* exIcon de data.js ahora también conoce posturas e ilustraciones. */
 const _exIcon0 = exIcon;
-exIcon = function (name, size) { return EX_PHOTO[name] ? _exIcon0(name, size) : (xvFind(name) ? exThumb(name, size) : _exIcon0(name, size)); };
+exIcon = function (name, size) { return xvOwn(name) ? exThumb(name, size) : EX_PHOTO[name] ? _exIcon0(name, size) : (xvFind(name) ? exThumb(name, size) : _exIcon0(name, size)); };

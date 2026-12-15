@@ -47,7 +47,7 @@ function snack(msg, action, fn, ms) {
   snack._t = setTimeout(hide, ms || 6000);
 }
 
-const APP_VERSION = '46.8';
+const APP_VERSION = '46.9';
 const bridge = window.AndroidBridge || null;
 function vibrate(ms) {
   try {
@@ -2007,7 +2007,13 @@ function bindWeekPlan() {
  * series, reps y descanso. Trabaja sobre una copia y solo guarda al pulsar Guardar.
  * `draft` permite volver al editor después de elegir un ejercicio en la biblioteca.
  */
+function woDone() {
+  const back = typeof WO_BACK === 'function' ? WO_BACK : null;
+  if (typeof WO_BACK !== 'undefined') WO_BACK = null;
+  if (back) back(); else closeModal();
+}
 function openWorkoutEditor(id, draft) {
+  if (!draft && typeof MR_NEXT !== 'undefined') { WO_BACK = MR_NEXT; MR_NEXT = null; }
   const orig = workoutById(id);
   const d = draft || {
     id: orig ? orig.id : uid(), isNew: !orig, name: orig ? orig.name : '',
@@ -2038,6 +2044,7 @@ function openWorkoutEditor(id, draft) {
           <div class="row">${exIcon(e[0], 44)}<b class="grow" style="font-size:14px">${k + 1}. ${esc(e[0])}</b>
             <button class="icon-btn" data-womove="${k}|-1" ${k ? '' : 'disabled'} aria-label="Subir">↑</button>
             <button class="icon-btn" data-womove="${k}|1" ${k < d.ex.length - 1 ? '' : 'disabled'} aria-label="Bajar">↓</button>
+            <button class="icon-btn" data-woswap="${k}" aria-label="Cambiar por otro ejercicio">⇄</button>
             <button class="icon-btn" data-wodel="${k}" aria-label="Quitar">✕</button></div>
           <div class="grid3" style="margin-top:6px">
             <div class="mini"><span>Series</span><span class="mini-step"><button data-wos="${k}|-1" aria-label="Menos series">−</button><b>${e[1]}</b><button data-wos="${k}|1" aria-label="Más series">+</button></span><input type="hidden" id="wo-s-${k}" value="${e[1]}"></div>
@@ -2046,13 +2053,21 @@ function openWorkoutEditor(id, draft) {
           </div>
         </div>`).join('') : '<div class="empty">Añade los ejercicios de este entreno.</div>'}
       <button class="secondary block" id="wo-add" style="margin:4px 0 14px">+ Añadir ejercicio</button>
-      <div class="row">${d.isNew ? '' : '<button class="danger" id="wo-del">Borrar</button>'}<button class="secondary" id="wo-cancel" style="flex:1">Cancelar</button><button id="wo-save" style="flex:1">Guardar</button></div>`;
+      <div class="row">${d.isNew ? '' : `<button class="danger" id="wo-del" aria-label="Borrar este entreno" style="flex:none;padding:0 14px">${ico('trash-2', 18)}</button>`}<button class="secondary" id="wo-cancel" style="flex:1">Cancelar</button><button id="wo-save" style="flex:1">Guardar</button></div>`;
     $$('[data-wday]', m).forEach(b => b.onclick = () => { sync(m); const k = Number(b.dataset.wday); d.days[k] = !d.days[k]; draw(m); });
     $$('[data-womove]', m).forEach(b => b.onclick = () => {
       sync(m); const [k, dir] = b.dataset.womove.split('|').map(Number);
       const t = d.ex[k]; d.ex[k] = d.ex[k + dir]; d.ex[k + dir] = t; draw(m);
     });
-    $$('[data-wodel]', m).forEach(b => b.onclick = () => { sync(m); d.ex.splice(Number(b.dataset.wodel), 1); draw(m); });
+    $$('[data-wodel]', m).forEach(b => b.onclick = () => { sync(m); const k = Number(b.dataset.wodel), gone = d.ex.splice(k, 1)[0]; const y = m.scrollTop; draw(m); m.scrollTop = y;
+      snack('Quitaste ' + gone[0], 'Deshacer', () => { if ($('#wo-name')) { sync($('#modal')); d.ex.splice(k, 0, gone); draw($('#modal')); } }); });
+    $$('[data-woswap]', m).forEach(b => b.onclick = () => {
+      sync(m); const k = Number(b.dataset.woswap);
+      openExercisePicker2({ multi: false, title: 'Cambiar "' + d.ex[k][0] + '" por…', onCancel: () => openWorkoutEditor(d.id, d), onDone: names => {
+        if (names[0]) d.ex[k] = [names[0]].concat(d.ex[k].slice(1));
+        openWorkoutEditor(d.id, d);
+      } });
+    });
     $('#wo-add', m).onclick = () => {
       sync(m);
       openExercisePicker2({ multi: true, title: 'Añadir a "' + (d.name || 'tu entreno') + '"', onCancel: () => openWorkoutEditor(d.id, d), onDone: names => {
@@ -2061,13 +2076,17 @@ function openWorkoutEditor(id, draft) {
       } });
     };
     $$('[data-wos]', m).forEach(b => b.onclick = () => { sync(m); const [k, dd] = b.dataset.wos.split('|').map(Number); d.ex[k][1] = Math.max(1, Math.min(12, d.ex[k][1] + dd)); const y = m.scrollTop; draw(m); m.scrollTop = y; });
-    $('#wo-cancel', m).onclick = closeModal;
+    $('#wo-cancel', m).onclick = woDone;
     const del = $('#wo-del', m);
     if (del) del.onclick = () => {
-      if (!confirm('¿Borrar el entreno "' + d.name + '"? Tus series ya registradas no se borran.')) return;
+      const s0 = typeof mrSnap === 'function' ? mrSnap() : null, nm = d.name;
       DB.workouts = DB.workouts.filter(w => w.id !== d.id);
       DB.plan = DB.plan.map(x => x === d.id ? null : x);
-      saveData(); closeModal(); renderTrain(); toast('Entreno borrado');
+      if (DB.profile.myRoutines) DB.profile.myRoutines.forEach(r => { r.plan = r.plan.map(x => x === d.id ? null : x); });
+      if (typeof mrSyncDays === 'function') mrSyncDays();
+      saveData(); woDone(); if (currentTab === 'train') renderTrain();
+      if (s0) snack('Borraste "' + nm + '" (tus series registradas siguen)', 'Deshacer', () => { mrRestore(s0); if (currentTab === 'train') renderTrain(); toast('Listo, como estaba'); });
+      else toast('Entreno borrado');
     };
     $('#wo-save', m).onclick = () => {
       sync(m);
@@ -2077,7 +2096,8 @@ function openWorkoutEditor(id, draft) {
       const w = workoutById(d.id);
       if (w) { w.name = name; w.ex = d.ex; } else DB.workouts.push({ id: d.id, name, ex: d.ex });
       DB.plan = DB.plan.map((x, k) => d.days[k] ? d.id : x === d.id ? null : x);
-      saveData(); closeModal();
+      if (typeof mrSyncDays === 'function' && DB.profile.routine === 'custom') mrSyncDays();
+      saveData(); woDone();
       if (currentTab === 'train') renderTrain();
       const days = WEEKDAYS.filter((_, k) => d.days[k]);
       toast('✓ "' + name + '" guardado' + (days.length ? ' para ' + days.join(', ').toLowerCase() : ''));

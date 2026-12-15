@@ -139,7 +139,7 @@ function hxtPaint() {
   const t = hxt(), el = id => document.getElementById(id); if (!t || !el('hxt-seg')) return;
   const n = hxtNow(t), seg = t.segs[t.i], nx = t.segs[t.i + 1], last = t.i >= t.segs.length - 1;
   el('hxt-seg').textContent = hxT(n.seg / 1000); el('hxt-total').textContent = hxT(n.total / 1000);
-  const art = el('hxt-art'); if (art && art.dataset.k !== seg.k + t.pf) { art.dataset.k = seg.k + t.pf; art.innerHTML = hxArt(seg.k, t.pf, 150) || ''; }
+  const art = el('hxt-art'); if (art && art.dataset.k !== seg.k + t.pf) { art.dataset.k = seg.k + t.pf; art.innerHTML = (typeof hxStVisual === 'function' ? hxStVisual(seg.k, t.pf, 150) : hxArt(seg.k, t.pf, 150)) || ''; art.classList.toggle('xv-ph', typeof XV_ST_PH === 'object' && !!XV_ST_PH[seg.k] && !t.pf); }
   el('hxt-name').textContent = seg.n; el('hxt-dose').textContent = seg.d || '';
   el('hxt-idx').textContent = t.segs.length > 1 ? `Tramo ${t.i + 1} de ${t.segs.length}` : seg.n;
   el('hxt-bar').style.width = (t.segs.length > 1 ? t.i / t.segs.length * 100 : t.t0 ? 50 : 0) + '%';

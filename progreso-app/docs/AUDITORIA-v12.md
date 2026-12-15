@@ -1776,3 +1776,26 @@ Nada se borró; todo se movió. Los datos no cambian.
 | Barra | 6 | 5 |
 
 - **Prueba v63:** barra, bloques de Hoy, agua en un toque, peso y comida abren, Ver más, 5 subpantallas con regreso, nada perdido de Perfil, re-render y botón atrás, Logros en Progreso, botón + y la redirección HYROX solo desde la barra.
+
+## 46.9 · Lo que pidieron los testers (6 teléfonos)
+
+**1. Rutinas a tu antojo** (`misrutinas.js`, `facil.js`, `app.js`)
+- "Mis rutinas": una sola pantalla con tu semana (día por día), tus entrenos y tus rutinas guardadas. Se abre con ✏️ Editar en la tarjeta de rutina y desde "Cambiar".
+- Todo se guarda al instante. Borrar ya no pregunta: aparece **Deshacer** (entreno, día, rutina guardada, ejercicio dentro del editor).
+- Renombrar la semana, duplicar un entreno, borrar los que no usas, vaciar la semana.
+- Varias rutinas guardadas (`DB.profile.myRoutines`): "Usar" cambia de una a otra sin perder nada; editar la que está en uso actualiza esa misma.
+- Si el asistente de 3 pasos o una rutina de la app reemplaza tu semana, la anterior se guarda sola.
+- Editor de entreno: botón ⇄ para cambiar un ejercicio por otro conservando series/reps; guardar o cancelar regresa a "Mis rutinas".
+
+**2. Fotos reales en lugar de dibujos** (`exfotos.js`, `hxtimer.js`, `strength.js`)
+- Nuevas fotos (Free Exercise DB, dominio público): Sled push, Sled pull, carrera (todos los km y fases de cardio), torsión supina, estiramiento de una y dos piernas, teaser.
+- Cronómetro HYROX: foto real en carrera, sled push, sled pull, remo, farmers y lunges.
+- Siguen con ilustración (no hay foto libre): 26 posturas de yoga/pilates, burpees, SkiErg y wall balls. Para esas, la ficha del ejercicio tiene **"Poner foto real"**: el usuario toma o elige su foto; se guarda solo en el teléfono (`fierro.exfotos`, 420 px). No entra en el respaldo en la nube.
+
+**3. Histórico de tiempos HYROX** (`hxhist.js`)
+- Progreso → HYROX → "Histórico" (primera vista) y botón en Centro HYROX.
+- Por prueba (carrera completa, 1 km fresco, running bajo fatiga, cada estación): gráfica por fecha (más arriba = más rápido), último vs anterior, desde el primero (s y %), contra tu récord, y la lista con ▼ verde más rápido / ▲ rojo más lento.
+- Usa solo tiempos reales de `hx().results` (cronómetro, pruebas escritas y carreras oficiales).
+
+Pruebas: v64 nueva (rutinas, deshacer, persistencia, histórico, fotos, foto propia) + v63, v62, v61, v60, v59, v57, v58, v9, v10, v22, v41, persist, ovf 300/320/360/360 oscuro 1.15, 29 unitarias: sin errores. `v64ovf` 320/393 con letra 1.15: sin cortes.
+Sin probar en teléfono real: tomar la foto con la cámara desde la ficha (selector de archivos de Android).

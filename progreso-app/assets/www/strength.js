@@ -169,10 +169,11 @@ function techniqueSheet(name, back) {
            <div class="small muted" style="font-weight:600;margin:10px 0 6px">Si está ocupado, alternativas:</div>
            <div class="chips">${smartSubs(name).slice(0, 8).map(n => `<span class="chip">${esc(n)}</span>`).join('')}</div>
            <p class="small muted">La foto muestra el movimiento; tu máquina puede verse distinta según el gimnasio.</p>`;
-    m.innerHTML = `<div class="tq">${media}<h3 class="tq-title">${esc(name)}</h3>
+    m.innerHTML = `<div class="tq">${media}<h3 class="tq-title">${esc(name)}</h3>${typeof xvOwnBtn === 'function' ? xvOwnBtn(name) : ''}
       <div class="seg"><button data-tq="ins" class="${tab === 'ins' ? 'on' : ''}">Instrucciones</button><button data-tq="obj" class="${tab === 'obj' ? 'on' : ''}">Objetivos</button><button data-tq="eq" class="${tab === 'eq' ? 'on' : ''}">Equipo</button></div>
       <div class="tq-body">${body}</div></div>`;
     $$('[data-tq]', m).forEach(b => b.onclick = () => { tab = b.dataset.tq; draw(m); });
+    if (typeof xvOwnBind === 'function') xvOwnBind(m, name, () => draw(m));
     const sp = $('#tq-spd', m); if (sp) sp.onclick = () => { spd = (spd + 1) % speeds.length; frame = null; draw(m); };
     $$('[data-frame]', m).forEach(b => b.onclick = () => { const f = Number(b.dataset.frame); frame = frame === f ? null : f; draw(m); });
     $('#tq-back', m).onclick = () => back ? back() : closeModal();

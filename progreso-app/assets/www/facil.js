@@ -68,7 +68,7 @@ function routineCard() {
     days = r.days.map(d => `<button class="rd-chip ${d.rest ? 'rest' : 'work'} ${nd && d.id === nd.id ? 'today' : ''}" data-rday="${d.id}"><b>${esc(d.name.split('·')[0].trim())}</b><small>${esc(d.rest ? 'Descanso' : d.name.split('·').pop().trim())}</small></button>`).join('');
   }
   return `<div class="card keep routine-card">
-    <div class="rc-head"><span class="rc-ico">${rIco}</span><div class="grow"><div class="small muted">Tu rutina</div><b class="rc-name">${esc(key === 'custom' ? 'Mi rutina' : r.name)}</b><div class="small muted">${n} día${n === 1 ? '' : 's'} de entreno${key === 'custom' ? ' por semana' : ' por ciclo'}</div></div></div>
+    <div class="rc-head"><span class="rc-ico">${rIco}</span><div class="grow"><div class="small muted">Tu rutina</div><b class="rc-name">${esc(key === 'custom' ? (typeof mrName === 'function' ? mrName() : 'Mi rutina') : r.name)}</b><div class="small muted">${n} día${n === 1 ? '' : 's'} de entreno${key === 'custom' ? ' por semana' : ' por ciclo'}</div></div></div>
     <div class="rd-strip" role="list">${days}</div>
     ${key === 'custom' && p.planWhy && p.planWhy.length ? `<details class="rc-why"><summary>${ico('lightbulb', 16)} Por qué esta rutina</summary><ul>${p.planWhy.map(t => `<li>${esc(t)}</li>`).join('')}</ul><button class="secondary block" id="rc-tune">Ajustar a mi tiempo y recuperación</button></details>` : ''}
     <div class="rc-actions"><button class="secondary" id="rc-change">🔄 Cambiar</button><button class="secondary" id="rc-edit">✏️ ${key === 'custom' ? 'Editar' : 'Personalizar'}</button></div>
@@ -114,12 +114,14 @@ function openRoutineGallery() {
   if (fem()) keys.sort((a, b) => (b === 'gluteo') - (a === 'gluteo'));
   openModal(`<h3>Elige tu rutina</h3>
     <button class="rg-card rg-make" id="rg-wizard"><span class="rg-ico">✨</span><span class="grow"><b>Crear mi rutina en 3 pasos</b><small>Eliges tus días y qué entrenas cada uno. La app pone los ejercicios.</small></span><span aria-hidden="true">›</span></button>
+    ${typeof mrGalleryRow === 'function' ? mrGalleryRow() : ''}
     ${keys.map(card).join('')}
     ${comp.length ? `<div class="rg-sec">Fisicoculturismo · para competir</div>${comp.map(card).join('')}` : ''}
     ${DB.workouts.length ? `<button class="rg-card ${cur === 'custom' ? 'on' : ''}" data-rg="custom"><span class="rg-ico">⭐</span><span class="grow"><b>Mi rutina</b><small>${DB.workouts.length} entreno${DB.workouts.length > 1 ? 's' : ''} armados por ti${cur === 'custom' ? ' · <b>la que usas</b>' : ''}</small></span><span aria-hidden="true">›</span></button>` : ''}
     <button class="ghost block" id="rg-x" style="margin-top:6px">Cerrar</button>`, m => {
     $('#rg-x', m).onclick = closeModal;
     $('#rg-wizard', m).onclick = () => openRoutineWizard();
+    const mine = $('#rg-mine', m); if (mine) mine.onclick = () => openMyRoutines();
     $$('[data-rg]', m).forEach(b => b.onclick = () => b.dataset.rg === 'custom' ? useRoutine('custom') : previewRoutine(b.dataset.rg));
   });
 }
@@ -237,6 +239,8 @@ function openRoutineWizard() {
         <div class="row" style="margin-top:12px"><button class="secondary" id="wz-back" style="flex:1">Atrás</button><button id="wz-save" style="flex:2">✓ Usar esta rutina</button></div>`;
       $('#wz-back', m).onclick = () => { w.step = 1; draw(m); };
       $('#wz-save', m).onclick = () => {
+        if (typeof mrKeepPrev === 'function') mrKeepPrev();
+        DB.profile.customName = undefined;
         const plan = Array(7).fill(null);
         w.built.forEach(b => { const wo = { id: uid(), name: FOCUS[b.f][1], ex: b.ex }; DB.workouts.push(wo); plan[b.d] = wo.id; });
         DB.plan = plan; DB.profile.routine = 'custom'; DB.profile.trainDays = w.days.slice(); DB.profile.weeklyTarget = w.days.length;
