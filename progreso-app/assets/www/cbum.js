@@ -9,6 +9,7 @@
  *  - En definición: no persigas marcas pasadas; mantener la fuerza ya es ganar.
  *  - Agarre neutro alterno en el press inclinado (una sesión sí, otra no).
  *  - Nuevas técnicas: drop set mecánico, pausa en ¼ de recorrido, triserie y 10×10.
+ *  45.1: fichas "Pecho con apretón" y "Brazo superserie" + contador aprieta 2 s / baja en 4.
  * ===================================================================== */
 /* Ejercicios que faltaban en el catálogo */
 [
@@ -20,10 +21,15 @@
   ['Curl predicador semipronado', 'biceps', 'a', 'curl', 'maq', 1, 'curl'],
   ['Curl inverso con barra', 'biceps', 'a', 'curl', 'barra', 0, 'curl'],
   ['Remo con pecho apoyado (mancuernas)', 'espalda', 'c', 'remo', 'manc', 1, 'row'],
-  ['Colgado en barra con retracción escapular', 'espalda', 'a', 'jalon', 'fija', 1, 'pullup']
+  ['Colgado en barra con retracción escapular', 'espalda', 'a', 'jalon', 'fija', 1, 'pullup'],
+  ['Cruce en polea a un brazo (inclinado)', 'pecho', 'a', 'apertura', 'polea', 1, 'fly'],
+  ['Apertura en polea a un brazo de pie', 'pecho', 'a', 'apertura', 'polea', 1, 'fly'],
+  ['Jalón de tríceps con cuerda', 'triceps', 'a', 'triceps', 'polea', 1, 'triceps'],
+  ['Curl en polea alta a un brazo', 'biceps', 'a', 'curl', 'polea', 1, 'curl']
 ].forEach(([n, g, t, p, e, pf, icon]) => { if (!EX[n]) EX[n] = { g, t, p, e, pf: !!pf, icon }; });
 
 Object.assign(TECHNIQUES, {
+  squeeze: { name: 'Apretón 2 s + bajada en 4 s', short: '2+4', text: 'Arriba aprietas 2 segundos con el músculo contraído; luego bajas contando 4, 3, 2, 1. Pecho arriba y espalda arqueada en las poleas para que trabaje el pecho y no el hombro.' },
   x10: { name: '10 × 10', short: '10×10', text: 'Diez series de 10 con el mismo peso y 60 s de descanso. Elige un peso con el que la primera serie te saldría de ~12 y la última caiga a ~8. Acércate a 10 en todas.' },
   mdrop: { name: 'Drop set mecánico', short: 'MEC', text: 'Sin cambiar el peso: empiezas en la postura más difícil (más estricta) y al llegar al fallo pasas a una más fuerte para sacar más reps. Ej.: extensión en polea sentado e inclinado atrás → de pie inclinado al frente.' },
   partial: { name: 'Pausa en ¼ de recorrido', short: '¼', text: 'Un cuarto de recorrido con una pausa corta en el punto que quieres enfatizar (estiramiento o contracción) antes de completar la rep.' },
@@ -95,6 +101,30 @@ CB_VIDEOS.push(
     ]
   }
 );
+/* 45.1 · Dos videos que el usuario subió: se vieron cuadro por cuadro (subtítulos en pantalla) */
+CB_VIDEOS.push(
+  {
+    id: 'cb-pecho2', yt: null, title: 'Pecho con apretón', src: 'Chris Bumstead con su entrenador · video de pecho', wids: ['cb-w7'], counter: true,
+    resumen: 'Dos presses pesados con ayuda en las últimas reps y luego poleas a un brazo con una regla fija: aprieta 2 segundos arriba y baja en 4. Pecho arriba y espalda arqueada.',
+    momentos: [[0, 'Press en máquina de discos'], [8, 'Press con mancuernas pesado: "empuja conmigo", "más despacio"'], [26, 'Cruce en polea a un brazo, inclinado: "contrae, aprieta"'], [48, '"Aprieta 2 segundos", "lento… cuatro, tres…"'], [65, 'Apertura en polea a un brazo de pie'], [114, '"Pecho arriba, arquea la espalda"']],
+    tips: [
+      ['Aprieta 2 segundos', 'En cada rep de polea, sostén la contracción 2 segundos. Si no puedes sostenerla, el peso es demasiado.'],
+      ['Baja en 4', 'Cuenta la bajada: 4, 3, 2, 1. La negativa lenta es la mitad del estímulo.'],
+      ['Pecho arriba', 'Espalda arqueada y pecho alto en las poleas: así el pectoral hace el trabajo y no el hombro frontal.'],
+      ['Ayuda en las últimas', 'En los presses pesados, un compañero que ayude solo lo necesario te deja sacar 1–2 reps más con buena técnica.']
+    ]
+  },
+  {
+    id: 'cb-brazo2', yt: null, title: 'Brazo superserie', src: 'Chris Bumstead · video de brazo (sin subtítulos: armado por lo que se ve)', wids: ['cb-w8'], counter: true,
+    resumen: 'Tríceps y bíceps alternados: jalón con cuerda, fondos en banco, curl en polea alta a un brazo y curl con barra estricto.',
+    momentos: [[0, 'Jalón de tríceps con cuerda, codos pegados'], [15, 'Fondos en banco con pies en el piso'], [36, 'Curl en polea alta a un brazo, mano en el abdomen'], [66, 'Curl con barra de pie, lento y sin balanceo']],
+    tips: [
+      ['Codos pegados', 'En el jalón con cuerda los codos no se mueven: abre la cuerda abajo y aprieta.'],
+      ['Sin girar el torso', 'En el curl en polea alta, la otra mano en el abdomen te mantiene fijo: solo se mueve el antebrazo.'],
+      ['Estricto en la barra', 'Curl con barra sin balancear la cadera; si necesitas impulso, baja el peso.']
+    ]
+  }
+);
 CB_VIDEOS.forEach(v => { if (!v.wids) v.wids = [v.wid]; });
 const CB_WORKOUTS = {
   'cb-w1': { name: 'Pecho y tríceps · pesado + 10×10', ex: [
@@ -116,7 +146,13 @@ const CB_WORKOUTS = {
     ['Remo con pecho apoyado (mancuernas)', 3, '10–12', 90], ['Remo sentado (máquina)', 3, '8–12', 90], ['Curl en polea', 3, '12–15', 60]] },
   'cb-w6': { name: 'Estética: hombro, brazo y femoral', ex: [
     ['Press militar con mancuernas', 3, '8–10', 120], ['Elevaciones laterales', 4, '12–15', 60], ['Curl femoral sentado', 3, '10–12', 90],
-    ['Peso muerto rumano', 3, '8–10', 120], ['Curl martillo', 3, '10–12', 60], ['Press francés', 3, '10–12', 75]] }
+    ['Peso muerto rumano', 3, '8–10', 120], ['Curl martillo', 3, '10–12', 60], ['Press francés', 3, '10–12', 75]] },
+  'cb-w7': { name: 'Pecho con apretón', ex: [
+    ['Hammer Strength press', 3, '8–10', 150], ['Press banca con mancuernas', 3, '6–8', 150],
+    ['Cruce en polea a un brazo (inclinado)', 3, '12 c/brazo', 60], ['Apertura en polea a un brazo de pie', 3, '12 c/brazo', 60]] },
+  'cb-w8': { name: 'Brazo superserie', ex: [
+    ['Jalón de tríceps con cuerda', 3, '12–15', 10], ['Curl en polea alta a un brazo', 3, '12 c/brazo', 75],
+    ['Fondos en banco', 3, '12–15', 10], ['Curl con barra de pie', 3, '8–10', 90]] }
 };
 const CB_CUES = {
   'Press inclinado con mancuernas': () => `Banco a ~35°, codos recogidos y escápula atrás. ${cbNeutralToday() ? 'Hoy agarre NEUTRO (palmas enfrentadas).' : 'Hoy agarre normal; la próxima, neutro.'}`,
@@ -151,7 +187,21 @@ const CB_CUES = {
   'Extensión de tríceps (máquina)': () => 'Drop set hasta llegar a 30 reps'
 };
 
-const CB_CUES_W = { 'cb-w5': { 'Curl en polea': () => 'Aprieta al máximo cada rep, como si flexionaras' } };
+const CB_CUES_W = {
+  'cb-w5': { 'Curl en polea': () => 'Aprieta al máximo cada rep, como si flexionaras' },
+  'cb-w7': {
+    'Hammer Strength press': () => 'Pesado al inicio; si tienes compañero, que ayude solo en las últimas 1–2',
+    'Press banca con mancuernas': () => 'Pesado y controlado: "más despacio" en la bajada',
+    'Cruce en polea a un brazo (inclinado)': () => 'Inclinado al frente, de arriba hacia abajo: aprieta 2 s y baja en 4',
+    'Apertura en polea a un brazo de pie': () => 'Pecho arriba, espalda arqueada: aprieta 2 s y baja en 4'
+  },
+  'cb-w8': {
+    'Jalón de tríceps con cuerda': () => 'Superserie con el curl en polea alta · codos pegados, abre la cuerda abajo',
+    'Curl en polea alta a un brazo': () => 'Otra mano en el abdomen para no girar · aprieta arriba; ahora descansa',
+    'Fondos en banco': () => 'Superserie con el curl con barra · pies en el piso, baja hasta 90°',
+    'Curl con barra de pie': () => 'Lento y estricto, sin balancear la cadera; ahora descansa'
+  }
+};
 function cbCue(wid, ex) { const f = (CB_CUES_W[wid] && CB_CUES_W[wid][ex]) || CB_CUES[ex]; return f ? f() : ''; }
 /** ¿Toca agarre neutro hoy? Alterna por sesión del press inclinado. */
 function cbNeutralToday() { const n = new Set(DB.lifts.filter(l => l.ex === 'Press inclinado con mancuernas').map(l => l.sid || l.date)).size; return n % 2 === 1; }
@@ -250,8 +300,28 @@ window.addEventListener('load', () => {
     const root = $('#view-train');
     if (root && w && w.cb && !$('.cb-sess', root)) {
       const ex = sessionExercises(s), cut = DB.profile.phase === 'definicion';
-      root.insertAdjacentHTML('afterbegin', `<details class="pn-more cb-sess"><summary>Indicaciones de CBum para hoy</summary><ul class="cb-cues">${ex.filter(e => cbCue(w.cb, e[0])).map(e => `<li><b>${esc(e[0])}</b><span>${esc(cbCue(w.cb, e[0]))}</span></li>`).join('')}</ul>${cut ? '<p class="pv-foot">Estás en definición: mantener tu fuerza ya es ganar. No persigas las marcas de semanas pasadas.</p>' : ''}</details>`);
+      root.insertAdjacentHTML('afterbegin', `<details class="pn-more cb-sess"><summary>Indicaciones de CBum para hoy</summary><ul class="cb-cues">${ex.filter(e => cbCue(w.cb, e[0])).map(e => `<li><b>${esc(e[0])}</b><span>${esc(cbCue(w.cb, e[0]))}</span></li>`).join('')}</ul>${(CB_VIDEOS.find(v => v.wids.includes(w.cb)) || {}).counter ? '<button class="secondary block" id="cb-tempo" style="margin:4px 0 8px">Contador: aprieta 2 s · baja en 4</button>' : ''}${cut ? '<p class="pv-foot">Estás en definición: mantener tu fuerza ya es ganar. No persigas las marcas de semanas pasadas.</p>' : ''}</details>`);
     }
+    const tb = root && $('#cb-tempo', root); if (tb) tb.onclick = cbTempo;
     return r;
   };
 });
+
+/** Contador de reps con apretón: "Aprieta 2, 1" → "Baja 4, 3, 2, 1", con vibración. */
+function cbTempo() {
+  let reps = 0, t = null;
+  const seq = [['APRIETA', 2], ['APRIETA', 1], ['BAJA', 4], ['BAJA', 3], ['BAJA', 2], ['BAJA', 1]];
+  openModal(`<div class="cb-tp"><div class="hx-eyebrow">APRIETA 2 S · BAJA EN 4</div><div class="cb-tp-w" id="cbt-w">LISTO</div><div class="cb-tp-n" id="cbt-n">·</div><p class="small muted" id="cbt-r">Rep 0</p>
+    <button class="block" id="cbt-go">Empezar</button><button class="ghost block" id="cbt-x" style="margin-top:8px">Terminar serie</button></div>`, m => {
+    const W = $('#cbt-w', m), N = $('#cbt-n', m), R = $('#cbt-r', m), go = $('#cbt-go', m);
+    let i = 0;
+    const tick = () => {
+      if (!m.isConnected) { clearInterval(t); return; }
+      const [w, n] = seq[i]; W.textContent = w; N.textContent = n; W.classList.toggle('sq', w === 'APRIETA');
+      if (n === seq[i][1] && (i === 0 || i === 2)) vibrate(i === 0 ? 120 : 40);
+      i++; if (i === seq.length) { i = 0; reps++; R.textContent = 'Rep ' + reps; }
+    };
+    go.onclick = () => { if (t) { clearInterval(t); t = null; go.textContent = 'Seguir'; return; } go.textContent = 'Pausa'; tick(); t = setInterval(tick, 1000); };
+    $('#cbt-x', m).onclick = () => { clearInterval(t); closeModal(); if (reps) toast(reps + ' reps con apretón'); };
+  });
+}

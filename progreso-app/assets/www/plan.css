@@ -189,3 +189,6 @@
 .cb-thermo { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; margin-bottom: 10px; border-radius: var(--r-md); background: var(--warn-soft, rgba(255, 194, 75, .12)); border: 1px solid rgba(255, 194, 75, .35); }
 .cb-thermo > svg { color: var(--warn); flex: none; margin-top: 2px; } .cb-thermo span { display: flex; flex-direction: column; gap: 3px; } .cb-thermo small { color: var(--text); font-size: 13px; line-height: 1.4; } .cb-thermo em { font-style: normal; color: var(--text-3); font-size: 12px; }
 .cb-sess { margin-bottom: 10px; } .cb-cues { list-style: none; padding: 0; margin: 0 0 6px; } .cb-cues li { display: flex; flex-direction: column; padding: 7px 0; border-top: 1px solid var(--line); } .cb-cues b { font-size: 13.5px; } .cb-cues span { color: var(--muted); font-size: 12.5px; }
+
+.cb-tp { text-align: center; } .cb-tp-w { font-size: 30px; font-weight: 800; letter-spacing: .04em; margin: 18px 0 0; color: var(--text-3); transition: color .2s; } .cb-tp-w.sq { color: var(--accent); }
+.cb-tp-n { font-size: 96px; font-weight: 800; line-height: 1; margin: 6px 0 10px; font-variant-numeric: tabular-nums; }

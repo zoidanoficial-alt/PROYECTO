@@ -1,0 +1,36 @@
+import { chromium } from 'playwright';
+// 45.1 · Fichas "Pecho con apretón" y "Brazo superserie" + contador aprieta 2 s / baja en 4.
+const D = './';
+const b = await chromium.launch(); const page = await (await b.newContext({ viewport: { width: 393, height: 851 }, deviceScaleFactor: 2 })).newPage(); await page.addInitScript(() => { window.MP_DEFAULT_PLAN = 'gym'; });
+const errors = []; page.on('pageerror', e => errors.push(e.message)); page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
+page.on('dialog', d => d.accept());
+const pause = ms => new Promise(r => setTimeout(r, ms));
+const shot = async (n, sel) => { if (sel) await page.evaluate(s => { const x = document.querySelector(s); if (x) x.scrollIntoView({ block: 'start' }); }, sel); await pause(450); await page.screenshot({ path: D + n }); };
+await page.clock.install({ time: new Date('2026-12-14T10:00:00') });
+await page.goto('http://127.0.0.1:8765/index.html');
+const R = {};
+await page.fill('#ob-name', 'Daniel'); for (let k = 0; k < 6; k++) await page.click('#ob-next');
+await page.click('[data-ch="level|avanzado"]'); await page.click('#ob-next');
+await page.clock.runFor(900); for (let i = 0; i < 4; i++) await page.click('#gd-next'); await page.clock.runFor(8600);
+await page.evaluate(() => showTab('train')); await page.clock.runFor(6000);
+await page.evaluate(() => { const p = document.getElementById('md-pop'); if (p) p.remove(); });
+R.list = await page.$$eval('[data-cbv] b', x => x.map(y => y.textContent));
+R.tech = await page.evaluate(() => TECHNIQUES.squeeze && TECHNIQUES.squeeze.short);
+await page.click('[data-cbv=cb-pecho2]'); await page.clock.runFor(300);
+R.pecho = await page.evaluate(() => ({ steps: [...document.querySelectorAll('.cb .pn-steps li')].map(x => x.innerText.replace(/\s+/g, ' ')), tips: document.querySelectorAll('.cb .pg-rec').length, moms: document.querySelectorAll('.cb-moms div').length }));
+await shot('v55-1-ficha.png', '.cb .pn-hero');
+await page.click('[data-cbgo]'); await page.clock.runFor(500);
+R.session = await page.evaluate(() => ({ name: activeSession().dayName, ex: sessionExercises(activeSession()).map(e => e[0]), cues: document.querySelectorAll('.cb-cues li').length, btn: !!document.querySelector('#cb-tempo') }));
+await page.evaluate(() => document.querySelector('.cb-sess').open = true);
+await shot('v55-2-sesion.png');
+await page.click('#cb-tempo'); await page.clock.runFor(200); await page.click('#cbt-go');
+const seen = []; for (let i = 0; i < 7; i++) { seen.push(await page.evaluate(() => document.getElementById('cbt-w').textContent + ' ' + document.getElementById('cbt-n').textContent)); await page.clock.runFor(1000); }
+R.counter = seen; R.rep = await page.evaluate(() => document.getElementById('cbt-r').textContent);
+await shot('v55-3-contador.png');
+await page.click('#cbt-x'); await page.clock.runFor(300);
+await page.evaluate(() => openCbVideo('cb-brazo2')); await page.clock.runFor(300);
+R.brazo = await page.evaluate(() => [...document.querySelectorAll('.cb .pn-steps li')].map(x => x.innerText.replace(/\s+/g, ' ')));
+await shot('v55-4-brazo.png', '.cb .pn-hero');
+console.log(JSON.stringify(R, null, 1));
+console.log('ERRORS', JSON.stringify(errors));
+await b.close();

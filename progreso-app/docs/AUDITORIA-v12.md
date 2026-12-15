@@ -1566,3 +1566,9 @@ Fuente: el resumen con marcas de tiempo que el usuario sacó de dos videos de CB
   - Nueva técnica: "Negativa lenta (tempo)".
   - Nuevos ejercicios: "Remo con pecho apoyado (mancuernas)" y "Colgado en barra con retracción escapular".
 - Pruebas: e2e v54. Build versionCode 56.
+
+## 45.1 · Pecho con apretón y Brazo superserie
+- Dos videos de CBum subidos por el usuario, vistos cuadro por cuadro. El de pecho trae subtítulos en español en pantalla; el de brazo no trae subtítulos y el audio no se pudo transcribir en este entorno (el modelo de transcripción está bloqueado por la red), así que esa ficha se armó solo con lo que se ve.
+- Fichas nuevas `cb-pecho2` / `cb-w7` y `cb-brazo2` / `cb-w8`; 4 ejercicios nuevos en el catálogo; técnica `squeeze` (apretón 2 s + bajada en 4 s).
+- Contador dentro de la sesión (`cbTempo`): APRIETA 2-1 → BAJA 4-3-2-1 por rep, con vibración y conteo de reps. No guarda nada.
+- Prueba v55. Regresión corrida: v9 v10 v22 v50 v53 v54 persist, nutrición y ovf 320/393, todo OK. La batería completa no se corrió.
