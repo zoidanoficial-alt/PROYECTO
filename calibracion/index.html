@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Calibración de pantalla para fotos</title>
+<meta name="claude:search" content="Guía paso a paso para calibrar una tele o monitor para editar fotografías, con patrones de prueba a pantalla completa. Muestra patrones de nivel de negro, nivel de blanco, gamma, escala de grises, saturación, nitidez y una carta de 24 colores, y explica qué ajuste mover en el control y qué se debe ver. Parecido a las páginas de prueba Lagom o a un asistente de calibración de monitor.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:#000;color:#f2f2f2;font:16px/1.5 Inter,system-ui,sans-serif;overflow:hidden}
+button,input,select{font:inherit}
+button{min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid #555;background:#2a2a2a;color:#f2f2f2;cursor:pointer}
+button:hover{background:#363636}
+button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2px}
+button.pri{background:#f2f2f2;color:#111;border-color:#f2f2f2;font-weight:600}
+#stage{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:16px;padding:20px;overflow:auto}
+#stage>:first-child{margin-top:auto}#stage>:last-child{margin-bottom:auto}
+#card{position:fixed;left:0;right:0;bottom:0;max-height:48vh;overflow:auto;background:#1b1b1b;border-top:1px solid #3a3a3a;padding:14px 20px 16px}
+#card[hidden]{display:none}
+.top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:8px}
+.top b{font-size:19px}
+.top small{display:block;color:#aaa;font-size:14px;font-weight:400}
+.nav{display:flex;flex-wrap:wrap;gap:8px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:6px 28px;font-size:15px}
+.cols h3{margin:4px 0 2px;font-size:14px;color:#aaa;font-weight:600}
+.cols ul{margin:0;padding-left:18px}
+.cols li{margin:3px 0}
+#show{position:fixed;right:12px;bottom:12px;opacity:.55}
+#show:hover{opacity:1}
+.row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.sq{text-align:center;font-size:13px}
+.sq i{display:block;width:clamp(30px,4.6vw,62px);aspect-ratio:1}
+.hint{font-size:15px;max-width:60ch;text-align:center}
+.intro{max-width:760px;text-align:center}
+.intro h1{font-size:clamp(32px,5vw,52px);line-height:1.05;margin:0 0 14px}
+.intro p{color:#ccc;margin:0 auto 22px;max-width:60ch}
+.intro .row{gap:12px}
+.ramp{display:flex;width:min(1100px,100%);height:clamp(60px,12vh,110px)}
+.ramp i{flex:1}
+.grad{width:min(1100px,100%);height:clamp(60px,12vh,110px);background:linear-gradient(to right,#000,#fff)}
+.sat{display:grid;grid-template-columns:90px minmax(0,1fr);gap:6px 12px;width:min(1000px,100%);align-items:center;font-size:14px}
+.sat .ramp{height:clamp(22px,4vh,36px);width:100%}
+.skins{display:flex;gap:14px;justify-content:center;font-size:14px;text-align:center}
+.skins i{display:block;width:clamp(70px,10vw,130px);height:clamp(40px,7vh,70px)}
+.cc{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;width:min(980px,100%)}
+.cc div{font-size:13px;color:#ccc;text-align:center}
+.cc i{display:block;aspect-ratio:1.5;border-radius:4px}
+.gam{display:flex;flex-wrap:wrap;gap:18px;justify-content:center}
+.gam div{text-align:center;font-size:18px;font-weight:600;color:#ccc}
+.gam canvas{display:block}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:12px;width:min(900px,100%)}
+.form label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:#ccc}
+.form input{font-size:16px;padding:10px 12px;border-radius:8px;border:1px solid #555;background:#111;color:#f2f2f2;min-height:44px}
+#msg{min-height:1.5em;color:#ccc}
+@media(max-width:600px){#card{max-height:55vh;padding:12px 14px}.cc{grid-template-columns:repeat(4,minmax(0,1fr))}.sat{grid-template-columns:70px minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<div id="card">
+  <div class="top">
+    <b id="ct"></b>
+    <div class="nav">
+      <button id="hide" type="button">Ocultar (H)</button>
+      <button id="prev" type="button">← Anterior</button>
+      <button id="next" type="button" class="pri">Siguiente →</button>
+    </div>
+  </div>
+  <div class="cols">
+    <section><h3 id="h0">En la tele</h3><ul id="l0"></ul></section>
+    <section><h3 id="h1">Qué debes ver</h3><ul id="l1"></ul></section>
+    <section id="s2"><h3 id="h2">Si algo sale mal</h3><ul id="l2"></ul></section>
+  </div>
+</div>
+<button id="show" type="button" hidden>Instrucciones (H)</button>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const stage=$('stage'),card=$('card');
+const g=v=>`rgb(${v},${v},${v})`;
+const range=(a,b,s=1)=>{const r=[];for(let v=a;v<=b;v+=s)r.push(v);return r};
+const sq=(vals,lab)=>`<div class="row">${vals.map(v=>`<div class="sq"><i style="background:${g(v)}"></i><span style="color:${lab}">${v}</span></div>`).join('')}</div>`;
+
+const CC=[['Piel oscura',115,82,68],['Piel clara',194,150,130],['Cielo',98,122,157],['Follaje',87,108,67],['Flor azul',133,128,177],['Verde azulado',103,189,170],
+['Naranja',214,126,44],['Azul púrpura',80,91,166],['Rojo medio',193,90,99],['Morado',94,60,108],['Verde limón',157,188,64],['Amarillo naranja',224,163,46],
+['Azul',56,61,150],['Verde',70,148,73],['Rojo',175,54,60],['Amarillo',231,199,31],['Magenta',187,86,149],['Cian',8,133,161],
+['Blanco',243,243,242],['Gris claro',200,200,200],['Gris medio claro',160,160,160],['Gris medio',122,122,121],['Gris oscuro',85,85,85],['Negro',52,52,52]];
+
+const FIELDS=['Modo de imagen','Modo de juego','Retroiluminación / Brillo de pantalla','Brillo','Contraste','Color','Tono','Nitidez','Temperatura de color','Gamma','Rango en Intel (Completo / Limitado)'];
+
+const steps=[
+{t:'Antes de empezar',bg:'#141414',h:['Prepara todo','Cómo moverte'],
+ a:['Enciende la tele 10–15 minutos antes; la imagen se estabiliza al calentarse.','Deja la luz del cuarto como normalmente editas.','Con la imagen de la laptop en la tele, presiona <b>✱</b> en el control de la Roku y entra a <b>Configuración de imagen</b>. Ahí vas a mover todo (Brillo, Contraste, Color, Nitidez y Gamma suelen estar en <b>Configuración avanzada de imagen</b>).','Pon <b>Modo de imagen: Película</b> (o "Estándar" si no aparece) y deja el <b>Modo de juego activado</b>.','En la laptop: zoom del navegador al 100% (<b>Ctrl + 0</b>) y pantalla completa (botón de arriba o <b>F11</b>).'],
+ b:['Flechas <b>← →</b> del teclado o los botones de aquí.','La tecla <b>H</b> oculta estas instrucciones para ver el patrón limpio; vuelve a presionarla para verlas.','Ve a tu ritmo. Puedes regresar a cualquier paso.'],
+ c:[],
+ draw:()=>`<div class="intro"><h1>Calibra tu tele para editar fotos</h1><p>Ocho patrones, uno por ajuste. En cada uno te digo qué mover en el control y qué debes ver. Al final anotas tus valores para no perderlos. Toma unos 15 minutos.</p><div class="row"><button id="fs" type="button">Pantalla completa</button><button id="go" type="button" class="pri">Empezar →</button></div><p id="fsmsg" style="margin-top:14px"></p></div>`},
+
+{t:'Brillo (nivel de negro)',bg:'#000',
+ a:['Ajuste: <b>Brillo</b>.','Súbelo hasta que el fondo negro se vea grisáceo.','Luego bájalo poco a poco, hasta que el fondo vuelva a verse negro.'],
+ b:['El fondo, negro profundo.','Distingues los cuadros desde el <b>3–5</b> en adelante. Que el 1 y el 2 no se vean es normal.'],
+ c:['¿No ves <b>ningún cuadro antes del 16</b>, aunque subas el Brillo? La laptop y la tele no coinciden en el rango de color. En Intel Graphics Command Center pon <b>Rango de cuantificación: Limitado</b> y repite este paso.','¿El fondo <b>nunca se pone negro</b>, siempre se ve gris? Haz lo contrario: ponlo en <b>Completo</b>.'],
+ draw:()=>sq(range(1,12),'#5a5a5a')+sq(range(13,24),'#5a5a5a')},
+
+{t:'Contraste (nivel de blanco)',bg:'#fff',
+ a:['Ajuste: <b>Contraste</b>.','Súbelo hasta que los cuadros de la derecha se fundan con el fondo blanco.','Luego bájalo hasta que vuelvas a distinguirlos.'],
+ b:['El blanco se ve blanco, no gris.','Distingues casi todos los cuadros, al menos hasta el <b>250</b>.'],
+ c:['¿Desde el 235 todos se ven igual al fondo? Es el mismo problema de rango del paso anterior: revisa el <b>Rango de cuantificación</b> en Intel.'],
+ draw:()=>sq(range(235,244),'#8c8c8c')+sq(range(245,254),'#8c8c8c')},
+
+{t:'Luz de la pantalla (retroiluminación)',bg:'#fff',
+ a:['Ajuste: <b>Retroiluminación</b> o <b>Brillo de pantalla</b> (es distinto de "Brillo").','Pon una <b>hoja blanca de papel</b> junto a la tele, con la luz con la que editas.'],
+ b:['El blanco de la pantalla se ve parecido a la hoja. Un poco más brillante está bien, pero no debe deslumbrarte.'],
+ c:['Si la pantalla está mucho más brillante que la hoja, vas a editar fotos demasiado oscuras sin darte cuenta (en otras pantallas se verán oscuras).','Si editas de noche con poca luz, baja este ajuste.'],
+ draw:()=>`<p class="hint" style="color:#bdbdbd">Compara este blanco con una hoja de papel</p>`},
+
+{t:'Gamma (tonos medios)',bg:'#101010',
+ a:['Ajuste: <b>Gamma</b>, si tu tele lo tiene. Si no lo tiene, solo revisa.','Aléjate unos 2 metros y entrecierra los ojos.'],
+ b:['En el cuadro <b>2.2</b>, el centro se funde con las rayas que lo rodean. Ese es el valor correcto para fotos.'],
+ c:['¿Se funde mejor en <b>2.4 o 2.6</b>? Los tonos medios se ven muy oscuros: elige un Gamma más bajo.','¿Se funde en <b>1.8 o 2.0</b>? Se ven lavados: elige un Gamma más alto.','¿Ves ondas o grises raros en las rayas? Revisa que el zoom esté en 100% (<b>Ctrl + 0</b>) y la escala de Windows en 100%.'],
+ draw:()=>`<div class="gam">${[1.8,2.0,2.2,2.4,2.6].map(x=>`<div><canvas data-gm="${x}"></canvas>${x.toFixed(1)}</div>`).join('')}</div>`,
+ after:drawGamma},
+
+{t:'Escala de grises (temperatura de color)',bg:'#101010',
+ a:['Ajuste: <b>Temperatura de color</b>.','Prueba <b>Normal</b> y <b>Cálida</b>; usa "Fría" solo para comparar.'],
+ b:['Todos los grises se ven neutros: ni azulados, ni rosados, ni verdosos.','El degradado de abajo es suave, sin escalones fuertes.'],
+ c:['"Cálida" suele ser la más cercana a lo que usan los fotógrafos, aunque al principio se vea amarillenta: el ojo se acostumbra en unos minutos.','Si ves escalones fuertes en el degradado, revisa que el <b>Modo de juego</b> esté activado y la <b>Reducción de ruido</b> apagada.'],
+ draw:()=>`<div class="ramp">${range(0,31).map(i=>`<i style="background:${g(Math.round(i*255/31))}"></i>`).join('')}</div><div class="grad"></div>`},
+
+{t:'Color (saturación) y tono',bg:'#000',
+ a:['Ajuste: <b>Color</b>, y <b>Tono</b> solo si hace falta.','Mueve Color hasta que en cada barra distingas todos los cuadros, sobre todo en el <b>rojo</b>.'],
+ b:['Cada barra cambia poco a poco hasta el final, sin un bloque plano al final.','Las pieles de abajo se ven naturales: ni naranjas, ni rosas.'],
+ c:['Si los últimos cuadros se funden en un solo bloque, el Color está demasiado alto: bájalo.','Deja <b>Tono en 0</b>, salvo que las pieles se vean verdosas (muévelo hacia rojo) o moradas (hacia verde).'],
+ draw:()=>{const cs=[['Rojo',1,0,0],['Verde',0,1,0],['Azul',0,0,1],['Cian',0,1,1],['Magenta',1,0,1],['Amarillo',1,1,0]];
+  return `<div class="sat">${cs.map(([n,r,gg,b])=>`<span>${n}</span><div class="ramp">${range(195,255,5).map(v=>`<i style="background:rgb(${r*v},${gg*v},${b*v})"></i>`).join('')}</div>`).join('')}</div><div class="skins">${CC.slice(0,2).map(([n,r,gg,b])=>`<div><i style="background:rgb(${r},${gg},${b})"></i>${n}</div>`).join('')}</div>`}},
+
+{t:'Nitidez',bg:g(128),
+ a:['Ajuste: <b>Nitidez</b>.','Ponla en <b>0</b>. Si todo se ve muy suave, súbela de a 1 punto.'],
+ b:['Líneas negras limpias sobre el gris, sin un borde claro y brillante (halo) alrededor.'],
+ c:['Si aparece un halo blanco alrededor de las líneas o del texto, bájala.','Para editar fotos es mejor un poco suave que con halos: los halos te engañan al enfocar.'],
+ draw:()=>`<canvas id="sh"></canvas>`,after:drawSharp},
+
+{t:'Comparar con tu celular',bg:'#111',
+ a:['Abre este mismo enlace en tu celular, ve a este paso (el 8) y ponlo junto a la tele.','En el celular apaga el brillo automático, el modo nocturno y True Tone o "colores adaptables".','Ajusta la <b>Temperatura de color</b> y el <b>Color</b> de la tele para que se parezcan.'],
+ b:['Los 24 colores se parecen en tono en las dos pantallas. El brillo puede ser distinto; fíjate en el tono.'],
+ c:['¿En la tele todo se ve más azul? Usa una temperatura más cálida. ¿Más amarillo? Una más fría.','¿Los colores se ven más intensos que en el celular? Baja <b>Color</b>.','Los celulares no son perfectos, pero los de gama media y alta suelen ser bastante precisos: sirven como referencia.'],
+ draw:()=>`<div class="cc">${CC.map(([n,r,gg,b])=>`<div><i style="background:rgb(${r},${gg},${b})"></i>${n}</div>`).join('')}</div>`},
+
+{t:'Listo: anota tus valores',bg:'#141414',h:['Guarda tu ajuste','En Photoshop','Cuándo repetir'],
+ a:['Escribe arriba los valores que dejaste. Se guardan en este navegador, por si un día la tele se reinicia.','El botón <b>Copiar</b> los copia para que los pegues en una nota.'],
+ b:['<b>Edición > Ajustes de color</b>: elige "Uso general en Norteamérica 2" (RGB: sRGB IEC61966-2.1).','Revisa la nitidez y el ruido siempre al <b>100% de zoom</b> (Ctrl + 1).','Antes de entregar una foto, ábrela también en tu celular.'],
+ c:['Si cambias la tele de cuarto o cambia mucho la luz.','Cada pocos meses, porque la tele cambia un poco con el uso.'],
+ draw:()=>`<div class="form">${FIELDS.map((f,i)=>`<label>${f}<input id="f${i}" type="text" autocomplete="off"></label>`).join('')}</div><div class="row"><button id="copy" type="button" class="pri">Copiar mis valores</button></div><p id="msg"></p>`,
+ after:initForm}
+];
+
+let cur=0,last=null;
+
+function fit(cv,w,h){const d=window.devicePixelRatio||1;const W=Math.max(1,Math.round(w*d)),H=Math.max(1,Math.round(h*d));cv.width=W;cv.height=H;cv.style.width=W/d+'px';cv.style.height=H/d+'px';return [cv.getContext('2d'),W,H,d]}
+
+function drawGamma(){
+  const n=stage.clientWidth,s=Math.max(70,Math.min(170,(n-120)/5.6,stage.clientHeight-90));
+  for(const cv of stage.querySelectorAll('canvas[data-gm]')){
+    const gm=+cv.dataset.gm,[x,W,H]=fit(cv,s,s);
+    for(let y=0;y<H;y++){x.fillStyle=y%2?'#fff':'#000';x.fillRect(0,y,W,1)}
+    const v=Math.round(255*Math.pow(.5,1/gm)),q=Math.round(W/2),o=Math.round((W-q)/2);
+    x.fillStyle=g(v);x.fillRect(o,o,q,q);
+  }
+}
+
+function drawSharp(){
+  const cv=$('sh');if(!cv)return;
+  const w=Math.min(1000,stage.clientWidth-40),h=Math.max(160,Math.min(420,stage.clientHeight-40));
+  const [x,W,H,d]=fit(cv,w,h);
+  x.fillStyle=g(128);x.fillRect(0,0,W,H);
+  x.fillStyle='#000';
+  for(let i=0;i<14;i++)x.fillRect(Math.round(W*.04)+i*Math.round(6*d),Math.round(H*.1),1,Math.round(H*.35));
+  for(let i=0;i<8;i++)x.fillRect(Math.round(W*.04),Math.round(H*.55)+i*Math.round(6*d),Math.round(W*.25),1);
+  x.strokeStyle='#000';x.lineWidth=1;
+  const cx=Math.round(W*.5)+.5,cy=Math.round(H*.45)+.5;
+  for(let r=1;r<6;r++){x.beginPath();x.arc(cx,cy,r*H*.07,0,Math.PI*2);x.stroke()}
+  x.strokeRect(Math.round(W*.68)+.5,Math.round(H*.12)+.5,Math.round(W*.27),Math.round(H*.4));
+  x.font=`600 ${Math.round(30*d)}px Inter,system-ui,sans-serif`;
+  x.fillText('Nitidez Aa 123',Math.round(W*.36),Math.round(H*.88));
+  x.fillStyle='#fff';x.font=`${Math.round(16*d)}px Inter,system-ui,sans-serif`;
+  x.fillText('Texto blanco fino',Math.round(W*.68),Math.round(H*.66));
+}
+
+function initForm(){
+  let saved={};try{saved=JSON.parse(localStorage.getItem('calib-vals')||'{}')}catch(e){}
+  FIELDS.forEach((f,i)=>{const el=$('f'+i);el.value=saved[f]||'';el.addEventListener('input',()=>{saved[f]=el.value;try{localStorage.setItem('calib-vals',JSON.stringify(saved))}catch(e){}})});
+  $('copy').addEventListener('click',async()=>{
+    const txt='Mis ajustes de la tele\n'+FIELDS.map((f,i)=>`${f}: ${$('f'+i).value||'-'}`).join('\n');
+    try{await navigator.clipboard.writeText(txt);$('msg').textContent='Copiado. Pégalo en una nota de tu celular o en un archivo.'}
+    catch(e){$('msg').textContent='No se pudo copiar automáticamente. Toma una foto de esta pantalla.'}
+  });
+}
+
+function fill(ul,items){ul.innerHTML=items.map(i=>`<li>${i}</li>`).join('')}
+
+function show(i){
+  cur=Math.max(0,Math.min(steps.length-1,i));
+  const s=steps[cur],h=s.h||['En la tele','Qué debes ver','Si algo sale mal'];
+  document.body.style.background=s.bg;stage.style.background=s.bg;
+  stage.innerHTML=s.draw();
+  $('ct').innerHTML=(cur?`Paso ${cur} de ${steps.length-1} · `:'')+s.t;
+  h.forEach((t,k)=>$('h'+k).textContent=t);
+  fill($('l0'),s.a);fill($('l1'),s.b);fill($('l2'),s.c);
+  $('s2').hidden=!s.c.length;
+  $('prev').disabled=cur===0;
+  $('next').hidden=cur===steps.length-1;
+  if(cur===0){$('fs').addEventListener('click',goFull);$('go').addEventListener('click',()=>show(1))}
+  try{history.replaceState(null,'',cur?'#paso-'+cur:location.pathname)}catch(e){}
+  layout();
+}
+
+function goFull(){
+  const el=document.documentElement;
+  const p=el.requestFullscreen?el.requestFullscreen():null;
+  if(p&&p.catch)p.catch(()=>{const m=$('fsmsg');if(m)m.textContent='Tu navegador no lo permitió: presiona F11.'});
+  else if(!p){const m=$('fsmsg');if(m)m.textContent='Presiona F11 para pantalla completa.'}
+}
+
+function layout(){
+  stage.style.bottom=card.hidden?'0px':card.offsetHeight+'px';
+  const s=steps[cur];if(s.after)s.after();
+}
+
+function toggle(){card.hidden=!card.hidden;$('show').hidden=!card.hidden;layout()}
+
+$('prev').addEventListener('click',()=>show(cur-1));
+$('next').addEventListener('click',()=>show(cur+1));
+$('hide').addEventListener('click',toggle);
+$('show').addEventListener('click',toggle);
+document.addEventListener('keydown',e=>{
+  if(e.target.tagName==='INPUT')return;
+  if(e.key==='ArrowRight')show(cur+1);
+  else if(e.key==='ArrowLeft')show(cur-1);
+  else if(e.key==='h'||e.key==='H')toggle();
+});
+let rt;const ro=new ResizeObserver(()=>{clearTimeout(rt);rt=setTimeout(layout,60)});
+ro.observe(card);ro.observe(document.body);
+
+const m=/^#paso-(\d+)$/.exec(location.hash);
+show(m?+m[1]:0);
+window.addEventListener('hashchange',()=>{const k=/^#paso-(\d+)$/.exec(location.hash);if(k&&+k[1]!==cur)show(+k[1])});
+}
+</script>
+</body>
+</html>
