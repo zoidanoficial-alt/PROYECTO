@@ -1866,3 +1866,16 @@ Idea de Daniel, basada en el documento "Quema de grasa natural efectiva": no son
 - **Dónde está:** una tarjeta en Comida › Hoy y en Plan, y una herramienta en Comida › Aprende.
 - **Pruebas:** `tests/e2e/v69.mjs` (incluye 320 px con letra 1.15). Además pasan todas las pruebas anteriores.
 - **Límite:** de 17 páginas solo se pudieron abrir 3, porque los demás sitios están fuera de la red de la sesión. El resto se tomó de resúmenes de búsqueda con sus fuentes.
+
+## 47.5 · Bebidas (126)
+
+- **Petición de Daniel:** un apartado de bebidas, como batidos y tés, con más de 100 y dividido en uno "para marcar" y otro "para aumento muscular".
+- **Archivo nuevo:** `bebidas.js`, con 126 bebidas, 63 por objetivo. Cada una tiene ingredientes en gramos o ml, pasos por categoría, un tip y macros calculados con la base de la app.
+  - **Para marcar:** promedia 88 kcal y ninguna pasa de 350.
+  - **Aumento muscular:** promedia 393 kcal.
+- **Categorías:** batidos de proteína, licuados, tés e infusiones, café, aguas y recuperación.
+- **Búsqueda:** hay un buscador. Al abrir, se elige la pestaña según tu fase (volumen o definición).
+- **Ingredientes nuevos:** agua, té/infusión, café, matcha, cacao, canela, jengibre, limón, apio, kale, kéfir, dátil, linaza, bebida de coco, agua de coco y caseína.
+- **Honestidad:** en "Para marcar" se aclara que ninguna bebida quema grasa; ayudan si sustituyen refrescos y jugos. Los batidos con claras piden claras pasteurizadas.
+- **Dónde está:** una tarjeta en Comida › Hoy y en Plan, junto a Dietas de película, y una herramienta en Aprende. "Registrar en hoy" agrega los ingredientes a la comida de la hora actual.
+- **Pruebas:** `tests/e2e/v70.mjs` (incluye 320 px con letra 1.15). Además pasan todas las pruebas anteriores.
