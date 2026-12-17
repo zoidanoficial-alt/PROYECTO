@@ -1,6 +1,8 @@
 # FIERRO · Fotos de ejercicios pendientes
 
-Revisión de la versión 47.5. La app tiene 267 ejercicios; **217 ya tienen foto real correcta**. Faltan **50**:
+Revisión de la versión 47.5.
+
+> **Actualización 47.6:** llegaron 10 ejercicios (6 de polea, burpees, elevaciones laterales, fondos asistidos y remo sentado de máquina). Son ilustraciones sin licencia confirmada y viven **solo en la versión personal** (`assets/www/personal/ex/`). Para la versión pública siguen pendientes. Yoga y pilates: pendientes. La app tiene 267 ejercicios; **217 ya tienen foto real correcta**. Faltan **50**:
 
 - **A. 38 sin foto:** hoy se ven con dibujo.
 - **B. 12 con foto prestada:** usan la foto de un ejercicio parecido, pero en otro equipo o máquina.

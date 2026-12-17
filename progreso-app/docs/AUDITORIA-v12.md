@@ -1879,3 +1879,10 @@ Idea de Daniel, basada en el documento "Quema de grasa natural efectiva": no son
 - **Honestidad:** en "Para marcar" se aclara que ninguna bebida quema grasa; ayudan si sustituyen refrescos y jugos. Los batidos con claras piden claras pasteurizadas.
 - **Dónde está:** una tarjeta en Comida › Hoy y en Plan, junto a Dietas de película, y una herramienta en Aprende. "Registrar en hoy" agrega los ingredientes a la comida de la hora actual.
 - **Pruebas:** `tests/e2e/v70.mjs` (incluye 320 px con letra 1.15). Además pasan todas las pruebas anteriores.
+
+## 47.6 · Ilustraciones entregadas (solo versión personal)
+- `FOTOS_FIERRO.zip`: 22 PNG de 10 ejercicios, sin `creditos.txt`. Estilo de banco comercial 3D; licencia no confirmada.
+- Decisión del dueño: usarlas solo en su versión. Van en `assets/www/personal/ex/` (420×280, fondo blanco; carpeta en .gitignore, no se sube al repositorio) y se mapean en `personal/ex/fotos.js` sobre `EX_PHOTO` con la ruta `../../personal/ex/<id>`.
+- Burpee: de 4 cuadros se usan el de cuclillas (`-0`) y el de plancha (`-1`); aplica a Burpees y Burpees (penalización).
+- **Antes de distribuir:** borrar la carpeta `personal/` completa y su `<script>`; esos 10 ejercicios vuelven a dibujo o foto prestada.
+- Pruebas: los 22 archivos cargan sin 404 (`xvFind` → `ph`); v68 v70 v67 v57 v41 v22 sin errores.
