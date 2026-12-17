@@ -40,6 +40,7 @@ const PF_MACHINES = [
   { id: 'seatcalf', sec: 'discos', name: 'Pantorrilla sentado (Magnum)', conf: 'prob', ex: ['Elevación de talones sentado'] },
   { id: 'glutedrive', sec: 'discos', name: 'Magnum Glute Trainer (hip thrust)', conf: 'mx', info: 'Llega en 2026 a ' + PF_NEW_CLUBS.length + ' clubes de México', ex: ['Glute drive Magnum (discos)'] },
   { id: 'prensa45', sec: 'discos', name: 'Prensa de discos 45°', conf: 'var', ex: ['Prensa 45°'] },
+  { id: 'hammersp', sec: 'discos', name: 'Press de hombro Hammer Strength (discos)', conf: 'var', info: 'Visto en al menos un club de México; márcalo si está en el tuyo', ex: ['Press de hombro Hammer Strength'] },
   { id: 'tbar', sec: 'discos', name: 'Remo en T (Magnum)', conf: 'nv', info: 'Matrix lo lanzó en 2025; no hay fuente de que PF lo tenga', ex: ['Remo en T (Magnum)'] },
   // Peso libre
   { id: 'smith', sec: 'libre', name: 'Máquinas Smith', conf: 'mx', info: '6 en Plaza Satélite', equip: 'smith' },
@@ -66,7 +67,7 @@ const PF_MACHINES = [
   { id: 'tbe', sec: 'spa', name: 'Total Body Enhancement (luz roja + vibración)', conf: 'mx' },
   { id: 'cabina', sec: 'spa', name: 'Cabina de bienestar', conf: 'mx', info: 'Confirmada en Plaza Satélite' }
 ];
-const PF_SECS = { fuerza: '💪 Máquinas de placas', discos: '🏋️ Máquinas de discos (Matrix Magnum)', libre: '🏋️ Peso libre, poleas y zona funcional', cardio: '🏃 Cardio', spa: '💆 Black Card (spa)' };
+const PF_SECS = { fuerza: '💪 Máquinas de placas', discos: '🏋️ Máquinas de discos (Magnum y Hammer Strength)', libre: '🏋️ Peso libre, poleas y zona funcional', cardio: '🏃 Cardio', spa: '💆 Black Card (spa)' };
 
 const isPF = () => DB.profile.gym === 'pf';
 const pfMarks = () => DB.profile.pfMachines || {};

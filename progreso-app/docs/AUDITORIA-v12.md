@@ -1825,3 +1825,12 @@ Idea de Daniel, basada en el documento "Quema de grasa natural efectiva": no son
 - **¿Y los quemadores?** Su efecto es pequeño (30–80 kcal al día) y ninguno sustituye el déficit. Cafeína máximo 400 mg. **No usar** clembuterol, yohimbina ni sinefrina. La app nunca los recomienda; hay una prueba que lo verifica.
 - **Archivos:** `recomp.js` (función pura `rcAnalyze`, datos, pausa y bloque), CSS `.rc-*` en ui.css, `.rc-card` en `keep()` de orden.js.
 - **Pruebas:** `tests/unit/recomp.test.mjs` (13 pruebas), `tests/e2e/v66.mjs` (aparece solo en definición, 4 indicadores, interpretación, objetivo, quemadores, pausa: aplicar, persistir, terminar sola, y desbordamiento a 320 px con letra 1.15). Las pruebas anteriores y las de desbordamiento pasan.
+
+## 47.2 · Press de hombro Hammer Strength en Tu Planet Fitness
+
+- Daniel confirmó que su Planet Fitness tiene un Hammer Strength Shoulder Press.
+- **Nuevo ejercicio "Press de hombro Hammer Strength":** hombro, compuesto, patrón empuje vertical, máquina en lb. Tiene foto real de Free Exercise DB (Leverage_Shoulder_Press, dominio público).
+- **Nueva máquina `hammersp` en Tu Planet Fitness:** está en la sección de discos, que ahora se llama "Magnum y Hammer Strength". Se marcó como "varía por club" porque no está en todos los clubes, así que solo entra a las rutinas si el usuario marca Sí.
+- **Sustitutos:** si la tienes, es el primer sustituto del press militar con barra en PF; si no, sigue el Smith. Se agregó su descripción en PF_WHY.
+- **Importar desde Strong/Hevy:** "Shoulder Press (Plate Loaded)" e "Iso-Lateral Shoulder Press" ahora se traducen a este ejercicio.
+- **Prueba:** `tests/e2e/v67.mjs`. Además pasan todas las pruebas anteriores.
