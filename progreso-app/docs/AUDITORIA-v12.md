@@ -1847,3 +1847,22 @@ Idea de Daniel, basada en el documento "Quema de grasa natural efectiva": no son
 - **Buscador de ejercicios:** nuevo filtro de equipo (Polea, Máquina, Mancuernas…, con conteo). Escribir "polea" o "cable" muestra todos los de polea, aunque el nombre no lo diga.
 - **Importar desde Strong/Hevy:** mapeos para iso-lateral row, reverse cable fly, cable crossover, straight arm pulldown, lat pulldown, pushdown, pull-through, kickback y Pallof.
 - **Prueba:** `tests/e2e/v68.mjs`. Además pasan todas las pruebas anteriores.
+
+## 47.4 · Dietas de película
+
+- **Petición de Daniel:** qué comieron Tom Holland (Spider-Man), Chris Hemsworth (Thor), Brad Pitt (Aquiles en Troya) y Zac Efron (Baywatch), en Comida y por momento del día: Desayuno, Entretiempo, Comida, Entrenamiento y Cena. Se interpretó "Entretenimiento" como Entrenamiento.
+- **Archivo nuevo:** `cinedietas.js`. Son 4 actores × 5 platillos, cada uno con ingredientes en gramos, pasos, por qué lo comía y su fuente.
+- **Etiqueta de fuente en cada platillo:**
+  - "Lo dijo él o su entrenador"
+  - "Reportado por la prensa"
+  - "Ejemplo con sus reglas"
+- **Qué tan documentado está cada actor:**
+  - **Holland:** el mejor documentado, por sus entrevistas con Men's Health.
+  - **Hemsworth:** lo contó Luke Zocchi (8 comidas de unas 450 kcal cada 2 horas).
+  - **Pitt:** no hay entrevista directa, todo es menú de la prensa.
+  - **Efron:** Patrick Murphy nunca publicó el menú, solo las reglas. Se incluye la advertencia de Efron de que no era sostenible (insomnio y depresión). La app no menciona diuréticos como recomendación.
+- **Porciones:** "Tu porción" y "Su porción" reusan cbkScale. "Registrar en … de hoy" usa los momentos de la app: entretiempo y entrenamiento quedan como Snack.
+- **Ingredientes nuevos:** quinoa, pasas, leche de almendra, pan pita integral, pechuga de pavo y bacalao, este último si no estaba ya.
+- **Dónde está:** una tarjeta en Comida › Hoy y en Plan, y una herramienta en Comida › Aprende.
+- **Pruebas:** `tests/e2e/v69.mjs` (incluye 320 px con letra 1.15). Además pasan todas las pruebas anteriores.
+- **Límite:** de 17 páginas solo se pudieron abrir 3, porque los demás sitios están fuera de la red de la sesión. El resto se tomó de resúmenes de búsqueda con sus fuentes.
