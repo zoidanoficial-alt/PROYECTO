@@ -1834,3 +1834,16 @@ Idea de Daniel, basada en el documento "Quema de grasa natural efectiva": no son
 - **Sustitutos:** si la tienes, es el primer sustituto del press militar con barra en PF; si no, sigue el Smith. Se agregó su descripción en PF_WHY.
 - **Importar desde Strong/Hevy:** "Shoulder Press (Plate Loaded)" e "Iso-Lateral Shoulder Press" ahora se traducen a este ejercicio.
 - **Prueba:** `tests/e2e/v67.mjs`. Además pasan todas las pruebas anteriores.
+
+## 47.3 · Catálogo completo de polea y remo Hammer Strength
+
+- Daniel pidió todos los ejercicios de polea ("no tenemos casi nada de polea") y confirmó que su PF tiene remo Hammer Strength.
+- **Nuevo `poleas.js`** (se carga después de data.js) con 73 ejercicios de polea más el remo Hammer Strength. Cada uno trae sus pasos, su error común y sus músculos.
+  - Las polea pasaron de **19 a 91**: pecho 13, espalda 17, hombro 17, bíceps 11, tríceps 16, abdomen 11, pierna y glúteo 6.
+  - Hay 3 patrones nuevos con pasos y músculos: manguito rotador, encogimiento y antebrazo.
+- **Fotos:** 68 con foto real de Free Exercise DB (dominio público), 58 de ellas descargadas en esta versión. Sin foto (se ven con dibujo): elevación en Y, curl bayesiano, patada de tríceps, extensión katana, abducción y curl femoral en polea.
+- **"Cruce inverso en polea (deltoide posterior)":** es el ejercicio que le enseñaron a Daniel (manos cruzadas, cada mano en la polea contraria). Sus pasos explican cómo agarrar los cables.
+- **Remo Hammer Strength:** foto Leverage_Iso_Row y máquina `hammerrow` en Tu Planet Fitness (varía por club, entra a las rutinas solo si se marca Sí). Si está marcado, es el primer sustituto del remo con barra y del remo en T.
+- **Buscador de ejercicios:** nuevo filtro de equipo (Polea, Máquina, Mancuernas…, con conteo). Escribir "polea" o "cable" muestra todos los de polea, aunque el nombre no lo diga.
+- **Importar desde Strong/Hevy:** mapeos para iso-lateral row, reverse cable fly, cable crossover, straight arm pulldown, lat pulldown, pushdown, pull-through, kickback y Pallof.
+- **Prueba:** `tests/e2e/v68.mjs`. Además pasan todas las pruebas anteriores.

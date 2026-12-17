@@ -47,7 +47,7 @@ function snack(msg, action, fn, ms) {
   snack._t = setTimeout(hide, ms || 6000);
 }
 
-const APP_VERSION = '47.2';
+const APP_VERSION = '47.3';
 const bridge = window.AndroidBridge || null;
 function vibrate(ms) {
   try {
@@ -1789,14 +1789,15 @@ function openEditSet(id, after) {
 }
 
 /** Biblioteca de ejercicios: búsqueda, filtro por grupo y por Planet Fitness. Con onPick elige uno; sin él solo consulta. */
-let pickerGroup = 'all', pickerMine = true;
+let pickerGroup = 'all', pickerMine = true, pickerEquip = 'all';
 function exRow(n, attr) {
   const x = EX[n], iss = exIssues(n);
   return `<button class="pick-row ${iss.length ? 'dim' : ''}" ${attr}="${esc(n)}">${exIcon(n, 60)}<span><b>${esc(n)}</b>${x.custom ? ' <span class="pill gray">propio</span>' : ''}<br><small>${GROUPS[x.g] || x.g} · ${EQUIP[x.e] || ''}${x.pf ? ' · PF' : ''}${iss.length ? ` · <span style="color:var(--warn)">⚠ ${esc(issueText(iss, n))}</span>` : ''}</small></span></button>`;
 }
 function openExercisePicker(onPick) {
   const draw = (m, q) => {
-    const list = Object.keys(EX).filter(n => (pickerGroup === 'all' || EX[n].g === pickerGroup) && (!pickerMine || hasEquip(n)) && (!q || n.toLowerCase().includes(q.toLowerCase())))
+    const ql = (q || '').toLowerCase().trim();
+    const list = Object.keys(EX).filter(n => (pickerGroup === 'all' || EX[n].g === pickerGroup) && (pickerEquip === 'all' || EX[n].e === pickerEquip) && (!pickerMine || hasEquip(n)) && (!ql || n.toLowerCase().includes(ql) || (EQUIP[EX[n].e] || '').toLowerCase() === ql || /^(cable|poleas?)$/.test(ql) && EX[n].e === 'polea'))
       .sort((a, b) => okForMe(b) - okForMe(a));
     $('#pk-list', m).innerHTML = (list.length ? list.map(n => exRow(n, 'data-pick')).join('') : '<div class="empty">Sin resultados.</div>') +
       '<button class="secondary block" id="pk-new" style="margin-top:6px">＋ Crear un ejercicio que no está en la lista</button>';
@@ -1806,8 +1807,9 @@ function openExercisePicker(onPick) {
   openModal(`
     <div class="row spread"><h3 style="margin:0">${onPick ? 'Elige un ejercicio' : 'Ejercicios y máquinas'}</h3><button class="ghost" id="pk-close">Cerrar</button></div>
     <input id="pk-q" placeholder="Buscar (ej. prensa, remo, lagartijas)…">
-    <div class="row" style="gap:6px;margin:8px 0">
-      <select id="pk-g" style="flex:1"><option value="all">Todos los grupos</option>${Object.keys(GROUPS).map(g => `<option value="${g}" ${pickerGroup === g ? 'selected' : ''}>${GROUPS[g]}</option>`).join('')}</select>
+    <div class="row" style="gap:6px;margin:8px 0;flex-wrap:wrap">
+      <select id="pk-g" style="flex:1 1 120px;min-width:0"><option value="all">Todos los grupos</option>${Object.keys(GROUPS).map(g => `<option value="${g}" ${pickerGroup === g ? 'selected' : ''}>${GROUPS[g]}</option>`).join('')}</select>
+      <select id="pk-e" style="flex:1 1 120px;min-width:0"><option value="all">Todo el equipo</option>${Object.keys(EQUIP).map(e => `<option value="${e}" ${pickerEquip === e ? 'selected' : ''}>${EQUIP[e]} (${Object.keys(EX).filter(n => EX[n].e === e).length})</option>`).join('')}</select>
       <label class="check" style="margin:0;white-space:nowrap"><input type="checkbox" id="pk-mine" ${pickerMine ? 'checked' : ''}> Mi equipo</label>
     </div>
     <div id="pk-list"></div>`, m => {
@@ -1815,6 +1817,7 @@ function openExercisePicker(onPick) {
     $('#pk-q', m).oninput = e => draw(m, e.target.value);
     $('#pk-g', m).onchange = e => { pickerGroup = e.target.value; draw(m, $('#pk-q', m).value); };
     $('#pk-mine', m).onchange = e => { pickerMine = e.target.checked; draw(m, $('#pk-q', m).value); };
+    $('#pk-e', m).onchange = e => { pickerEquip = e.target.value; draw(m, $('#pk-q', m).value); };
     draw(m, '');
   });
 }
