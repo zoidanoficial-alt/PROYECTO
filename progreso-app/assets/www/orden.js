@@ -54,7 +54,7 @@ function orHome() {
     if (h) h.innerHTML = `${typeof XM_HAT === 'string' ? XM_HAT.replace('xm-hat', 'xm-hat xm-ico') : ''}<span>12 días de FIERRO</span><small>${n}/12</small>`;
     const b = $('#xm-wod', xm); if (b) b.textContent = 'WOD';
   }
-  const keep = el => el.matches('.xm-card, #td-goal, .hero, .od-day, .od-idea, #od-more') || !!el.querySelector('.td-week, #pwo-left');
+  const keep = el => el.matches('.xm-card, #td-goal, .hero, .od-day, .od-idea, .rc-card, #od-more') || !!el.querySelector('.td-week, #pwo-left');
   // "Tu día" va justo después de lo que toca hoy
   const hero = $('.hero', v);
   (hero || v.firstElementChild || v).insertAdjacentHTML(hero ? 'afterend' : 'afterbegin', orDayTiles());

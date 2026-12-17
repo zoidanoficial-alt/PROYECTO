@@ -209,3 +209,33 @@ html.xmas nav.tabs button.on { box-shadow: none; }
 .mr-card .rc-ico { display: grid; place-items: center; color: var(--accent); }
 .mr-card .mr-free { margin: -4px 0 0; }
 .mr-card .mr-alt button { font-size: 14px; }
+
+/* 47.1 · Sistema de recomposición corporal */
+.rc-card { padding: 14px 14px 10px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md, 16px); }
+.rc-h { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.rc-h small { display: block; font-size: 11px; letter-spacing: .06em; color: var(--accent); font-weight: 700; }
+.rc-h b { font-size: 17px; line-height: 1.25; }
+.rc-pill { font-style: normal; font-size: 12px; padding: 3px 9px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); white-space: nowrap; flex: none; }
+.rc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.rc-t { min-width: 0; padding: 10px; border-radius: var(--r-sm, 12px); background: var(--surface-2); border-left: 3px solid var(--line); }
+.rc-t.good { border-left-color: var(--good); } .rc-t.warn { border-left-color: var(--warn); } .rc-t.bad { border-left-color: var(--bad); }
+.rc-t small { display: block; font-size: 12px; color: var(--muted); }
+.rc-t b { display: block; font-size: 20px; line-height: 1.2; margin: 2px 0; overflow-wrap: anywhere; }
+.rc-t span { display: block; font-size: 12px; color: var(--muted); line-height: 1.3; }
+.rc-lab { font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 6px; }
+.rc-sec { margin-top: 12px; }
+.rc-lines { list-style: none; margin: 0; padding: 0; }
+.rc-lines li { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; line-height: 1.4; padding: 3px 0; }
+.rc-lines li i { font-style: normal; flex: none; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 800; margin-top: 1px; background: var(--surface-3, var(--surface-2)); color: var(--muted); }
+.rc-lines li.good i { background: var(--good); color: #fff; } .rc-lines li.warn i { background: var(--warn); color: #111; } .rc-lines li.bad i { background: var(--bad); color: #fff; }
+.rc-next { margin-top: 12px; padding: 10px 12px; border-radius: var(--r-sm, 12px); background: var(--accent-soft); }
+.rc-next .rc-lab { color: var(--accent); }
+.rc-next p { margin: 0; font-size: 15px; line-height: 1.4; font-weight: 600; }
+.rc-brk { margin-top: 12px; padding: 10px 12px; border-radius: var(--r-sm, 12px); border: 1px dashed var(--warn); }
+.rc-brk.on { border-style: solid; border-color: var(--good); }
+.rc-brk p { margin: 4px 0 8px; font-size: 13px; line-height: 1.45; color: var(--muted); }
+.rc-acts { display: flex; gap: 8px; } .rc-acts button { flex: 1; }
+.rc-more { margin-top: 10px; }
+.rc-more summary { cursor: pointer; font-weight: 700; padding: 6px 0; color: var(--accent); }
+.rc-plan { margin: 4px 0 0; padding-left: 20px; font-size: 14px; line-height: 1.6; }
+.rc-no { padding: 8px 10px; border-radius: var(--r-sm, 12px); background: var(--surface-2); }

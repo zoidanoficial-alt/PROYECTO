@@ -1811,3 +1811,17 @@ Feedback de testers: veían una rutina "de la app" y un botón "Crear" del Coach
 
 Pruebas: v65 nueva + v64…v9, v10, v22, v41, persist, ovf: sin errores.
 Fotos de Wikimedia Commons: en proceso (el servidor limita la velocidad; script en segundo plano).
+
+## 47.1 · Sistema de recomposición corporal
+
+Idea de Daniel, basada en el documento "Quema de grasa natural efectiva": no son artículos ni otra calculadora, sino un bloque en **Hoy** que interpreta cómo responde el cuerpo en definición.
+
+- **Dónde:** Hoy, justo después de "Tu día". Aparece solo en definición (motor de nutrición en definición, o fase del perfil en definición si el motor está apagado).
+- **4 indicadores:** promedio de peso de 7 días (y cambio contra la semana anterior), ritmo de pérdida en % del peso por semana (regresión de 21 días; si hay pocos datos, diferencia de promedios), proteína diaria (7 días con comidas registradas contra el objetivo) y pasos promedio.
+- **Interpretación:** ritmo adecuado de 0.4 a 0.75 %, "algo lento pero válido" de 0.25 a 0.4 %, lento por debajo, rápido hasta 1 % y peligroso arriba de 1 %. Proteína: cumplida al 100 %, prácticamente cumplida desde 90 %. Pasos: se sugiere mejorar si no llegan a 10 mil o a tu promedio + 1,500. Sueño: menos de 6.5 h es alerta, menos de 7.5 h se puede mejorar. Fuerza que baja más de 5 puntos es alerta.
+- **Tu siguiente objetivo:** una sola prioridad, en este orden: bajar demasiado rápido → proteína → sueño → pausa → pasos → estancamiento → fuerza → faltan datos → mantener.
+- **Pausa a mantenimiento (diet break):** se recomienda con 10 o más semanas en déficit, con 4 o más semanas de estancamiento cumpliendo el plan, o con fatiga (la fuerza baja y duermes menos de 7 h). Dura 1 o 2 semanas y suma el déficit real a `nutri.adj`, aunque el piso de seguridad lo haya recortado, para comer en mantenimiento. Termina sola en su fecha (al abrir la app) o con "Terminar la pausa ya". Todo queda registrado en el historial de ajustes. Las semanas en déficit se cuentan desde el fin de la última pausa.
+- **Plan para esta semana:** 4 puntos que se adaptan a tus datos.
+- **¿Y los quemadores?** Su efecto es pequeño (30–80 kcal al día) y ninguno sustituye el déficit. Cafeína máximo 400 mg. **No usar** clembuterol, yohimbina ni sinefrina. La app nunca los recomienda; hay una prueba que lo verifica.
+- **Archivos:** `recomp.js` (función pura `rcAnalyze`, datos, pausa y bloque), CSS `.rc-*` en ui.css, `.rc-card` en `keep()` de orden.js.
+- **Pruebas:** `tests/unit/recomp.test.mjs` (13 pruebas), `tests/e2e/v66.mjs` (aparece solo en definición, 4 indicadores, interpretación, objetivo, quemadores, pausa: aplicar, persistir, terminar sola, y desbordamiento a 320 px con letra 1.15). Las pruebas anteriores y las de desbordamiento pasan.
