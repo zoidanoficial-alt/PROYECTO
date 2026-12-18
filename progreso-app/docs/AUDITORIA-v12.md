@@ -1886,3 +1886,11 @@ Idea de Daniel, basada en el documento "Quema de grasa natural efectiva": no son
 - Burpee: de 4 cuadros se usan el de cuclillas (`-0`) y el de plancha (`-1`); aplica a Burpees y Burpees (penalización).
 - **Antes de distribuir:** borrar la carpeta `personal/` completa y su `<script>`; esos 10 ejercicios vuelven a dibujo o foto prestada.
 - Pruebas: los 22 archivos cargan sin 404 (`xvFind` → `ph`); v68 v70 v67 v57 v41 v22 sin errores.
+
+## 47.7 · Entrenar sin fricción (comentarios de testers)
+Testers: cambiar de disciplina obligaba a pasar por el asistente del Coach IA; el selector de ejercicios se veía chico; crear rutinas se sentía pesado.
+- **Disciplina en un toque** (`entrenar.js`): "Cambiar" abre una hoja con las 8 disciplinas; un toque cambia y conserva rutina, récords e historial. El Coach IA queda como opción ("Rehacer mi rutina con el Coach IA"). En el Centro HYROX hay un "Cambiar" arriba para volver al gimnasio.
+- **Selector grande**: tarjetas en 2 columnas con foto 3:2, nombre de 15 px, filtros por músculo y por equipo, contador y botón fijo "Añadir N ejercicios". La biblioteca "Ejercicios" y el cambio de un solo ejercicio usan el mismo selector.
+- **Entreno rápido**: botón arriba en Entrenar → eliges ejercicios → empiezas. Sin chequeo ni preguntas de molestias (siguen en las sesiones de tu rutina). "Libre" también arranca sin preguntas.
+- **Entreno nuevo**: primero eliges ejercicios; el nombre se pone solo por músculos (editable) y los días son opcionales.
+- Pruebas: v71 nueva (393 y 320 px). v25, v68 y v48 actualizadas al nuevo selector; v25 y v48 ya fallaban antes de esta versión por pantallas viejas (sin relación).

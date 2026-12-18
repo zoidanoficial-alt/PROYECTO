@@ -35,7 +35,7 @@ R.started = await page.evaluate(() => !!activeSession() && activeSession().dayNa
 await page.evaluate(() => { activeSession().adjustDone = true; renderTrain(); });
 await page.click('#ss-add'); await page.waitForTimeout(200);
 await page.click('[data-p2g="pecholibre"]'); await page.click('#p2-mine');   // ver todos los de pecho peso libre
-R.pecList = await page.evaluate(() => document.querySelectorAll('.p2-row').length);
+R.pecList = await page.evaluate(() => document.querySelectorAll('.p2c').length);
 await page.screenshot({ path: D + 'v25-picker.png' });
 await page.click('[data-p2="Press Svend con disco"]'); await page.click('[data-p2="Aperturas inclinadas con mancuernas"]');
 R.doneLbl = await page.textContent('#p2-done');
@@ -71,7 +71,7 @@ await page.click('#rc-edit'); await page.waitForTimeout(150);
 await page.selectOption('[data-wep="0"]', ''); R.monRest = await page.evaluate(() => DB.plan[0]);
 await page.selectOption('[data-wep="1"]', '__new'); await page.waitForTimeout(150);
 await page.fill('#wo-name', 'Abdomen exprés'); await page.click('#wo-add'); await page.waitForTimeout(150);
-await page.click('[data-p2g="abdomen"]'); await page.click('.p2-main >> nth=0'); await page.click('.p2-main >> nth=1'); await page.click('#p2-done'); await page.waitForTimeout(150);
+await page.click('[data-p2g="abdomen"]'); await page.click('.p2c-main >> nth=0'); await page.click('.p2c-main >> nth=1'); await page.click('#p2-done'); await page.waitForTimeout(150);
 await page.click('[data-wos="0|1"]'); R.setsAfter = await page.evaluate(() => document.querySelector('.wo-ex .mini-step b').textContent);
 await page.screenshot({ path: D + 'v25-editor.png' });
 await page.click('#wo-save'); await page.waitForTimeout(200);

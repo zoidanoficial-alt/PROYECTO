@@ -39,13 +39,13 @@ if (!/mano derecha agarra la polea izquierda/.test(tq.txt)) fail('ficha sin paso
 await page.evaluate(() => closeModal(true));
 // el buscador filtra por equipo: Polea
 await page.evaluate(() => openExercisePicker()); await page.waitForTimeout(300);
-await page.selectOption('#pk-e', 'polea'); await page.waitForTimeout(200);
-const lib = await page.evaluate(() => ({ n: document.querySelectorAll('#pk-list [data-pick]').length, all: [...document.querySelectorAll('#pk-list [data-pick]')].every(b => EX[b.dataset.pick].e === 'polea') }));
+await page.click('[data-p2e=polea]'); await page.waitForTimeout(200);
+const lib = await page.evaluate(() => ({ n: document.querySelectorAll('#p2-list [data-p2]').length, all: [...document.querySelectorAll('#p2-list [data-p2]')].every(b => EX[b.dataset.p2].e === 'polea') }));
 console.log('filtro polea:', JSON.stringify(lib));
 if (lib.n < 70 || !lib.all) fail('filtro polea ' + JSON.stringify(lib));
-await page.selectOption('#pk-e', 'all'); await page.fill('#pk-q', 'cable'); await page.waitForTimeout(200);
-if (await page.evaluate(() => document.querySelectorAll('#pk-list [data-pick]').length) < 70) fail('buscar "cable"');
-await page.fill('#pk-q', ''); await page.selectOption('#pk-e', 'polea'); await page.waitForTimeout(200);
+await page.click('[data-p2e=all]'); await page.fill('#p2-q', 'cable'); await page.waitForTimeout(200);
+if (await page.evaluate(() => document.querySelectorAll('#p2-list [data-p2]').length) < 70) fail('buscar "cable"');
+await page.fill('#p2-q', ''); await page.click('[data-p2e=polea]'); await page.waitForTimeout(200);
 await page.screenshot({ path: 'lib-polea.png' });
 console.log('ERRORS', JSON.stringify(errs));
 await b.close();

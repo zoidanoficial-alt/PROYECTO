@@ -43,8 +43,8 @@ await shot('v48-6-gym.png');
 
 // 2 · Cambiar a CrossFit por tiempo
 await page.click('#pn-change'); await page.clock.runFor(200);
-await page.click('[data-pdisc=crossfit]'); await page.click('[data-pcomp=time]'); await page.clock.runFor(200);
-await page.click('[data-pdays="3"]'); await page.click('[data-plevel=intermedio]'); await page.click('#pn-go'); await page.clock.runFor(300);
+await page.click('[data-dq=crossfit]'); await page.clock.runFor(300);
+await page.evaluate(() => { DB.profile.plan.comp = 'time'; DB.profile.plan.days = 3; DB.profile.plan.level = 'intermedio'; saveData(); renderTrain(); }); await page.clock.runFor(300);
 R.wod = await page.evaluate(() => ({ head: document.querySelector('.pn-head').innerText.replace(/\s+/g, ' '), hero: document.querySelector('.pn-hero h2').textContent, steps: document.querySelectorAll('.pn-steps li').length }));
 await shot('v48-7-crossfit.png');
 // Sesión por tiempo: 21-15-9

@@ -252,3 +252,34 @@ html.xmas nav.tabs button.on { box-shadow: none; }
 .cd-src.ok { background: var(--good-soft, var(--surface-2)); color: var(--good); }
 .cd-src.rec { color: var(--warn); }
 .cd-reglas { margin: 6px 0 0; padding-left: 18px; font-size: 14px; line-height: 1.5; }
+
+/* 47.7 · Entrenar sin fricción */
+.dq-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.dq-opt { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 14px; border-radius: 16px; background: var(--surface-2); color: var(--text); border: 2px solid transparent; text-align: left; box-shadow: none; min-height: 84px; }
+.dq-opt svg { color: var(--accent); }
+.dq-opt b { font-size: 16px; }
+.dq-opt small { color: var(--accent); font-weight: 700; font-size: 12px; }
+.dq-opt.on { border-color: var(--accent); background: var(--accent-soft); }
+.qs-card { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 16px; margin: 0 0 12px; border-radius: 20px; background: var(--accent); color: var(--on-accent); border: 0; box-shadow: none; }
+.qs-card b { display: block; font-size: 17px; }
+.qs-card small { display: block; font-size: 13px; opacity: .85; font-weight: 500; }
+.qs-card .grow { min-width: 0; }
+.p2g .p2-lbl { font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; margin: 2px 0 -2px; }
+.p2g .p2-chips .chip-btn { min-height: 40px; font-size: 14px; }
+.p2-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.p2c { position: relative; min-width: 0; }
+.p2c-main { display: flex; flex-direction: column; align-items: stretch; gap: 4px; width: 100%; height: 100%; padding: 0 0 10px; border-radius: 18px; overflow: hidden; background: var(--surface-2); color: var(--text); border: 3px solid transparent; text-align: left; box-shadow: none; font-weight: 500; }
+.p2c-pic { display: grid; place-items: center; aspect-ratio: 3 / 2; background: #fff; overflow: hidden; }
+.p2c-pic .ex-photo, .p2c-pic img { width: 100% !important; height: 100% !important; object-fit: contain; border-radius: 0 !important; }
+.p2c-pic svg { width: 56px; height: 56px; color: var(--accent); }
+.p2c-pic:has(svg) { background: var(--surface); }
+.p2c-main b { display: block; font-size: 15px; line-height: 1.25; padding: 4px 10px 0; overflow-wrap: anywhere; }
+.p2c-main small { display: block; font-size: 12.5px; color: var(--muted); padding: 0 10px; }
+.p2c-check { position: absolute; top: 8px; left: 8px; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: rgba(0,0,0,.55); color: #fff; font-weight: 800; font-size: 18px; }
+.p2c.on .p2c-main { border-color: var(--accent); background: var(--accent-soft); }
+.p2c.on .p2c-check { background: var(--accent); color: var(--on-accent); }
+.p2c.dim { opacity: .6; }
+.p2c-info { position: absolute; top: 8px; right: 8px; width: 36px; height: 36px; min-height: 0; padding: 0; border-radius: 50%; display: grid; place-items: center; background: rgba(0,0,0,.55); color: #fff; border: 0; box-shadow: none; }
+.p2-foot { position: sticky; bottom: 0; padding: 8px 0 4px; background: linear-gradient(transparent, var(--surface) 30%); z-index: 2; }
+@media (max-width: 330px) { .p2-grid { grid-template-columns: 1fr; } }
+.wo-ex .mini input { font-size: 16px; min-height: 44px; }
