@@ -1894,3 +1894,11 @@ Testers: cambiar de disciplina obligaba a pasar por el asistente del Coach IA; e
 - **Entreno rápido**: botón arriba en Entrenar → eliges ejercicios → empiezas. Sin chequeo ni preguntas de molestias (siguen en las sesiones de tu rutina). "Libre" también arranca sin preguntas.
 - **Entreno nuevo**: primero eliges ejercicios; el nombre se pone solo por músculos (editable) y los días son opcionales.
 - Pruebas: v71 nueva (393 y 320 px). v25, v68 y v48 actualizadas al nuevo selector; v25 y v48 ya fallaban antes de esta versión por pantallas viejas (sin relación).
+
+## 47.8 · Comida sin culpa y en pocos toques
+Basado en el reporte "nivel supremo" (Fase 1, puntos 1 y 2): la culpa y la fricción son las razones principales por las que se abandona una app de nutrición.
+- **Sin culpa** (`comida.js`): "kcal por encima" pasa a "kcal sobre tu meta", sin color de alerta, con la nota "Un día arriba no cambia tu progreso: la app ajusta con tu promedio de la semana".
+- **Repetir lo de ayer**: en Comida → Hoy, bajo los horarios, botones "Desayuno de ayer" / "Comida de ayer" para los horarios vacíos de hoy. **1 toque**, con Deshacer.
+- **Registra en 1 toque** (dentro de Registrar comida): "Lo mismo que ayer" y "Tu desayuno de siempre" (combinaciones repetidas 2+ días en 2 semanas, más las comidas guardadas). **2 toques** desde Comida (horario + opción). Antes: 4 o más.
+- En Hoy, las tarjetas de Dietas de película y Bebidas bajan al final: lo primero es tu día.
+- Pruebas: v72 nueva (393 y 320 px), incluye Deshacer y el caso de comer de más.
