@@ -1,0 +1,20 @@
+/* 45.2 · Versión navideña */
+#xm-snow { position: fixed; inset: 0; pointer-events: none; z-index: 5; overflow: hidden; }
+#xm-snow i { position: absolute; top: -10px; border-radius: 50%; background: #fff; opacity: .4; animation: xm-fall linear infinite; }
+@keyframes xm-fall { to { transform: translate(var(--dx), 105vh); } }
+@media (prefers-reduced-motion: reduce) { #xm-snow { display: none; } }
+header .xm-hat { position: absolute; width: 30px; height: auto; transform: rotate(14deg); pointer-events: none; filter: drop-shadow(0 2px 3px rgba(0,0,0,.45)); }
+.xm-ico { width: 22px; height: 20px; flex: none; }
+.xm-card { position: relative; padding: 16px; margin-bottom: 12px; border-radius: var(--r-lg, 20px); background: radial-gradient(circle at 100% 0, rgba(229, 56, 59, .22), transparent 60%), var(--surface); border: 1px solid rgba(229, 56, 59, .35); }
+.xm-card h3 { margin: 4px 0 4px; font-size: 22px; }
+.xm-top { display: flex; justify-content: space-between; align-items: center; } .xm-top .xm-hat { width: 34px; height: auto; }
+.xm-eb { color: #FF6B6E !important; }
+.xm-balls { display: grid; grid-template-columns: repeat(12, 1fr); gap: 5px; margin: 0 0 14px; }
+.xm-balls i { aspect-ratio: 1; border-radius: 50%; border: 1.5px solid var(--line); background: transparent; }
+.xm-balls i.on { border-color: transparent; background: radial-gradient(circle at 35% 30%, #fff8 0 12%, transparent 14%), #E5383B; box-shadow: 0 0 10px rgba(229, 56, 59, .5); animation: xm-pop .4s var(--d) both; }
+.xm-balls i.on:nth-child(3n+2) { background: radial-gradient(circle at 35% 30%, #fff8 0 12%, transparent 14%), #C6F432; box-shadow: 0 0 10px rgba(198, 244, 50, .45); }
+.xm-balls i.on:nth-child(3n) { background: radial-gradient(circle at 35% 30%, #fff8 0 12%, transparent 14%), #E9C46A; box-shadow: 0 0 10px rgba(233, 196, 106, .45); }
+@keyframes xm-pop { from { transform: scale(.3); opacity: 0; } }
+#fx-boot.xm .fxb-tag { color: #FF6B6E; }
+#fx-boot.xm { background: radial-gradient(circle at 50% 42%, #2a0a0c 0%, #050505 62%); }
+html.xmas nav.tabs button.on { box-shadow: 0 0 18px rgba(198, 244, 50, .28), 0 0 0 1px rgba(229, 56, 59, .35); }

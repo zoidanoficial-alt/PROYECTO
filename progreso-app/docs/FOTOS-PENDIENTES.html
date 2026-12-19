@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fotos pendientes FIERRO</title>
+<style>
+:root{--bg:#f6f5f2;--card:#fff;--tx:#1b1b1b;--mu:#666;--line:#e3e1dc;--acc:#d9480f;--ok:#2f9e44;--chip:#f1efe9}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141414;--card:#1e1e1e;--tx:#eee;--mu:#9a9a9a;--line:#333;--acc:#ff7a3d;--ok:#51cf66;--chip:#2a2a2a}}
+:root[data-theme="dark"]{--bg:#141414;--card:#1e1e1e;--tx:#eee;--mu:#9a9a9a;--line:#333;--acc:#ff7a3d;--ok:#51cf66;--chip:#2a2a2a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+main{max-width:860px;margin:0 auto;padding:24px 16px 60px}
+h1{font-size:26px;margin:0 0 4px}
+h2{font-size:19px;margin:32px 0 6px;color:var(--acc)}
+h3{font-size:16px;margin:20px 0 8px}
+p,li{color:var(--tx)}
+.mu{color:var(--mu);font-size:14px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:12px 0}
+.stats{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px;flex:1;min-width:120px}
+.stat b{display:block;font-size:24px}
+.bar{height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;background:var(--ok);width:0;transition:width .2s}
+.item{display:flex;gap:12px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:6px 0}
+.item input{width:20px;height:20px;margin-top:2px;accent-color:var(--ok);flex:none}
+.item .n{color:var(--mu);font-size:13px;min-width:22px}
+.item .body{flex:1;min-width:0}
+.item .t{font-weight:600}
+.item .s{font-size:14px;color:var(--mu)}
+.item.done{opacity:.55}
+.item.done .t{text-decoration:line-through}
+code{background:var(--chip);border-radius:6px;padding:1px 6px;font-size:13px;word-break:break-all}
+.tag{display:inline-block;font-size:12px;background:var(--chip);border-radius:20px;padding:1px 8px;margin-left:4px;color:var(--mu)}
+ul{padding-left:20px}
+.no li::marker{content:"✗  ";color:#e03131}
+.si li::marker{content:"✓  ";color:var(--ok)}
+.note{border-left:4px solid var(--acc)}
+button{font:inherit;background:var(--chip);color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:6px 12px;cursor:pointer}
+@media print{.item input,button{display:none}.item{break-inside:avoid}}
+</style>
+</head>
+<body>
+<main>
+<h1>📸 Fotos pendientes · FIERRO</h1>
+<p class="mu">Lista de fotos de ejercicios por conseguir. Marca cada casilla cuando tengas las fotos; se guarda en este navegador.</p>
+
+<div class="stats">
+  <div class="stat"><span class="mu">Total</span><b>50</b></div>
+  <div class="stat"><span class="mu">A · Sin foto</span><b>38</b></div>
+  <div class="stat"><span class="mu">B · Reemplazar</span><b>12</b></div>
+  <div class="stat"><span class="mu">Listas</span><b id="cnt">0 / 49</b><div class="bar"><i id="bar"></i></div></div>
+</div>
+
+<div class="box">
+<b>Cómo deben ser:</b> 2 fotos por ejercicio con el mismo ángulo:
+<ul>
+<li><code>-0.jpg</code> = posición inicial</li>
+<li><code>-1.jpg</code> = posición final</li>
+</ul>
+En yoga basta una foto (<code>-0.jpg</code>).<br>
+Ejemplo: <code>polea_yraise-0.jpg</code> y <code>polea_yraise-1.jpg</code>
+</div>
+
+<h2>A. Sin foto (prioridad alta)</h2>
+<div id="A"></div>
+
+<h2>B. Con foto prestada: reemplazar (prioridad baja)</h2>
+<p class="mu">Hoy se ven con la foto de otro equipo parecido. Si alguna máquina no se encuentra, no pasa nada.</p>
+<div id="B"></div>
+
+<div class="box note"><b>Bonus (opcional):</b> fotos de las máquinas reales del Planet Fitness: Hammer Strength press de hombro y remo, press de hombro de placas, jalón, prensa, extensión y curl femoral.</div>
+
+<h2>Requisitos técnicos</h2>
+<ul>
+<li>JPG horizontal 3:2, mínimo <b>840×560 px</b>.</li>
+<li>Persona completa en el cuadro, fondo limpio, buena luz.</li>
+<li>De preferencia el mismo estilo en todas (mismo fondo o gimnasio).</li>
+<li>Las dos fotos del mismo ejercicio con el mismo ángulo y encuadre: la app las alterna como animación.</li>
+</ul>
+
+<h2>Licencia (lo más importante)</h2>
+<p>Solo sirven fotos que se puedan usar en una app comercial.</p>
+<h3>✅ Sí sirven</h3>
+<ul class="si">
+<li><b>Fotos propias</b> tomadas para FIERRO, con permiso firmado de la persona que aparece (la mejor opción).</li>
+<li>Dominio público o CC0, por ejemplo <a href="https://github.com/yuhonas/free-exercise-db">Free Exercise DB</a>.</li>
+<li>CC BY o CC BY-SA (por ejemplo, Wikimedia Commons), con crédito al autor.</li>
+</ul>
+<h3>❌ No sirven</h3>
+<ul class="no">
+<li>Google Imágenes, Pinterest, Instagram, YouTube.</li>
+<li>Bancos de fotos sin licencia pagada.</li>
+<li>Licencias “NC” (no comercial) o “ND” (sin obras derivadas).</li>
+</ul>
+<div class="box">Por cada foto que no sea propia, una línea en <code>creditos.txt</code>:<br>
+<code>archivo | enlace de la foto | autor | licencia (ej. CC BY-SA 4.0)</code></div>
+
+<h2>Entrega</h2>
+<p>Una carpeta o un <b>.zip</b> con todos los <code>.jpg</code> nombrados como en la lista, más el <code>creditos.txt</code>.</p>
+<p><button id="reset">Borrar marcas</button></p>
+</main>
+<script>
+const A=[
+ ['Polea'],
+ ['Elevación en Y en polea','Cable Y raise','polea_yraise'],
+ ['Curl bayesiano en polea','Bayesian cable curl','polea_bayes'],
+ ['Patada de tríceps en polea','Cable triceps kickback','polea_kickback_tri'],
+ ['Extensión cruzada en polea (katana)','Cable cross-body triceps extension','polea_katana'],
+ ['Abducción de cadera en polea','Standing cable hip abduction','polea_abduccion'],
+ ['Curl femoral de pie en polea','Standing cable hamstring curl','polea_femoral'],
+ ['HYROX y funcional'],
+ ['Burpees (sirve también para "Burpees penalización")','Burpee','hx_burpee'],
+ ['Burpee broad jumps','Burpee broad jump','hx_bbj'],
+ ['Burpees sobre la barra','Bar-facing burpee / burpee over bar','hx_burpee_barra'],
+ ['SkiErg','SkiErg / ski ergometer','hx_ski'],
+ ['Wall balls','Wall ball shot','hx_wb'],
+ ['Sandbag lunges','Sandbag walking lunge','hx_sandbag'],
+ ['Yoga (1 foto basta)'],
+ ['Postura de montaña','Tadasana / mountain pose','yoga_mont'],
+ ['Saludo al sol (2 fotos: brazos arriba y flexión adelante)','Surya namaskar / sun salutation','yoga_sol'],
+ ['Perro boca abajo','Downward dog','yoga_perro'],
+ ['Guerrero I','Warrior 1 / Virabhadrasana I','yoga_g1'],
+ ['Guerrero II','Warrior 2 / Virabhadrasana II','yoga_g2'],
+ ['Guerrero III','Warrior 3 / Virabhadrasana III','yoga_g3'],
+ ['Triángulo','Triangle pose / Trikonasana','yoga_tri'],
+ ['Paloma','Pigeon pose','yoga_paloma'],
+ ['Silla','Chair pose / Utkatasana','yoga_silla'],
+ ['Relajación final','Savasana / corpse pose','yoga_sava'],
+ ['Postura fácil','Sukhasana / easy pose','yoga_sukha'],
+ ['Piernas en la pared','Legs up the wall','yoga_pared'],
+ ['Árbol','Tree pose','yoga_arbol'],
+ ['Barco','Boat pose / Navasana','yoga_barco'],
+ ['Cuervo','Crow pose / Bakasana','yoga_cuervo'],
+ ['Esfinge','Sphinx pose','yoga_esfinge'],
+ ['Media separación','Half split / Ardha hanumanasana','yoga_medsep'],
+ ['Pilates'],
+ ['El cien','Pilates hundred','pil_cien'],
+ ['Roll up','Pilates roll up','pil_rollup'],
+ ['Almeja','Clamshell exercise','pil_almeja'],
+ ['Patadas laterales','Pilates side kick','pil_patlat'],
+ ['Cisne','Pilates swan','pil_cisne'],
+ ['Bird dog','Bird dog exercise','pil_bird'],
+ ['Sierra','Pilates saw','pil_sierra'],
+ ['Hollow hold','Hollow body hold','pil_hollow']
+];
+const B=[
+ ['Elevaciones laterales (máquina)','Machine lateral raise','maq_lateral','elevación en polea'],
+ ['Torso rotation (máquina)','Seated torso rotation machine','maq_rotacion','giro ruso en polea'],
+ ['Fondos asistidos (máquina)','Assisted dip machine','maq_fondos_asist','máquina de fondos sentado'],
+ ['Remo sentado (máquina)','Seated row machine (placas, pecho apoyado)','maq_remo_sentado','remo Hammer Strength'],
+ ['Extensión de espalda (máquina)','Back extension machine (sentado)','maq_ext_espalda','banco de hiperextensiones'],
+ ['Patada de glúteo (máquina)','Glute kickback machine','maq_patada_gluteo','patada en el suelo'],
+ ['Glute drive Magnum','Glute drive / hip thrust machine','maq_glute_drive','hip thrust con barra'],
+ ['Press de pecho Magnum','Plate-loaded chest press (Matrix Magnum)','maq_press_magnum','Hammer Strength'],
+ ['Pendulum squat','Pendulum squat machine','maq_pendulum','hack squat con barra'],
+ ['Belt squat','Belt squat machine','maq_belt_squat','sentadilla con mancuernas'],
+ ['Pullover en máquina','Pullover machine','maq_pullover','pullover con mancuerna'],
+ ['Press francés (mancuernas)','Dumbbell skull crusher','manc_frances','press francés con barra EZ']
+];
+let st={};try{st=JSON.parse(localStorage.getItem('fierro-fotos')||'{}')}catch(e){}
+const save=()=>{try{localStorage.setItem('fierro-fotos',JSON.stringify(st))}catch(e){}};
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let n=0;
+function row(r,extra){n++;const id=r[2];
+ return `<label class="item${st[id]?' done':''}" data-id="${id}"><input type="checkbox"${st[id]?' checked':''}><span class="n">${n}</span><span class="body"><span class="t">${esc(r[0])}</span><br><span class="s">Buscar: <i>${esc(r[1])}</i>${extra||''}</span><br><code>${id}-0.jpg</code> <code>${id}-1.jpg</code></span></label>`}
+document.getElementById('A').innerHTML=A.map(r=>r.length==1?`<h3>${r[0]}</h3>`:row(r)).join('');
+document.getElementById('B').innerHTML=B.map(r=>row(r,`<br>Hoy se ve con: ${esc(r[3])}`)).join('');
+const tot=document.querySelectorAll('.item').length;
+function upd(){const d=document.querySelectorAll('.item input:checked').length;
+ document.getElementById('cnt').textContent=d+' / '+tot;document.getElementById('bar').style.width=(100*d/tot)+'%'}
+document.addEventListener('change',e=>{const it=e.target.closest('.item');if(!it)return;
+ st[it.dataset.id]=e.target.checked;it.classList.toggle('done',e.target.checked);save();upd()});
+document.getElementById('reset').onclick=()=>{if(!confirm('¿Borrar todas las marcas?'))return;st={};save();
+ document.querySelectorAll('.item').forEach(i=>{i.classList.remove('done');i.querySelector('input').checked=false});upd()};
+upd();
+</script>
+</body>
+</html>

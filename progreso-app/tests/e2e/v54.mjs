@@ -1,0 +1,37 @@
+import { chromium } from 'playwright';
+// 45.0 · FIERRO: animación de entrada, logo nuevo, nombre en la app y nuevas fichas de CBum
+// (Top 10 en dos entrenos, estética con caminata inclinada y día de espalda).
+const D = './';
+const b = await chromium.launch(); const page = await (await b.newContext({ viewport: { width: 393, height: 851 }, deviceScaleFactor: 2 })).newPage(); await page.addInitScript(() => { window.MP_DEFAULT_PLAN = 'gym'; });
+const errors = []; page.on('pageerror', e => errors.push(e.message)); page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
+page.on('dialog', d => d.accept());
+const pause = ms => new Promise(r => setTimeout(r, ms));
+const R = {};
+await page.goto('http://127.0.0.1:8765/index.html');
+await pause(1150); await page.screenshot({ path: D + 'v54-1-entrada.png' });
+R.title = await page.title();
+await pause(1600);
+R.bootGone = await page.evaluate(() => !document.getElementById('fx-boot'));
+await page.screenshot({ path: D + 'v54-2-bienvenida.png' });
+await page.fill('#ob-name', 'Daniel'); for (let k = 0; k < 6; k++) await page.click('#ob-next');
+await page.click('[data-ch="level|avanzado"]'); await page.click('#ob-next');
+await pause(900); for (let i = 0; i < 3; i++) await page.click('#gd-next'); await pause(2600);
+await page.evaluate(() => { const p = document.getElementById('md-pop'); if (p) p.remove(); showTab('train'); });
+await pause(500);
+R.fichas = await page.$$eval('[data-cbv]', x => x.map(y => y.innerText.replace(/\s+/g, ' ')));
+await page.screenshot({ path: D + 'v54-3-plan.png' });
+await page.click('[data-cbv=cb-top10]'); await pause(400);
+R.top10 = await page.evaluate(() => ({ entrenos: [...document.querySelectorAll('.cb .pn-hero h2')].map(x => x.textContent), cues: [...document.querySelectorAll('.cb .cb-cue')].slice(0, 4).map(x => x.textContent), tips: document.querySelectorAll('.cb .pg-rec').length }));
+await page.screenshot({ path: D + 'v54-4-top10.png' });
+await page.evaluate(() => openCbVideo('cb-espalda')); await pause(300);
+R.espalda = await page.evaluate(() => [...document.querySelectorAll('.cb .pn-steps li')].map(x => x.innerText.replace(/\s+/g, ' ')));
+await page.evaluate(() => openCbVideo('cb-esenciales')); await pause(300);
+R.cardio = await page.evaluate(() => (document.querySelector('[data-cbcardio]') || {}).innerText);
+await page.click('[data-cbcardio]'); await pause(400);
+R.walk = await page.evaluate(() => ({ name: document.querySelector('.wp-top b').textContent, step: document.querySelector('.wp-name').textContent }));
+await page.evaluate(() => { closeModal(true); showTab('more'); }); await pause(400);
+R.foot = await page.evaluate(() => (document.querySelector('#more-foot') || {}).textContent);
+R.techs = await page.evaluate(() => Object.keys(TECHNIQUES).join(','));
+console.log(JSON.stringify(R, null, 1));
+console.log('ERRORS', JSON.stringify(errors));
+await b.close();

@@ -1,0 +1,67 @@
+/* 46.0 · Nutrición: Aprende y herramientas */
+.np-card { padding: 14px; margin: 0 0 12px; border-radius: var(--r-md); background: var(--surface); border: 1px solid var(--line); }
+.np-card > small { font-size: 11px; font-weight: 800; letter-spacing: .08em; color: var(--accent); }
+.np-card p { margin: 6px 0 10px; }
+.np-big { display: flex; align-items: baseline; gap: 6px; margin: 6px 0 8px; } .np-big b { font-size: 34px; font-weight: 800; line-height: 1; } .np-big span { color: var(--muted); font-size: 13px; }
+.np-ok { color: var(--accent); } .np-warn { color: var(--warn); }
+.np-vbtns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.np-vbtns button { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 10px; min-height: 0; border-radius: var(--r-sm); background: var(--surface-2); color: var(--text); text-align: left; }
+.np-vbtns b { font-size: 13px; line-height: 1.2; } .np-vbtns small { font-size: 11px; color: var(--muted); line-height: 1.3; }
+.np-ask p { font-weight: 600; }
+.np-tool .np-q { padding: 10px 0; border-top: 1px solid var(--line); } .np-tool .np-q p { margin: 0 0 8px; font-size: 14px; } .np-tool .np-q .seg { margin: 0; }
+.np-res { margin: 12px 0; padding: 12px 14px; border-radius: var(--r-md); border: 1px solid var(--line); background: var(--surface-2); }
+.np-res b { display: block; font-size: 16px; margin-bottom: 4px; } .np-res p { margin: 0; font-size: 13.5px; line-height: 1.45; }
+.np-res.ok { border-color: rgba(198, 244, 50, .45); } .np-res.ok b { color: var(--accent); }
+.np-res.mid { border-color: rgba(255, 194, 75, .45); } .np-res.mid b { color: var(--warn); }
+.np-res.no { border-color: rgba(255, 107, 110, .45); } .np-res.no b { color: #FF6B6E; }
+.np-wd { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-bottom: 12px; }
+.np-wd button { min-height: 40px; padding: 6px; border-radius: var(--r-sm); background: var(--surface-2); color: var(--text); font-weight: 700; font-size: 13px; }
+.np-wd button.on { background: var(--accent); color: #0A0A0A; }
+.np-flog { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; } .np-flog span { display: flex; flex-direction: column; padding: 6px 10px; border-radius: var(--r-sm); background: var(--surface-2); font-size: 12px; color: var(--muted); } .np-flog b { color: var(--text); font-size: 12px; }
+.np-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 10px; } .np-grid label { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; color: var(--muted); min-width: 0; } .np-grid input { width: 100%; min-width: 0; }
+.np-pnote { margin: -4px 0 12px; }
+.nu-kbi.guia small { color: #6EC1FF; } .nu-kbi.educ small { color: #B9A7FF; }
+
+/* 46.1 · Nutrición con botón propio: 7 botones en la barra; el activo crece más para que su nombre quepa. */
+nav.tabs { gap: 2px; padding: 6px 5px; }
+nav.tabs button { padding: 0 4px; gap: 5px; }
+nav.tabs button.on { flex-grow: 4.6; padding: 0 8px; }
+nav.tabs button.on .tl { font-size: 12.5px; letter-spacing: -.02em; }
+
+/* 46.3 · Cadenas de restaurantes en una fila deslizable */
+.fl-chains { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -2px 8px; padding: 0 2px; }
+.fl-chains::-webkit-scrollbar { display: none; }
+.fl-chains .chip-btn { flex: none; }
+/* 46.4 · Cocina de CBum */
+.cbk-fases{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.cbk-fases::-webkit-scrollbar{display:none}.cbk-fases .chip-btn{flex:none}
+.cbk-list{display:grid;gap:8px;margin-bottom:12px}
+.cbk-item{display:grid;gap:2px;text-align:left;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--card,transparent);color:inherit;font:inherit}
+.cbk-item b{font-size:15px}.cbk-item small{color:var(--muted);font-size:12px}
+.cbk-mom{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--accent,#e8542f)}
+.cbk-reglas{margin:4px 0;border-top:1px solid var(--line);padding-top:8px}.cbk-reglas summary{font-weight:700;cursor:pointer;padding:6px 0}
+.cbk-regla{display:flex;gap:10px;align-items:flex-start;padding:8px 0}.cbk-regla span{display:grid;gap:2px}.cbk-regla small{color:var(--muted)}
+.cbk-back{display:inline-flex;align-items:center;gap:6px;margin:0 0 8px;padding:6px 10px}
+.cbk-seg{margin:0}
+.cbk-mac{display:grid;grid-template-columns:repeat(4,auto 1fr);align-items:baseline;gap:4px 6px;margin:12px 0;padding:10px 12px;border-radius:12px;background:var(--soft,rgba(127,127,127,.1))}
+.cbk-mac b{font-size:18px}.cbk-mac span{font-size:12px;color:var(--muted)}
+.cbk-ing{display:grid;margin:0 0 10px}.cbk-ing div{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.cbk-ing span{display:grid;gap:2px;min-width:0}.cbk-ing small{color:var(--muted);font-size:12px}.cbk-ing b{white-space:nowrap}
+.cbk-pasos{margin:0 0 10px;padding-left:20px}.cbk-pasos li{margin:4px 0;font-size:14px}
+.cbk-mx{display:flex;gap:8px;align-items:flex-start}
+/* 46.5 · Código de barras */
+.fl-qrow{display:flex;gap:8px;align-items:stretch;margin-bottom:10px}.fl-qrow .fl-q{margin:0;flex:1;min-width:0}
+.fl-scan{flex:none;width:48px;min-height:0;padding:0;display:grid;place-items:center;border-radius:12px;background:var(--surface-2);color:var(--accent);box-shadow:none}
+.linkish{background:none;border:0;padding:0;min-height:0;box-shadow:none;color:var(--accent);font:inherit;text-decoration:underline;display:inline}
+.fl-src{margin:4px 0 8px}
+.bc-box{position:relative;border-radius:16px;overflow:hidden;background:#000;aspect-ratio:4/3}
+.bc-box video{width:100%;height:100%;object-fit:cover;display:block}
+.bc-aim{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
+.bc-aim i{width:78%;height:36%;border:3px solid var(--accent);border-radius:12px;box-shadow:0 0 0 999px rgba(0,0,0,.35)}
+.bc-type{display:flex;gap:8px}.bc-type input{flex:1;min-width:0}.bc-type button{flex:none}
+.bc-form label{display:grid;gap:4px;margin:0 0 8px;font-size:13px;color:var(--muted)}.bc-form label input{color:var(--text)}
+.bf-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.bf-err{color:var(--danger,#e5484d);margin:0 0 8px;min-height:1em}
+.fl-lists{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-left:-2px;margin-right:-2px;padding:0 2px}.fl-lists::-webkit-scrollbar{display:none}.fl-lists .chip-btn{flex:none}
+/* 46.6 · Respaldo en tu nube */
+.nb-file{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:12px;background:var(--surface-2);margin:0 0 8px}.nb-file span{display:grid;min-width:0}.nb-file b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.nb-file small{color:var(--muted)}
+.nb-warn{color:var(--warn,#f5a524);margin:6px 0}
