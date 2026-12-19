@@ -1902,3 +1902,13 @@ Basado en el reporte "nivel supremo" (Fase 1, puntos 1 y 2): la culpa y la fricc
 - **Registra en 1 toque** (dentro de Registrar comida): "Lo mismo que ayer" y "Tu desayuno de siempre" (combinaciones repetidas 2+ días en 2 semanas, más las comidas guardadas). **2 toques** desde Comida (horario + opción). Antes: 4 o más.
 - En Hoy, las tarjetas de Dietas de película y Bebidas bajan al final: lo primero es tu día.
 - Pruebas: v72 nueva (393 y 320 px), incluye Deshacer y el caso de comer de más.
+
+## 47.9 · Calistenia en Planet Fitness (desde cero)
+- Nueva disciplina **Calistenia** en "¿Qué entrenas hoy?". Prueba de 30 s (días, lagartijas, dominadas, sentadillas) que fija tu escalón en 7 escaleras: dominada, remo, lagartija, fondo, pierna, glúteo y core.
+- Todo con equipo de Planet Fitness: máquina asistida, barra del Smith para remo invertido, bancos, zona PF 360 (barra y TRX). Si tu club no tiene el equipo de un escalón, usa el más cercano que sí.
+- Plan de 3 días (cuerpo completo A/B/C, lun-mié-vie) o 5 días (tracción, empuje, pierna, día técnico a la mitad de tu máximo, cuerpo completo).
+- "Subir" se ilumina cuando haces el tope del rango en 2 sesiones; botones − / + para ajustar a mano.
+- 4 reglas del informe "Frecuencia y recuperación en calistenia": 1–3 RIR, volumen semanal, cuidar tendones (36–72 h), descarga 30–50 %.
+- El Coach IA no rehace la rutina mientras estás en calistenia; al volver a Gimnasio regresa tu semana de antes.
+- 11 ejercicios nuevos con instrucciones (negativas, remo en TRX, remo pies elevados, lagartijas declinadas y arquero, fondos en paralelas, búlgara y a una pierna a banco, hollow, L-sit, rodillas colgado). Sin foto propia todavía: usan el ícono del patrón.
+- Pruebas: v73 nueva (393 y 320 px) y regresión completa en verde; v65 falla igual sin estos cambios (depende del día de la semana).
