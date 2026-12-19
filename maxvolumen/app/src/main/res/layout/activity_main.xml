@@ -157,6 +157,42 @@
             </HorizontalScrollView>
         </LinearLayout>
 
+        <!-- Mis audífonos -->
+        <LinearLayout style="@style/Card">
+
+            <TextView
+                style="@style/CardTitle"
+                android:text="Mis audífonos" />
+
+            <TextView
+                style="@style/Hint"
+                android:text="Elige tus audífonos y MaxVolumen corrige su sonido de fábrica con una medición de laboratorio: graves, voces y agudos quedan parejos, como se grabaron." />
+
+            <HorizontalScrollView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:scrollbars="none">
+
+                <LinearLayout
+                    android:id="@+id/headphoneRow"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal" />
+            </HorizontalScrollView>
+
+            <TextView
+                android:id="@+id/headphoneHint"
+                style="@style/Hint"
+                android:layout_marginTop="10dp"
+                android:text="" />
+
+            <Button
+                android:id="@+id/btnHifi"
+                style="@style/ActionButton"
+                android:text="Modo Hi-Fi (sonido fiel)" />
+        </LinearLayout>
+
         <!-- Efectos -->
         <LinearLayout style="@style/Card">
 

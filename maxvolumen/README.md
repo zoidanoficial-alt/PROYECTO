@@ -15,7 +15,9 @@ Hecha para reemplazar apps tipo "EQ Blue / volume booster" sin sus fallas:
 
 ## Sonido
 
-- **Estilos de sonido:** Natural, Cine 3D, Concierto, Fiesta, Voz clara y Graves. Cada uno ajusta EQ, graves, 3D y cuerpo de un toque.
+- **Mis audífonos (corrección):** EQ medido para Audio-Technica ATH-M20x y ATH-PRO700 que quita la coloración de fábrica (20 bandas al final de la cadena; si el teléfono no lo permite, se suma al EQ de 10 o de 5 bandas). Curvas de [AutoEq](https://github.com/jaakkopasanen/AutoEq) (MIT), mediciones de oratory1990 (M20x) y Headphone.com (PRO700).
+- **Modo Hi-Fi:** estilo plano, sin graves extra, 3D, compresor ni Turbo.
+- **Estilos de sonido:** Natural, Hi-Fi, Cine 3D, Concierto, Fiesta, Voz clara y Graves. Cada uno ajusta EQ, graves, 3D y cuerpo de un toque.
 - **Ecualizador de 10 bandas** (31 Hz a 16 kHz). Requiere Android 9+ con DynamicsProcessing; si el teléfono no lo tiene, se adapta al ecualizador básico de 5 bandas.
 - **Cuerpo (compresor multibanda):** 4 zonas, para un sonido más lleno y con más golpe.
 - **Envolvente 3D con modo audífonos (binaural)**, si el teléfono lo soporta.

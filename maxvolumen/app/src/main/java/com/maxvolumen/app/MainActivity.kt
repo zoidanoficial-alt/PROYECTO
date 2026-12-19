@@ -46,6 +46,7 @@ class MainActivity : Activity() {
     private lateinit var compSeek: SeekBar
     private lateinit var compValue: TextView
     private val styleButtons = mutableListOf<Pair<String, TextView>>()
+    private val headphoneButtons = mutableListOf<Pair<String, TextView>>()
 
     private val quickButtons = mutableListOf<Pair<Int, TextView>>()
     private val presetButtons = mutableListOf<Pair<String, TextView>>()
@@ -86,6 +87,7 @@ class MainActivity : Activity() {
         setupBoost()
         setupTurbo()
         setupStyles()
+        setupHeadphones()
         setupEffects()
         setupSpatial()
         setupEqualizer()
@@ -278,6 +280,47 @@ class MainActivity : Activity() {
     private fun highlightStyle() {
         val current = prefs.styleName
         styleButtons.forEach { (n, b) -> b.isSelected = n == current }
+    }
+
+    // ---------- Mis audífonos ----------
+
+    private fun setupHeadphones() {
+        val row = findViewById<LinearLayout>(R.id.headphoneRow)
+        val options = listOf("" to "Ninguno") + Headphones.PROFILES.keys.map { it to it }
+        options.forEachIndexed { i, (key, label) ->
+            val b = chip(label)
+            val lp = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+            if (i > 0) lp.marginStart = dp(6)
+            b.layoutParams = lp
+            b.setOnClickListener {
+                prefs.headphone = key
+                refreshHeadphones()
+            }
+            row.addView(b)
+            headphoneButtons += key to b
+        }
+        findViewById<Button>(R.id.btnHifi).setOnClickListener {
+            prefs.applyStyle(Prefs.HIFI)
+            syncFromPrefs()
+            Toast.makeText(
+                this,
+                "Hi-Fi: sin efectos ni Turbo. Para lo más fiel deja el volumen entre 100% y 150%.",
+                Toast.LENGTH_LONG,
+            ).show()
+        }
+    }
+
+    private fun refreshHeadphones() {
+        val current = prefs.headphone
+        headphoneButtons.forEach { (k, b) -> b.isSelected = k == current }
+        val hp = prefs.headphoneProfile
+        findViewById<TextView>(R.id.headphoneHint).text = if (hp == null) {
+            "Sin corrección."
+        } else {
+            "✓ Corrección para ${hp.name} (${hp.source}, vía AutoEq). Úsalos con cable: así no se pierde calidad por Bluetooth."
+        }
     }
 
     // ---------- Audio espacial del sistema ----------
@@ -520,6 +563,7 @@ class MainActivity : Activity() {
         applyingPreset = false
         highlightPreset()
         highlightStyle()
+        refreshHeadphones()
         syncing = false
         refreshStatus()
     }

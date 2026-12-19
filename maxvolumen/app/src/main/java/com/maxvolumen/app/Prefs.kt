@@ -66,6 +66,13 @@ class Prefs(context: Context) {
         get() = sp.getString(KEY_STYLE, "") ?: ""
         set(v) = sp.edit().putString(KEY_STYLE, v).apply()
 
+    /** Audífonos con corrección (clave de [Headphones.PROFILES]) o "" para ninguno. */
+    var headphone: String
+        get() = (sp.getString(KEY_HP, "") ?: "").takeIf { Headphones.PROFILES.containsKey(it) } ?: ""
+        set(v) = sp.edit().putString(KEY_HP, v).apply()
+
+    val headphoneProfile: Headphones.Profile? get() = Headphones.get(headphone)
+
     /** Nivel de la banda [i] (de 10) en dB, de -12 a +12. */
     fun band(i: Int): Int = sp.getInt("eq10_$i", 0).coerceIn(-EQ_MAX_DB, EQ_MAX_DB)
 
@@ -89,6 +96,8 @@ class Prefs(context: Context) {
         e.putBoolean(KEY_BINAURAL, st.binaural)
         e.putInt(KEY_COMP, st.compressor)
         e.putString(KEY_STYLE, name)
+        // Hi-Fi: sin la segunda etapa de amplificación, que aprieta el sonido.
+        if (name == HIFI) e.putBoolean(KEY_TURBO, false)
         e.apply()
     }
 
@@ -113,6 +122,8 @@ class Prefs(context: Context) {
         const val KEY_COMP = "comp"
         const val KEY_BINAURAL = "binaural"
         const val KEY_STYLE = "style"
+        const val KEY_HP = "hp"
+        const val HIFI = "Hi-Fi"
 
         const val MIN_BOOST = 100
         const val MAX_BOOST = 500
@@ -136,6 +147,7 @@ class Prefs(context: Context) {
         /** Estilos de sonido: combinan EQ, graves, 3D y compresor. */
         val STYLES: LinkedHashMap<String, Style> = linkedMapOf(
             "Natural" to Style(IntArray(10), 0, 0, false, 0),
+            HIFI to Style(IntArray(10), 0, 0, false, 0),
             "Cine 3D" to Style(intArrayOf(5, 4, 2, 0, -1, 0, 1, 2, 3, 3), 300, 750, true, 50),
             "Concierto" to Style(intArrayOf(3, 2, 1, 0, 0, 1, 2, 2, 3, 2), 200, 900, true, 30),
             "Fiesta" to Style(intArrayOf(6, 5, 3, 0, -1, 0, 2, 3, 4, 4), 500, 300, false, 60),

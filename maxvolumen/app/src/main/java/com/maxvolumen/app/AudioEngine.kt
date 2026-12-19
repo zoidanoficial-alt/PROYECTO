@@ -18,7 +18,8 @@ import kotlin.math.ln
  * Cadena:
  *  - LoudnessEnhancer: el potenciador principal.
  *  - DynamicsProcessing (Android 9+): ecualizador de 10 bandas, compresor
- *    multibanda ("cuerpo"), Turbo (ganancia extra) y limitador final.
+ *    multibanda ("cuerpo"), corrección de audífonos (20 bandas), Turbo
+ *    (ganancia extra) y limitador final.
  *    Si el teléfono no lo soporta, se usa el ecualizador básico de 5 bandas.
  *  - BassBoost y Virtualizer (envolvente 3D, con modo binaural para audífonos).
  *
@@ -37,6 +38,9 @@ class AudioEngine {
 
     /** true si DynamicsProcessing tiene EQ de 10 bandas y compresor. */
     private var dpFull = false
+
+    /** true si además tiene la etapa de 20 bandas para la corrección de audífonos. */
+    private var dpPost = false
 
     /** Descripción del último problema al crear los efectos, o null. */
     var lastProblem: String? = null
@@ -59,9 +63,11 @@ class AudioEngine {
             null
         }
         if (Build.VERSION.SDK_INT >= 28) {
-            dp = tryCreate { createDp(full = true) }
+            dp = tryCreate { createDp(full = true, post = true) }
+            dpPost = dp != null
+            if (dp == null) dp = tryCreate { createDp(full = true, post = false) }
             dpFull = dp != null
-            if (dp == null) dp = tryCreate { createDp(full = false) }
+            if (dp == null) dp = tryCreate { createDp(full = false, post = false) }
         }
         // El ecualizador básico solo hace falta si no hay EQ de 10 bandas.
         eq = if (dpFull) null else tryCreate { Equalizer(PRIORITY, SESSION) }
@@ -91,12 +97,15 @@ class AudioEngine {
                 val range = e.bandLevelRange
                 val min = range[0].toInt()
                 val max = range[1].toInt()
+                val hp = p.headphoneProfile
                 for (b in 0 until e.numberOfBands.toInt()) {
                     val hz = e.getCenterFreq(b.toShort()) / 1000
-                    val mb = if (p.eqEnabled) (p.band(nearestBand(hz)) * 100).coerceIn(min, max) else 0
-                    e.setBandLevel(b.toShort(), mb.toShort())
+                    val i = nearestBand(hz)
+                    val user = if (p.eqEnabled) p.band(i) * 100 else 0
+                    val corr = if (hp != null) (hp.gains10[i] * 100).toInt() else 0
+                    e.setBandLevel(b.toShort(), (user + corr).coerceIn(min, max).toShort())
                 }
-                e.setEnabled(p.eqEnabled)
+                e.setEnabled(eqShouldBeOn(p))
             }
         }
         bass?.let { b ->
@@ -117,16 +126,20 @@ class AudioEngine {
         }
     }
 
-    private fun dpShouldBeOn(p: Prefs): Boolean =
-        p.turboDb > 0f || (dpFull && ((p.eqEnabled && (0 until Prefs.BAND_HZ.size).any { p.band(it) != 0 }) || p.compressor > 0))
+    private fun userEqActive(p: Prefs) = p.eqEnabled && Prefs.BAND_HZ.indices.any { p.band(it) != 0 }
 
-    private fun createDp(full: Boolean): AudioEffect {
+    private fun eqShouldBeOn(p: Prefs) = p.eqEnabled || p.headphoneProfile != null
+
+    private fun dpShouldBeOn(p: Prefs): Boolean =
+        p.turboDb > 0f || (dpFull && (userEqActive(p) || p.compressor > 0 || p.headphoneProfile != null))
+
+    private fun createDp(full: Boolean, post: Boolean): AudioEffect {
         val cfg = DynamicsProcessing.Config.Builder(
             DynamicsProcessing.VARIANT_FAVOR_FREQUENCY_RESOLUTION,
             2,
             full, if (full) Prefs.BAND_HZ.size else 0,
             full, if (full) MBC_CUTOFFS.size else 0,
-            false, 0,
+            post, if (post) Headphones.CUTOFFS_20.size else 0,
             true,
         ).build()
         return DynamicsProcessing(PRIORITY, SESSION, cfg)
@@ -137,9 +150,20 @@ class AudioEngine {
         val d = fx as DynamicsProcessing
         d.setInputGainAllChannelsTo(p.turboDb)
         if (dpFull) {
+            val hp = p.headphoneProfile
             for (i in Prefs.BAND_HZ.indices) {
-                val gain = if (p.eqEnabled) p.band(i).toFloat() else 0f
+                var gain = if (p.eqEnabled) p.band(i).toFloat() else 0f
+                // Sin etapa de 20 bandas, la corrección se suma al EQ de 10.
+                if (!dpPost && hp != null) gain += hp.gains10[i]
                 d.setPreEqBandAllChannelsTo(i, DynamicsProcessing.EqBand(true, EQ_CUTOFFS[i], gain))
+            }
+            if (dpPost) {
+                // Corrección de audífonos al final, después del compresor, para
+                // que lo que llega a tus oídos quede neutral.
+                for (i in Headphones.CUTOFFS_20.indices) {
+                    val gain = hp?.gains20?.get(i) ?: 0f
+                    d.setPostEqBandAllChannelsTo(i, DynamicsProcessing.EqBand(true, Headphones.CUTOFFS_20[i], gain))
+                }
             }
             // Compresor multibanda: aprieta cada zona por separado para un
             // sonido más lleno y "en tu cara", tipo cine.
@@ -183,7 +207,7 @@ class AudioEngine {
             }
         }
         try {
-            eq?.let { if (it.getEnabled() != p.eqEnabled) reapply = true }
+            eq?.let { if (it.getEnabled() != eqShouldBeOn(p)) reapply = true }
             bass?.let { if (it.getEnabled() != (p.bass > 0)) reapply = true }
             virt?.let { if (it.getEnabled() != (p.virtualizer > 0)) reapply = true }
             dp?.let { if (it.getEnabled() != dpShouldBeOn(p)) reapply = true }
@@ -214,6 +238,7 @@ class AudioEngine {
         virt = null
         dp = null
         dpFull = false
+        dpPost = false
     }
 
     private fun createLoudness(): LoudnessEnhancer {
