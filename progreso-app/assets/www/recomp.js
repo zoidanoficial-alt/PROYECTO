@@ -12,7 +12,7 @@
  *  · Termogénicos: efecto pequeño (30–80 kcal/día). Nunca clembuterol, yohimbina ni sinefrina.
  *  rcAnalyze es pura (pruebas en tests/unit/recomp.test.mjs).
  * ===================================================================== */
-const RC_RATE = [0.4, 0.75];         // % de peso por semana considerado adecuado
+const RC_RATE = [0.4, 1.0];          // % de peso por semana considerado adecuado (48.0: hasta 1 %, igual que tu estrategia y el informe de carga y descarga)
 const RC_STEPS_ADD = 1500;
 
 /**
@@ -141,7 +141,7 @@ function rcCard() {
     <div class="rc-h"><div><small>DEFINICIÓN · RECOMPOSICIÓN</small><b>Cómo responde tu cuerpo</b></div>${x.onBreak ? '<em class="rc-pill">En pausa</em>' : x.weeks ? `<em class="rc-pill">Semana ${x.weeks + 1}</em>` : ''}</div>
     <div class="rc-grid">
       ${tile('Promedio de peso', x.kg != null ? fmt(x.kg, 1) + ' kg' : '—', dKg != null ? `${dKg <= 0 ? '−' : '+'}${fmt(Math.abs(dKg), 1)} kg esta semana` : 'Pésate 3 mañanas', '')}
-      ${tile('Ritmo de pérdida', x.pct != null ? fmt(Math.abs(x.pct), 2) + ' %' : '—', x.pct != null ? (x.pct <= 0 ? 'del peso corporal / semana' : 'subiendo / semana') : 'Meta 0.5–0.7 % / semana', stOf('rate'))}
+      ${tile('Ritmo de pérdida', x.pct != null ? fmt(Math.abs(x.pct), 2) + ' %' : '—', x.pct != null ? (x.pct <= 0 ? 'del peso corporal / semana' : 'subiendo / semana') : 'Meta 0.5–1 % / semana', stOf('rate'))}
       ${tile('Proteína diaria', x.prot != null ? x.prot + ' g' : '—', `Objetivo: ${f(x.protGoal)} g`, stOf('prot'))}
       ${tile('Actividad diaria', x.steps != null ? x.steps.toLocaleString('es-MX') : '—', x.steps != null ? 'Pasos promedio' : 'Sin pasos registrados', stOf('steps'))}
     </div>

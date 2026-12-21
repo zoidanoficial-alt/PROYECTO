@@ -1912,3 +1912,11 @@ Basado en el reporte "nivel supremo" (Fase 1, puntos 1 y 2): la culpa y la fricc
 - El Coach IA no rehace la rutina mientras estás en calistenia; al volver a Gimnasio regresa tu semana de antes.
 - 11 ejercicios nuevos con instrucciones (negativas, remo en TRX, remo pies elevados, lagartijas declinadas y arquero, fondos en paralelas, búlgara y a una pierna a banco, hollow, L-sit, rodillas colgado). Sin foto propia todavía: usan el ícono del patrón.
 - Pruebas: v73 nueva (393 y 320 px) y regresión completa en verde; v65 falla igual sin estos cambios (depende del día de la semana).
+
+## 48.0 · Carga y descarga (las tres formas)
+Basado en el informe "Días de carga y descarga en el gimnasio" (Bell y col. 2023; Coleman y col. 2024; Escalante y col. 2021; Campbell y col. 2020 / Peos y col. 2020). Código: `assets/www/cargadescarga.js`.
+- **Entreno · Semana de descarga inteligente.** No por calendario: se propone solo cuando coinciden 2+ señales en tus datos (2+ ejercicios estancados 3 semanas, mismos pesos con 1+ rep menos en reserva, molestias en 2+ días en 14, 3+ días de 7 con poca energía/sueño/mucho estrés, 6+ semanas seguidas sin descarga). Con 1 señal solo avisa. 3 opciones: menos series (mitad de tus series), menos peso (−15 % y 3–4 RIR) o descanso activo. 7 días con fecha de regreso, sin récords, termina sola. No vuelve a proponer en 21 días; "Ahora no" la pospone 7. Funciona en Gimnasio, CBum y Calistenia.
+- **Dieta · Descarga = marcar.** Ritmo 0.5–1 %/semana (recomposición ahora acepta hasta 1 %, igual que la estrategia). Días altos opcionales: 2 días (por defecto tus días de pierna) con ~4.5 g/kg de carbohidratos y 5 un poco más bajos, mismo total semanal; nunca por debajo del mínimo seguro. Aviso de día alto/bajo en Comida → Hoy.
+- **Dieta · Carga = volumen.** Tarjeta con el superávit y su ritmo (0.25–0.5 %/sem), aviso si subes > 0.7 %/sem con botón para bajar 150 kcal. Al salir de definición, las calorías suben por pasos (+150 a +250 por semana, máximo 4 semanas) en vez de saltar de golpe; se puede ir directo.
+- **Competencia / fotos.** Guía en Aprende → "Carga y descarga" con las 3 formas, la carga de carbohidratos en 3 etapas, checklist y riesgos. La app no calcula cortes de agua ni de sodio.
+- Pruebas: v74 nueva (393 y 320 px), unitarias nutri 29 y recomp 13.
