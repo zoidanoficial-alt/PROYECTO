@@ -1920,3 +1920,11 @@ Basado en el informe "Días de carga y descarga en el gimnasio" (Bell y col. 202
 - **Dieta · Carga = volumen.** Tarjeta con el superávit y su ritmo (0.25–0.5 %/sem), aviso si subes > 0.7 %/sem con botón para bajar 150 kcal. Al salir de definición, las calorías suben por pasos (+150 a +250 por semana, máximo 4 semanas) en vez de saltar de golpe; se puede ir directo.
 - **Competencia / fotos.** Guía en Aprende → "Carga y descarga" con las 3 formas, la carga de carbohidratos en 3 etapas, checklist y riesgos. La app no calcula cortes de agua ni de sodio.
 - Pruebas: v74 nueva (393 y 320 px), unitarias nutri 29 y recomp 13.
+
+## 48.1 · Vitrina de gimnasio por músculo
+- "Ver toda la vitrina" de Gimnasio abre primero la lista de músculos: pecho, espalda, hombro, bíceps, tríceps, cuádriceps, femoral, glúteo, pantorrilla y cuerpo completo. Cada uno muestra sus medallas, el porcentaje y la que tienes más cerca.
+- El estante de cada músculo agrupa por tipo (fuerza máxima, fuerza relativa, progresión, peso corporal) y por ejercicio.
+- Volver regresa un nivel: medalla → músculo (en el mismo punto del scroll) → lista de músculos → Logros. Funciona igual con el botón atrás de Android.
+- Chips por músculo dentro del estante Gimnasio de la pestaña Logros.
+- Nuevas escaleras de fuerza máxima: jalón, press de hombro con mancuernas, elevaciones laterales, curl con mancuernas, extensión de tríceps, press agarre cerrado, extensión de cuádriceps, curl femoral y talones. Cada una trae medallas de sesiones y de % de mejora. Las que ya cumplías con tu historial se guardan sin avisos en cascada.
+- Pruebas: v75 (393 y 320 px) y la regresión v57–v74, v9, v22, v41 y persist, todas sin errores. v45, v46 y v48 ya fallaban antes de este cambio (la pestaña Logros ya no está en la barra).

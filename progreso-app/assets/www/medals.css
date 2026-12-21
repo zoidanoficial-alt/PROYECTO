@@ -75,3 +75,20 @@
 .sh-m > i::after { content: ""; position: absolute; inset: 0 auto 0 0; width: var(--p); background: var(--accent); }
 .sh-all { display: block; width: 100%; min-height: 36px; font-size: var(--fs-sm); color: var(--muted); }
 .sh-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(58px, 1fr)); gap: 10px 4px; margin-bottom: 8px; justify-items: center; }
+
+/* 48.1 · Vitrina de gimnasio por músculo */
+.vt-tot { display: block; height: 4px; margin: 0 0 12px; }
+.vt-groups { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+.vt-g { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 72px; padding: 10px 12px; text-align: left; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: none; color: var(--text); }
+.vt-g > svg:last-child { flex: none; color: var(--muted); }
+.vt-g .md-svg { flex: none; }
+.vt-g .md-svg.off { opacity: .45; }
+.vt-gt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.vt-gt b { font-size: var(--fs-lg); line-height: 1.1; }
+.vt-gt small { font-size: var(--fs-xs); color: var(--muted); font-weight: 600; }
+.vt-gt .td-bar { height: 4px; margin: 2px 0; }
+.vt-gt em { font-style: normal; font-size: var(--fs-xs); color: var(--accent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vt-fam { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 10px 2px 6px; font-size: var(--fs-sm); font-weight: 700; color: var(--text-2, var(--text)); }
+.vt-fam small { font-weight: 600; color: var(--muted); }
+.vt-chips { margin: 4px 0 2px; }
+.vt-chips .chip-btn small { color: var(--muted); font-weight: 600; }
