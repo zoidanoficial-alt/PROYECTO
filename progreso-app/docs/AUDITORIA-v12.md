@@ -2085,3 +2085,13 @@ Basado en el informe "Días de carga y descarga en el gimnasio" (Bell y col. 202
   - "Empezar" en el detalle del día no hacía nada si el Coach cambiaba la rutina al abrir Entrenar.
 - **Arreglo en Foto del plato (48.7):** el botón de Comida solo salía con una estrategia nutricional elegida. Ahora sale siempre.
 - **Pruebas:** `html.mjs` (1280 y 393 px, `file://` sin red), v80 y v81 ampliadas, y regresión completa sin errores.
+
+## 48.9 · Tu Top 10
+- **`top10.js`:** los 10 ejercicios favoritos de Chris Bumstead (video de Jesse James West, "Top 10 Exercises To Build Muscle") contra la semana del usuario.
+  - Cuenta cuántos de los 10 ya están en la semana (CBum natural = 7, `tp4` = 7, `pro` = 5). *Parecido* no suma, salvo que el equipo o una molestia impidan el original.
+  - Cada ejercicio trae su versión según equipo y molestias, el consejo, la mejor serie, la siguiente medalla y el minuto del video. Si no hay una versión buena, dice que se salte.
+  - "Poner en mi semana": cambiar uno del mismo movimiento (conserva las series) o agregarlo a un día que ya trabaja esa zona. Siempre con Deshacer y respetando la etapa. Una rutina de la app se copia primero.
+- **Entradas:** Entrenar, Rutinas de atletas, el resumen del video y El método de CBum.
+- **Video ligado:** `cb-top10` ya abre YouTube y sus minutos se corrigieron con la transcripción. El #3 acepta dominada o jalón supino, porque la traducción no lo deja claro.
+- **No se copia:** sus kcal, su proteína ni sus 12 series de femoral.
+- **Pruebas:** v82 (393 y 320 px) y regresión completa sin errores. `v54` está obsoleta desde que la biblioteca pasó a Rutinas de atletas; falla igual en 48.8.
