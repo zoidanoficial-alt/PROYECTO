@@ -82,7 +82,7 @@ function cnInstall(st) {
     if (typeof mrKeepPrev === 'function') mrKeepPrev();
     const p = DB.profile;
     DB.workouts = DB.workouts.filter(w => !w.cbn);
-    const ids = CN_DAYS.map((d, i) => { const w = { id: uid(), name: 'CBum N · ' + d.n, ex: cnEx(i, st), cbn: i + 1 }; DB.workouts.push(w); return w.id; });
+    const ids = CN_DAYS.map((d, i) => { const w = { id: uid(), name: 'CBum N · ' + d.n, ex: cnEx(i, st), cbn: i + 1, stK: st }; DB.workouts.push(w); return w.id; });
     const plan = Array(7).fill(null); AI_WDAYS[5].forEach((d, i) => { plan[d] = ids[i]; });
     DB.plan = plan; p.routine = 'custom'; p.customName = 'CBum natural · 5 días'; p.cbn = { stage: st, at: todayStr() };
     if (typeof mrSyncDays === 'function') mrSyncDays();
@@ -94,6 +94,7 @@ function cnApplyStage(st, quiet) {
     DB.workouts.filter(w => w.cbn).forEach(w => {
       const T = CN_DAYS[w.cbn - 1].ex;
       w.ex = w.ex.map((e, j) => { const s = T.find(x => x.c.includes(e[0])) || (w.ex.length === T.length ? T[j] : null); return s ? [e[0], cnSets(s, st), cnReps(s, st), e[3] != null ? e[3] : s.r].concat(e.slice(4)) : e; });
+      w.stK = st;
     });
     DB.profile.cbn.stage = st;
   };
@@ -117,7 +118,7 @@ function openCbNat(back, sel) {
     <div class="cn-st">${Object.keys(CN_ST).map(k => `<button data-cnst="${k}" class="${sel === k ? 'on' : ''}">${ico(CN_ST[k].ico, 16)}${CN_ST[k].n}${k === rec ? '<i>✓</i>' : ''}</button>`).join('')}</div>
     <p class="small cn-std">${esc(CN_ST[sel].d)}</p>
     <div class="ds-h">Tu semana · ${days}</div>
-    <div class="cn-days">${CN_DAYS.map((d, i) => `<details${i === 0 ? ' open' : ''}><summary><b>Día ${i + 1} · ${esc(d.n)}</b><small>${esc(d.d)}</small></summary><ol>${cnEx(i, sel).map(e => `<li class="${/FST/.test(e[2]) ? 'fst' : ''}"><span>${esc(e[0])}</span><em>${e[1]} × ${esc(e[2])}</em></li>`).join('')}</ol></details>`).join('')}</div>
+    <div class="cn-days">${CN_DAYS.map((d, i) => `<details${i === 0 ? ' open' : ''}><summary><b>Día ${i + 1} · ${esc(d.n)}</b><small>${esc(d.d)}</small></summary><ol>${cnEx(i, sel).map(e => `<li class="${/FST/.test(e[2]) ? 'fst' : ''}"><span>${esc(e[0])}</span><em>${e[1]} × ${esc(e[2])}</em>${typeof mxLine === 'function' ? mxLine(e[0]) : ''}</li>`).join('')}</ol></details>`).join('')}</div>
     <p class="small muted">Series por semana: ${['pecho', 'espalda', 'hombro', 'pierna', 'femoral', 'gluteo', 'biceps', 'triceps'].filter(g => ws[g]).map(g => `${GROUPS[g]} ${ws[g]}`).join(' · ')}. Si usas la Temporada, suma lo que falte para tu meta de la semana.</p>
     <button class="block" id="cn-go">${act ? (sel === cur ? 'Ya la usas así ✓' : `Pasar a ${CN_ST[sel].n.toLowerCase()}`) : 'Usar esta rutina'}</button>
     ${act ? '' : '<p class="small muted" style="text-align:center;margin:6px 0 0">Tu rutina actual se guarda en Mis rutinas y puedes deshacer.</p>'}
@@ -135,6 +136,7 @@ function openCbNat(back, sel) {
       if (act) cnApplyStage(sel); else cnInstall(sel);
       openCbNat(back, sel);
     };
+    if (typeof mxBind === 'function') mxBind(m, () => openCbNat(back, sel));
     $('#cn-x', m).onclick = () => back ? back() : closeModal();
   });
 }

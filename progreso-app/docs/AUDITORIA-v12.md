@@ -2015,3 +2015,24 @@ Basado en el informe "Días de carga y descarga en el gimnasio" (Bell y col. 202
 - **Pruebas:**
   - v78 (393 y 320 px) pasa sin errores.
   - Regresión sin errores: v57–v77, v9, v22, v41, persist, ovf 300 y 320, y las unitarias.
+
+## 48.5 · Tu semana por etapas (cualquier rutina) y medalla en cada ejercicio
+- **"Tu semana por etapas"** es la vista del CBum natural aplicada a cualquier rutina personalizada (Coach IA, Mis rutinas o CBum).
+  - **Dónde está:** en Entrenar, en Mis rutinas y en las herramientas de Temporada.
+  - **Etapas:**
+    - Volumen: series originales.
+    - Definición: básicos igual y accesorios −1 (mínimo 2).
+    - Mantenimiento: 3 en básicos y 2 en accesorios.
+    - Semana pico: 2 series sin fallo.
+  - Guarda las series originales de cada ejercicio (`w.stBase`), así que volver a volumen las regresa exactas.
+  - La etapa se guarda en cada entreno (`w.stK`), así que "Deshacer" también la regresa.
+  - **Ajustes automáticos:** si la rutina ya usa etapas, la Temporada la cambia sola al cambiar de fase. Si el Coach rehace la rutina, conserva la etapa.
+- **Medalla siguiente en cada ejercicio:**
+  - **Dónde aparece:** en la semana por etapas, en el CBum natural y en cada tarjeta de la sesión (cerrada: 1 medalla; abierta: la más cercana también).
+  - **Qué muestra:** primero la medalla de fuerza (máximo en kg), luego la más cercana: × tu peso, % de mejora o sesiones. Peso corporal: reps seguidas.
+  - **Ejercicios sin familia propia:** "reps con peso" calculadas con tus mejores series de ese ejercicio. Si es nuevo, la primera medalla de reps con peso que te falta.
+  - **Texto:** "faltan 7.5 kg", "falta 1 rep", "faltan 3 sesiones". Borde dorado si vas en 90 % o más.
+  - Al tocarla abre la medalla, y el botón ← Volver regresa a la semana.
+- **Pruebas:**
+  - v79 (393 y 320 px) pasa sin errores; comprueba que press banca a 92.5 kg diga "100 kg · faltan 7.5 kg".
+  - Regresión sin errores: v57–v78, v9, v22, v41, persist, ovf 300 y 320, y las unitarias.
