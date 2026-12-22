@@ -2036,3 +2036,19 @@ Basado en el informe "Días de carga y descarga en el gimnasio" (Bell y col. 202
 - **Pruebas:**
   - v79 (393 y 320 px) pasa sin errores; comprueba que press banca a 92.5 kg diga "100 kg · faltan 7.5 kg".
   - Regresión sin errores: v57–v78, v9, v22, v41, persist, ovf 300 y 320, y las unitarias.
+
+## 48.6 · Tu semana real
+- **Tira de 7 días (L, Ma, Mi, J, V, S, D)** en Hoy (debajo de tu meta) y en Entrenar. Cada día lleva una clave y un nombre según lo que hiciste:
+  - **Gimnasio:** músculos con al menos 18 % de tus series del día.
+    - Bíceps + tríceps se nombran "brazo", y 2 o más de cuádriceps, femoral y glúteo, "pierna". Si son 4 grupos o más, "Cuerpo completo".
+    - Ejemplos: "Hombro y pecho" (Ho·P), "Pierna" (Pi).
+  - **HYROX (H):** sesiones del Centro HYROX, resultados o WOD de HYROX.
+  - **Carrera (C)** con km. **Actividades:** Yoga (Y), Pilates (Pl), Bici, Caminata, etc.
+  - **Sin actividad: Descanso.** Hoy muestra lo que toca o Descanso.
+  - **Días que vienen:** el entreno planeado, nombrado por sus músculos.
+  - Varias cosas el mismo día se unen con "+".
+- **Detalle de un día:** al tocarlo ves cada ejercicio con sus series, y si el plan decía otra cosa: "Tu plan decía…; hiciste… El cerebro cuenta lo que hiciste". Hoy, con un entreno pendiente, trae el botón "Empezar".
+- **Tarjeta de rutina (rutina personalizada):** lo ya hecho aparece con ✓ y su nombre real; lo que viene, con el nombre de sus músculos.
+- **Pruebas:**
+  - v80 (393 y 320 px, con el reloj fijo en sábado) pasa sin errores.
+  - Regresión sin errores: v57–v79, v9, v22, v41, persist, ovf 300 y 320, y las unitarias.
