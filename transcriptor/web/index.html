@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Transcriptor</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23ffd21f'/><path d='M6 13h20M6 21h12' stroke='%23161616' stroke-width='4'/></svg>">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#161616);--ink:light-dark(#161616,#f1f1ee);--suave:light-dark(#5d5d58,#a9a9a2);--linea:light-dark(#dcdcd6,#383836);--panel:light-dark(#f4f4f0,#222221);--amarillo:#ffd21f;--negro:#161616;--malo:light-dark(#b3201a,#ff8f86)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Avenir Next","Segoe UI Variable Text","Segoe UI",system-ui,Roboto,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid light-dark(#1557d6,#8db8ff);outline-offset:2px}
+.ancho{max-width:1160px;margin:auto;padding-inline:max(5vw,16px)}
+
+header{background:var(--amarillo);color:var(--negro);padding-block:clamp(24px,4vw,48px) 20px}
+header.soltar{box-shadow:inset 0 0 0 6px var(--negro)}
+header :focus-visible{outline-color:#1557d6}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0 0 18px;font-weight:700;letter-spacing:-.02em}
+.pegar{display:flex;gap:8px;background:var(--negro);padding:8px;border-radius:10px}
+.pegar input{flex:1;height:52px;padding:0 14px;border:0;background:none;color:#fff;font-size:18px}
+.pegar input::placeholder{color:#b9b9b2}
+.pegar button{height:52px;padding:0 24px;border:0;border-radius:6px;background:var(--amarillo);color:var(--negro);font-weight:700}
+.pegar button:hover{background:#ffe06a}
+.pegar button:disabled{opacity:.6;cursor:wait}
+#aviso{margin:12px 0 0;font-weight:600}
+.bajo{display:flex;flex-wrap:wrap;align-items:flex-start;gap:4px 24px;margin-top:10px}
+.enlace,summary{min-height:44px;display:inline-flex;align-items:center;padding:0;border:0;background:none;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+details[open]{flex-basis:100%}
+.opciones{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:14px 20px;padding:6px 0 12px}
+.opciones label{font-size:14px;font-weight:600}
+.opciones select{display:block;width:100%;height:44px;margin-top:4px;padding:0 10px;border:2px solid var(--negro);border-radius:6px;background:#fff;color:var(--negro);font-weight:400;font-size:16px;color-scheme:light}
+.marca{grid-column:1/-1;display:flex;align-items:center;gap:10px;min-height:44px}
+.marca input{width:20px;height:20px;accent-color:var(--negro);flex:none}
+
+main{display:grid;grid-template-columns:300px minmax(0,1fr);gap:clamp(24px,4vw,56px);padding-block:28px 80px}
+main.vacio{grid-template-columns:minmax(0,1fr)}
+main.vacio nav{display:none}
+h2{font-size:16px;margin:0 0 8px}
+ul{list-style:none;margin:0;padding:0}
+nav li button{display:block;width:100%;text-align:left;padding:10px 12px;border:0;border-radius:8px;background:none}
+nav li button:hover{background:var(--panel)}
+nav li button[aria-current=true]{background:var(--amarillo);color:var(--negro)}
+nav b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-weight:600;line-height:1.35;overflow-wrap:anywhere}
+nav small{font-size:14px;color:var(--suave)}
+nav [aria-current=true] small{color:inherit}
+
+article h2{font-size:clamp(24px,3vw,32px);line-height:1.15;margin:0;letter-spacing:-.01em;overflow-wrap:anywhere;text-wrap:balance}
+.datos{color:var(--suave);margin:8px 0 16px}
+.datos a{color:inherit}
+.acciones{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-bottom:16px;border-bottom:1px solid var(--linea)}
+.boton{min-height:44px;padding:0 16px;display:inline-flex;align-items:center;border:1px solid var(--linea);border-radius:6px;background:var(--panel);color:inherit;text-decoration:none}
+.boton:hover{border-color:currentColor}
+.boton.fuerte{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}
+.borrar{margin-left:auto;color:var(--malo)}
+.p{display:grid;grid-template-columns:72px minmax(0,66ch);margin:20px 0 0;font-size:17px;line-height:1.65}
+.p>:first-child{color:var(--suave);font-size:14px;line-height:28px;font-variant-numeric:tabular-nums}
+.p p{margin:0;overflow-wrap:anywhere}
+.sintiempos .p{grid-template-columns:minmax(0,66ch)}
+.sintiempos .p>:first-child{display:none}
+.barra{height:10px;border-radius:5px;background:var(--panel);overflow:hidden;margin:24px 0 10px}
+.barra i{display:block;height:100%;width:100%;background:var(--amarillo);transform-origin:left;transition:transform .4s}
+.barra.sinfin i{width:30%;animation:va 1.4s ease-in-out infinite alternate}
+@keyframes va{to{translate:233%}}
+.error{white-space:pre-line;color:var(--malo);margin:20px 0;overflow-wrap:anywhere}
+.nada{max-width:60ch;color:var(--suave);font-size:17px}
+@media(max-width:760px){main{grid-template-columns:minmax(0,1fr)}article{order:-1}.p{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:480px){.pegar{flex-direction:column}.pegar input{flex:none}}
+@media(prefers-reduced-motion:reduce){.barra i{transition:none;animation:none!important}}
+</style>
+</head>
+<body>
+<header id="zona"><div class="ancho">
+  <h1>Transcriptor</h1>
+  <form id="forma">
+    <div class="pegar">
+      <input id="url" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" autofocus aria-label="Link del video" placeholder="Pega el link de YouTube, TikTok o Reel">
+      <button id="enviar">Transcribir</button>
+    </div>
+    <p id="aviso" role="alert" hidden></p>
+    <div class="bajo">
+      <button type="button" class="enlace" id="elegir">Subir un clip grabado</button>
+      <input id="archivo" type="file" accept="video/*,audio/*,.mkv" hidden>
+      <details>
+        <summary>Opciones</summary>
+        <div class="opciones">
+          <label>Idioma del video
+            <select id="idioma"><option value="">Detectar solo</option><option value="es">Español</option><option value="en">Inglés</option><option value="pt">Portugués</option><option value="fr">Francés</option><option value="it">Italiano</option><option value="de">Alemán</option><option value="ja">Japonés</option><option value="ko">Coreano</option><option value="zh">Chino</option></select></label>
+          <label>Precisión
+            <select id="modelo"><option value="base">Rápida</option><option value="small" selected>Equilibrada</option><option value="medium">Alta, más lenta</option><option value="large-v3-turbo">Máxima, necesita 8 GB de RAM</option></select></label>
+          <label>Usar mi sesión de
+            <select id="navegador"><option value="">Ninguno</option><option value="firefox">Firefox</option><option value="chrome">Chrome</option><option value="edge">Edge</option><option value="safari">Safari</option><option value="brave">Brave</option></select></label>
+          <label class="marca"><input id="subtitulos" type="checkbox" checked>Usar los subtítulos de YouTube cuando existan (tarda segundos)</label>
+        </div>
+      </details>
+    </div>
+  </form>
+</div></header>
+<main class="ancho vacio" id="principal">
+  <nav aria-label="Historial"><h2>Historial</h2><ul id="lista"></ul></nav>
+  <article id="detalle" aria-live="polite"></article>
+</main>
+<script>{
+const $=id=>document.getElementById(id)
+const el=(tag,props={},...hijos)=>{const e=Object.assign(document.createElement(tag),props);e.append(...hijos);return e}
+const guardado=JSON.parse(localStorage.getItem('opciones')||'{}')
+const campos=['idioma','modelo','navegador']
+let trabajos=[],actual=null,pintado='',tiempos=guardado.tiempos??true,pedido=0
+
+for(const c of campos)if(guardado[c]!=null)$(c).value=guardado[c]
+$('subtitulos').checked=guardado.subtitulos??true
+const opciones=()=>({...Object.fromEntries(campos.map(c=>[c,$(c).value])),subtitulos:$('subtitulos').checked})
+const recordar=()=>localStorage.setItem('opciones',JSON.stringify({...opciones(),tiempos}))
+for(const c of [...campos,'subtitulos'])$(c).onchange=recordar
+
+const reloj=s=>{s=Math.floor(s);const h=Math.floor(s/3600),m=Math.floor(s/60)%60,d=n=>String(n).padStart(2,'0');return h?`${h}:${d(m)}:${d(s%60)}`:`${m}:${d(s%60)}`}
+const activo=t=>t.estado==='en_cola'||t.estado==='en_proceso'
+const esYoutube=u=>/^https?:\/\/([\w-]+\.)*(youtube\.com|youtu\.be)\//.test(u||'')
+const avisar=m=>{$('aviso').textContent=m||'';$('aviso').hidden=!m}
+const progreso=t=>t.paso+(t.avance!=null?` ${Math.round(t.avance*100)}%`:'')
+const estado=t=>t.estado==='error'?'No se pudo':activo(t)?progreso(t):[new Date(t.creado*1000).toLocaleDateString('es',{day:'numeric',month:'short'}),t.duracion&&reloj(t.duracion)].filter(Boolean).join(', ')
+
+async function api(ruta,op){
+  let r
+  try{r=await fetch('/api/trabajos'+ruta,op)}catch{throw Error('La app está cerrada. Vuelve a abrir el iniciador.')}
+  if(!r.ok)throw Error((await r.json().catch(()=>({}))).error||'Algo falló. Intenta de nuevo.')
+  return r.status===204?null:r.json()
+}
+async function enviar(op){
+  avisar();$('enviar').disabled=true
+  try{
+    const t=await api('',{method:'POST',...op})
+    $('url').value='';await refrescar();await abrir(t.id,true)
+  }catch(e){avisar(e.message)}finally{$('enviar').disabled=false}
+}
+const enviarLink=(url,op=opciones())=>enviar({headers:{'Content-Type':'application/json'},body:JSON.stringify({...op,url})})
+function enviarArchivo(f){
+  const d=new FormData();for(const [k,v] of Object.entries(opciones()))d.append(k,v)
+  d.append('archivo',f);avisar();return enviar({body:d})
+}
+$('forma').onsubmit=e=>{e.preventDefault();$('url').value.trim()?enviarLink($('url').value):($('url').focus(),avisar('Primero pega el link de un video.'))}
+$('elegir').onclick=()=>$('archivo').click()
+$('archivo').onchange=e=>{if(e.target.files[0])enviarArchivo(e.target.files[0]);e.target.value=''}
+addEventListener('dragover',e=>{e.preventDefault();$('zona').classList.add('soltar')})
+addEventListener('dragleave',e=>{if(!e.relatedTarget)$('zona').classList.remove('soltar')})
+addEventListener('drop',e=>{
+  e.preventDefault();$('zona').classList.remove('soltar')
+  const f=e.dataTransfer.files[0],u=e.dataTransfer.getData('text/plain')
+  if(f)enviarArchivo(f);else if(u)enviarLink(u)
+})
+
+function pintarLista(){
+  $('principal').classList.toggle('vacio',!trabajos.length)
+  const lista=$('lista')
+  const clave=trabajos.map(t=>t.id).join()
+  if(lista.dataset.clave!==clave){
+    lista.dataset.clave=clave
+    lista.replaceChildren(...trabajos.map(t=>{const b=el('button',{type:'button',onclick:()=>abrir(t.id,true)},el('b'),el('small'));return el('li',{},b)}))
+  }
+  trabajos.forEach((t,i)=>{
+    const b=lista.children[i].firstChild
+    b.setAttribute('aria-current',t.id===actual)
+    b.children[0].textContent=t.titulo;b.children[1].textContent=estado(t)
+  })
+}
+async function abrir(id,mover){
+  actual=id;pintado='';pintarLista();await pintarDetalle()
+  if(mover&&matchMedia('(max-width:760px)').matches)$('detalle').scrollIntoView()
+}
+async function pintarDetalle(){
+  const caja=$('detalle'),t=trabajos.find(x=>x.id===actual)
+  if(!t){
+    pintado='';caja.replaceChildren(el('p',{className:'nada',textContent:trabajos.length?'Elige una transcripción del historial.':'Aquí aparecerá el texto. También puedes arrastrar un video de tu computadora a esta página. La primera transcripción tarda más, porque se descarga el modelo.'}));return
+  }
+  const clave=t.id+t.estado
+  if(clave===pintado){
+    if(activo(t)){
+      caja.querySelector('h2').textContent=t.titulo
+      const b=caja.querySelector('.barra');b.classList.toggle('sinfin',t.avance==null)
+      b.firstChild.style.transform=t.avance==null?'':`scaleX(${t.avance})`
+      caja.querySelector('.paso').textContent=progreso(t)
+    }
+    return
+  }
+  const turno=++pedido
+  const completo=t.estado==='listo'?await api('/'+t.id):t
+  if(turno!==pedido||actual!==t.id)return
+  pintado=clave
+  const datos=el('p',{className:'datos'},[t.autor,t.duracion&&reloj(t.duracion),t.fuente].filter(Boolean).join(', '))
+  if(t.url)datos.append(datos.textContent?', ':'',el('a',{href:t.url,target:'_blank',rel:'noreferrer',textContent:'ver video'}))
+  const quitar=el('button',{type:'button',className:'boton borrar',textContent:activo(t)?'Cancelar':'Borrar',onclick:async()=>{
+    if(t.estado==='listo'&&!confirm('¿Borrar esta transcripción?'))return
+    try{await api('/'+t.id,{method:'DELETE'})}catch(e){avisar(e.message);return}
+    actual=null;await refrescar()
+  }})
+  const cabeza=[el('h2',{textContent:t.titulo}),datos]
+  if(activo(t)){
+    caja.replaceChildren(...cabeza,el('div',{className:'barra'},el('i')),el('p',{className:'paso'}),el('div',{className:'acciones'},quitar))
+    return pintarDetalle()
+  }
+  if(t.estado==='error'){
+    const ac=el('div',{className:'acciones'})
+    if(t.url)ac.append(el('button',{type:'button',className:'boton fuerte',textContent:'Intentar de nuevo',onclick:()=>enviarLink(t.url)}))
+    ac.append(quitar);caja.replaceChildren(...cabeza,el('p',{className:'error',textContent:t.error}),ac);return
+  }
+  const ps=completo.parrafos
+  const copiar=el('button',{type:'button',className:'boton fuerte',textContent:'Copiar texto',onclick:async()=>{
+    const txt=ps.map(p=>(tiempos?`[${reloj(p.inicio)}] `:'')+p.texto).join('\n\n')
+    if(navigator.clipboard)await navigator.clipboard.writeText(txt)
+    else{const a=el('textarea',{value:txt});document.body.append(a);a.select();document.execCommand('copy');a.remove()} // entrando por IP no hay clipboard
+    copiar.textContent='Copiado';setTimeout(()=>copiar.textContent='Copiar texto',1500)
+  }})
+  const base='/api/trabajos/'+t.id+'/descargar.'
+  const txt=el('a',{className:'boton',textContent:'Bajar TXT'}),cuerpo=el('div')
+  const ponerTiempos=()=>{cuerpo.classList.toggle('sintiempos',!tiempos);txt.href=base+'txt'+(tiempos?'?tiempos=1':'')}
+  const marca=el('input',{type:'checkbox',id:'tiempos',checked:tiempos,onchange:()=>{tiempos=marca.checked;recordar();ponerTiempos()}})
+  const acciones=el('div',{className:'acciones'},copiar,txt,el('a',{className:'boton',textContent:'Bajar SRT',href:base+'srt'}),el('label',{className:'marca'},marca,'Tiempos'))
+  if(t.url&&t.fuente.startsWith('subt'))acciones.append(el('button',{type:'button',className:'boton',textContent:'Rehacer con Whisper',title:'Escucha el audio en vez de usar los subtítulos',onclick:()=>enviarLink(t.url,{...opciones(),subtitulos:false})}))
+  acciones.append(quitar)
+  cuerpo.append(...ps.map(p=>{
+    let m=el('span',{textContent:reloj(p.inicio)})
+    if(esYoutube(t.url)){const u=new URL(t.url);u.searchParams.set('t',Math.floor(p.inicio)+'s');m=el('a',{href:u.href,target:'_blank',rel:'noreferrer',textContent:reloj(p.inicio)})}
+    return el('div',{className:'p'},m,el('p',{textContent:p.texto}))
+  }))
+  ponerTiempos();caja.replaceChildren(...cabeza,acciones,cuerpo)
+}
+async function refrescar(){trabajos=await api('');pintarLista();await pintarDetalle()}
+async function ciclo(){
+  try{await refrescar();if($('aviso').dataset.red){avisar();delete $('aviso').dataset.red}}
+  catch(e){avisar(e.message);$('aviso').dataset.red='1'}
+  setTimeout(ciclo,trabajos.some(activo)?800:4000)
+}
+ciclo()
+}</script>
+</body>
+</html>
