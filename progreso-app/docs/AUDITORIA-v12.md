@@ -1987,3 +1987,31 @@ Basado en el informe "Días de carga y descarga en el gimnasio" (Bell y col. 202
 - **Pruebas:**
   - v77 (393 y 320 px) pasa sin errores.
   - Regresión sin errores: v57–v76, v9, v22, v41, persist, ovf 300 y 320, y las unitarias nutri y recomp.
+
+## 48.4 · CBum natural · 5 días (4 etapas)
+- **Rutina de 5 días** (L, M, Mi, V, S), inspirada en el estilo de Chris Bumstead y adaptada a naturales:
+  - Empuje.
+  - Jalón.
+  - Pierna (cuádriceps).
+  - Torso estético (hombro y brazos).
+  - Femoral y glúteo.
+- **Frecuencia y FST-7:** cada músculo 2 veces por semana en lugar de su rotación de 8–9 días. FST-7 una vez por músculo, al final y en máquina o polea (7 × 8–12, 30–45 s de descanso).
+- **Series por semana en volumen:** pecho 17, espalda 20, hombro 16, cuádriceps 17 y femoral 17. Bíceps y tríceps llevan 8 directas; la Temporada completa lo que falte para tu meta.
+- **4 etapas**:
+  - Volumen: todo.
+  - Definición: básicos igual, accesorios −1 y FST de 5 series.
+  - Mantenimiento: 3 / 2 / 4.
+  - Semana pico: 2 series sin fallo, FST de 4 series y nada de cortar agua.
+- **Recomendación de etapa:** sale de la Temporada, de la fase de comida o de tener un show a 1 semana o menos.
+- **Instalación:**
+  - Guarda la rutina anterior en Mis rutinas y se puede deshacer.
+  - Elige en cada ranura el primer ejercicio disponible en tu gym.
+  - Al cambiar de etapa respeta los ejercicios que hayas cambiado.
+- **Ajustes automáticos:**
+  - Al cambiar de fase en la Temporada, la etapa cambia sola.
+  - El Coach IA ya no la reemplaza cada 4 semanas.
+- **En la sesión:** aviso plegable "FST-7 de hoy" con cómo hacerlo.
+- **Dónde está:** en Rutinas de atletas, en El método de CBum y en las herramientas de Temporada.
+- **Pruebas:**
+  - v78 (393 y 320 px) pasa sin errores.
+  - Regresión sin errores: v57–v77, v9, v22, v41, persist, ovf 300 y 320, y las unitarias.
