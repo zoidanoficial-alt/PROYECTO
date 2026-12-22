@@ -1928,3 +1928,38 @@ Basado en el informe "Días de carga y descarga en el gimnasio" (Bell y col. 202
 - Chips por músculo dentro del estante Gimnasio de la pestaña Logros.
 - Nuevas escaleras de fuerza máxima: jalón, press de hombro con mancuernas, elevaciones laterales, curl con mancuernas, extensión de tríceps, press agarre cerrado, extensión de cuádriceps, curl femoral y talones. Cada una trae medallas de sesiones y de % de mejora. Las que ya cumplías con tu historial se guardan sin avisos en cascada.
 - Pruebas: v75 (393 y 320 px) y la regresión v57–v74, v9, v22, v41 y persist, todas sin errores. v45, v46 y v48 ya fallaban antes de este cambio (la pestaña Logros ya no está en la barra).
+
+## 48.2 · Cerebro de temporada, potencial natural y método CBum
+- **Temporada** (Progreso y Entrenar): físico en volumen → definición → mantenimiento, o HYROX o carrera.
+  - Bloques de 4 semanas de carga + 1 de descarga.
+  - Volumen: las series por músculo grande suben ~2 por semana. Intermedio va de 12 a 18; principiante tope 14; avanzado tope 20. Cada bloque nuevo empieza 2 series más arriba.
+  - Definición: ~80 % del volumen alcanzado, con la intensidad igual. Si duermes poco o la fuerza cae, baja otro 15 %.
+  - Mantenimiento: 10 series.
+- **Lee el historial:**
+  - Fuerza por músculo: 1RM estimado de 3 semanas contra las 4 anteriores.
+  - Series de la semana contra la meta, series que trae tu rutina, tendencia de peso, cintura, grasa estimada, pasos y sueño.
+- **Ajusta solo:**
+  - Al empezar cada sesión suma series (máximo 2 por ejercicio) a los músculos que tu rutina deja debajo de la meta. En definición quita series de más. Nunca en descarga ni con el chequeo en "reducir". Lo explica en la sesión.
+  - En la semana 5 programa la descarga (se puede deshacer).
+  - El mapa muscular y los avisos usan la meta de la temporada.
+- **Propone el cambio de fase** con un botón; nunca lo hace solo:
+  - Volumen → definición: 12 semanas o más con grasa ≥ 20 % (H) o ≥ 30 % (M), o cintura +4 cm, o 24 semanas, o un show a 18 semanas o menos.
+  - Definición → mantenimiento: peso meta, grasa ≤ 11 % (H) o ≤ 20 % (M), 16 semanas, o fuerza cayendo con mal sueño.
+  - Mantenimiento → volumen: después de 3 semanas.
+  - El cambio también mueve la fase de nutrición.
+- **Ritmo de peso:**
+  - Volumen: si subes > 0.7 %/sem, propone −150 kcal; si subes < 0.1 %/sem, +150 kcal.
+  - Definición: si bajas > 1 %/sem, +150 kcal. Si te estancas: primero pasos, luego cardio 20 min × 5 y al final −150 kcal (como CBum).
+- **Reglas por fase:** series, RIR 1–3 (fallo solo en la última serie), frecuencia, cardio sin interferencia, proteína por comida (0.4–0.55 g/kg), hambre, sueño (Nedeltcheva 2010) y la lección de CBum 2022 → 2023.
+- **CBum en definición:** si una serie baja más de 12 % del peso que manejabas a reps parecidas, avisa: "sostén tus cargas".
+- **Potencial natural** (Aprende y Temporada):
+  - Masa magra máxima con Casey Butt (coincide con la tabla del PDF: 81.0 y 88.8 kg) y FFMI.
+  - Brazo estimado 41–45 cm para estructura promedio, contra tu medida, con una explicación honesta sobre los 50 cm.
+  - Cambio a tríceps sobre la cabeza (Maeo 2023) y bíceps y tríceps como prioridad (+3 series).
+- **Medallas de brazo medido** (32–50 cm) en los estantes de Bíceps y Tríceps.
+- **El método de CBum** (en Rutinas de atletas y en Temporada): 3 fases, lo que sí y lo que no copiar, todo como "inspirado en".
+- **HYROX y carrera:** fase por semanas a la carrera (base, construcción, específico, afinar) y pesas en mantenimiento (10 → 4 series).
+- **Pruebas:**
+  - v76 (393 y 320 px) pasa sin errores.
+  - Regresión sin errores: v57–v75, v9, v22, v41, persist, ovf 300 y 320, y las unitarias nutri (29) y recomp (13).
+  - v75 se ajustó porque las medallas de brazo viven en dos estantes.

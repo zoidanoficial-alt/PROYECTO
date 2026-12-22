@@ -24,6 +24,20 @@ Object.entries({ sq: 'pierna', dl: 'espalda', bp: 'pecho', ohp: 'hombro', ht: 'g
     .forEach(([k, g]) => { if (MD_LIFTS[k] && !MD_LIFTS[k].mg) MD_LIFTS[k].mg = g; });
 MD_CAT = null;   // por si algo ya armó el catálogo
 
+/* 48.2 · Brazo medido (cm, flexionado): se ve en los estantes de Bíceps y Tríceps */
+MD_CATS.brazo = { n: 'Brazo medido', ico: 'ruler', shape: 'circle', rib: '#c6f432' };
+const VT_ARM = [32, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 48, 50];
+(SHELVES.find(x => x.k === 'gym') || { cats: [] }).cats.push('brazo');
+const vtCat0 = mdCatalog;
+mdCatalog = function () {
+  if (MD_CAT) return MD_CAT;
+  const out = vtCat0();
+  VT_ARM.forEach((cm, i) => out.push({ id: `arm-${cm}`, n: `Brazo de ${cm} cm`, d: `Mide ${cm} cm de brazo flexionado (en frío, antes de entrenar) en Medidas.`, lab: String(cm), sub: 'CM BRAZO', stat: 'armMax', goal: cm, cat: 'brazo', fam: 'arm', tier: Math.min(5, Math.floor(i / VT_ARM.length * 6)), ord: i, ico: 'ruler', dir: 'up', score: cm }));
+  return out;
+};
+const vtCtx0 = mdCtx;
+mdCtx = function () { const c = vtCtx0(); c.armMax = (DB.measures || []).reduce((a, m) => Math.max(a, Number(m.arm) || 0), 0); return c; };
+
 const VT_GROUPS = [
   { k: 'pecho', n: 'Pecho' }, { k: 'espalda', n: 'Espalda' }, { k: 'hombro', n: 'Hombro' },
   { k: 'biceps', n: 'Bíceps' }, { k: 'triceps', n: 'Tríceps' }, { k: 'pierna', n: 'Cuádriceps' },
@@ -34,6 +48,7 @@ const VT_BW = { pull: 'espalda', push: 'pecho', dip: 'triceps' };
 
 /** Grupo muscular de una medalla de la vitrina Gimnasio. */
 function vtGroupOf(m) {
+  if (m.cat === 'brazo') return ['biceps', 'triceps'];
   if (m.cat === 'peso_c') return VT_BW[m.arg] || 'gen';
   if (['fuerza', 'rel', 'prog'].includes(m.cat) && MD_LIFTS[m.arg]) return MD_LIFTS[m.arg].mg || 'gen';
   return 'gen';
@@ -43,11 +58,12 @@ function vtData() {
   const cats = vtGymCats(), st = mdState(), c = mdCtx();
   const all = mdCatalog().filter(m => cats.includes(m.cat));
   const by = {}; VT_GROUPS.forEach(g => { by[g.k] = []; });
-  all.forEach(m => { const g = vtGroupOf(m); (by[g] || by.gen).push(m); });
+  all.forEach(m => { [].concat(vtGroupOf(m)).forEach(g => (by[g] || by.gen).push(m)); });
   return { all, by, st, c };
 }
 /** Título corto de una familia dentro del estante del músculo. */
 function vtFamName(f, m) {
+  if (m.cat === 'brazo') return 'Brazo flexionado · cm';
   if (m.cat === 'peso_c') return MD_BW[m.arg] ? MD_BW[m.arg].n + ' · reps seguidas' : '';
   const L = MD_LIFTS[m.arg]; if (!L) return '';
   if (m.cat === 'fuerza') return L.n + (L.per ? ' · ' + L.per : '');
@@ -140,7 +156,7 @@ function vtChips() {
 
 window.addEventListener('load', () => {
   // Las medallas nuevas que ya cumplías con tu historial se guardan sin lluvia de avisos.
-  try { const st = mdState(); if (!st.vt481) { st.vt481 = 1; st.first = true; } } catch (e) { console.error(e); }
+  try { const st = mdState(); if (!st.vt482) { st.vt481 = st.vt482 = 1; st.first = true; } } catch (e) { console.error(e); }
   const os = openShelf; openShelf = function (k, keep) { return k === 'gym' ? openGymGroups() : os(k, keep); };
   const om = openMedal; openMedal = function (id) { om(id); vtBindBack(); };
   const cm = closeModal; closeModal = function (force) { const r = cm(force); if (!$('#modal-bg').classList.contains('open')) { vtRet = null; vtCur = null; } return r; };

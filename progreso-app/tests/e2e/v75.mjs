@@ -44,7 +44,7 @@ if (h !== 'Bíceps') fail('no abrió bíceps: ' + h);
 const fams = await page.$$eval('#modal .vt-fam span', x => x.map(s => s.textContent));
 console.log('familias bíceps', fams);
 if (!fams.some(f => /Curl con barra/.test(f)) || !fams.some(f => /Curl con mancuernas/.test(f))) fail('faltan familias de bíceps');
-const wrong = await page.evaluate(() => [...document.querySelectorAll('#modal [data-md]')].map(b => vtGroupOf(mdCatalog().find(m => m.id === b.dataset.md))).filter(g => g !== 'biceps'));
+const wrong = await page.evaluate(() => [...document.querySelectorAll('#modal [data-md]')].map(b => [].concat(vtGroupOf(mdCatalog().find(m => m.id === b.dataset.md)))).filter(g => !g.includes('biceps')).map(g => g.join('+')));
 if (wrong.length) fail('medallas de otro músculo en bíceps: ' + wrong.join(','));
 const gotB = await page.$$eval('#modal .sh-m.on', x => x.length);
 if (!gotB) fail('no muestra medallas ganadas de bíceps');
