@@ -1963,3 +1963,27 @@ Basado en el informe "Días de carga y descarga en el gimnasio" (Bell y col. 202
   - v76 (393 y 320 px) pasa sin errores.
   - Regresión sin errores: v57–v75, v9, v22, v41, persist, ovf 300 y 320, y las unitarias nutri (29) y recomp (13).
   - v75 se ajustó porque las medallas de brazo viven en dos estantes.
+
+## 48.3 · Bloque 3: definir sin perder músculo y entender tu cuerpo
+- **Comida → Hoy:**
+  - Franja "Proteína por comida": meta de 0.4–0.55 g/kg en cada comida, gramos por desayuno, comida y cena (el snack solo si lo registraste) y cuántas comidas la cumplen hoy.
+  - En definición, si duermes menos de 7 h en promedio, aviso con el dato de Nedeltcheva 2010; abre "Qué pasa en tu cuerpo".
+- **Suplementos con tu peso:**
+  - Creatina 3–5 g, con carga opcional de 0.3 g/kg.
+  - Cafeína 3–6 mg/kg, máximo 400 mg y nada después de las 4 pm.
+  - Proteína en polvo solo para cubrir lo que te falta: tu meta menos tu promedio de 7 días.
+  - Beta-alanina y citrulina; vitamina D y omega-3 solo con deficiencia.
+  - Nivel de evidencia A, B o C y la lista "No gastes en".
+- **Guía de fotos de progreso:** botón en Progreso → Fotos y en Aprende.
+- **Mitos del gimnasio:** 10 mitos, cada uno con la realidad y su fuente.
+- **Qué pasa en tu cuerpo:** volumen y definición, cada uno con 5 puntos (agua y glucógeno, ritmo real de músculo, mesetas, hambre, NEAT, variación diaria).
+- **Lo que no te dicen:**
+  - Definición extrema (Rossow 2013).
+  - Diuréticos y cortes de agua: la app nunca los calcula.
+  - Esteroides, SARMs e insulina, con sus riesgos.
+  - Qué hacer si ya usas: análisis y médico.
+  - Ningún protocolo.
+- **Dónde está:** en Aprende y en las herramientas de Temporada; el botón ← Volver regresa a donde estabas.
+- **Pruebas:**
+  - v77 (393 y 320 px) pasa sin errores.
+  - Regresión sin errores: v57–v76, v9, v22, v41, persist, ovf 300 y 320, y las unitarias nutri y recomp.
