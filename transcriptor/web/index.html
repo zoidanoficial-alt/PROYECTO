@@ -6,13 +6,14 @@
 <title>Transcriptor</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23ffd21f'/><path d='M6 13h20M6 21h12' stroke='%23161616' stroke-width='4'/></svg>">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#161616);--ink:light-dark(#161616,#f1f1ee);--suave:light-dark(#5d5d58,#a9a9a2);--linea:light-dark(#dcdcd6,#383836);--panel:light-dark(#f4f4f0,#222221);--amarillo:#ffd21f;--negro:#161616;--malo:light-dark(#b3201a,#ff8f86)}
+:root{color-scheme:light dark;--amarillo:#ffd21f;--negro:#161616;--bg:#fff;--ink:#161616;--suave:#5d5d58;--linea:#dcdcd6;--panel:#f4f4f0;--malo:#b3201a;--foco:#1557d6}
+@media(prefers-color-scheme:dark){:root{--bg:#161616;--ink:#f1f1ee;--suave:#a9a9a2;--linea:#383836;--panel:#222221;--malo:#ff8f86;--foco:#8db8ff}}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Avenir Next","Segoe UI Variable Text","Segoe UI",system-ui,Roboto,sans-serif;overflow-x:clip}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer}
-:focus-visible{outline:3px solid light-dark(#1557d6,#8db8ff);outline-offset:2px}
+:focus-visible{outline:3px solid var(--foco);outline-offset:2px}
 .ancho{max-width:1160px;margin:auto;padding-inline:max(5vw,16px)}
 
 header{background:var(--amarillo);color:var(--negro);padding-block:clamp(24px,4vw,48px) 20px}
@@ -32,6 +33,7 @@ details[open]{flex-basis:100%}
 .opciones{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:14px 20px;padding:6px 0 12px}
 .opciones label{font-size:14px;font-weight:600}
 .opciones select{display:block;width:100%;height:44px;margin-top:4px;padding:0 10px;border:2px solid var(--negro);border-radius:6px;background:#fff;color:var(--negro);font-weight:400;font-size:16px;color-scheme:light}
+#cuentas{font-size:14px;font-weight:600}#cuentas button{margin-right:16px;font-size:16px}
 .marca{grid-column:1/-1;display:flex;align-items:center;gap:10px;min-height:44px}
 .marca input{width:20px;height:20px;accent-color:var(--negro);flex:none}
 
@@ -76,7 +78,7 @@ article h2{font-size:clamp(24px,3vw,32px);line-height:1.15;margin:0;letter-spaci
   <h1>Transcriptor</h1>
   <form id="forma">
     <div class="pegar">
-      <input id="url" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" autofocus aria-label="Link del video" placeholder="Pega el link de YouTube, TikTok o Reel">
+      <input id="url" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" autofocus aria-label="Link del video" placeholder="Pega el link del video">
       <button id="enviar">Transcribir</button>
     </div>
     <p id="aviso" role="alert" hidden></p>
@@ -90,8 +92,9 @@ article h2{font-size:clamp(24px,3vw,32px);line-height:1.15;margin:0;letter-spaci
             <select id="idioma"><option value="">Detectar solo</option><option value="es">Español</option><option value="en">Inglés</option><option value="pt">Portugués</option><option value="fr">Francés</option><option value="it">Italiano</option><option value="de">Alemán</option><option value="ja">Japonés</option><option value="ko">Coreano</option><option value="zh">Chino</option></select></label>
           <label>Precisión
             <select id="modelo"><option value="base">Rápida</option><option value="small" selected>Equilibrada</option><option value="medium">Alta, más lenta</option><option value="large-v3-turbo">Máxima, necesita 8 GB de RAM</option></select></label>
-          <label>Usar mi sesión de
+          <label id="sesion">Usar mi sesión de
             <select id="navegador"><option value="">Ninguno</option><option value="firefox">Firefox</option><option value="chrome">Chrome</option><option value="edge">Edge</option><option value="safari">Safari</option><option value="brave">Brave</option></select></label>
+          <div id="cuentas" hidden>Si un video pide cuenta, entra aquí:<br><button type="button" class="enlace" data-sitio="instagram">Instagram</button> <button type="button" class="enlace" data-sitio="tiktok">TikTok</button></div>
           <label class="marca"><input id="subtitulos" type="checkbox" checked>Usar los subtítulos de YouTube cuando existan (tarda segundos)</label>
         </div>
       </details>
@@ -103,6 +106,7 @@ article h2{font-size:clamp(24px,3vw,32px);line-height:1.15;margin:0;letter-spaci
   <article id="detalle" aria-live="polite"></article>
 </main>
 <script>{
+const movil=window.Movil // puente de la app Android; en la computadora no existe
 const $=id=>document.getElementById(id)
 const el=(tag,props={},...hijos)=>{const e=Object.assign(document.createElement(tag),props);e.append(...hijos);return e}
 const guardado=JSON.parse(localStorage.getItem('opciones')||'{}')
@@ -123,6 +127,12 @@ const progreso=t=>t.paso+(t.avance!=null?` ${Math.round(t.avance*100)}%`:'')
 const estado=t=>t.estado==='error'?'No se pudo':activo(t)?progreso(t):[new Date(t.creado*1000).toLocaleDateString('es',{day:'numeric',month:'short'}),t.duracion&&reloj(t.duracion)].filter(Boolean).join(', ')
 
 async function api(ruta,op){
+  if(movil){
+    const id=ruta.slice(1),m=op?.method
+    const r=JSON.parse(m==='POST'?movil.crear(op.body):m==='DELETE'?movil.borrar(id):id?movil.ver(id):movil.listar())
+    if(r.error&&!r.id)throw Error(r.error)
+    return r
+  }
   let r
   try{r=await fetch('/api/trabajos'+ruta,op)}catch{throw Error('La app está cerrada. Vuelve a abrir el iniciador.')}
   if(!r.ok)throw Error((await r.json().catch(()=>({}))).error||'Algo falló. Intenta de nuevo.')
@@ -141,7 +151,7 @@ function enviarArchivo(f){
   d.append('archivo',f);avisar();return enviar({body:d})
 }
 $('forma').onsubmit=e=>{e.preventDefault();$('url').value.trim()?enviarLink($('url').value):($('url').focus(),avisar('Primero pega el link de un video.'))}
-$('elegir').onclick=()=>$('archivo').click()
+$('elegir').onclick=()=>movil?movil.elegirArchivo():$('archivo').click()
 $('archivo').onchange=e=>{if(e.target.files[0])enviarArchivo(e.target.files[0]);e.target.value=''}
 addEventListener('dragover',e=>{e.preventDefault();$('zona').classList.add('soltar')})
 addEventListener('dragleave',e=>{if(!e.relatedTarget)$('zona').classList.remove('soltar')})
@@ -172,7 +182,7 @@ async function abrir(id,mover){
 async function pintarDetalle(){
   const caja=$('detalle'),t=trabajos.find(x=>x.id===actual)
   if(!t){
-    pintado='';caja.replaceChildren(el('p',{className:'nada',textContent:trabajos.length?'Elige una transcripción del historial.':'Aquí aparecerá el texto. También puedes arrastrar un video de tu computadora a esta página. La primera transcripción tarda más, porque se descarga el modelo.'}));return
+    pintado='';caja.replaceChildren(el('p',{className:'nada',textContent:trabajos.length?'Elige una transcripción del historial.':'Aquí aparecerá el texto. '+(movil?'También puedes usar Compartir en TikTok, Instagram o YouTube y elegir Transcriptor.':'También puedes arrastrar un video de tu computadora a esta página.')+' La primera transcripción tarda más, porque se descarga el modelo.'}));return
   }
   const clave=t.id+t.estado
   if(clave===pintado){
@@ -208,15 +218,18 @@ async function pintarDetalle(){
   const ps=completo.parrafos
   const copiar=el('button',{type:'button',className:'boton fuerte',textContent:'Copiar texto',onclick:async()=>{
     const txt=ps.map(p=>(tiempos?`[${reloj(p.inicio)}] `:'')+p.texto).join('\n\n')
-    if(navigator.clipboard)await navigator.clipboard.writeText(txt)
+    if(movil)movil.copiar(txt)
+    else if(navigator.clipboard)await navigator.clipboard.writeText(txt)
     else{const a=el('textarea',{value:txt});document.body.append(a);a.select();document.execCommand('copy');a.remove()} // entrando por IP no hay clipboard
     copiar.textContent='Copiado';setTimeout(()=>copiar.textContent='Copiar texto',1500)
   }})
   const base='/api/trabajos/'+t.id+'/descargar.'
-  const txt=el('a',{className:'boton',textContent:'Bajar TXT'}),cuerpo=el('div')
+  const bajar=(ext)=>e=>{if(movil){e.preventDefault();movil.guardar(t.id,ext,tiempos)}}
+  const txt=el('a',{className:'boton',textContent:'Bajar TXT',onclick:bajar('txt')}),cuerpo=el('div')
   const ponerTiempos=()=>{cuerpo.classList.toggle('sintiempos',!tiempos);txt.href=base+'txt'+(tiempos?'?tiempos=1':'')}
   const marca=el('input',{type:'checkbox',id:'tiempos',checked:tiempos,onchange:()=>{tiempos=marca.checked;recordar();ponerTiempos()}})
-  const acciones=el('div',{className:'acciones'},copiar,txt,el('a',{className:'boton',textContent:'Bajar SRT',href:base+'srt'}),el('label',{className:'marca'},marca,'Tiempos'))
+  const acciones=el('div',{className:'acciones'},copiar,txt,el('a',{className:'boton',textContent:'Bajar SRT',href:base+'srt',onclick:bajar('srt')}),el('label',{className:'marca'},marca,'Tiempos'))
+  if(movil)copiar.after(el('button',{type:'button',className:'boton',textContent:'Compartir',onclick:()=>movil.compartir(t.id,tiempos)}))
   if(t.url&&t.fuente.startsWith('subt'))acciones.append(el('button',{type:'button',className:'boton',textContent:'Rehacer con Whisper',title:'Escucha el audio en vez de usar los subtítulos',onclick:()=>enviarLink(t.url,{...opciones(),subtitulos:false})}))
   acciones.append(quitar)
   cuerpo.append(...ps.map(p=>{
@@ -231,6 +244,14 @@ async function ciclo(){
   try{await refrescar();if($('aviso').dataset.red){avisar();delete $('aviso').dataset.red}}
   catch(e){avisar(e.message);$('aviso').dataset.red='1'}
   setTimeout(ciclo,trabajos.some(activo)?800:4000)
+}
+if(movil){
+  $('sesion').hidden=true;$('cuentas').hidden=false
+  for(const b of $('cuentas').querySelectorAll('button'))b.onclick=()=>movil.iniciarSesion(b.dataset.sitio)
+  window.recibirLink=u=>enviarLink(u)
+  window.recibirArchivo=async()=>{
+    try{const t=await api('',{method:'POST',body:JSON.stringify({...opciones(),archivo:true})});await refrescar();await abrir(t.id,true)}catch(e){avisar(e.message)}
+  }
 }
 ciclo()
 }</script>

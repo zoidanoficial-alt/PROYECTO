@@ -15,6 +15,11 @@ La primera vez instala lo necesario. Después se abre solo en <http://localhost:
 La primera transcripción con cada nivel de precisión descarga su modelo (el equilibrado pesa
 unos 500 MB); luego ya no hace falta.
 
+## En Android
+
+La carpeta [`android/`](android/README.md) genera una APK que hace todo en el teléfono. En TikTok,
+Instagram o YouTube toca Compartir y elige Transcriptor.
+
 ## Qué hace
 
 - Si el video de YouTube tiene subtítulos en su idioma original, los usa y tarda segundos.
