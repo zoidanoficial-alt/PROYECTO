@@ -2052,3 +2052,24 @@ Basado en el informe "Días de carga y descarga en el gimnasio" (Bell y col. 202
 - **Pruebas:**
   - v80 (393 y 320 px, con el reloj fijo en sábado) pasa sin errores.
   - Regresión sin errores: v57–v79, v9, v22, v41, persist, ovf 300 y 320, y las unitarias.
+
+## 48.7 · Foto del plato (sin internet)
+- **Reconocimiento dentro del teléfono.**
+  - Usa el modelo *AIY Vision Classifier Food V1* de Google, que reconoce 2,023 platillos. Corre con *MediaPipe Tasks Vision 0.10.21* en WebAssembly. Ambos son Apache 2.0; las licencias están en `vendor/mp/LICENSE.txt`.
+  - La foto se recorta, se reduce a 384 px y se analiza en el WebView. No se sube a ningún lado ni se guarda.
+  - En Chromium tarda unos 0.2 s en cargar y 0.1 s por foto. En un teléfono real aún no está medido.
+- **117 platillos con macros**, ligados a más de 200 etiquetas del modelo. Son mexicanos y de comida rápida o internacional, por ejemplo: tacos (asada, pastor, carnitas, barbacoa), chilaquiles, enchiladas, pozole, birria, tamal, torta, hamburguesa, pizza, sushi, ramen y hot cakes.
+  - Valores aproximados por 100 g, con una porción típica. El usuario elige ½, 1, 1½, 2 o 3 porciones.
+  - Los platillos también aparecen en el buscador, en la categoría *Platillos preparados*.
+- **Pantalla:**
+  - Cámara en vivo o foto de la galería.
+  - Hasta 4 opciones con su confianza (Seguro, Probable o Quizá). Con 35 % o más se preselecciona la primera.
+  - Se ven las kcal y los macros, y "Agregar al plato" la manda a la canasta del registro.
+- **Arma tu plato:** porciones con la mano (palma = proteína, puño = carbohidrato, dos puños = verdura, pulgar = grasa). Cubre los platos de gym, que el modelo no reconoce bien porque está entrenado con platillos, no con ingredientes sueltos.
+- **Entradas:** un botón grande en Comida → Hoy y un botón de cámara junto al buscador del registro.
+- **Android:** MIME para `.mjs` y `.wasm` en `MainActivity`.
+  - El APK pasa de 12.5 MB a 35 MB por el modelo (21 MB) y el motor (9.5 MB).
+- **Pruebas:**
+  - v81 (393 y 320 px): cámara simulada, el modelo real corriendo, porción 1½ = 810 kcal, Arma tu plato, guardado, galería y botón atrás.
+  - Regresión completa sin errores.
+- **Pendiente:** precisión con fotos reales (no se pudieron descargar fotos de prueba) y velocidad en un teléfono real.
