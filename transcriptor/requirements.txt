@@ -1,5 +1,7 @@
 flask>=3.0
 faster-whisper>=1.1
+# El traductor usa ctranslate2, tokenizers y huggingface-hub, que ya vienen con faster-whisper.
 # PyAV 19 quitó una opción que faster-whisper 1.2.1 todavía usa.
 av<19
 yt-dlp[default,deno]>=2025.12.8
+pymupdf>=1.24

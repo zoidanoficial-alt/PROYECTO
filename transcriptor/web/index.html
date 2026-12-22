@@ -62,6 +62,9 @@ article h2{font-size:clamp(24px,3vw,32px);line-height:1.15;margin:0;letter-spaci
 .p p{margin:0;overflow-wrap:anywhere}
 .sintiempos .p{grid-template-columns:minmax(0,66ch)}
 .sintiempos .p>:first-child{display:none}
+.version{display:inline-flex;margin-top:16px;border:1px solid var(--linea);border-radius:6px;overflow:hidden}
+.version button{min-height:44px;padding:0 18px;border:0;background:none}
+.version button[aria-pressed=true]{background:var(--amarillo);color:var(--negro);font-weight:600}
 .barra{height:10px;border-radius:5px;background:var(--panel);overflow:hidden;margin:24px 0 10px}
 .barra i{display:block;height:100%;width:100%;background:var(--amarillo);transform-origin:left;transition:transform .4s}
 .barra.sinfin i{width:30%;animation:va 1.4s ease-in-out infinite alternate}
@@ -95,6 +98,7 @@ article h2{font-size:clamp(24px,3vw,32px);line-height:1.15;margin:0;letter-spaci
           <label id="sesion">Usar mi sesión de
             <select id="navegador"><option value="">Ninguno</option><option value="firefox">Firefox</option><option value="chrome">Chrome</option><option value="edge">Edge</option><option value="safari">Safari</option><option value="brave">Brave</option></select></label>
           <div id="cuentas" hidden>Si un video pide cuenta, entra aquí:<br><button type="button" class="enlace" data-sitio="instagram">Instagram</button> <button type="button" class="enlace" data-sitio="tiktok">TikTok</button></div>
+          <label class="marca"><input id="traducir" type="checkbox" checked>Traducir al español si el video está en otro idioma</label>
           <label class="marca"><input id="subtitulos" type="checkbox" checked>Usar los subtítulos de YouTube cuando existan (tarda segundos)</label>
         </div>
       </details>
@@ -114,10 +118,11 @@ const campos=['idioma','modelo','navegador']
 let trabajos=[],actual=null,pintado='',tiempos=guardado.tiempos??true,pedido=0
 
 for(const c of campos)if(guardado[c]!=null)$(c).value=guardado[c]
-$('subtitulos').checked=guardado.subtitulos??true
-const opciones=()=>({...Object.fromEntries(campos.map(c=>[c,$(c).value])),subtitulos:$('subtitulos').checked})
+const marcas=['traducir','subtitulos']
+for(const c of marcas)$(c).checked=guardado[c]??true
+const opciones=()=>({...Object.fromEntries(campos.map(c=>[c,$(c).value])),...Object.fromEntries(marcas.map(c=>[c,$(c).checked]))})
 const recordar=()=>localStorage.setItem('opciones',JSON.stringify({...opciones(),tiempos}))
-for(const c of [...campos,'subtitulos'])$(c).onchange=recordar
+for(const c of [...campos,...marcas])$(c).onchange=recordar
 
 const reloj=s=>{s=Math.floor(s);const h=Math.floor(s/3600),m=Math.floor(s/60)%60,d=n=>String(n).padStart(2,'0');return h?`${h}:${d(m)}:${d(s%60)}`:`${m}:${d(s%60)}`}
 const activo=t=>t.estado==='en_cola'||t.estado==='en_proceso'
@@ -129,7 +134,7 @@ const estado=t=>t.estado==='error'?'No se pudo':activo(t)?progreso(t):[new Date(
 async function api(ruta,op){
   if(movil){
     const id=ruta.slice(1),m=op?.method
-    const r=JSON.parse(m==='POST'?movil.crear(op.body):m==='DELETE'?movil.borrar(id):id?movil.ver(id):movil.listar())
+    const r=JSON.parse(ruta.endsWith('/traducir')?movil.traducir(id.split('/')[0]):m==='POST'?movil.crear(op.body):m==='DELETE'?movil.borrar(id):id?movil.ver(id):movil.listar())
     if(r.error&&!r.id)throw Error(r.error)
     return r
   }
@@ -200,8 +205,8 @@ async function pintarDetalle(){
   pintado=clave
   const datos=el('p',{className:'datos'},[t.autor,t.duracion&&reloj(t.duracion),t.fuente].filter(Boolean).join(', '))
   if(t.url)datos.append(datos.textContent?', ':'',el('a',{href:t.url,target:'_blank',rel:'noreferrer',textContent:'ver video'}))
-  const quitar=el('button',{type:'button',className:'boton borrar',textContent:activo(t)?'Cancelar':'Borrar',onclick:async()=>{
-    if(t.estado==='listo'&&!confirm('¿Borrar esta transcripción?'))return
+  const quitar=el('button',{type:'button',className:'boton borrar',textContent:activo(t)&&!t.con_texto?'Cancelar':'Borrar',onclick:async()=>{
+    if(t.con_texto&&!confirm('¿Borrar esta transcripción?'))return
     try{await api('/'+t.id,{method:'DELETE'})}catch(e){avisar(e.message);return}
     actual=null;await refrescar()
   }})
@@ -215,7 +220,8 @@ async function pintarDetalle(){
     if(t.url)ac.append(el('button',{type:'button',className:'boton fuerte',textContent:'Intentar de nuevo',onclick:()=>enviarLink(t.url)}))
     ac.append(quitar);caja.replaceChildren(...cabeza,el('p',{className:'error',textContent:t.error}),ac);return
   }
-  const ps=completo.parrafos
+  const hayEs=completo.parrafos_es?.length>0
+  let version=hayEs?'es':'original',ps
   const copiar=el('button',{type:'button',className:'boton fuerte',textContent:'Copiar texto',onclick:async()=>{
     const txt=ps.map(p=>(tiempos?`[${reloj(p.inicio)}] `:'')+p.texto).join('\n\n')
     if(movil)movil.copiar(txt)
@@ -224,20 +230,30 @@ async function pintarDetalle(){
     copiar.textContent='Copiado';setTimeout(()=>copiar.textContent='Copiar texto',1500)
   }})
   const base='/api/trabajos/'+t.id+'/descargar.'
-  const bajar=(ext)=>e=>{if(movil){e.preventDefault();movil.guardar(t.id,ext,tiempos)}}
-  const txt=el('a',{className:'boton',textContent:'Bajar TXT',onclick:bajar('txt')}),cuerpo=el('div')
-  const ponerTiempos=()=>{cuerpo.classList.toggle('sintiempos',!tiempos);txt.href=base+'txt'+(tiempos?'?tiempos=1':'')}
+  const bajar=(ext)=>e=>{if(movil){e.preventDefault();movil.guardar(t.id,ext,tiempos,version)}}
+  const txt=el('a',{className:'boton',textContent:'Bajar TXT',onclick:bajar('txt')}),pdf=el('a',{className:'boton',textContent:'Bajar PDF',onclick:bajar('pdf')}),srt=el('a',{className:'boton',textContent:'Bajar SRT',onclick:bajar('srt')}),cuerpo=el('div')
+  const ponerTiempos=()=>{cuerpo.classList.toggle('sintiempos',!tiempos);for(const [a,x] of [[pdf,'pdf'],[txt,'txt'],[srt,'srt']])a.href=base+x+'?version='+version+(tiempos?'&tiempos=1':'')}
   const marca=el('input',{type:'checkbox',id:'tiempos',checked:tiempos,onchange:()=>{tiempos=marca.checked;recordar();ponerTiempos()}})
-  const acciones=el('div',{className:'acciones'},copiar,txt,el('a',{className:'boton',textContent:'Bajar SRT',href:base+'srt',onclick:bajar('srt')}),el('label',{className:'marca'},marca,'Tiempos'))
-  if(movil)copiar.after(el('button',{type:'button',className:'boton',textContent:'Compartir',onclick:()=>movil.compartir(t.id,tiempos)}))
+  const acciones=el('div',{className:'acciones'},copiar,pdf,txt,srt,el('label',{className:'marca'},marca,'Tiempos'))
+  if(movil)copiar.after(el('button',{type:'button',className:'boton',textContent:'Compartir',onclick:()=>movil.compartir(t.id,tiempos,version)}))
   if(t.url&&t.fuente.startsWith('subt'))acciones.append(el('button',{type:'button',className:'boton',textContent:'Rehacer con Whisper',title:'Escucha el audio en vez de usar los subtítulos',onclick:()=>enviarLink(t.url,{...opciones(),subtitulos:false})}))
+  if(!hayEs&&t.idioma!=='es')acciones.append(el('button',{type:'button',className:'boton',textContent:'Traducir al español',onclick:async()=>{
+    try{await api('/'+t.id+'/traducir',{method:'POST'});await refrescar()}catch(e){avisar(e.message)}
+  }}))
   acciones.append(quitar)
-  cuerpo.append(...ps.map(p=>{
+  const verVersion=()=>{ps=version==='es'?completo.parrafos_es:completo.parrafos;ponerTiempos();cuerpo.replaceChildren(...ps.map(p=>{
     let m=el('span',{textContent:reloj(p.inicio)})
     if(esYoutube(t.url)){const u=new URL(t.url);u.searchParams.set('t',Math.floor(p.inicio)+'s');m=el('a',{href:u.href,target:'_blank',rel:'noreferrer',textContent:reloj(p.inicio)})}
     return el('div',{className:'p'},m,el('p',{textContent:p.texto}))
   }))
-  ponerTiempos();caja.replaceChildren(...cabeza,acciones,cuerpo)
+  }
+  const elegir=el('div',{className:'version',role:'group',ariaLabel:'Idioma del texto'},...[['es','Español'],['original','Original']].map(([v,n])=>{
+    const b=el('button',{type:'button',textContent:n,onclick:()=>{version=v;for(const x of elegir.children)x.setAttribute('aria-pressed',x===b);verVersion()}})
+    b.setAttribute('aria-pressed',v===version);return b
+  }))
+  verVersion()
+  const extra=[...(hayEs?[elegir]:[]),...(t.aviso?[el('p',{className:'error',textContent:t.aviso})]:[])]
+  caja.replaceChildren(...cabeza,acciones,...extra,cuerpo)
 }
 async function refrescar(){trabajos=await api('');pintarLista();await pintarDetalle()}
 async function ciclo(){

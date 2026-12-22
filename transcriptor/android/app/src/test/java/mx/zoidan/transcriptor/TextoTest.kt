@@ -19,6 +19,17 @@ class TextoTest {
         assertTrue("3\n01:01:01,000 --> 01:01:02,250\nAdiós.\n" in Texto.aSrt(seg))
     }
 
+    @Test fun repartoDeTraduccion() {
+        val s = listOf(Segmento(0.0, 1.0, "So in college,"), Segmento(1.0, 3.0, "I was major. It was hard."), Segmento(9.0, 10.0, "Bye"))
+        val g = Texto.oraciones(s)
+        assertEquals(listOf(2, 1), g.map { it.size })
+        assertEquals(listOf("So in college, I was major.", "It was hard."), Texto.partir(g[0].joinToString(" ") { it.texto }))
+        assertEquals(listOf("寒いです。", "雪。"), Texto.partir("寒いです。雪。"))
+        val r = Texto.repartir("uno dos tres cuatro cinco", g[0])
+        assertEquals("uno dos tres cuatro cinco", r.joinToString(" ") { it.texto })
+        assertEquals(3.0, Texto.repartir("solo", g[0]).last().fin, 0.0)
+    }
+
     @Test fun json3Encimado() {
         val j = JSONObject("""{"events":[{"tStartMs":0,"dDurationMs":5000,"segs":[{"utf8":"hola"},{"utf8":" mundo"}]},
             {"tStartMs":2000,"segs":[{"utf8":"\n"}]},{"tStartMs":2500,"dDurationMs":3000,"segs":[{"utf8":"qué\ntal"}]}]}""")

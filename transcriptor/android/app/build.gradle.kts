@@ -19,8 +19,8 @@ android {
         applicationId = "mx.zoidan.transcriptor"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.1"
         // -Pabi=x86_64 compila para el emulador.
         ndk { abiFilters += (findProperty("abi") as String? ?: "arm64-v8a") }
         externalNativeBuild {
@@ -60,6 +60,7 @@ tasks.named("preBuild") { dependsOn(copiarPantalla) }
 
 dependencies {
     implementation("io.github.junkfood02.youtubedl-android:library:0.18.1")
+    implementation("com.google.mlkit:translate:17.0.3")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303")
 }

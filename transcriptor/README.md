@@ -24,7 +24,9 @@ Instagram o YouTube toca Compartir y elige Transcriptor.
 
 - Si el video de YouTube tiene subtítulos en su idioma original, los usa y tarda segundos.
   Si no, o con "Rehacer con Whisper", descarga el audio y lo transcribe.
-- Exporta TXT (con o sin tiempos) y SRT.
+- Si el video está en otro idioma, lo traduce al español en tu computadora. La primera vez baja
+  el traductor (unos 640 MB). Puedes ver y guardar la versión en español o la original.
+- Guarda en PDF, TXT y SRT.
 - Puedes mandar varios videos: se procesan en fila.
 - El historial se guarda en la carpeta `datos/`, solo en tu computadora.
 
@@ -41,4 +43,5 @@ Instagram o YouTube toca Compartir y elige Transcriptor.
 - `./iniciar.sh --red` (o `iniciar.bat --red`) permite entrar desde otro aparato en tu WiFi con
   `http://IP-de-tu-computadora:8765`. No tiene contraseña: úsalo solo en tu red.
 - `TRANSCRIPTOR_DISPOSITIVO=cuda` usa una tarjeta NVIDIA, si tienes CUDA instalado.
+- El traductor es NLLB-200, de Meta, con licencia solo para uso no comercial.
 - Pruebas: `pip install pytest && python -m pytest tests`

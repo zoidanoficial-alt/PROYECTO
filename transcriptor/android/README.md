@@ -1,7 +1,8 @@
 # Transcriptor para Android
 
 La misma pantalla que la versión de computadora (`../web/index.html`), pero todo corre en el
-teléfono: `yt-dlp` baja el audio y whisper.cpp lo transcribe. No necesita la computadora encendida.
+teléfono: `yt-dlp` baja el audio y whisper.cpp lo transcribe. ML Kit lo traduce al
+español, también sin conexión tras bajar cada idioma. No necesita la computadora encendida.
 Requiere Android 8 o más nuevo y procesador de 64 bits.
 
 ## Compilar

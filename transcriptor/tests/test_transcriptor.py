@@ -10,6 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import app as servidor  # noqa: E402
 import motor  # noqa: E402
 import texto  # noqa: E402
+import traductor  # noqa: E402
 
 SEG = [
     {"inicio": 0, "fin": 1.5, "texto": "Hola a todos."},
@@ -131,3 +132,81 @@ def test_rechaza_otras_paginas(app):
     r = c.post("/api/trabajos", json={"url": "https://a.com/v"}, headers={"Origin": "https://malo.com"})
     assert r.status_code == 403
     assert c.post("/api/trabajos", json={"url": "hola"}).status_code == 400
+
+
+def test_traduccion_conserva_tiempos_y_texto():
+    segs = [
+        {"inicio": 0, "fin": 1, "texto": "So in college,"},
+        {"inicio": 1, "fin": 3, "texto": "I was a government major. It was hard."},
+        {"inicio": 9, "fin": 10, "texto": "Bye"},
+    ]
+    pedidas = []
+
+    def falso(frases, codigo):
+        pedidas.extend(frases)
+        assert codigo == "eng_Latn"
+        return ["uno dos tres cuatro cinco seis"] * len(frases)
+
+    r = traductor.traducir(segs, "en", lambda *a: None, lambda: None, falso)
+    assert pedidas == ["So in college, I was a government major.", "It was hard.", "Bye"]
+    assert [s["inicio"] for s in r] == [0, 1, 9]
+    assert len(" ".join(s["texto"] for s in r).split()) == 18
+
+
+def test_repartir_con_menos_palabras_que_segmentos():
+    g = [{"inicio": i, "fin": i + 1, "texto": "abc"} for i in range(5)]
+    r = texto.repartir("solo dos", g)
+    assert " ".join(s["texto"] for s in r) == "solo dos" and r[-1]["fin"] == 5
+
+
+def test_traducir_flujo_pdf_y_fallo_conserva_original(app, tmp_path, monkeypatch):
+    monkeypatch.setattr(motor, "procesar_link", lambda *a: (SEG, "en", "x"))
+
+    def falla(*a):
+        raise traductor.SinTraduccion("sin internet")
+
+    monkeypatch.setattr(traductor, "traducir", falla)
+    c = app.test_client()
+    id_ = c.post("/api/trabajos", json={"url": "https://a.com/v", "traducir": True}).json["id"]
+    t = esperar(c, id_)
+    assert t["estado"] == "listo" and t["aviso"] == "sin internet" and t["parrafos"] and not t["parrafos_es"]
+
+    es = [{"inicio": 0, "fin": 1, "texto": "Traducción añadida"}]
+    monkeypatch.setattr(traductor, "traducir", lambda *a: es)
+    assert c.post(f"/api/trabajos/{id_}/traducir").status_code == 200
+    t = esperar(c, id_)
+    assert t["aviso"] is None and t["parrafos_es"][0]["texto"] == "Traducción añadida"
+    d = f"/api/trabajos/{id_}/descargar"
+    assert "añadida" in c.get(d + ".txt?version=es").text and "Hola" in c.get(d + ".txt").text
+
+    assert "%28espa%C3%B1ol%29.srt" in c.get(d + ".srt?version=es").headers["Content-Disposition"]
+
+    import pymupdf
+
+    def leer(q):
+        r = c.get(d + ".pdf" + q)
+        assert r.mimetype == "application/pdf"
+        return "".join(p.get_text() for p in pymupdf.open(stream=r.data, filetype="pdf"))
+
+    assert "Traducción añadida" in leer("?version=es") and "Adiós" in leer("?tiempos=1")
+    assert "traduccion" in json.loads((tmp_path / f"{id_}.json").read_text("utf-8"))
+
+
+def test_espanol_no_se_traduce(app, monkeypatch):
+    monkeypatch.setattr(motor, "procesar_link", lambda *a: (SEG, "es", "x"))
+    monkeypatch.setattr(traductor, "traducir", lambda *a: 1 / 0)
+    c = app.test_client()
+    id_ = c.post("/api/trabajos", json={"url": "https://a.com/v", "traducir": True}).json["id"]
+    assert not esperar(c, id_).get("aviso")
+
+
+@pytest.mark.parametrize("cuantos", [1, 60, 700])
+def test_pdf_largo_trae_todo(cuantos):
+    import pymupdf
+
+    import pdf
+
+    segs = [{"inicio": i * 8, "fin": i * 8 + 5, "texto": f"N{i}x " + "palabra añadida " * 12} for i in range(cuantos)]
+    doc = pymupdf.open(stream=pdf.crear("Título <b>", ["x"], segs, True), filetype="pdf")
+    t = "".join(p.get_text() for p in doc)
+    assert all(f"N{i}x" in t for i in range(cuantos)) and "Título <b>" in t

@@ -29,7 +29,7 @@ class MainActivity : Activity() {
     private var cargada = false
     private val porEjecutar = mutableListOf<String>()
     @Volatile private var clip: Uri? = null
-    private var porGuardar = ""
+    private var porGuardar: ByteArray? = null
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(estado: Bundle?) {
@@ -113,7 +113,8 @@ class MainActivity : Activity() {
         if (codigo == ELEGIR) usarClip(uri)
         if (codigo == GUARDAR) {
             val mensaje = try {
-                contentResolver.openOutputStream(uri, "wt")!!.use { it.write(porGuardar.toByteArray()) }
+                val contenido = porGuardar!! // null si Android reinició la app con el selector abierto
+                contentResolver.openOutputStream(uri, "wt")!!.use { it.write(contenido) }
                 "Guardado"
             } catch (e: Exception) {
                 "No se pudo guardar"
@@ -139,7 +140,8 @@ class MainActivity : Activity() {
         @JavascriptInterface
         fun ver(id: String): String {
             val t = Motor.ver(id) ?: return error("Esa transcripción ya no existe.")
-            return t.resumen().put("parrafos", Trabajo.lista(Texto.parrafos(t.segmentos))).toString()
+            return t.resumen().put("parrafos", Trabajo.lista(Texto.parrafos(t.segmentos)))
+                .put("parrafos_es", Trabajo.lista(Texto.parrafos(t.traduccion))).toString()
         }
 
         @JavascriptInterface
@@ -161,6 +163,18 @@ class MainActivity : Activity() {
         }
 
         @JavascriptInterface
+        fun traducir(id: String): String {
+            val t = Motor.ver(id) ?: return error("Esa transcripción ya no existe.")
+            if (t.estado != "listo") return error("Espera a que termine la transcripción.")
+            Motor.traducir(t)
+            return t.resumen().toString()
+        }
+
+        private fun enEspanol(t: Trabajo, version: String) = version == "es" && t.traduccion.isNotEmpty()
+
+        private fun elegidos(t: Trabajo, version: String) = if (enEspanol(t, version)) t.traduccion else t.segmentos
+
+        @JavascriptInterface
         fun borrar(id: String): String { Motor.borrar(id); return "{}" }
 
         @JavascriptInterface
@@ -173,23 +187,35 @@ class MainActivity : Activity() {
         }
 
         @JavascriptInterface
-        fun guardar(id: String, ext: String, tiempos: Boolean) = runOnUiThread {
+        fun guardar(id: String, ext: String, tiempos: Boolean, version: String) = runOnUiThread {
             val t = Motor.ver(id) ?: return@runOnUiThread
-            porGuardar = if (ext == "srt") Texto.aSrt(t.segmentos) else Texto.aTxt(t.segmentos, tiempos)
-            val nombre = t.titulo.replace(Regex("[^\\p{L}\\p{N} ._-]+"), "").trim(' ', '.').take(80).ifEmpty { "transcripcion" }
+            val segmentos = elegidos(t, version)
+            val es = enEspanol(t, version)
+            porGuardar = when (ext) {
+                "pdf" -> {
+                    val detalle = listOfNotNull(
+                        t.autor.ifEmpty { null }, t.duracion?.let { Texto.reloj(it) }, if (es) "Traducido al español" else null,
+                    ).joinToString(", ")
+                    Pdf.crear(t.titulo, listOfNotNull(detalle.ifEmpty { null }, t.url).joinToString("\n"), segmentos, tiempos)
+                }
+                "srt" -> Texto.aSrt(segmentos).toByteArray()
+                else -> Texto.aTxt(segmentos, tiempos).toByteArray()
+            }
+            val nombre = t.titulo.replace(Regex("[^\\p{L}\\p{N} ._-]+"), "").trim(' ', '.').take(80).ifEmpty { "transcripcion" } +
+                if (es) " (español)" else ""
             abrir(
                 Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
-                    .setType(if (ext == "srt") "application/x-subrip" else "text/plain")
+                    .setType(mapOf("srt" to "application/x-subrip", "pdf" to "application/pdf")[ext] ?: "text/plain")
                     .putExtra(Intent.EXTRA_TITLE, "$nombre.$ext"),
                 GUARDAR,
             )
         }
 
         @JavascriptInterface
-        fun compartir(id: String, tiempos: Boolean) = runOnUiThread {
+        fun compartir(id: String, tiempos: Boolean, version: String) = runOnUiThread {
             val t = Motor.ver(id) ?: return@runOnUiThread
             // Un Intent no aguanta más de ~1 MB; para transcripciones enormes está "Bajar TXT".
-            val texto = Texto.aTxt(t.segmentos, tiempos)
+            val texto = Texto.aTxt(elegidos(t, version), tiempos)
             if (texto.length > 200_000) {
                 Toast.makeText(this@MainActivity, "Es muy largo para compartir: usa Bajar TXT", Toast.LENGTH_LONG).show()
                 return@runOnUiThread

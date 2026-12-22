@@ -1,5 +1,7 @@
 """Convierte segmentos {inicio, fin, texto} en párrafos, TXT y SRT."""
 
+import re
+
 PAUSA_LARGA = 2.0  # segundos de silencio que separan párrafos
 PARRAFO_LARGO = 450  # a partir de aquí se corta en el siguiente fin de frase
 PARRAFO_MAXIMO = 800  # se corta aunque no haya puntuación (subtítulos automáticos)
@@ -67,3 +69,40 @@ def de_json3(datos):
             {"inicio": inicio, "fin": inicio + e.get("dDurationMs", 0) / 1000, "texto": texto}
         )
     return segmentos
+
+
+def oraciones(segmentos):
+    """Agrupa segmentos hasta completar una oración: así se traduce con sentido, no a pedazos."""
+    grupos = []
+    for s in segmentos:
+        g = grupos[-1] if grupos else None
+        if (
+            g is None
+            or g[-1]["texto"][-1] in ".?!…。？！"
+            or s["inicio"] - g[-1]["fin"] >= PAUSA_LARGA
+            or sum(len(x["texto"]) for x in g) >= 200
+        ):
+            grupos.append([s])
+        else:
+            g.append(s)
+    return grupos
+
+
+def partir(t):
+    return [p for p in re.split(r"(?<=[.?!…])\s+|(?<=[。？！])", t) if p.strip()]
+
+
+def repartir(traducido, grupo):
+    """Reparte la traducción entre los tiempos del grupo, en proporción a su largo original."""
+    palabras = traducido.split()
+    total = sum(len(s["texto"]) for s in grupo)
+    salida, llevan, usadas = [], 0, 0
+    for s in grupo:
+        llevan += len(s["texto"])
+        hasta = round(len(palabras) * llevan / total)
+        if hasta > usadas:
+            salida.append({"inicio": s["inicio"], "fin": s["fin"], "texto": " ".join(palabras[usadas:hasta])})
+            usadas = hasta
+        elif salida:
+            salida[-1]["fin"] = s["fin"]
+    return salida

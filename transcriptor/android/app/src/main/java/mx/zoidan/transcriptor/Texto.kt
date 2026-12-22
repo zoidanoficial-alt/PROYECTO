@@ -22,6 +22,41 @@ object Texto {
         return salida
     }
 
+    /** Agrupa segmentos hasta completar una oración: así se traduce con sentido, no a pedazos. */
+    fun oraciones(segmentos: List<Segmento>): List<List<Segmento>> {
+        val grupos = mutableListOf<MutableList<Segmento>>()
+        for (s in segmentos) {
+            val g = grupos.lastOrNull()
+            if (g == null || g.last().texto.last() in ".?!…。？！" || s.inicio - g.last().fin >= 2 ||
+                g.sumOf { it.texto.length } >= 200
+            ) grupos += mutableListOf(s)
+            else g += s
+        }
+        return grupos
+    }
+
+    fun partir(t: String) = t.split(Regex("(?<=[.?!…])\\s+|(?<=[。？！])")).filter { it.isNotBlank() }
+
+    /** Reparte la traducción entre los tiempos del grupo, en proporción a su largo original. */
+    fun repartir(traducido: String, grupo: List<Segmento>): List<Segmento> {
+        val palabras = traducido.split(Regex("\\s+")).filter { it.isNotEmpty() }
+        val total = grupo.sumOf { it.texto.length }
+        val salida = mutableListOf<Segmento>()
+        var llevan = 0
+        var usadas = 0
+        for (s in grupo) {
+            llevan += s.texto.length
+            val hasta = Math.round(palabras.size * llevan.toDouble() / total).toInt()
+            if (hasta > usadas) {
+                salida += s.copy(texto = palabras.subList(usadas, hasta).joinToString(" "))
+                usadas = hasta
+            } else if (salida.isNotEmpty()) {
+                salida[salida.lastIndex] = salida.last().copy(fin = s.fin)
+            }
+        }
+        return salida
+    }
+
     fun reloj(segundos: Double): String {
         val s = segundos.toInt()
         return if (s >= 3600) "%d:%02d:%02d".format(Locale.ROOT, s / 3600, s / 60 % 60, s % 60)

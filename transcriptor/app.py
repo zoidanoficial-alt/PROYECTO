@@ -11,16 +11,18 @@ import traceback
 import uuid
 import webbrowser
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import quote, urlsplit
 
 from flask import Flask, Response, abort, jsonify, request, send_from_directory
 
 import motor
+import pdf
 import texto
+import traductor
 
 AQUI = Path(__file__).resolve().parent
 DATOS = AQUI / "datos"
-INTERNOS = ("segmentos", "opciones", "archivo", "cancelar")
+INTERNOS = ("segmentos", "traduccion", "opciones", "archivo", "cancelar")
 
 
 class Trabajos:
@@ -66,6 +68,31 @@ class Trabajos:
         if t["estado"] == "en_cola":
             self._borrar_subida(t)
 
+    def traducir(self, t):
+        t["opciones"] = {**t.get("opciones", {}), "traducir": True}
+        t.update(estado="en_cola", paso="En espera", avance=None, aviso=None, archivo=None)
+        self.cola.put(t["id"])
+
+    @staticmethod
+    def _traducir(t, avisar, revisar):
+        t["aviso"] = None
+        try:
+            t["traduccion"] = traductor.traducir(t["segmentos"], t["idioma"], avisar, revisar)
+        except traductor.SinTraduccion as e:
+            t["aviso"] = str(e)
+        except motor.Cancelado:
+            raise
+        except Exception:
+            traceback.print_exc()
+            t["aviso"] = "Falló la traducción. Te dejo el texto original."
+
+    def _guardar(self, t):
+        fuera = ("archivo", "cancelar", "paso", "avance")
+        guardar = {k: v for k, v in list(t.items()) if k not in fuera} | {"estado": "listo"}
+        (self.carpeta / f"{t['id']}.json").write_text(
+            json.dumps(guardar, ensure_ascii=False), encoding="utf-8"
+        )
+
     @staticmethod
     def _borrar_subida(t):
         if t.get("archivo"):
@@ -87,17 +114,17 @@ class Trabajos:
 
         t["estado"] = "en_proceso"
         try:
-            if t["archivo"]:
-                resultado = motor.transcribir(t["archivo"], t, avisar, revisar)
-            else:
-                resultado = motor.procesar_link(t, avisar, revisar)
-            t["segmentos"], t["idioma"], t["fuente"] = resultado
-            revisar()
-            guardar = {k: v for k, v in t.items() if k not in ("archivo", "cancelar", "paso", "avance")}
-            guardar["estado"] = "listo"
-            (self.carpeta / f"{t['id']}.json").write_text(
-                json.dumps(guardar, ensure_ascii=False), encoding="utf-8"
-            )
+            if not t.get("segmentos"):
+                if t["archivo"]:
+                    resultado = motor.transcribir(t["archivo"], t, avisar, revisar)
+                else:
+                    resultado = motor.procesar_link(t, avisar, revisar)
+                t["segmentos"], t["idioma"], t["fuente"] = resultado
+                revisar()
+                self._guardar(t)  # antes de traducir: si se cierra la app, no se pierde
+            if t["opciones"].get("traducir") and t["idioma"] != "es":
+                self._traducir(t, avisar, revisar)
+                self._guardar(t)
             t["estado"] = "listo"
             if t.get("cancelar"):  # se borró justo mientras se guardaba
                 (self.carpeta / f"{t['id']}.json").unlink(missing_ok=True)
@@ -121,6 +148,7 @@ def leer_opciones(d):
         "idioma": una_de("idioma", motor.IDIOMAS),
         "navegador": una_de("navegador", motor.NAVEGADORES),
         "subtitulos": d.get("subtitulos") in (True, "true"),
+        "traducir": d.get("traducir") in (True, "true"),
     }
 
 
@@ -164,7 +192,8 @@ def crear_app(carpeta=DATOS):
         return trabajos.todos.get(id_) or abort(404)
 
     def resumen(t):
-        return {k: v for k, v in list(t.items()) if k not in INTERNOS}
+        r = {k: v for k, v in list(t.items()) if k not in INTERNOS}
+        return r | {"con_texto": bool(t.get("segmentos"))}
 
     @app.get("/")
     def inicio():
@@ -198,7 +227,18 @@ def crear_app(carpeta=DATOS):
     @app.get("/api/trabajos/<id_>")
     def ver(id_):
         t = buscar(id_)
-        return jsonify(resumen(t) | {"parrafos": texto.parrafos(t.get("segmentos") or [])})
+        return jsonify(resumen(t) | {
+            "parrafos": texto.parrafos(t.get("segmentos") or []),
+            "parrafos_es": texto.parrafos(t.get("traduccion") or []),
+        })
+
+    @app.post("/api/trabajos/<id_>/traducir")
+    def traducir(id_):
+        t = buscar(id_)
+        if t["estado"] != "listo":
+            return jsonify(error="Espera a que termine la transcripción."), 409
+        trabajos.traducir(t)
+        return jsonify(resumen(t))
 
     @app.delete("/api/trabajos/<id_>")
     def borrar(id_):
@@ -209,15 +249,26 @@ def crear_app(carpeta=DATOS):
     @app.get("/api/trabajos/<id_>/descargar.<ext>")
     def descargar(id_, ext):
         t = buscar(id_)
-        if t["estado"] != "listo" or ext not in ("txt", "srt"):
+        if t["estado"] != "listo" or ext not in ("txt", "srt", "pdf"):
             abort(404)
+        en_espanol = request.args.get("version") == "es" and bool(t.get("traduccion"))
+        segmentos = t["traduccion"] if en_espanol else t["segmentos"]
+        tiempos = request.args.get("tiempos") == "1"
+        tipo = "text/plain"
         if ext == "srt":
-            cuerpo = texto.a_srt(t["segmentos"])
+            cuerpo = texto.a_srt(segmentos)
+        elif ext == "txt":
+            cuerpo = texto.a_txt(segmentos, tiempos)
         else:
-            cuerpo = texto.a_txt(t["segmentos"], tiempos=request.args.get("tiempos") == "1")
+            detalle = [t.get("autor"), texto.reloj(t["duracion"]) if t.get("duracion") else None,
+                       "Traducido al español" if en_espanol else None]
+            datos = [", ".join(d for d in detalle if d), t.get("url")]
+            cuerpo, tipo = pdf.crear(t["titulo"], datos, segmentos, tiempos), "application/pdf"
         nombre = re.sub(r"[^\w .-]+", "", t["titulo"]).strip(" .")[:80] or "transcripcion"
-        r = Response(cuerpo, mimetype="text/plain")
-        r.headers.set("Content-Disposition", "attachment", filename=f"{nombre}.{ext}")
+        if en_espanol:
+            nombre += " (español)"
+        r = Response(cuerpo, mimetype=tipo)
+        r.headers["Content-Disposition"] = f"attachment; filename*=UTF-8''{quote(f'{nombre}.{ext}')}"
         return r
 
     return app

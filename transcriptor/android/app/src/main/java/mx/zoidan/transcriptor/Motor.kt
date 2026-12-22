@@ -34,6 +34,8 @@ class Trabajo(val id: String, val creado: Double, val url: String?, @Volatile va
     @Volatile var error: String? = null
     @Volatile var cancelar = false
     @Volatile var segmentos = emptyList<Segmento>()
+    @Volatile var traduccion = emptyList<Segmento>()
+    @Volatile var aviso: String? = null
     var opciones = JSONObject()
     var archivo: ParcelFileDescriptor? = null
 
@@ -41,6 +43,7 @@ class Trabajo(val id: String, val creado: Double, val url: String?, @Volatile va
         .put("id", id).put("creado", creado).put("url", url).put("titulo", titulo).put("estado", estado)
         .put("paso", paso).put("avance", avance?.toDouble()).put("autor", autor).put("duracion", duracion)
         .put("fuente", fuente).put("idioma", idioma).put("error", error)
+        .put("aviso", aviso).put("con_texto", segmentos.isNotEmpty())
 
     companion object {
         fun lista(s: List<Segmento>) = JSONArray(s.map {
@@ -54,9 +57,13 @@ class Trabajo(val id: String, val creado: Double, val url: String?, @Volatile va
                 duracion = if (j.isNull("duracion")) null else j.getDouble("duracion")
                 fuente = j.texto("fuente") ?: ""
                 idioma = j.texto("idioma")
-                segmentos = j.getJSONArray("segmentos").objetos()
-                    .map { Segmento(it.getDouble("inicio"), it.getDouble("fin"), it.getString("texto")) }
+                aviso = j.texto("aviso")
+                segmentos = segmentos(j.getJSONArray("segmentos"))
+                traduccion = segmentos(j.optJSONArray("traduccion"))
             }
+
+        private fun segmentos(a: JSONArray?) = a.objetos()
+            .map { Segmento(it.getDouble("inicio"), it.getDouble("fin"), it.getString("texto")) }
     }
 }
 
@@ -110,6 +117,35 @@ object Motor {
         return t
     }
 
+    fun traducir(t: Trabajo) {
+        t.opciones.put("traducir", true)
+        t.aviso = null
+        t.paso = "En espera"
+        t.avance = null
+        t.estado = "en_cola"
+        cola.put(t)
+        Servicio.encender(app)
+    }
+
+    private fun guardar(t: Trabajo) {
+        val j = t.resumen().put("estado", "listo").put("segmentos", Trabajo.lista(t.segmentos))
+            .put("traduccion", Trabajo.lista(t.traduccion))
+        File(datos, "${t.id}.json").writeText(j.toString())
+    }
+
+    private fun alEspanol(t: Trabajo) {
+        try {
+            t.traduccion = Traductor.traducir(t.segmentos, t.idioma) { paso, avance -> avisar(t, paso, avance) }
+        } catch (e: Cancelado) {
+            throw e
+        } catch (e: SinTraduccion) {
+            t.aviso = e.message
+        } catch (e: Exception) {
+            Log.e("Transcriptor", "Traducción", e)
+            t.aviso = "Falló la traducción. Te dejo el texto original."
+        }
+    }
+
     fun borrar(id: String) {
         val t = trabajos.remove(id) ?: return
         t.cancelar = true
@@ -126,12 +162,17 @@ object Motor {
             Whisper.cancelar(false)
             t.estado = "en_proceso"
             revisar(t)
-            val fd = t.archivo
-            if (fd != null) transcribir(t, carpeta) { it.setDataSource(fd.fileDescriptor) }
-            else procesarLink(t, carpeta)
-            revisar(t)
-            val j = t.resumen().put("segmentos", Trabajo.lista(t.segmentos)).put("estado", "listo")
-            File(datos, "${t.id}.json").writeText(j.toString())
+            if (t.segmentos.isEmpty()) {
+                val fd = t.archivo
+                if (fd != null) transcribir(t, carpeta) { it.setDataSource(fd.fileDescriptor) }
+                else procesarLink(t, carpeta)
+                revisar(t)
+                guardar(t) // antes de traducir: si se cierra la app, no se pierde
+            }
+            if (t.opciones.optBoolean("traducir") && t.idioma != "es") {
+                alEspanol(t)
+                guardar(t)
+            }
             t.estado = "listo"
             if (t.cancelar) File(datos, "${t.id}.json").delete()
         } catch (e: Throwable) {
