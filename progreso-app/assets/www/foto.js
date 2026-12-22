@@ -256,6 +256,6 @@ window.addEventListener('load', () => {
     return r;
   };
   // Comida: botón grande arriba
-  const ht = nuHoyTop; nuHoyTop = function () { const h = ht.apply(this, arguments); return nOn() ? `<button class="ph-cta" id="ph-cta">${ico('camera', 22)}<span><b>Foto del plato</b><small>Tómale foto y FIERRO calcula · sin internet</small></span>${ico('chevron-right', 16)}</button>` + h : h; };
+  const ht = nuHoyTop; nuHoyTop = function () { const h = ht.apply(this, arguments); return `<button class="ph-cta" id="ph-cta">${ico('camera', 22)}<span><b>Foto del plato</b><small>Tómale foto y FIERRO calcula · sin internet</small></span>${ico('chevron-right', 16)}</button>` + h; };
   const bt = nuBindTop; nuBindTop = function (v) { bt.apply(this, arguments); const c = $('#ph-cta', v); if (c) c.onclick = () => { FL = { date: todayStr(), slot: slotNow(), q: '', list: 'rec', basket: [], sel: null }; openPlatePhoto(); }; };
 });

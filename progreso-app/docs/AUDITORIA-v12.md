@@ -2073,3 +2073,15 @@ Basado en el informe "Días de carga y descarga en el gimnasio" (Bell y col. 202
   - v81 (393 y 320 px): cámara simulada, el modelo real corriendo, porción 1½ = 810 kcal, Arma tu plato, guardado, galería y botón atrás.
   - Regresión completa sin errores.
 - **Pendiente:** precisión con fotos reales (no se pudieron descargar fotos de prueba) y velocidad en un teléfono real.
+
+## 48.8 · Versión HTML y arreglos
+- **Versión HTML:** `python3 tools/html.py` arma `dist/FIERRO-<versión>.html` (≈ 44 MB), un solo archivo con todo adentro: fotos, fuente, lector de códigos, PDF, eventos y modelo de comida.
+  - Se abre con doble clic, sin internet ni servidor. Los datos se quedan en ese navegador y se pasan con Perfil → Exportar / Importar.
+  - Si el navegador no deja guardar, avisa arriba.
+  - No tiene lo que depende de Android: reloj, Health Connect, recordatorios y respaldo automático en la nube.
+  - Lleva `personal/` (logotipos) igual que el APK: no publicarla. Nunca incluye `personal/ex`.
+- **Arreglos en Tu semana (48.6):**
+  - Con una rutina predefinida ponía Descanso aunque Hoy mandara entrenar. Ahora sigue el ciclo de la rutina (`swPlanned`).
+  - "Empezar" en el detalle del día no hacía nada si el Coach cambiaba la rutina al abrir Entrenar.
+- **Arreglo en Foto del plato (48.7):** el botón de Comida solo salía con una estrategia nutricional elegida. Ahora sale siempre.
+- **Pruebas:** `html.mjs` (1280 y 393 px, `file://` sin red), v80 y v81 ampliadas, y regresión completa sin errores.

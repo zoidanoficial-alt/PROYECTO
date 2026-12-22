@@ -12,8 +12,7 @@ await page.fill('#ob-name', 'Dan'); for (let k = 0; k < 6; k++) await page.click
 await page.click('[data-ch="level|avanzado"]'); await page.click('#ob-next'); await page.waitForTimeout(900);
 for (let i = 0; i < 4; i++) { const g = await page.$('#gd-next'); if (g && await g.isVisible()) await g.click(); }
 await page.evaluate(() => { try { closeModal(true); } catch (e) {} }); await clean();
-await page.evaluate(() => { const s = nState(); if (!nOn()) { s.mode = 'volumen'; s.on = true; } saveData(); });
-const on = await page.evaluate(() => nOn()); if (!on) await page.evaluate(() => { try { nSetMode && nSetMode('volumen'); } catch (e) {} });
+if (await page.evaluate(() => nOn())) fail('la prueba es con usuario nuevo, sin estrategia');
 
 /* Platillos en la base de alimentos y en el buscador */
 const nd = await page.evaluate(() => [PL_DISH.length, nfSearch('chilaquiles').map(f => f[0]).slice(0, 2), Object.keys(PL_LAB).length]);

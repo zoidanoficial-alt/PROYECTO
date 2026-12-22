@@ -13,6 +13,22 @@ await page.click('[data-ch="level|avanzado"]'); await page.click('#ob-next'); aw
 for (let i = 0; i < 4; i++) { const g = await page.$('#gd-next'); if (g && await g.isVisible()) await g.click(); }
 await page.evaluate(() => { try { closeModal(true); } catch (e) {} }); await clean();
 
+/* 48.8 · Rutina predefinida: la tira dice lo mismo que Hoy, y sigue el ciclo */
+const pre = await page.evaluate(() => {
+  const o = {}, W0 = () => swWeek().slice(5).map(x => x.kind + ':' + x.label), run = id => { const n = Date.now(); DB.sessions.push({ id: 'tmp', routine: 'pro', dayId: id, dayName: 'x', date: todayStr(), start: n - 9e5, end: n, extra: [], swaps: {} }); };
+  DB.profile.routine = 'pro'; const D = ROUTINES.pro.days, L = d => d.rest ? 'Descanso' : swWorkoutLabel(d).label;
+  o.a = W0(); o.ea = [L(D[0]), L(D[1])]; o.nd = nextDay('pro').id === D[0].id;
+  run(D[0].id); DB.lifts.push({ id: 'tl', ex: D[0].ex[0][0], w: 20, r: 10, sid: 'tmp', date: todayStr(), t: Date.now() }); o.b = W0(); o.eb = L(D[1]);
+  DB.sessions = DB.sessions.filter(s => s.id !== 'tmp'); DB.lifts = DB.lifts.filter(l => l.id !== 'tl'); openSwDay(todayStr()); o.go = !!document.querySelector('#sw-go');
+  if (o.go) { document.querySelector('#sw-go').click(); const s = activeSession(); o.st = s && [s.routine, s.dayId === D[0].id]; if (s) { DB.sessions = DB.sessions.filter(x => x !== s); DB.active = null; } }
+  Object.keys(ROUTINES).forEach(k => { DB.profile.routine = k; if (swWeek().length !== 7) o.bad = k; }); saveData(); return o;
+});
+console.log('predefinida', JSON.stringify(pre));
+if (!pre.a[0].endsWith(':' + pre.ea[0]) || !pre.a[1].endsWith(':' + pre.ea[1])) fail('predefinida: la tira no sigue la rutina');
+if (!pre.b[0].startsWith('gym:') || !pre.b[1].endsWith(':' + pre.eb)) fail('predefinida: tras entrenar, mañana no es el siguiente');
+if (!pre.go || !pre.st || pre.st[0] !== 'pro' || !pre.st[1] || pre.bad) fail('predefinida: Empezar no abre el día correcto');
+await clean();
+
 await page.evaluate(() => {
   aiApply({ goal: 'masa', days: 4, min: 60, level: 'intermedio' });
   const wk = weekKey(todayStr()), day = k => addDays(wk, k);

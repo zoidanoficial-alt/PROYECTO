@@ -30,6 +30,7 @@ function swMuscles(counts) {
 }
 /** Nombre de un entreno planeado por sus ejercicios. */
 function swWorkoutLabel(w) {
+  if (w.hyrox) return { label: 'HYROX', code: 'H' };
   const c = {}; (w.ex || []).forEach(e => { const g = exInfo(e[0]).g; c[g] = (c[g] || 0) + Number(e[1] || 1); });
   return swMuscles(c) || { label: w.name, code: '•' };
 }
@@ -61,11 +62,22 @@ function swDay(date) {
   });
   return out;
 }
+/** 48.8 · Entreno planeado de hoy o de un día que viene. Personalizada: por día de la semana. Predefinida: es un
+ *  ciclo, así que hoy toca nextDay() (lo mismo que dice Hoy) y los demás días siguen la secuencia. */
+function swPlanned(k, today) {
+  const key = DB.profile.routine;
+  if (key === 'custom') return workoutById((DB.plan || [])[k]) || null;
+  const nd = nextDay(key), D = getRoutine(key).days; if (!nd || k < today) return null;
+  const doneToday = DB.sessions.some(s => s.routine === key && s.end && s.date === todayStr());
+  if (doneToday && k === today) return null;
+  const d = D[(D.indexOf(nd) + k - today - (doneToday ? 1 : 0)) % D.length];
+  return d.rest ? null : { name: d.name.split('·').pop().trim(), ex: d.ex || [], dayId: d.id, hyrox: d.hyrox };
+}
 /** Los 7 días de esta semana con lo hecho, el plan o descanso. */
 function swWeek() {
-  const t = todayStr(), wk = weekKey(t), custom = DB.profile.routine === 'custom';
+  const t = todayStr(), wk = weekKey(t), ti = weekdayIdx(t);
   return SW_AB.map((ab, k) => {
-    const d = addDays(wk, k), did = swDay(d), w = custom ? workoutById((DB.plan || [])[k]) : null, pl = w ? swWorkoutLabel(w) : null;
+    const d = addDays(wk, k), did = swDay(d), w = swPlanned(k, ti), pl = w ? swWorkoutLabel(w) : null;
     const base = { k, d, ab, today: d === t, future: d > t, plan: pl, w };
     if (did.length) {
       const g = did.find(x => x.k === 'gym') || did[0];
@@ -92,7 +104,7 @@ function openSwDay(date) {
   openModal(`<div class="hx-eyebrow">TU SEMANA</div><h3 style="margin:2px 0 8px">${WEEKDAYS[(new Date(date + 'T12:00:00').getDay() + 6) % 7]} ${esc(longDate(date))}</h3>${body}${pl}
     ${date === t && !did.length && x.plan ? '<button class="block" id="sw-go">Empezar ' + esc(x.plan.label.toLowerCase()) + '</button>' : ''}
     <button class="ghost block" id="sw-x">← Volver</button>`, m => {
-    const g = $('#sw-go', m); if (g) g.onclick = () => { closeModal(true); showTab('train'); startSession('custom', null, x.w.id); renderTrain(); window.scrollTo(0, 0); };
+    const g = $('#sw-go', m); if (g) g.onclick = () => { closeModal(true); if (x.w.dayId) startSession(DB.profile.routine, x.w.dayId); else startSession('custom', null, x.w.id); showTab('train'); window.scrollTo(0, 0); };
     $('#sw-x', m).onclick = () => closeModal();
   });
 }
