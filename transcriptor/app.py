@@ -3,6 +3,7 @@
 import argparse
 import ipaddress
 import json
+import logging
 import queue
 import re
 import threading
@@ -13,7 +14,7 @@ import webbrowser
 from pathlib import Path
 from urllib.parse import quote, urlsplit
 
-from flask import Flask, Response, abort, jsonify, request, send_from_directory
+from flask import Flask, Response, abort, cli, jsonify, request, send_from_directory
 
 import motor
 import pdf
@@ -287,6 +288,9 @@ def main():
         print("  Modo red: cualquiera en tu WiFi puede entrar con la IP de esta computadora.\n")
     if not a.sin_navegador:
         threading.Timer(1, webbrowser.open, [url]).start()
+    # Sin el registro de cada petición ni el aviso de servidor de desarrollo: es de uso local.
+    logging.getLogger("werkzeug").setLevel(logging.ERROR)
+    cli.show_server_banner = lambda *_: None
     app.run(host="0.0.0.0" if a.red else "127.0.0.1", port=a.puerto, threaded=True)
 
 
