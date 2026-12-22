@@ -139,7 +139,7 @@ async function api(ruta,op){
     return r
   }
   let r
-  try{r=await fetch('/api/trabajos'+ruta,op)}catch{throw Error('La app está cerrada. Vuelve a abrir el iniciador.')}
+  try{r=await fetch('/api/trabajos'+ruta,op)}catch{throw Error('El programa está cerrado. En la carpeta Transcriptor, haz doble clic en "Abrir en Windows" (o "Abrir en Mac") y deja abierta la ventana negra.')}
   if(!r.ok)throw Error((await r.json().catch(()=>({}))).error||'Algo falló. Intenta de nuevo.')
   return r.status===204?null:r.json()
 }
@@ -269,7 +269,13 @@ if(movil){
     try{const t=await api('',{method:'POST',body:JSON.stringify({...opciones(),archivo:true})});await refrescar();await abrir(t.id,true)}catch(e){avisar(e.message)}
   }
 }
-ciclo()
+if(location.protocol==='file:'&&!movil){
+  // Abrieron este archivo directamente: sin el programa no puede transcribir. Espera y salta a él.
+  $('enviar').disabled=true;$('elegir').hidden=true
+  avisar('Esta página sola no transcribe. En la carpeta Transcriptor, haz doble clic en "Abrir en Windows" (o "Abrir en Mac"). Cuando esté listo, esta página cambia sola.')
+  const saltar=()=>fetch('http://localhost:8765/',{mode:'no-cors'}).then(()=>location.replace('http://localhost:8765/'),()=>setTimeout(saltar,2000))
+  saltar()
+}else ciclo()
 }</script>
 </body>
 </html>
