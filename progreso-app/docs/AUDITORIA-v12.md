@@ -2166,3 +2166,20 @@ Comentarios de testers: "se agregan series pero no se quitan" y "terminé por ac
 - **De otro día:** conserva fecha y duración, no arranca el descanso y sus series no pasan a ser "la última vez".
 - **Detalle del entreno:** cada serie se corrige con un toque.
 - **Pruebas:** v87 (393 y 320), con principiante y rutina predefinida, más la regresión.
+
+## 52.0 · ¿Por qué me estanqué?
+
+Base: PDF "Por qué se estanca el crecimiento muscular en el fisicoculturismo".
+
+- **Una sola regla de estancado (`stallInfo`, coach.js):** 3 semanas entrenando un ejercicio (2+ días) sin superar la mejor marca de las 9 anteriores (2+ días). No cuentan los días de descarga ni volver de una pausa de más de 3 semanas. Sustituye a las tres reglas que había en el coach, el plan y la temporada.
+- **Diagnóstico (`freno.js`):** revisa sueño, estrés y cansancio → comida y peso → mismo ejercicio → series y esfuerzo → proteína y alcohol. Muestra la causa más probable, su dato y un cambio. Una causa medida pesa más que una supuesta: por eso "llevas muchas semanas con el mismo ejercicio" solo se propone si nada medido falla, aunque en la tabla del PDF va tercera. Si falta un dato, lo dice.
+- **Prueba de 3 semanas, una a la vez:** se aplica sola (serie extra o menos, variante, +150 kcal, pausa, descarga, pista de esfuerzo) sin tocar la rutina. Al final dice si funcionó, si no era eso o si el cambio no se cumplió y no se puede saber. Lo que funcionó en series o variante se queda activo y se puede quitar.
+- **Dónde:** una línea en el ejercicio estancado, en su pestaña Progreso, en Análisis, en Temporada y un renglón en Entrenar que se puede ocultar (ocupa el lugar del aviso de "1 señal de cansancio").
+- **Descarga:** ya no entra por calendario en la semana 5; solo con 2+ señales y al menos una de cansancio real (pesos más pesados, molestias o poca energía). Sin ellas empieza el siguiente bloque.
+- **Definición:** si la fuerza cae y bajas más de 0.7 % por semana, propone +150 kcal para acercarte a 0.5 %.
+- **Alcohol:** opcional, en el chequeo ("Ayer tomé alcohol"), en Bebidas y en el diagnóstico. Las bebidas registradas en Comida se detectan por nombre.
+- **Aprender:** guía "Si te estancas" y cuatro mitos nuevos (cortisol, vitaminas, descarga y "confundir al músculo").
+- **Fuera a propósito:** porcentajes hormonales de un solo caso (como causa), límites genéticos y la pausa de 10 días como método para crecer (el estudio midió señales, no crecimiento).
+- **Umbrales propios, no del PDF:** sueño < 6.5 h, estrés ≥ 3.5 de 5, 3+ reps de sobra, 85 % de la meta de series, 4 días con alcohol en 21, 8 semanas con el mismo ejercicio.
+- **Pruebas:** v88 (393 y 320). v76 se actualizó porque la descarga ya no es por calendario.
+- **Pendiente:** ver con datos reales de testers si la causa que propone les hace sentido.

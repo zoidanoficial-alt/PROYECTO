@@ -41,13 +41,36 @@ function strengthTrend(ex) {
   const kind = r.slope - 1.5 * r.se > 0 ? 'sube' : r.slope + 1.5 * r.se < 0 ? 'baja' : 'plano';
   return { ex, kind, perMonth, pct, r, h, last: h[h.length - 1].best };
 }
-/** Estancado: las 3 últimas sesiones no superan lo que ya habías hecho antes. */
-function stalled(ex) {
-  const h = exHistory(ex);
-  if (h.length < 5) return false;
-  const last3 = h.slice(-3), before = h.slice(0, -3);
-  return Math.max(...last3.map(x => x.best)) <= Math.max(...before.map(x => x.best)) * 1.005 && daysBetween(last3[0].date, last3[2].date) >= 7;
+/**
+ * La única regla de "estancado" de toda la app (52.0): 3 semanas entrenando el ejercicio sin superar
+ * tu mejor marca de las 9 anteriores. Los días de descarga no cuentan y volver de una pausa tampoco.
+ * → null si no hay datos suficientes o vas subiendo; { best, date, days, bw } si estás estancado.
+ */
+const STALL_MEMO = { m: null, by: null, ref: null, n: 0, k: '' };   // vale solo durante el mismo dibujo de pantalla: se borra al guardar o al terminar
+function stallReset() { STALL_MEMO.m = null; }
+function stallMemo() {
+  const M = STALL_MEMO, k = JSON.stringify([DB.profile.dlw, DB.profile.dlwHist]);
+  if (!M.m || M.ref !== DB.lifts || M.n !== DB.lifts.length || M.k !== k) {
+    if (!M.m) setTimeout(stallReset, 0);
+    const from = addDays(todayStr(), -83), t = todayStr(), by = {};
+    DB.lifts.forEach(l => { if (l.date >= from && l.date <= t && l.r > 0) (by[l.ex] = by[l.ex] || []).push(l); });
+    Object.assign(M, { m: {}, by, ref: DB.lifts, n: DB.lifts.length, k, easy: new Set(DB.sessions.filter(s => s.adjust === 'modificar').map(s => s.id)) });
+  }
+  return M;
 }
+function stallInfo(ex) { const M = stallMemo(); return ex in M.m ? M.m[ex] : (M.m[ex] = stallCalc(ex, M)); }
+function stallCalc(ex, M) {
+  const t = todayStr(), cut = addDays(t, -20), all = M.by[ex] || [];
+  if (all.length < 4) return null;
+  const bw = all.every(l => !l.w), val = l => bw ? l.r : e1rm(l.w, l.r), by = {};
+  const light = (DB.profile.dlwHist || []).concat(DB.profile.dlw || []), easy = M.easy;
+  all.forEach(l => { if (easy.has(l.sid) || light.some(w => l.date >= w.start && l.date <= w.end)) return; if (!by[l.date] || val(l) > val(by[l.date])) by[l.date] = l; });
+  const ds = Object.keys(by).sort(), now = ds.filter(d => d >= cut), old = ds.filter(d => d < cut);
+  if (now.length < 2 || old.length < 2 || daysBetween(old[old.length - 1], now[0]) > 21) return null;
+  const top = xs => xs.map(d => by[d]).reduce((a, l) => val(l) > val(a) ? l : a), a = top(old), z = top(now);
+  return val(z) > val(a) * (bw ? 1 : 1.005) ? null : { best: a, last: z, date: a.date, days: now.length, bw, pct: (val(z) / val(a) - 1) * 100 };
+}
+function stalled(ex) { return !!stallInfo(ex); }
 function trainedExercises() { return Array.from(new Set(DB.lifts.map(l => l.ex))); }
 
 /* ------------------------------------------------------------------ *
@@ -200,9 +223,7 @@ function coachFor(ex, repsText) {
   let text = sug.why;
   if (stalled(ex)) {
     kind = 'estancado'; label = '🔁 Estancado';
-    const avgRir = avgOfArr(exHistory(ex).slice(-3).flatMap(x => x.sets).filter(s => s.rir != null).map(s => s.rir));
-    text = avgRir != null && avgRir >= 3 ? `3 sesiones sin superar tu marca y con RIR medio ${fmt(avgRir)}: acércate más al fallo (RIR 1–2).`
-      : `3 sesiones sin superar tu marca: cambia el estímulo. Baja ~10 % y trabaja en ${hi + 2}–${hi + 4} reps dos semanas, o cámbialo con ⇄ por una variante.`;
+    text = frShort(ex);
   }
   return { kind, label, text, sug, lo, hi, u };
 }
@@ -350,8 +371,9 @@ function renderAnalysis(el) {
     </div>
 
     ${stal.length ? `<div class="card">
-      <h2>Estancamientos detectados</h2>
-      ${stal.map(ex => `<details><summary>🔁 ${esc(ex)}</summary><ul class="small">${strengthDelayReasons(ex).map(r => `<li>${esc(r)}</li>`).join('')}<li>Opción: 2 semanas en ${'12–15'} reps con ~10 % menos peso, o una variante con ⇄.</li></ul></details>`).join('')}
+      <h2>¿Por qué me estanqué?</h2>
+      <p class="small muted" style="margin:0 0 8px">3 semanas sin superar tu marca. Toca uno para ver qué lo frena.</p>
+      ${frRows(stal)}
     </div>` : ''}
 
     <div class="card">

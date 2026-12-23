@@ -58,8 +58,8 @@ console.log('aviso', banner); if (!banner || !/ajustó/.test(banner)) fail('sin 
 await page.screenshot({ path: `out/v76-session-${W}.png` });
 await page.evaluate(() => { const s = activeSession(); DB.sessions = DB.sessions.filter(x => x.id !== s.id); DB.active = null; saveData(); });
 
-/* 3. Semana 5: descarga automática; luego bloque 2 */
-const dl = await page.evaluate(() => { DB.profile.tp.blockStart = addDays(weekKey(todayStr()), -28); delete DB.profile.dlw; DB.profile.dlwHist = []; saveData(); tpTick(); return { dlw: !!DB.profile.dlw, ramp: tpRampNow(), wk: tpWeek().wk }; });
+/* 3. Semana 5: descarga solo si hay cansancio (52.0); luego bloque 2 */
+const dl = await page.evaluate(() => { DB.profile.tp.blockStart = addDays(weekKey(todayStr()), -28); delete DB.profile.dlw; DB.profile.dlwHist = []; for (let i = 0; i < 4; i++) { const d = addDays(todayStr(), -i); DB.days[d] = Object.assign(DB.days[d] || {}, { rec: { sleepH: 5, energy: 2 }, pain: ['hombro'] }); } saveData(); tpTick(); for (let i = 0; i < 4; i++) { const e = DB.days[addDays(todayStr(), -i)]; delete e.rec; delete e.pain; } saveData(); return { dlw: !!DB.profile.dlw, ramp: tpRampNow(), wk: tpWeek().wk }; });
 console.log('descarga', JSON.stringify(dl)); if (!dl.dlw || dl.wk !== 5) fail('no programó la descarga en semana 5');
 const sd = await page.evaluate(() => { const wid = DB.plan.find(Boolean); startSession('custom', null, wid); const s = activeSession(); const r = { tpx: s.tpx || null }; DB.sessions = DB.sessions.filter(x => x.id !== s.id); DB.active = null; saveData(); return r; });
 if (sd.tpx) fail('sumó series en descarga');

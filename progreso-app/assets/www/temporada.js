@@ -3,12 +3,12 @@
  *  48.2 · CEREBRO DE TEMPORADA
  *  La app planea tu temporada como si fuera a competir contigo:
  *  - Físico: volumen → definición → mantenimiento → volumen, en bloques de 4 semanas de
- *    carga + 1 de descarga. Las series por músculo suben de ~10 a ~20 en volumen y bajan a
+ *    carga (52.0: la descarga solo entra si hay señales de cansancio). Las series por músculo suben de ~10 a ~20 en volumen y bajan a
  *    ~80 % en definición sin tocar la intensidad (Schoenfeld 2017; Helms 2014; Iraki 2019).
  *  - Lee tu historial cada vez que abres la app: fuerza por músculo (1RM estimado de 3 semanas
  *    contra las 4 anteriores), series hechas contra la meta, ritmo de peso, cintura y sueño.
  *  - Al empezar una sesión suma o quita series a los músculos que van por debajo o por encima
- *    de la meta de la semana y lo explica. Programa la descarga del bloque.
+ *    de la meta de la semana y lo explica. Propone la descarga solo con señales.
  *  - Cambiar de fase siempre lo decides tú: la app lo propone con los datos y un botón.
  *  - HYROX y carreras: fase por semanas a la carrera (base, construcción, específico, afinar)
  *    con la fuerza en mantenimiento.
@@ -173,16 +173,17 @@ function tpDecisions() {
     return out;
   }
   const w = tpWeek(), P = tpPlanned(), st = tpStrength(), vol = weekVolume().groups, T = tpRamp(t, w.wk);
-  if (w.wk >= TP_BLOCK) out.push({ ico: 'refresh-cw', t: 'Semana de descarga del bloque', d: 'La mitad de las series con tus mismos pesos. Aquí se asienta lo que construiste en las 4 semanas anteriores.', tone: 'info' });
-  else out.push({ ico: 'layers', t: `Meta de la semana: ${T} series por músculo grande`, d: t.phase === 'volumen' ? `Semana ${w.wk} de 4 del bloque ${t.block}: subimos ~2 series por semana hasta ${TP_LV[tpLevel()].cap} y luego descargamos.` : t.phase === 'definicion' ? 'En definición bajo las series a ~80 % de tu volumen y conservo la intensidad: el peso pesado es lo que protege tu músculo.' : 'Mantenimiento: 10 series por músculo para conservar todo lo ganado.' });
+  if (w.wk >= TP_BLOCK) out.push({ ico: 'refresh-cw', t: 'Semana de descarga', d: 'Tus datos marcan cansancio: haces la mitad de las series con tus mismos pesos. Sirve para recuperarte, no para crecer más.', tone: 'info' });
+  else out.push({ ico: 'layers', t: `Meta de la semana: ${T} series por músculo grande`, d: t.phase === 'volumen' ? `Semana ${w.wk} de 4 del bloque ${t.block}: subimos ~2 series por semana hasta ${TP_LV[tpLevel()].cap}. Al terminar, solo descargas si tus datos marcan cansancio.` : t.phase === 'definicion' ? 'En definición bajo las series a ~80 % de tu volumen y conservo la intensidad: el peso pesado es lo que protege tu músculo.' : 'Mantenimiento: 10 series por músculo para conservar todo lo ganado.' });
+  if (t.dlSkip && t.dlSkip.block === t.block && w.wk === 1) out.push({ ico: 'refresh-cw', t: 'Seguiste sin semana de descarga', d: 'No vi señales de cansancio al cerrar el bloque anterior. Descargar sin necesitarlo no ayuda a crecer.', tone: 'info' });
   const adds = [], cuts = [];
   TP_MAIN.forEach(g => { const tg = tpTarget(g), pl = P.by[g] || 0; if (pl && tg - pl >= 2) adds.push(`${GROUPS[g]} ${pl}→${tg}`); else if (pl && tg - pl <= -4 && t.phase !== 'volumen') cuts.push(`${GROUPS[g]} ${pl}→${tg}`); });
   if (adds.length) out.push({ ico: 'plus', t: 'Sumo series en tus sesiones', d: `Tu rutina trae menos series de las que pide la meta: ${adds.join(' · ')}. Al empezar cada sesión agrego las que faltan (máximo 2 por ejercicio).` });
   if (cuts.length) out.push({ ico: 'layers', t: 'Quito series de más', d: `${cuts.join(' · ')}. Menos fatiga para sostener tus pesos.` });
   const up = [], flat = [], down = [];
-  TP_MAIN.forEach(g => { const x = st[g]; if (!x) return; (x.pct > 1.5 ? up : x.pct < -3 ? down : flat).push(`${GROUPS[g]} ${x.pct >= 0 ? '+' : ''}${fmt(x.pct, 1)} %`); });
+  TP_MAIN.forEach(g => { const x = st[g]; if (!x) return; const L = x.pct > 1.5 ? up : x.pct < -3 ? down : x.ex.some(o => stalled(o.ex)) ? flat : null; if (L) L.push(`${GROUPS[g]} ${x.pct >= 0 ? '+' : ''}${fmt(x.pct, 1)} %`); });
   if (up.length) out.push({ ico: 'trending-up', t: 'Fuerza subiendo', d: `${up.join(' · ')} en 3 semanas. Sigue igual: doble progresión (primero reps, luego peso).`, tone: 'good' });
-  if (flat.length && t.phase === 'volumen') out.push({ ico: 'target', t: 'Estancados', d: `${flat.join(' · ')}. Si ya cumples tus series, el coach cambia la variante en el próximo bloque; revisa que comas tu superávit y duermas 7 h+.` });
+  if (flat.length && t.phase === 'volumen') out.push({ ico: 'target', t: 'Estancados', d: `${flat.join(' · ')}. Reviso tu sueño, comida, series y esfuerzo para decirte qué te frena.`, btn: ['tp-why', '¿Por qué me estanqué?'] });
   if (down.length) out.push({ ico: 'triangle-alert', t: 'Fuerza bajando', d: t.phase === 'definicion' ? `${down.join(' · ')}. No pases a pesos ligeros: baja reps o series, no la carga. Si sigue, un día alto en carbohidratos o un descanso extra.` : `${down.join(' · ')}. Suele ser fatiga: revisa sueño y comida; si sigue 2 semanas, la descarga llega antes.`, tone: 'warn' });
   const low = TP_MAIN.filter(g => (P.by[g] || 0) === 0 && tpTarget(g) > 0);
   if (P.days && low.length) out.push({ ico: 'info', t: 'Músculos sin trabajo en tu semana', d: `${low.map(g => GROUPS[g]).join(', ')}: tu rutina no los entrena. Rehaz la rutina con el Coach o agrega un ejercicio.` });
@@ -195,13 +196,14 @@ function tpDecisions() {
       else if (p < 0.1) out.push({ ico: 'info', t: `Tu peso casi no sube (${fmt(p, 2)} %/sem)`, d: 'Sin superávit no hay material para construir. Sube ~150 kcal.', btn: ['tp-kup', 'Subir 150 kcal'] });
       else out.push({ ico: 'check', t: `Peso +${fmt(p, 2)} %/sem: en rango`, d: 'Volumen limpio: 0.25–0.5 % por semana (menos si eres avanzado).', tone: 'good' });
     } else if (t.phase === 'definicion') {
-      if (p < -1.0) out.push({ ico: 'triangle-alert', t: `Bajas ${fmt(-p, 2)} %/sem: muy rápido`, d: 'Arriba de 1 % por semana se pierde más músculo (0.7 % retuvo más masa magra que 1.4 %). Sube ~150 kcal.', btn: ['tp-kup', 'Subir 150 kcal'], tone: 'warn' });
+      if (p < -0.7 && p >= -1.0 && down.length) out.push({ ico: 'triangle-alert', t: `Bajas ${fmt(-p, 2)} %/sem y tu fuerza cae`, d: 'Acércate a 0.5 % por semana: bajar más despacio y comer suficientes carbohidratos ayuda a conservar músculo. Sube ~150 kcal.', btn: ['tp-kup', 'Subir 150 kcal'], tone: 'warn' });
+      else if (p < -1.0) out.push({ ico: 'triangle-alert', t: `Bajas ${fmt(-p, 2)} %/sem: muy rápido`, d: 'Arriba de 1 % por semana se pierde más músculo (0.7 % retuvo más masa magra que 1.4 %). Sube ~150 kcal.', btn: ['tp-kup', 'Subir 150 kcal'], tone: 'warn' });
       else if (p > -0.15) {
         const sp = tpSteps(), goal = DB.profile.steps || 9000;
         if (sp != null && sp < goal) out.push({ ico: 'footprints', t: 'Estancado: primero más pasos', d: `Promedias ${sp.toLocaleString('es-MX')} pasos. Llega a ${goal.toLocaleString('es-MX')} antes de comer menos (así lo hacía CBum).`, tone: 'warn' });
         else if (!t.cardio) out.push({ ico: 'heart-pulse', t: 'Estancado: agrega cardio suave', d: 'Ya cumples tus pasos: suma 20 min de caminata inclinada o bici, 5 días. Bici o caminar interfieren menos con el músculo que correr.', btn: ['tp-cardio', 'Ya lo agregué'], tone: 'warn' });
         else out.push({ ico: 'flame', t: 'Estancado con pasos y cardio', d: 'Ahora sí: recorta 150 kcal, siempre desde carbohidratos o grasa, nunca la proteína.', btn: ['tp-kdn', 'Recortar 150 kcal'], tone: 'warn' });
-      } else out.push({ ico: 'check', t: `Bajas ${fmt(-p, 2)} %/sem: en rango`, d: 'Definición conservadora: 0.5–1 % por semana.', tone: 'good' });
+      } else out.push({ ico: 'check', t: `Bajas ${fmt(-p, 2)} %/sem: en rango`, d: 'Definición conservadora: 0.5–1 % por semana. Si tu fuerza empieza a caer, apunta a 0.5 %.', tone: 'good' });
     }
   } else out.push({ ico: 'weight', t: 'Pésate 3–4 veces por semana', d: 'Con 2 semanas de pesos ajusto tus calorías según tu tendencia real.' });
   const sl = tpSleep();
@@ -225,23 +227,25 @@ function tpEnable(goal, ph, prio) {
   if (goal === 'fisico' && typeof nStartPhase === 'function') { try { const cur = DB.nutri && DB.nutri.mode, want = { volumen: 'volumen', definicion: 'definicion', mant: 'mantener' }[ph]; if (cur !== want) nStartPhase(want, 'Temporada: ' + TP_PH[ph].n); } catch (e) { console.error(e); } }
   saveData(); tpSync();
 }
-/** Pasa el bloque y programa la descarga de la semana 5 (se puede deshacer). */
+/** Al cerrar las 4 semanas: descarga solo si tus datos marcan cansancio (se puede deshacer); si no, empieza el siguiente bloque. */
 function tpTick() {
   const t = tpState(); if (!t || !t.on) return;
   let moved = false;
   while (daysBetween(t.blockStart, todayStr()) >= TP_BLOCK * 7) { t.blockStart = addDays(t.blockStart, TP_BLOCK * 7); t.block++; moved = true; }
   if (moved) { saveData(); tpSync(); toast(`Temporada: empieza el bloque ${t.block}`); }
-  if (t.goal === 'fisico' && tpWeek().wk >= TP_BLOCK && t.dlBlock !== t.block && typeof dlwStart === 'function' && !(typeof dlwActive === 'function' && dlwActive())) {
-    t.dlBlock = t.block;
-    const le = typeof dlwLastEnd === 'function' ? dlwLastEnd() : null;
-    if (!le || daysBetween(le, todayStr()) > 14) dlwStart('vol', ['Semana 5 de tu bloque: descarga programada por tu temporada']); else saveData();
-  }
+  if (t.goal !== 'fisico' || tpWeek().wk < TP_BLOCK || dlwActive()) return;
+  const le = dlwLastEnd(), sig = dlwSignals();
+  if (le && le >= addDays(t.blockStart, 28)) return;   // ya descansaste en esta semana 5
+  if (t.dlBlock !== t.block && !(le && daysBetween(le, todayStr()) <= 14) && dlwNeeded(sig)) { t.dlBlock = t.block; dlwStart(dlwPick(sig), sig.map(s => s.k)); return; }
+  const calm = t.dlBlock !== t.block && !dlwNeeded(sig);
+  t.blockStart = weekKey(todayStr()); t.block++; if (calm) t.dlSkip = { date: todayStr(), block: t.block };
+  saveData(); tpSync(); toast(`Temporada: empieza el bloque ${t.block}`);
 }
 
 /* ---------- Interfaz ---------- */
 function tpTimeline() {
   const t = tpState(), w = tpWeek();
-  return `<div class="tp-tl">${[1, 2, 3, 4, 5].map(i => `<i class="${i < w.wk ? 'done' : i === w.wk ? 'cur' : ''}${i === TP_BLOCK ? ' dl' : ''}"><span>${i === TP_BLOCK ? 'D' : i}</span></i>`).join('')}</div>`;
+  return `<div class="tp-tl">${[1, 2, 3, 4, 5].map(i => `<i class="${i < w.wk ? 'done' : i === w.wk ? 'cur' : ''}${i === TP_BLOCK ? ' dl' : ''}"><span>${i === TP_BLOCK ? (w.wk >= TP_BLOCK ? 'D' : 'D?') : i}</span></i>`).join('')}</div>`;
 }
 function tpCard(compact) {
   const t = tpState();
@@ -260,7 +264,7 @@ function tpRules(ph) {
   const pm = tpProteinMeal();
   const R = {
     volumen: [
-      ['Series', `Subimos de ~10 a ~20 por músculo a la semana en bloques de 4 semanas + 1 de descarga. Más series = más crecimiento, hasta donde te recuperas.`],
+      ['Series', `Subimos de ~10 a ~20 por músculo a la semana en bloques de 4 semanas. La semana de descarga solo entra si tus datos marcan cansancio. Más series = más crecimiento, hasta donde te recuperas.`],
       ['Intensidad', '70–85 % de tu máximo dejando 1–3 reps en reserva. El fallo total no es obligatorio: solo en la última serie, y si ya tienes experiencia (Grgic 2022; Refalo 2022).'],
       ['Frecuencia', 'Cada músculo 2–3 veces por semana para repartir las series y que cada una sea de calidad.'],
       ['Comida', `Superávit chico (+10–20 % si empiezas, +5–10 % si eres avanzado). Proteína ${pm.lo}–${pm.hi} g por comida en ${pm.meals} comidas. CBum bajó de 5,200 a 3,559 kcal entre 2022 y 2023 para no inflarse: más calorías no es más músculo.`],
@@ -269,7 +273,7 @@ function tpRules(ph) {
     definicion: [
       ['Pesos pesados', 'No pases a pesos ligeros "para marcar": la carga pesada es la señal que le dice a tu cuerpo que conserve el músculo. Baja reps o series antes que peso.'],
       ['Series', 'Bajo a ~80 % de tu volumen (y más si duermes mal o tu fuerza cae). Con ~⅔ del volumen se mantiene el músculo si conservas la intensidad.'],
-      ['Ritmo', 'Baja 0.5–1 % de tu peso por semana. Si te estancas 2 semanas: primero pasos, luego 20 min de cardio suave 5 días y hasta el final recortar comida.'],
+      ['Ritmo', 'Baja 0.5–1 % de tu peso por semana; si tu fuerza cae, cerca de 0.5 %. Si te estancas 2 semanas: primero pasos, luego 20 min de cardio suave 5 días y hasta el final recortar comida.'],
       ['Comida', `Proteína alta: ${pm.lo}–${pm.hi} g por comida. Grasa 15–30 % de tus calorías y el resto carbohidratos para entrenar fuerte.`],
       ['Hambre', 'Pasa a 5–6 comidas si te ayuda, llena el plato con verduras de volumen y mide siempre los aderezos y condimentos: ahí se esconden calorías.'],
       ['Sueño', 'Duerme 7–9 h: con el mismo déficit, dormir poco hace que pierdas más músculo y menos grasa.']
@@ -311,6 +315,7 @@ function openTp() {
     $$('[data-tpph]', m).forEach(b => b.onclick = () => { if (b.dataset.tpph === t.phase) return; tpSetPhase(b.dataset.tpph, 'Cambio manual'); toast(`Empieza tu ${TP_PH[b.dataset.tpph].n.toLowerCase()}`); openTp(); render(currentTab); });
     const k1 = $('#tp-kdn', m); if (k1) k1.onclick = () => { if (typeof nApply === 'function') nApply(-150, 'Temporada: ritmo de peso'); toast('Listo: −150 kcal'); openTp(); };
     const k2 = $('#tp-kup', m); if (k2) k2.onclick = () => { if (typeof nApply === 'function') nApply(150, 'Temporada: ritmo de peso'); toast('Listo: +150 kcal'); openTp(); };
+    const wy = $('#tp-why', m); if (wy) wy.onclick = () => openFrList(openTp);
     const cd = $('#tp-cardio', m); if (cd) cd.onclick = () => { t.cardio = todayStr(); saveData(); openTp(); };
     $('#tp-pot', m).onclick = () => openPotential(openTp);
     $('#tp-cbm', m).onclick = () => openCbMethod(openTp);

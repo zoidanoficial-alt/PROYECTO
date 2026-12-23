@@ -80,8 +80,12 @@ const B3_MYTHS = [
   ['Comer cada 3 horas acelera el metabolismo', 'El metabolismo responde al total de calorías, no a cuántas veces comes. Elige la frecuencia que mejor controle tu hambre.', ''],
   ['Abdominales para quemar la grasa del abdomen', 'No se puede quemar grasa de una sola zona. Los abdominales crecen con el ejercicio y se ven cuando baja la grasa de todo el cuerpo.', ''],
   ['Un día de recarga reactiva tu metabolismo', 'Su efecto es pequeño. Ayudan con el ánimo y a entrenar mejor, no hacen magia.', ''],
-  ['Más series siempre es mejor', 'Crece hasta donde te recuperas: ~10–20 series por músculo a la semana, subiendo poco a poco y con descargas.', 'Schoenfeld 2017'],
+  ['Más series siempre es mejor', 'Crece hasta donde te recuperas: ~10–20 series por músculo a la semana, subiendo poco a poco. Muy por encima de 20, el cansancio pesa más que lo que ganas.', 'Schoenfeld 2017'],
   ['Si no hay agujetas, no creciste', 'Las agujetas miden que algo fue nuevo, no cuánto creces. Lo que mide crecimiento es que subas reps o peso.', ''],
+  ['El cortisol de entrenar duro te quita músculo', 'El que sube al entrenar baja solo y no frena el crecimiento. El que sí estorba es el que se queda alto por semanas: dormir poco, mucho estrés o una dieta muy agresiva.', 'West y Phillips 2012'],
+  ['Vitamina D, zinc y magnesio dan más músculo', 'Solo ayudan si te faltan, y eso lo dice un análisis de sangre. Si tus niveles están bien, tomar más no suma nada.', ''],
+  ['Descargar cada mes te hace crecer', 'En un programa de 9 semanas, parar una a la mitad no dio más músculo y la fuerza subió menos. Sirve cuando estás cansado, no por calendario.', 'Coleman 2024'],
+  ['Hay que cambiar la rutina seguido para confundir al músculo', 'El músculo crece con tensión que va subiendo. Cambia un ejercicio cuando llevas semanas sin avanzar y ya revisaste sueño, comida y esfuerzo.', ''],
   ['El músculo se vuelve grasa si dejas de entrenar', 'Son tejidos distintos. Si dejas de entrenar y comes igual, pierdes músculo y ganas grasa al mismo tiempo, pero uno no se convierte en el otro.', '']
 ];
 function openMyths(back) {

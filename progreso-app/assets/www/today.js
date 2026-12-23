@@ -144,7 +144,7 @@ function progInsights() {
     const d = Math.round(now - past);
     if (d >= 2 && anyRuns && Math.abs(k1 - k0) < 1) out.push({ c: 'warn', t: `Tu fuerza subió ${d} puntos en 4 semanas, pero tu volumen de carrera no cambió en las últimas 3.`, a: 'Aumenta gradualmente el volumen aeróbico (≈10 % por semana) siempre que tu recuperación sea buena.' });
     else if (d >= 2) out.push({ c: 'good', t: `Tu fuerza subió ${d} puntos en 4 semanas.`, a: 'Sigue con la progresión: sube peso cuando completes el rango de repeticiones.' });
-    else if (d <= -2) out.push({ c: 'warn', t: `Tu fuerza bajó ${-d} puntos en 4 semanas.`, a: 'Revisa sueño, proteína y descanso. Una semana de descarga suele devolver el rendimiento.' });
+    else if (d <= -2) out.push({ c: 'warn', t: `Tu fuerza bajó ${-d} puntos en 4 semanas.`, a: 'Revisa sueño, proteína y descanso. Si además te sientes cansado, una semana más suave ayuda.' });
     else if (s1 >= 6) out.push({ c: 'info', t: 'Tu fuerza está estable desde hace 4 semanas aunque entrenas con constancia.', a: 'Cambia el estímulo: otro rango de repeticiones o una variante del ejercicio principal.' });
   }
   if (s0 >= 3 && s1 + s0 >= 6) {

@@ -60,14 +60,8 @@ const AI_DAYS = {
 };
 const AI_SPLIT = { 2: ['full', 'full2'], 3: ['full', 'full2', 'full3'], 4: ['upper', 'lower', 'upper', 'lower'], 5: ['upper', 'lower', 'push', 'pull', 'legs'], 6: ['push', 'pull', 'legs', 'push', 'pull', 'legs'] };
 const AI_WDAYS = { 2: [0, 3], 3: [0, 2, 4], 4: [0, 1, 3, 4], 5: [0, 1, 2, 4, 5], 6: [0, 1, 2, 3, 4, 5] };
-/** Ejercicio estancado: 4+ sesiones en 6 semanas y sin mejorar su 1RM estimado en las últimas 3. */
-function aiStalled(ex) {
-  const t = todayStr(), S = DB.lifts.filter(l => l.ex === ex && l.date >= addDays(t, -42) && l.w > 0);
-  if (new Set(S.map(l => l.sid || l.date)).size < 4) return false;
-  const best = arr => arr.reduce((a, l) => Math.max(a, e1rm(l.w, l.r)), 0), cut = addDays(t, -21);
-  const before = best(S.filter(l => l.date < cut)), recent = best(S.filter(l => l.date >= cut));
-  return before > 0 && recent > 0 && recent <= before;
-}
+/** 52.0: misma regla que el resto de la app (stallInfo en coach.js). */
+function aiStalled(ex) { return stalled(ex); }
 function aiGymPlan(o) {
   const G = AI_GOALS[o.goal] || AI_GOALS.masa, split = AI_SPLIT[o.days] || AI_SPLIT[3], why = [], notes = [];
   const fam = {}; DB.lifts.forEach(l => { fam[l.ex] = (fam[l.ex] || 0) + 1; });

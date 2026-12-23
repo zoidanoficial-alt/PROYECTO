@@ -72,7 +72,7 @@ function openPerfGuard(after) {
   const recs = [];
   if (g.k === 'alert' || g.k === 'watch2') {
     recs.push(['Reduce la fatiga una semana', 'Mismos ejercicios y pesos, una serie menos y 2–3 reps en reserva. No es retroceder: es dejar que el cuerpo se recupere.', 'fatigue']);
-    if (g.loss != null && g.loss > 1) recs.push(['Revisa tu déficit', `Bajas ${fmt(g.loss, 1)} % de tu peso por semana: más de 1 % suele costar músculo. Sube 100–200 kcal, sobre todo carbohidratos cerca del entreno.`, 'food']);
+    if (g.loss != null && g.loss > 0.7) recs.push(['Revisa tu déficit', `Bajas ${fmt(g.loss, 1)} % de tu peso por semana y tu fuerza cae: cerca de 0.5 % conservas mejor el músculo. Sube 100–200 kcal, sobre todo carbohidratos cerca del entreno.`, 'food']);
     recs.push(['Prioriza el sueño', '7–9 h. Es lo que más rápido devuelve la fuerza.', null]);
     recs.push(['Si sigue 2 semanas más', 'Busca orientación profesional (nutriólogo o entrenador) para revisar el plan completo.', null]);
   }

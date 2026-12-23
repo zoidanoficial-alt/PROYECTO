@@ -122,6 +122,9 @@ if (typeof suggestion === 'function') {
 // Sin récords durante la descarga: no es semana de marcas.
 if (typeof checkSetRecords === 'function') { const b = checkSetRecords; checkSetRecords = function (set) { return dlwActive() ? [] : b(set); }; }
 
+/** 52.0: la descarga quita cansancio, no es un disparador de crecimiento (Coleman 2024): se necesita al menos una señal de cansancio real. */
+const DLW_TIRED = ['heavy', 'joint', 'energy'];
+const dlwNeeded = sig => sig.length >= 2 && sig.some(s => DLW_TIRED.includes(s.k));
 function dlwCard() {
   const w = dlwActive();
   if (w) {
@@ -138,10 +141,12 @@ function dlwCard() {
   }
   const sig = dlwSignals(), last = dlwLastEnd(), snooze = DB.profile.dlwSnooze;
   if (!sig.length || (last && daysBetween(last, todayStr()) < 21) || (snooze && snooze > todayStr())) return '';
+  const tired = sig.find(s => DLW_TIRED.includes(s.k));
+  if (!tired) return '';   // solo estancado o solo semanas seguidas: eso no se arregla descansando
   if (sig.length === 1) return `<button class="dlw-soft" id="dlw-open">${ico(sig[0].ico, 18)}<span><b>1 señal de cansancio</b><small>${esc(sig[0].t)}. Aún no toca descarga: si aparece otra, te aviso.</small></span>${ico('chevron-right', 16)}</button>`;
   const pick = dlwPick(sig);
   return `<div class="card dlw-card"><h3 style="margin:0 0 4px">${ico('bed', 20, 'lead')}Tu cuerpo pide una semana de descarga</h3>
-    <p class="small muted" style="margin:0 0 8px">Coinciden ${sig.length} señales. Una semana más suave quita el cansancio y te deja seguir subiendo.</p>
+    <p class="small muted" style="margin:0 0 8px">Coinciden ${sig.length} señales. Una semana más suave quita el cansancio para que vuelvas a rendir; por sí sola no hace crecer.</p>
     <ul class="dlw-sig">${sig.map(s => `<li>${ico(s.ico, 16)}<span>${esc(s.t)}</span></li>`).join('')}</ul>
     <div class="dlw-opts">${Object.keys(DLW_OPT).map(k => `<button class="dlw-o${k === pick ? ' on' : ''}" data-dlw="${k}">${ico(DLW_OPT[k].ico, 20)}<b>${esc(DLW_OPT[k].n)}</b><small>${esc(DLW_OPT[k].when)}</small>${k === pick ? '<em>Sugerida</em>' : ''}</button>`).join('')}</div>
     <button class="ghost block" id="dlw-snooze">Ahora no (te vuelvo a preguntar en una semana)</button></div>`;
@@ -272,11 +277,11 @@ function openCydGuide() {
     <details class="cyd-s" open><summary>${ico('dumbbell', 18)}<b>1. En el entreno</b></summary>
       <p class="small"><b>Carga</b> son tus semanas de trabajo duro. <b>Descarga</b> es una semana más suave (5–7 días) para quitar el cansancio acumulado y seguir subiendo.</p>
       <ul class="small"><li><b>No por calendario.</b> Si tus pesos suben y tienes energía, no la necesitas: un estudio de 2024 vio que descargar sin necesidad no ayudó y bajó la fuerza.</li>
-      <li><b>Sí cuando coinciden señales:</b> 2+ semanas estancado, pesos que se sienten pesados, molestias que no se van o energía baja. Una mala noche no cuenta.</li>
+      <li><b>Sí cuando coinciden señales:</b> pesos que se sienten más pesados, molestias que no se van o varios días con poca energía. Estar estancado sin cansancio no se arregla descansando: revisa la causa.</li>
       <li><b>Cómo:</b> la mitad de las series, o 10–20 % menos peso con 3–4 reps en reserva, o descanso activo. Sin récords y con fecha de regreso.</li></ul>
       <button class="secondary block" id="cyd-dlw">Ver mis señales</button></details>
     <details class="cyd-s"><summary>${ico('utensils', 18)}<b>2. En tu dieta</b></summary>
-      <p class="small"><b>Descarga = marcar (definición).</b> Bajas 0.5–1 % de tu peso por semana con proteína alta. Puedes usar 2 días altos en carbohidratos a la semana con el mismo total, o una pausa de 1–2 semanas en mantenimiento.</p>
+      <p class="small"><b>Descarga = marcar (definición).</b> Bajas 0.5–1 % de tu peso por semana con proteína alta; si tu fuerza cae, quédate cerca de 0.5 %. Puedes usar 2 días altos en carbohidratos a la semana con el mismo total, o una pausa de 1–2 semanas en mantenimiento.</p>
       <p class="small"><b>Carga = volumen.</b> Subes 0.25–0.5 % por semana con un superávit pequeño. Al salir de definición, sube tus calorías por pasos (+150 a +250 por semana, en máximo 4 semanas): saltar de golpe trae atracón y rebote.</p>
       <button class="secondary block" id="cyd-food">Ir a mi estrategia</button></details>
     <details class="cyd-s"><summary>${ico('trophy', 18)}<b>3. Para competir o una sesión de fotos</b></summary>
