@@ -36,7 +36,7 @@ function rgBeep(kind, force) {
 function rgSndToggle(after) {
   DB.profile.snd = !rgSnd(); saveData();
   if (rgSnd()) rgBeep('ok', true);
-  toast(rgSnd() ? 'Sonidos activados: al palomear y al acabar el descanso' : 'Sonidos apagados'); if (after) after();
+  toast(rgSnd() ? 'Pitidos activados: al palomear y al acabar el descanso' : 'Pitidos apagados'); if (after) after();
 }
 
 /* ---------- Notas por ejercicio ---------- */
@@ -394,7 +394,7 @@ function rgBind(s) {
   on('data-rgnote', b => openExNote(b.dataset.rgnote, re));
   $$('details[data-rgd]', v).forEach(d => d.ontoggle = () => { (SESS_UI.tips = SESS_UI.tips || {})[d.dataset.rgd] = d.open; });
   const g = $('#ss-add', v); if (g && !isBeginner() && !$('#rg-ord', v)) {
-    g.parentElement.insertAdjacentHTML('beforeend', `<button class="secondary" id="rg-ord">${ico('arrow-up-down', 16, 'lead')}Ordenar</button><button class="secondary" id="rg-snd" aria-pressed="${rgSnd()}">${ico('volume-2', 16, 'lead')}Sonido: ${rgSnd() ? 'sí' : 'no'}</button>`);
+    g.parentElement.insertAdjacentHTML('beforeend', `<button class="secondary" id="rg-ord">${ico('arrow-up-down', 16, 'lead')}Ordenar</button><button class="secondary" id="rg-snd" aria-pressed="${rgSnd()}">${ico('volume-2', 16, 'lead')}Pitidos: ${rgSnd() ? 'sí' : 'no'}</button>`);
     $('#rg-ord', v).onclick = () => openSessOrder(s, re); $('#rg-snd', v).onclick = () => rgSndToggle(re);
   }
 }

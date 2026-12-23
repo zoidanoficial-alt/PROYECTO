@@ -807,6 +807,7 @@ public class MainActivity extends Activity {
         if (path.endsWith(".svg")) return "image/svg+xml";
         if (path.endsWith(".png")) return "image/png";
         if (path.endsWith(".json")) return "application/json";
+        if (path.endsWith(".mp3")) return "audio/mpeg";
         return "application/octet-stream";
     }
 }

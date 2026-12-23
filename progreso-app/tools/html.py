@@ -13,8 +13,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 WWW = ROOT / 'assets/www'
 VER = re.search(r"const APP_VERSION = '([^']+)'", (WWW / 'app.js').read_text('utf-8')).group(1)
-MIME = {'.mjs': 'text/javascript', '.js': 'text/javascript', '.wasm': 'application/wasm', '.woff2': 'font/woff2', '.tflite': 'application/octet-stream'}
-GZ = {'.mjs', '.js', '.wasm', '.tflite', '.json'}          # las fotos ya vienen comprimidas
+MIME = {'.mjs': 'text/javascript', '.js': 'text/javascript', '.wasm': 'application/wasm', '.woff2': 'font/woff2', '.tflite': 'application/octet-stream', '.mp3': 'audio/mpeg'}
+GZ = {'.mjs', '.js', '.wasm', '.tflite', '.json', '.mp3'}          # las fotos ya vienen comprimidas
 used = set()
 
 
@@ -86,7 +86,7 @@ html = re.sub(r'<script src="([^"]+)"></script>', lambda m: f'<script>\n{js(m.gr
 html = html.replace('src="img/logo.png"', f'src="data:image/png;base64,{b64(WWW / "img/logo.png")}"', 1)
 
 files = sorted(p for d in ('img', 'data', 'personal', 'vendor') for p in (WWW / d).rglob('*')
-               if p.is_file() and p.suffix in {'.jpg', '.png', '.json', '.js', '.mjs', '.wasm', '.tflite'}
+               if p.is_file() and p.suffix in {'.jpg', '.png', '.json', '.js', '.mjs', '.wasm', '.tflite', '.mp3'}
                and p.name != 'personal.js' and 'personal/ex' not in p.as_posix() and 'vendor/mac' not in p.as_posix())
 tags = []
 for p in files:

@@ -2229,3 +2229,21 @@ Origen: investigación del equipo sobre grasa abdominal e inflamación. Módulo 
 **Sin probar en teléfono real.** Los umbrales de las preguntas son criterio propio basado en la investigación, no un cuestionario validado.
 
 Prueba: `tests/e2e/v90.mjs`.
+
+## 55.0 · Música al empezar y al lograr algo
+
+Petición de Daniel, con dos audios suyos (FL Studio). Módulo: `assets/www/sonido.js` (prefijo `fx`). Audios: `assets/www/data/snd/inicio.mp3` (17 s) y `logro.mp3` (7 s).
+
+- **Inicio:** suena al empezar gimnasio, WOD, sesión HYROX o carrera. La frase «DALO TODO CARAJOOOOOOO» sale en grande 4 segundos; CARAJO entra en el golpe del segundo 1.8. La voz del teléfono dice «¡Dalo todo, carajo!». No bloquea toques. Mientras suena hay un botón "Silenciar" arriba a la derecha. En carrera va bajita y sin voz, para no tapar las indicaciones.
+- **Logro:** suena en récords (gimnasio, WOD, HYROX, carrera), medallas y meta de nutrición. Si ya está sonando, no se reinicia ni se encima.
+- **Meta de nutrición:** proteína completa y calorías dentro de ±10 % de tu meta. Una vez al día.
+- **Frases de Paddy Pimblett:** nueve citas publicadas, traducidas, con original y origen en Logros → Música. Se rotan sin repetir. No se usan las que hablan de atracones ni las que insultan a otros.
+- **Mezcla:** Web Audio en vez de `<audio>`, para no pausar la música que la persona ya trae. Volumen parejo de unos −15 LUFS (los originales venían a −9 y −6, muy altos).
+- **Ajustes:** Progreso → Logros → Música. Cuatro interruptores y dos botones de prueba.
+- El botón "Sonido" de la sesión ahora se llama "Pitidos", porque solo controla el palomeo y el descanso.
+
+**Pendiente antes de Play Store:** permiso para usar el nombre de Paddy Pimblett y confirmar que los audios no traen muestras con derechos.
+
+**Sin probar en teléfono real:** la mezcla con Spotify y la voz del teléfono.
+
+Prueba: `tests/e2e/v91.mjs`.

@@ -58,7 +58,7 @@ eq(await ev(() => [[100, 20], [62.5, 20], [20, 20], [101, 20], [80, 20]].map(([t
 eq(await ev(() => plCalc(100, 20, [25, 20])), { plates: [20, 20], total: 100, exact: true }, 'discos sin 15');
 if (await page.$('[data-rgpl]')) { await click('[data-rgpl="0"]'); await wait(150); await page.fill('#pl-w', '100'); await shot('discos'); await over('discos'); await click('#pl-ok'); await wait(150); eq(await page.$eval('#rgw-0-0', e => e.value), '100', 'usar discos'); await page.fill('#rgw-0-0', '60'); } else fail('sin discos en ' + N.A);
 await click('[data-rgu="0"]'); await wait(150); const lb = await page.$eval('#rgw-0-0', e => e.value); if (Math.abs(lb - 132.5) > 1) fail('lb ' + lb); await click('[data-rgu="0"]'); await wait(150); eq(Math.round(await page.$eval('#rgw-0-0', e => e.value)), 60, 'vuelta a kg');
-await click('#rg-snd'); await wait(150); eq(await ev(() => [DB.profile.snd, $('#rg-snd').textContent.trim()]), [true, 'Sonido: sí'], 'sonido');
+await click('#rg-snd'); await wait(150); eq(await ev(() => [DB.profile.snd, $('#rg-snd').textContent.trim()]), [true, 'Pitidos: sí'], 'sonido');
 await ev(() => { window.__b = []; const f = rgBeep; rgBeep = k => { __b.push(k); f(k); }; }); await click('#save-0'); await wait(150); await ev(() => { REST.end = Date.now() - 1; }); await wait(500); eq(await ev(() => __b), ['ok', 'rest'], 'sonidos');
 /* 7. Superserie y orden */
 await ev(() => { stopRest(); SESS_UI.open = 1; renderSession(activeSession()); }); await click('[data-rgm="1"]'); await wait(100); await click('[data-rgk="ss"]'); await wait(100); await shot('super'); await over('super'); await page.check('[data-ssk="2"]'); await click('#su-ok'); await wait(200);
