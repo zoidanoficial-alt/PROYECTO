@@ -102,3 +102,22 @@
 .nu-kbi.practica small { color: var(--warn); } .nu-kbi.estimacion small { color: var(--muted); }
 .nu-kbi b { display: block; font-size: var(--fs-sm); margin: 2px 0; } .nu-kbi p { margin: 0 0 4px; font-size: var(--fs-sm); color: var(--muted); line-height: 1.45; } .nu-kbi em { font-style: normal; font-size: 11px; color: var(--text-3); }
 .nu-safe li svg { color: var(--muted); }
+
+/* 49.0 · Comida más fácil */
+.kc-ck { flex: none; width: 28px; height: 28px; min-height: 0; padding: 0; border-radius: 9px; border: 2px solid var(--text-3); background: transparent; color: #0b0b0b; display: grid; place-items: center; box-shadow: none; position: relative; }
+.kc-ck::after { content: ''; position: absolute; inset: -9px; } .kc-ck.on { background: var(--accent); border-color: var(--accent); } .kc-ck svg { stroke-width: 3; }
+.nu-pi.kc-on > span > b { text-decoration: line-through; color: var(--muted); } .nu-pi > b.kc-q { flex: none; font-variant-numeric: tabular-nums; text-align: right; max-width: 45%; }
+.kc-now .nu-pi:last-of-type { border-bottom: 0; } .kc-f { gap: 8px; margin-top: 8px; } .kc-f button { flex: 1; margin: 0; }
+.kc-prog { margin: -4px 0 12px; } .kc-prog small { display: block; margin-top: 6px; color: var(--muted); font-size: 12.5px; }
+.kc-top { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; } .kc-top .kit-item { width: 100%; margin: 0; min-width: 0; }
+.kc-set { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); margin-bottom: 12px; padding: 0 14px; } .kc-set summary { padding: 12px 0; font-weight: 700; font-size: var(--fs-sm); cursor: pointer; } .kc-set summary small { display: block; font-weight: 500; font-size: 12.5px; color: var(--muted); margin-top: 2px; } .kc-setb { padding-bottom: 12px; }
+.kc-h { display: flex; justify-content: space-between; align-items: center; margin: 14px 0 6px; } .kc-h .linkish { min-height: 36px; } .kc-c { flex-wrap: wrap; overflow: visible; } .kc-c .chip-btn { white-space: normal; }
+.kc-tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; } .kc-tags span { font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 99px; background: var(--surface-3); } .kc-tags .ok { color: var(--accent); } .kc-tags .warn { color: var(--warn); }
+.kc-line { margin-bottom: 12px; } .kc-line > button { margin-top: 8px; }
+.kc-cal { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); padding: 10px 12px 14px; margin-bottom: 12px; } .kc-cal .ghost { min-width: 44px; padding: 0; } .kc-cal .ghost:disabled { opacity: .3; }
+.kc-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; text-align: center; margin-top: 6px; } .kc-grid small { color: var(--muted); font-size: 11px; }
+.kc-grid button, .kc-grid span { min-height: 0; min-width: 0; height: 38px; padding: 0; margin: 0; border-radius: 10px; font-size: 13px; font-weight: 700; display: grid; place-items: center; box-shadow: none; background: transparent; color: var(--muted); }
+.kc-grid span { opacity: .4; font-weight: 500; } .kc-grid .no, .kc-grid .cur { border: 1px dashed var(--line); } .kc-grid .in, .kc-leg .in { background: var(--accent); color: #0b0b0b; } .kc-grid .near, .kc-leg .near { background: #f5c542; color: #0b0b0b; } .kc-grid .far, .kc-leg .far { background: var(--surface-3); color: var(--text); }
+.kc-grid .hoy { outline: 2px solid var(--text); outline-offset: 1px; } .kc-leg { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 12px; font-size: 12.5px; } .kc-leg span { display: inline-flex; align-items: center; gap: 6px; } .kc-leg i { width: 11px; height: 11px; border-radius: 4px; } .kc-leg .no { border: 1px dashed var(--muted); }
+@media (max-width: 359px) { .nu-pmeal:not(.kc-now) .nu-pi { flex-wrap: wrap; } .nu-pmeal .nu-pi .nu-g { width: 100%; justify-content: flex-end; } .nu-pmeal .nu-pi > b.kc-q { max-width: 38%; } }
+.kc-prev { transform: rotate(180deg); }

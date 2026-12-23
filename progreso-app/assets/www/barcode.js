@@ -159,7 +159,7 @@ function bcForm(code, pre, why) {
   const V = { n: base.n || '', b: base.b || '', sg: base.sg || null, pk: base.pk || 0 };
   const conv = (x, fac) => x == null ? null : Math.round(x * fac * 10) / 10;
   M.forEach(k => { V[k] = base[k] == null ? null : per === 'por' ? conv(base[k], base.sg / 100) : base[k]; });
-  const draw = () => openModal(`<div class="np-tool bc-form"><div class="hx-eyebrow">CÓDIGO ${esc(code)}</div><h3 style="margin:4px 44px 8px 0">${base.n ? 'Revisa el producto' : 'Captura el producto'}</h3>
+  const draw = () => openModal(`<div class="np-tool bc-form"><div class="hx-eyebrow">${/^mio_/.test(code) ? 'SIN CÓDIGO DE BARRAS' : 'CÓDIGO ' + esc(code)}</div><h3 style="margin:4px 44px 8px 0">${/^mio_/.test(code) ? (base.src ? 'Corrige tu alimento' : 'Crear alimento') : base.n ? 'Revisa el producto' : 'Captura el producto'}</h3>
     ${why ? `<p class="small" style="margin:0 0 10px">${esc(why)}</p>` : ''}
     <label>Nombre<input id="bf-n" value="${esc(V.n)}" maxlength="60" placeholder="Ej. Yogur griego natural"></label>
     <label>Marca<input id="bf-b" value="${esc(V.b)}" maxlength="30" placeholder="Opcional"></label>

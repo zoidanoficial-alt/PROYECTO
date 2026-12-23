@@ -2095,3 +2095,20 @@ Basado en el informe "Días de carga y descarga en el gimnasio" (Bell y col. 202
 - **Video ligado:** `cb-top10` ya abre YouTube y sus minutos se corrigieron con la transcripción. El #3 acepta dominada o jalón supino, porque la traducción no lo deja claro.
 - **No se copia:** sus kcal, su proteína ni sus 12 series de femoral.
 - **Pruebas:** v82 (393 y 320 px) y regresión completa sin errores. `v54` está obsoleta desde que la biblioteca pasó a Rutinas de atletas; falla igual en 48.8.
+
+## 49.0 · Comida más fácil (comentarios de amigos que usan FITIA)
+- **Origen:** tres PDF (transcripciones de tutoriales y una experiencia de uso). Se tomaron ideas de uso; no se copió diseño, texto ni datos de FITIA.
+- **`alimentos.js`:** 181 alimentos nuevos, generado con `tools/usda.py` desde USDA FoodData Central, SR Legacy (dominio público). Los macros se copian del archivo; el nombre, los sinónimos y las medidas caseras son nuestros, y las medidas son aproximadas.
+- **`micocina.js`:**
+  - **Buscador:** sinónimos, plurales, un error de dedo, cantidades ("9 tenders") y plato en una línea separado por comas. Lo básico sale antes que las cadenas.
+  - **Crear alimento** sin código de barras (queda en Mis productos con id `mio_`). **Macros a mano** ya no borra el plato ni guarda sin horario.
+  - **Mi cocina:** el plan usa solo lo marcado, respetando vegetariano, lácteos y gluten. Un grupo vacío lo resuelve FIERRO.
+  - **Plan palomeable** en Plan y en Hoy. Lo palomeado es una comida normal con `pl = horario|papel`: quitar la palomita la borra y "Registrar" solo agrega lo que falta (antes se podía duplicar).
+  - **Porciones** en gramos o con la mano, **igual o distinto cada día** y **lista del súper** (3, 7 o 14 días; crudo aproximado con rendimientos típicos).
+  - **Calendario:** en rango ±10 % (igual que la adherencia), cerca ±20 %. Compara todos los días con la meta actual.
+  - **Aviso de ajuste** (`nid` 112): sale solo cuando `nAdvice()` propone un cambio, una vez cada 14 días. El usuario acepta o rechaza; nunca se aplica solo.
+  - **Etiquetas:** alto en sodio desde 300 mg por 100 g, alto en fibra desde 6 g por 100 g, alto en proteína desde 20 % de las kcal.
+- **Arreglo:** "2 ⅓ piezas" de aguacate significaba dos tercios; ahora dice "⅔ pieza".
+- **Límite:** no hay base compartida de productos como la de FITIA. FIERRO tiene su catálogo, Open Food Facts por código y lo que cada quien crea en su teléfono.
+- **Pruebas:** v83 (393 y 320 px) y regresión. `v44`, `v45`, `v53` y `v65` fallan igual en 48.9.
+- **Pendiente:** probar el aviso y la lista en un teléfono real.

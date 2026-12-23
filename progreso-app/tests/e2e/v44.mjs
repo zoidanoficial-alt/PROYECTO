@@ -57,7 +57,7 @@ R.planSum = await page.evaluate(() => document.querySelector('.nu-sum').textCont
 R.planFirst = await page.evaluate(() => document.querySelector('.nu-pmeal .nu-pi b').textContent);
 await page.click('.nu-pmeal [data-swap]'); await page.clock.runFor(200);
 R.planSwapped = await page.evaluate(() => document.querySelector('.nu-pmeal .nu-pi b').textContent);
-await page.click('[data-pp=veg]'); await page.clock.runFor(200);
+await page.evaluate(() => { const d = document.querySelector('.kc-set'); if (d) d.open = true; }); await page.click('[data-pp=veg]'); await page.clock.runFor(200);
 R.vegMeat = await page.evaluate(() => [...document.querySelectorAll('.nu-pi b')].some(b => /pollo|de res|atún|tilapia|cerdo|arrachera|bistec/i.test(b.textContent)));
 await page.click('[data-pp=veg]'); await page.click('[data-pn="3"]'); await page.clock.runFor(200);
 R.plan3 = await page.$$eval('.nu-pmeal h2', x => x.map(y => y.textContent));
