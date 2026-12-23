@@ -62,6 +62,8 @@ function gymReact(set, out) {
   if (!set || !set.ex) return;
   const u = typeof unitFor === 'function' ? unitFor(set.ex) : 'kg';
   if (out && out.length) {
+    // 50.0: a media sesión, un aviso por ejercicio; los demás récords quedan marcados en su renglón
+    if (DB.active === set.sid && HYPE_DONE.has(set.sid + '|' + set.ex)) return;
     const k = out.includes('peso') ? 'peso' : out.includes('reps') ? 'reps' : '1rm';
     achToast({ peso: `Récord de peso · ${set.ex}`, reps: `Récord de reps · ${set.ex}`, '1rm': `Récord de fuerza · ${set.ex}` }[k], `${wFmt(set.w, u)} × ${set.r}`);
     HYPE_DONE.add(set.sid + '|' + set.ex);

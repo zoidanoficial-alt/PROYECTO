@@ -2112,3 +2112,19 @@ Basado en el informe "Días de carga y descarga en el gimnasio" (Bell y col. 202
 - **Límite:** no hay base compartida de productos como la de FITIA. FIERRO tiene su catálogo, Open Food Facts por código y lo que cada quien crea en su teléfono.
 - **Pruebas:** v83 (393 y 320 px) y regresión. `v44`, `v45`, `v53` y `v65` fallan igual en 48.9.
 - **Pendiente:** probar el aviso y la lista en un teléfono real.
+
+## 50.0 · Anotar en un toque (videos sobre Hevy)
+- **Origen:** dos PDF (transcripciones de un tutorial y una reseña de Hevy). Se tomaron ideas de uso; no se copió diseño, texto ni imágenes.
+- **Medición (393×852, press de banca con historial, primera serie):** la tarjeta pasó de 1,282 a 636 px y el botón de guardar de 1,449 a 647 px, así que la serie se anota sin desplazarse.
+- **`registro.js`:** sustituye `exerciseCard`; los módulos que la envuelven (etapas, temporada, CBum) siguen igual. Los principiantes conservan `guidedCard`.
+  - **Tabla:** serie · antes · peso · reps · RIR · ✓, prellenada con `suggestion()`. Lo que se escribe en una serie se hereda a las de abajo que no se hayan tocado. Quitar la palomita devuelve los números a su renglón y borra su récord.
+  - **Tipos:** calentamiento, fallo (RIR 0), drop set y las técnicas de siempre. El calentamiento marcado a mano vive en `sesión.wu`, no en `DB.lifts`: no cuenta en volumen, récords ni recomendaciones.
+  - **Superseries:** `sesión.ss = {índice: grupo}` y, en la rutina, 5.º dato de la fila. El descanso empieza al cerrar la vuelta (el mayor del grupo). Las etapas conservan el grupo.
+  - **Orden:** `sesión.ord` solo cambia la pantalla; los índices no se mueven, para no romper cambios, metas ni misiones. `sessNext` ahora también regresa a los ejercicios que saltaste.
+  - **Notas** en `profile.exNotes`, **discos** en `profile.plates` (el peso incluye la barra; la del Smith se ajusta por máquina) y **sonidos** opcionales en `profile.snd` (apagados de fábrica).
+  - **Celebraciones:** el récord y las medallas a pantalla completa esperan al resumen. En la sesión queda un aviso por ejercicio, arriba, y el trofeo en el renglón.
+  - **Compartir:** PNG de 1080×1920 (oscura, clara o transparente) dibujado en el teléfono. Los pesos de las comparaciones son aproximados.
+  - **Progreso** en la ficha del ejercicio: fuerza estimada, peso o volumen, récords e historial de 12 días.
+- **No se hizo:** red social, porque exige servidores y moderación y sacaría datos del teléfono.
+- **Pruebas:** v84 (393 y 320 px) y regresión. `v65` falla igual desde 48.9. `v44`, `v45` y `v53` están obsoletas y salieron de la regresión.
+- **Pendiente:** probar en un teléfono real el sonido con música de fondo, compartir la imagen y un CSV real de Hevy.

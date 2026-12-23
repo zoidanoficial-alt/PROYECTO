@@ -140,12 +140,12 @@ function weeklySetsCard() {
 /* ------------------------------------------------------------------ *
  *  Ficha de técnica: imagen animada con velocidad, pestañas y equipo
  * ------------------------------------------------------------------ */
-function techniqueSheet(name, back) {
+function techniqueSheet(name, back, tab0) {
   const id = EX_PHOTO[name], x = exInfo(name), h = HOWTO_EX[name] || HOWTO[x.p];
   const sets = DB.lifts.filter(l => l.ex === name), u = unitFor(name);
   const top = sets.length ? sets.reduce((a, b) => e1rm(b.w, b.r) > e1rm(a.w, a.r) ? b : a) : null;
   const speeds = [1, 0.5, 2];
-  let tab = 'ins', spd = 0, frame = null;
+  let tab = tab0 || 'ins', spd = 0, frame = null;
   const parts = (MUSCLES[x.p] || GROUPS[x.g] || '').split(' · también ');
   const groupsHit = {}; groupsHit[x.g] = WEEKLY_TARGET[x.g] || 10;
   const draw = m => {
@@ -158,7 +158,7 @@ function techniqueSheet(name, back) {
     const meta = typeof EX_META === 'object' && EX_META[name];
     const metaBox = meta ? `<div class="tq-meta"><span>📍 ${esc(meta.zone)}</span><span>🪑 ${esc(meta.bench)}</span><span>📶 ${esc(meta.level)}</span><span>🔁 ${esc(meta.sets)} × ${esc(meta.reps)} · ${meta.rest} s</span></div>` : '';
     const tipBox = meta ? `<div class="status good" style="margin-top:10px"><b>💡 Consejo clave</b>${esc(meta.tip)}</div>${meta.level === 'Avanzado' ? '<div class="status warn" style="margin-top:8px"><b>Avanzado</b>Requiere técnica previa y de preferencia alguien que te asista (spotter).</div>' : ''}` : '';
-    const body = tab === 'ins'
+    const body = tab === 'prog' ? exProgHtml(name) : tab === 'ins'
       ? metaBox + (meta && !meta.existing ? `<p class="small" style="margin-top:0">${esc(meta.desc)}</p>` + tipBox : '') + (meta && !meta.existing ? '' : h ? `<ol class="howto-steps">${h[0].map(t => `<li>${esc(t)}</li>`).join('')}</ol><div class="status warn" style="margin-top:10px"><b>Error común</b>${esc(h[1])}</div>${tipBox}` : '<p class="small muted">Sin instrucciones para este ejercicio.</p>')
       : tab === 'obj'
         ? `<p class="small" style="margin-top:0"><b>Principal:</b> ${esc(parts[0])}</p>${parts[1] ? `<p class="small"><b>También trabaja:</b> ${esc(parts[1])}</p>` : ''}
@@ -170,9 +170,10 @@ function techniqueSheet(name, back) {
            <div class="chips">${smartSubs(name).slice(0, 8).map(n => `<span class="chip">${esc(n)}</span>`).join('')}</div>
            <p class="small muted">La foto muestra el movimiento; tu máquina puede verse distinta según el gimnasio.</p>`;
     m.innerHTML = `<div class="tq">${media}<h3 class="tq-title">${esc(name)}</h3>${typeof xvOwnBtn === 'function' ? xvOwnBtn(name) : ''}
-      <div class="seg"><button data-tq="ins" class="${tab === 'ins' ? 'on' : ''}">Instrucciones</button><button data-tq="obj" class="${tab === 'obj' ? 'on' : ''}">Objetivos</button><button data-tq="eq" class="${tab === 'eq' ? 'on' : ''}">Equipo</button></div>
+      <div class="seg"><button data-tq="ins" class="${tab === 'ins' ? 'on' : ''}">Técnica</button><button data-tq="obj" class="${tab === 'obj' ? 'on' : ''}">Músculos</button><button data-tq="eq" class="${tab === 'eq' ? 'on' : ''}">Equipo</button><button data-tq="prog" class="${tab === 'prog' ? 'on' : ''}">Progreso</button></div>
       <div class="tq-body">${body}</div></div>`;
     $$('[data-tq]', m).forEach(b => b.onclick = () => { tab = b.dataset.tq; draw(m); });
+    if (tab === 'prog') exProgBind(m, name, () => draw(m));
     if (typeof xvOwnBind === 'function') xvOwnBind(m, name, () => draw(m));
     const sp = $('#tq-spd', m); if (sp) sp.onclick = () => { spd = (spd + 1) % speeds.length; frame = null; draw(m); };
     $$('[data-frame]', m).forEach(b => b.onclick = () => { const f = Number(b.dataset.frame); frame = frame === f ? null : f; draw(m); });

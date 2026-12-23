@@ -100,7 +100,7 @@ function warmupPlan(s, e, i) {
   const name = e[0], x = exInfo(name);
   if (x.t !== 'c' || ['corporal', 'fija'].includes(x.e)) return null;
   const exs = sessionExercises(s);
-  const warmed = exs.slice(0, i).some(p => exInfo(p[0]).g === x.g && DB.lifts.some(l => l.sid === s.id && l.ex === p[0]));
+  const warmed = exs.some((p, j) => j !== i && exInfo(p[0]).g === x.g && DB.lifts.some(l => l.sid === s.id && l.ex === p[0]));
   const u = unitFor(name), st = exStory(name, e[2], s.id), target = st && st.next && st.next.a.w ? st.next.a.w : null;
   if (!target) return { sets: null, why: warmed ? 'Ya calentaste este músculo: 1 serie ligera para sentir el movimiento.' : 'Primera vez: 1–2 series ligeras de 8–10 para encontrar tu peso.' };
   const heavy = toKg(target, u) >= 60 || repRange(e[2])[0] <= 6, step = stepFor(name, u);

@@ -47,7 +47,7 @@ function snack(msg, action, fn, ms) {
   snack._t = setTimeout(hide, ms || 6000);
 }
 
-const APP_VERSION = '49.0';
+const APP_VERSION = '50.0';
 const bridge = window.AndroidBridge || null;
 function vibrate(ms) {
   try {
@@ -1053,6 +1053,7 @@ function startSession(routineKey, dayId, wid) {
       if (a && a.alt) { s.swaps[i] = a.alt; s.adapt[i] = 'En vez de ' + e[0] + ' (' + a.why + ')'; used.push(a.alt); }
     });
   }
+  if (base) base.forEach((e, i) => { if (e[4]) { s.ss = s.ss || {}; s.ss[i] = e[4]; } });   // 50.0: superseries de la rutina
   const rd = readiness();
   if (rd) { s.adjust = rd.plan === 'mantener' ? null : rd.plan; s.adjustDone = true; }
   else if (typeof inComeback === 'function' && inComeback()) { s.adjust = 'reducir'; s.adjustDone = true; }
@@ -1094,7 +1095,7 @@ function resetSession() {
   const snap = sessionSnapshot(s);
   dropSessionData(snap);
   s.start = Date.now(); s.extra = []; s.sets = {}; s.open = null; s.prShown = {}; s.missionOk = {};
-  s.swaps = {}; s.adapt = {};
+  s.swaps = {}; s.adapt = {}; s.warm = {}; s.wu = {}; s.ord = null;
   if (s.base) {
     const used = s.base.map(e => e[0]).filter(okForMe);
     s.base.forEach((e, i) => { const a = adaptFor(e[0], used); if (a && a.alt) { s.swaps[i] = a.alt; s.adapt[i] = 'En vez de ' + e[0] + ' (' + a.why + ')'; used.push(a.alt); } });
@@ -1317,6 +1318,19 @@ function sessionExercises(s) {
   });
 }
 
+/** 50.0 · Orden en pantalla (índices). Reordenar no mueve los índices: cambios, metas y misiones siguen en su ejercicio. */
+function sessOrder(s, n) {
+  const o = (s.ord || []).filter((k, j, a) => k < n && a.indexOf(k) === j);
+  for (let k = 0; k < n; k++) if (!o.includes(k)) o.push(k);
+  return o;
+}
+/** Siguiente ejercicio con series pendientes: primero hacia adelante, luego los que saltaste. */
+function sessNext(s, exs, i) {
+  const o = sessOrder(s, exs.length), p = o.indexOf(i), pend = k => DB.lifts.filter(l => l.sid === s.id && l.ex === exs[k][0]).length < exs[k][1];
+  const k = o.slice(p + 1).concat(o.slice(0, Math.max(0, p))).find(pend);
+  return k == null ? -1 : k;
+}
+
 /* Estado de la pantalla de sesión: ejercicio abierto, RIR elegido, series iguales a guardar y
    el avance que ya mostraba cada barra (para animarla desde ahí). */
 const SESS_UI = { sid: null, open: 0, rir: {}, more: {}, n: {}, prog: {}, celebrate: null };
@@ -1368,8 +1382,8 @@ function renderSession(s) {
   document.body.classList.add('in-session');
   const exs = sessionExercises(s);
   if (SESS_UI.sid !== s.id) {
-    SESS_UI.sid = s.id; SESS_UI.rir = {}; SESS_UI.more = {}; SESS_UI.n = {}; SESS_UI.prog = {};
-    const firstOpen = exs.findIndex(e => DB.lifts.filter(l => l.sid === s.id && l.ex === e[0]).length < e[1]);
+    SESS_UI.sid = s.id; SESS_UI.rir = {}; SESS_UI.more = {}; SESS_UI.n = {}; SESS_UI.prog = {}; SESS_UI.draft = {}; SESS_UI.rirOpen = null; SESS_UI.tips = {};
+    const ord = sessOrder(s, exs.length), fo = ord.findIndex(k => DB.lifts.filter(l => l.sid === s.id && l.ex === exs[k][0]).length < exs[k][1]), firstOpen = fo < 0 ? fo : ord[fo];
     SESS_UI.open = s.open != null ? s.open : firstOpen < 0 ? 0 : firstOpen;
   }
   if (s.open !== SESS_UI.open) { s.open = SESS_UI.open; saveData(); }
@@ -1393,7 +1407,7 @@ function renderSession(s) {
       : s.adjust ? `<div class="adapt-note" style="margin:0 0 12px">${PLAN_INFO[s.adjust].icon} <b>Plan ${PLAN_INFO[s.adjust].name.toLowerCase()}:</b> ${PLAN_INFO[s.adjust].text} <button class="ghost" id="ss-ck" style="padding:0 4px">Cambiar</button></div>` : ''}
     ${guided ? `<div class="g-intro">${ico('list-checks', 18)}<span>${exs.length} ejercicios, en orden. Toca uno para ver cómo se hace; al guardar cada serie empieza tu descanso.</span></div>` : `<div class="env-row"><span class="small muted">📍 Hoy entreno en</span>${Object.keys(ENVS).map(k => `<button class="chip-btn ${(s.env || 'gym') === k ? 'on' : ''}" data-env="${k}">${ENVS[k][0]} ${ENVS[k][1]}</button>`).join('')}</div>`}
     ${s.short ? '<div class="adapt-note" style="margin:0 0 12px">⏱️ <b>Versión corta:</b> 4 ejercicios y 2 series. Hecho es mejor que perfecto.</div>' : ''}
-    ${exs.length ? exs.map((e, i) => guided ? guidedCard(s, e, i) : exerciseCard(s, e, i)).join('') : '<div class="card"><div class="empty"><span class="emoji">🏋️</span>Añade tu primer ejercicio.</div></div>'}
+    ${exs.length ? sessOrder(s, exs.length).map(i => guided ? guidedCard(s, exs[i], i) : exerciseCard(s, exs[i], i)).join('') : '<div class="card"><div class="empty"><span class="emoji">🏋️</span>Añade tu primer ejercicio.</div></div>'}
     ${allDone ? `<div class="card all-done">${ico('check', 20)}<div><b>Terminaste todos los ejercicios</b><small>Toca el botón para guardar el entreno y ver qué mejoraste y tu siguiente objetivo.</small></div></div>` : ''}
     <div class="grid2" style="margin-bottom:10px"><button class="secondary" id="ss-add">+ Añadir ejercicio</button>${guided ? '' : '<button class="secondary" id="ss-save">⭐ Guardar como entreno</button>'}</div>
     <button class="block ${allDone ? 'pulse' : ''}" id="ss-finish">${allDone ? 'Terminar y ver mi resultado' : 'Terminar entreno'}</button>
@@ -1473,6 +1487,8 @@ function renderSession(s) {
     DB.lifts = DB.lifts.filter(l => !ids.includes(l.id));
     DB.achievements = DB.achievements.filter(a => !ids.some(id => a.id.startsWith('pr-' + id)));
     if (s.sets) delete s.sets[i];
+    if (s.wu) delete s.wu[ex];
+    if (SESS_UI.draft) delete SESS_UI.draft[i];
     delete SESS_UI.n[i]; delete SESS_UI.prog['ex' + i];
     if (REST.repeat && REST.repeat.ex === ex) stopRest();
     SESS_UI.open = i; saveData(); vibrate(40);
@@ -1699,7 +1715,7 @@ function repeatFromTimer() {
   toast((prs.length ? '🏆 ' : '✓ ') + 'Serie ' + n + ' guardada: ' + wFmt(set.w, unitFor(set.ex)) + ' × ' + set.r);
   if (n === e[1]) SESS_UI.celebrate = exs.indexOf(e);
   if (n >= e[1]) {
-    const next = exs.findIndex((x, k) => k > r.i && DB.lifts.filter(l => l.sid === s.id && l.ex === x[0]).length < x[1]);
+    const next = sessNext(s, exs, r.i);
     if (next >= 0) SESS_UI.open = next;
   }
   startRest(e[3] || 90, 'Descanso · ' + r.ex, n < e[1] ? r : null);
@@ -1743,7 +1759,7 @@ function logSet(s, i) {
   const mis = s.missions && s.missions[i];
   if (mis && !(s.missionOk && s.missionOk[i]) && missionMet(s, mis)) { s.missionOk = s.missionOk || {}; s.missionOk[i] = true; saveData(); setTimeout(() => toast('🎯 ¡Misión cumplida en ' + ex + '!'), 900); }
   if (n >= e[1]) {
-    const next = exs.findIndex((x, k) => k > i && DB.lifts.filter(l => l.sid === s.id && l.ex === x[0]).length < x[1]);
+    const next = sessNext(s, exs, i);
     if (next >= 0) { SESS_UI.open = next; toast((prs.length ? 'Récord · siguiente: ' : '✓ Completo · siguiente: ') + exs[next][0]); }
     else if (finished) toast('✓ ' + ex + ' completo');
   }
@@ -2032,6 +2048,7 @@ function openWorkoutEditor(id, draft) {
     });
   };
   const draw = m => {
+    ssClean(d.ex);
     m.innerHTML = `
       <h3>${d.isNew ? 'Nuevo entreno' : 'Editar entreno'}</h3>
       <label>Nombre<input id="wo-name" value="${esc(d.name)}" placeholder="Ej. Pecho y tríceps"></label>
@@ -2054,7 +2071,7 @@ function openWorkoutEditor(id, draft) {
             <label class="mini">Reps<input id="wo-r-${k}" value="${esc(e[2])}"></label>
             <label class="mini">Descanso (s)<input id="wo-d-${k}" inputmode="numeric" value="${e[3] || 90}"></label>
           </div>
-        </div>`).join('') : '<div class="empty">Añade los ejercicios de este entreno.</div>'}
+        </div>${k < d.ex.length - 1 ? `<button class="wo-link ${e[4] && e[4] === d.ex[k + 1][4] ? 'on' : ''}" data-wolink="${k}">${ico('link', 14)}${e[4] && e[4] === d.ex[k + 1][4] ? 'En superserie · tocar para separar' : 'Unir en superserie'}</button>` : ''}`).join('') : '<div class="empty">Añade los ejercicios de este entreno.</div>'}
       <button class="secondary block" id="wo-add" style="margin:4px 0 14px">+ Añadir ejercicio</button>
       <div class="row">${d.isNew ? '' : `<button class="danger" id="wo-del" aria-label="Borrar este entreno" style="flex:none;padding:0 14px">${ico('trash-2', 18)}</button>`}<button class="secondary" id="wo-cancel" style="flex:1">Cancelar</button><button id="wo-save" style="flex:1">Guardar</button></div>`;
     $$('[data-wday]', m).forEach(b => b.onclick = () => { sync(m); const k = Number(b.dataset.wday); d.days[k] = !d.days[k]; draw(m); });
@@ -2062,6 +2079,7 @@ function openWorkoutEditor(id, draft) {
       sync(m); const [k, dir] = b.dataset.womove.split('|').map(Number);
       const t = d.ex[k]; d.ex[k] = d.ex[k + dir]; d.ex[k + dir] = t; draw(m);
     });
+    $$('[data-wolink]', m).forEach(b => b.onclick = () => { sync(m); ssToggle(d.ex, Number(b.dataset.wolink)); const y = m.scrollTop; draw(m); m.scrollTop = y; });
     $$('[data-wodel]', m).forEach(b => b.onclick = () => { sync(m); const k = Number(b.dataset.wodel), gone = d.ex.splice(k, 1)[0]; const y = m.scrollTop; draw(m); m.scrollTop = y;
       snack('Quitaste ' + gone[0], 'Deshacer', () => { if ($('#wo-name')) { sync($('#modal')); d.ex.splice(k, 0, gone); draw($('#modal')); } }); });
     $$('[data-woswap]', m).forEach(b => b.onclick = () => {
@@ -2096,6 +2114,7 @@ function openWorkoutEditor(id, draft) {
       const name = d.name.trim();
       if (!name) { toast('Ponle nombre a tu entreno'); return; }
       if (!d.ex.length) { toast('Añade al menos un ejercicio'); return; }
+      ssClean(d.ex);
       const w = workoutById(d.id);
       if (w) { w.name = name; w.ex = d.ex; } else DB.workouts.push({ id: d.id, name, ex: d.ex });
       DB.plan = DB.plan.map((x, k) => d.days[k] ? d.id : x === d.id ? null : x);
@@ -2109,13 +2128,32 @@ function openWorkoutEditor(id, draft) {
   openModal('', draw);
 }
 
+/* 50.0 · Superseries: el 5.º dato de la fila [nombre, series, reps, descanso, grupo] une ejercicios seguidos. */
+function ssClean(ex) {
+  for (let k = 0; k < ex.length;) {
+    let j = k + 1; const g = ex[k][4];
+    while (g && j < ex.length && ex[j][4] === g) j++;
+    const id = j - k > 1 ? uid() : null;
+    for (let q = k; q < j; q++) { ex[q].length = Math.min(4, ex[q].length); if (id) ex[q][4] = id; }
+    k = j;
+  }
+}
+function ssToggle(ex, k) {
+  const a = ex[k][4], b = ex[k + 1][4];
+  if (a && a === b) { const n = uid(); for (let q = k + 1; q < ex.length && ex[q][4] === a; q++) ex[q][4] = n; return; }
+  const g = a || b || uid();
+  ex.forEach(e => { if (b && e[4] === b) e[4] = g; });
+  ex[k][4] = g; ex[k + 1][4] = g;
+}
+
 /** Guarda los ejercicios de la sesión actual como un entreno reutilizable. */
 function saveSessionAsWorkout(s) {
   const exs = sessionExercises(s);
   if (!exs.length) { toast('Añade ejercicios primero'); return; }
+  const ss = i => typeof ssGroup === 'function' && ssGroup(s, i).length > 1 ? [s.ss[i]] : [];
   openWorkoutEditor(null, {
     id: uid(), isNew: true, name: s.routine === 'libre' ? '' : s.dayName.split('·').pop().trim(),
-    ex: exs.map(e => [e[0], Math.max(e[1], DB.lifts.filter(l => l.sid === s.id && l.ex === e[0]).length), e[2], e[3]]),
+    ex: sessOrder(s, exs.length).map(i => [exs[i][0], Math.max(exs[i][1], DB.lifts.filter(l => l.sid === s.id && l.ex === exs[i][0]).length), exs[i][2], exs[i][3]].concat(ss(i))),
     days: WEEKDAYS.map(() => false)
   });
 }
