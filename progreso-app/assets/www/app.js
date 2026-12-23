@@ -47,7 +47,7 @@ function snack(msg, action, fn, ms) {
   snack._t = setTimeout(hide, ms || 6000);
 }
 
-const APP_VERSION = '51.0';
+const APP_VERSION = '51.1';
 const bridge = window.AndroidBridge || null;
 function vibrate(ms) {
   try {
@@ -1741,7 +1741,7 @@ function logSet(s, i) {
   const count = Math.max(1, Math.min(10, SESS_UI.n[i] || 1));
   let prs = [];
   for (let k = 0; k < count; k++) {
-    const set = { id: uid(), ex, w: toKg(w, u), r: Math.round(r), rir, date: s.date, t: Date.now() + k, sid: s.id };
+    const set = { id: uid(), ex, w: toKg(w, u), r: Math.round(r), rir, date: s.date, t: sessNow(s) + k, sid: s.id };
     if (techSel && techSel.value !== 'normal') set.tech = techSel.value;
     DB.lifts.push(set);
     prs = prs.concat(checkSetRecords(set));
@@ -1968,9 +1968,13 @@ function openSessionDetail(id) {
   openModal(`
     <div class="row spread"><h3 style="margin:0">${esc(s.dayName)}</h3><button class="ghost" id="sd-close">Cerrar</button></div>
     <p class="small muted">${longDate(s.date)} · ${Math.round((s.end - s.start) / 60000)} min · ${sets.length} series · ${Math.round(sessionVolume(id)).toLocaleString('es-MX')} kg de volumen</p>
-    ${Object.keys(byEx).map(ex => { const u = unitFor(ex); return `<div class="row" style="margin:10px 0 2px;gap:8px">${exIcon(ex, 40)}<b>${esc(ex)}</b></div><p class="small muted" style="margin:0">${byEx[ex].map(l => wFmt(l.w, u) + ' × ' + l.r + (l.rir != null ? ' @RIR' + l.rir : '') + (l.tech && l.tech !== 'normal' ? ' ' + TECHNIQUES[l.tech].short : '')).join(' · ')}</p>`; }).join('')}
+    ${Object.keys(byEx).map(ex => { const u = unitFor(ex); return `<div class="row" style="margin:10px 0 2px;gap:8px">${exIcon(ex, 40)}<b>${esc(ex)}</b></div><div class="done-sets sd-sets">${byEx[ex].map(l => `<button class="set-chip" data-sdl="${l.id}" aria-label="Corregir serie"><b>${wFmt(l.w, u)} × ${l.r}</b>${l.rir != null ? ' · RIR ' + l.rir : ''}${l.tech && l.tech !== 'normal' && TECHNIQUES[l.tech] ? ' ' + TECHNIQUES[l.tech].short : ''}</button>`).join('')}</div>`; }).join('')}
+    ${sets.length ? '<p class="small muted" style="margin:10px 0 0">Toca una serie para corregirla.</p>' : ''}
+    <button class="block" id="sd-ed" style="margin-top:14px">${s.date === todayStr() ? 'Seguir o editar este entreno' : 'Editar este entreno'}</button>
     <button class="danger block" id="sd-del" style="margin-top:16px">Borrar sesión</button>`, m => {
-    $('#sd-close', m).onclick = closeModal;
+    $('#sd-close', m).onclick = () => closeModal();
+    $('#sd-ed', m).onclick = () => coReopen(id);
+    $$('[data-sdl]', m).forEach(b => b.onclick = () => { const back = () => openSessionDetail(id); openEditSet(b.dataset.sdl, back); $('#es-cancel').onclick = back; });
     $('#sd-del', m).onclick = () => {
       if (!confirm('¿Borrar la sesión y sus series?')) return;
       const ids = new Set(DB.lifts.filter(l => l.sid === id).map(l => l.id));

@@ -234,7 +234,7 @@ exerciseCard = function (s, e, i) {
       ${done.length ? '' : `<div class="rg-goal">${ico('target', 16)}<span>${sug ? `Hoy ${chip(sug.a)}${sug.b ? ' o ' + chip(sug.b) : ''}<small>${esc(sug.why)}</small>` : '<b>Primera vez</b><small>Elige un peso cómodo y anota tu punto de partida.</small>'}</span></div>`}
       ${warm ? `<details class="rg-more" data-rgd="w${i}" ${T['w' + i] ? 'open' : ''}><summary>${ico('flame', 15)}<span>Calentamiento${wp && wp.sets ? `: ${wp.sets.map(([kg, r]) => kg + '×' + r).join(' · ')}` : ''}</span></summary>${warm}</details>` : ''}
       ${rgTable(s, e, i)}
-      <div class="rg-tools"><button data-rgadd="${i}">${ico('plus', 15)}Serie</button>${plUse(name) ? `<button data-rgpl="${i}">${ico('disc', 15)}Discos</button>` : `<button data-rgnt="${i}">${ico('pencil', 15)}Nota</button>`}<button data-pain="${i}">${ico('bandage', 15)}Me duele</button></div>
+      <div class="rg-tools"><span class="rg-sn"><button data-rgdel="${i}" aria-label="Quitar una serie de ${esc(name)}">−</button><em>Serie</em><button data-rgadd="${i}" aria-label="Añadir una serie de ${esc(name)}">+</button></span>${plUse(name) ? `<button data-rgpl="${i}">${ico('disc', 15)}Discos</button>` : `<button data-rgnt="${i}">${ico('pencil', 15)}Nota</button>`}<button data-pain="${i}">${ico('bandage', 15)}Me duele</button></div>
       <details class="rg-more" data-rgd="t${i}" ${T['t' + i] ? 'open' : ''}><summary>${ico('lightbulb', 15)}<span>Consejo y comparación</span></summary>
         <div class="mission ${mis.kind} ${misOk ? 'ok' : ''}">${misOk ? '✅ ' : ''}${esc(mis.text)}</div>${tip}
         ${beat ? `<p class="small" style="margin:8px 0 0">${won ? `Ya superaste tu última vez: ${Math.round(beat.ratio * 100)} % de aquel trabajo.` : `Llevas ${Math.round(beat.ratio * 100)} % de lo que hiciste la última vez.`}</p>` : ''}
@@ -258,7 +258,7 @@ function rgLog(s, i, p, quiet) {
     s.wu = s.wu || {}; (s.wu[ex] = s.wu[ex] || []).push({ w: toKg(w, u), r: Math.round(r), t: Date.now() });
     saveData(); vibrate(25); rgBeep('ok'); keepScroll(() => renderSession(s)); return true;
   }
-  const before = rgSets(s, ex).length, t = Math.max(Date.now(), ...rgSets(s, ex).map(l => l.t + 1));
+  const before = rgSets(s, ex).length, t = Math.max(sessNow(s), ...rgSets(s, ex).map(l => l.t + 1));
   const set = { id: uid(), ex, w: toKg(w, u), r: Math.round(r), rir: v.rir, date: s.date, t, sid: s.id };
   if (!['normal', 'fallo'].includes(v.ty)) set.tech = v.ty;
   DB.lifts.push(set);
@@ -281,7 +281,7 @@ function rgLog(s, i, p, quiet) {
     go = sessNext(s, exs, i);
     if (go >= 0) toast('✓ Completo · siguiente: ' + exs[go][0]); else if (finished) toast('✓ ' + ex + ' completo');
   }
-  if (restNow) startRest(G.length > 1 ? Math.max(...G.map(k => exs[k][3] || 90)) : e[3] || 90, 'Descanso · ' + ex, G.length < 2 && n < e[1] ? { sid: s.id, i, ex } : null);
+  if (restNow && !coOld(s)) startRest(G.length > 1 ? Math.max(...G.map(k => exs[k][3] || 90)) : e[3] || 90, 'Descanso · ' + ex, G.length < 2 && n < e[1] ? { sid: s.id, i, ex } : null);
   if (go >= 0) SESS_UI.open = go;
   keepScroll(() => renderSession(s));
   if (go >= 0 && go !== i) setTimeout(() => { const c = $(`#view-train [data-card="${go}"]`); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, finished ? 700 : 60);
@@ -302,9 +302,9 @@ function rgTypeSheet(s, i, at) {
   const cur = l ? rgType(l) : wu ? 'calent' : rgPending(s, e, i)[at.p].ty, done = rgSets(s, ex).length;
   const list = Object.keys(RG_TY).filter(k => !isSimple() || ['normal', 'calent', 'fallo', 'drop'].includes(k)), re = () => { closeModal(); keepScroll(() => renderSession(s)); };
   openModal(`<h3>Tipo de serie</h3><div class="rg-list">${list.map(k => `<button class="rg-ty ${k === cur ? 'on' : ''}" data-ty="${k}"><b class="rg-n ${k !== 'normal' ? 't-' + k : ''}">${RG_TY[k][0] || '1'}</b><span><b>${RG_TY[k][1]}</b><small>${RG_TY[k][2]}</small></span>${k === cur ? ico('check', 18) : ''}</button>`).join('')}</div>
-    ${at.p != null && e[1] > Math.max(1, done) ? '<button class="ghost block" id="ty-del" style="margin-top:10px">Quitar una serie</button>' : ''}<button class="secondary block" id="ty-x" style="margin-top:8px">Cerrar</button>`, m => {
+    <button class="danger block" id="ty-del" style="margin-top:10px">Quitar esta serie</button><button class="secondary block" id="ty-x" style="margin-top:8px">Cerrar</button>`, m => {
     $('#ty-x', m).onclick = () => closeModal();
-    const del = $('#ty-del', m); if (del) del.onclick = () => { s.sets = s.sets || {}; s.sets[i] = Math.max(1, done, e[1] - 1); if (SESS_UI.draft[i]) SESS_UI.draft[i].splice(at.p, 1); saveData(); re(); };
+    const del = $('#ty-del', m); del.onclick = () => { closeModal(); if (l) { if (done > 1 || e[1] > 1) coDelLift(s, i, l.id); else coDelSet(s, i); } else if (wu) coDo(s, 'Calentamiento quitado', () => { s.wu[ex].splice(at.k, 1); }); else coDelSet(s, i, at.p); };
     $$('[data-ty]', m).forEach(b => b.onclick = () => {
       const ty = b.dataset.ty; if (ty === cur) { closeModal(); return; }
       if (at.p != null) rgDraft(i, at.p, { ty });
@@ -331,7 +331,8 @@ function rgMenu(s, i) {
     ['pr', 'trending-up', 'Mi progreso', 'Gráfica, récords e historial'], ['how', 'book-open', 'Cómo se hace', 'Técnica, músculos y alternativas'],
     ['unit', 'refresh-cw', `Cambiar a ${u === 'kg' ? 'lb' : 'kg'}`, 'Solo para este ejercicio'],
     !isSimple() && ['vid', 'camera', 'Grabar mi técnica', 'Video y velocidad de la barra'],
-    e[1] - left > 0 && ['rst', 'rotate-ccw', 'Reiniciar este ejercicio', 'Borra sus series de hoy']].filter(Boolean);
+    e[1] - left > 0 && ['rst', 'rotate-ccw', 'Reiniciar este ejercicio', 'Borra sus series de hoy'],
+    ['del', 'trash-2', 'Quitar este ejercicio', 'Solo de este entreno. Tu rutina se queda igual']].filter(Boolean);
   openModal(`<h3>${esc(name)}</h3><div class="kit-list">${it.map(([k, ic, t, d]) => `<button class="kit-item" data-rgk="${k}">${ico(ic, 20)}<span class="grow"><b>${esc(t)}</b><small>${esc(d)}</small></span></button>`).join('')}</div><button class="ghost block" id="rm-x" style="margin-top:8px">← Volver</button>`, m => {
     $('#rm-x', m).onclick = () => closeModal();
     const A = {
@@ -343,7 +344,7 @@ function rgMenu(s, i) {
       },
       pr: () => techniqueSheet(name, () => rgMenu(s, i), 'prog'), how: () => techniqueSheet(name, () => rgMenu(s, i)),
       unit: () => { closeModal(); rgUnit(s, i); }, vid: () => openVideo(name),
-      rst: () => { closeModal(); rgReset(s, i); }
+      rst: () => { closeModal(); rgReset(s, i); }, del: () => { closeModal(); coDelEx(s, i); }
     };
     $$('[data-rgk]', m).forEach(b => b.onclick = () => A[b.dataset.rgk]());
   });
@@ -386,6 +387,7 @@ function rgBind(s) {
   on('data-rgs', (b, [i, w, r]) => { rgDraft(Number(i), 0, { w: Number(w), r: Number(r) }); vibrate(15); rgSync(s, Number(i)); });
   on('data-rgu', (b, [i]) => rgUnit(s, Number(i)));
   on('data-rgadd', (b, [i]) => { const e = sessionExercises(s)[i], n = rgSets(s, e[0]).length; s.sets = s.sets || {}; s.sets[i] = Math.min(20, Math.max(e[1], n) + 1); saveData(); vibrate(15); re(); });
+  on('data-rgdel', (b, [i]) => coDelSet(s, Number(i))); on('data-coex', (b, [i]) => coDelEx(s, Number(i)));
   on('data-rgm', (b, [i]) => rgMenu(s, Number(i)));
   on('data-rgpl', (b, [i]) => rgPlates(s, Number(i)));
   on('data-rgnt', (b, [i]) => openExNote(sessionExercises(s)[i][0], re));

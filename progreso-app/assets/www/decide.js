@@ -179,7 +179,7 @@ function guidedCard(s, e, i) {
     <div class="eff-row">${EFFORT.map(([v, l, sub]) => `<button data-rir="${i}|${v}" class="${v === eff ? 'on' : ''}"><b>${l}</b><small>${sub}</small></button>`).join('')}</div>
     <button class="block save-set" data-log="${i}" id="save-${i}">${saveLabel(preW, preR, u, 1)}</button>
     <p class="g-rest">${ico('timer', 14)}<span>Al guardar empieza tu descanso de ${mmss(rest || 90)}. Cuando suene, haz la siguiente serie.</span></p>
-    <div class="ex-tools"><button class="secondary small-btn" data-swap="${i}">⇄ Máquina ocupada</button><button class="secondary small-btn" data-pain="${i}">Me duele</button>${done.length ? `<button class="secondary small-btn" data-undo="${i}">↶ Borrar última serie</button>` : ''}</div>
+    <div class="ex-tools"><button class="secondary small-btn" data-swap="${i}">⇄ Máquina ocupada</button><button class="secondary small-btn" data-pain="${i}">Me duele</button>${done.length ? `<button class="secondary small-btn" data-undo="${i}">↶ Borrar última serie</button>` : ''}${done.length < sets && sets > 1 ? `<button class="secondary small-btn" data-rgdel="${i}">− Hacer una serie menos</button>` : ''}<button class="secondary small-btn" data-coex="${i}">Quitar ejercicio</button></div>
   </div></div>`;
 }
 

@@ -98,13 +98,14 @@ function swBind(root) { $$('[data-swd]', root || document).forEach(b => b.onclic
 function openSwDay(date) {
   const x = swWeek().find(y => y.d === date) || { did: swDay(date), d: date };
   const did = x.did || [], t = todayStr();
-  const body = did.length ? did.map(p => `<div class="sw-p k-${p.k}"><b class="sw-code">${esc(p.code)}</b><span><b>${esc(p.label)}${p.live ? ' · en curso' : ''}</b>${p.exs ? `<small>${Object.keys(p.exs).map(e => `${esc(e)} · ${p.exs[e]} ${p.exs[e] === 1 ? 'serie' : 'series'}`).join('<br>')}</small>` : p.det && p.det.length ? `<small>${p.det.map(esc).join(' · ')}</small>` : p.min ? `<small>${p.min} min</small>` : ''}</span></div>`).join('')
+  const body = did.length ? did.map(p => `<div class="sw-p k-${p.k}"><b class="sw-code">${esc(p.code)}</b><span><b>${esc(p.label)}${p.live ? ' · en curso' : ''}</b>${p.exs ? `<small>${Object.keys(p.exs).map(e => `${esc(e)} · ${p.exs[e]} ${p.exs[e] === 1 ? 'serie' : 'series'}`).join('<br>')}</small>` : p.det && p.det.length ? `<small>${p.det.map(esc).join(' · ')}</small>` : p.min ? `<small>${p.min} min</small>` : ''}</span></div>${(p.ses || []).map(s => `<button class="secondary block" data-swses="${s.id}" style="margin-bottom:8px">${s.end ? 'Ver o editar' : 'Continuar'}${p.ses.length > 1 ? ': ' + esc(s.dayName) : ''}</button>`).join('')}`).join('')
     : `<div class="sw-p k-rest"><b class="sw-code">—</b><span><b>${date > t ? (x.plan ? 'Plan: ' + esc(x.plan.label) : 'Descanso') : date === t && x.plan ? 'Hoy toca: ' + esc(x.plan.label) : 'Descanso'}</b><small>${date > t ? (x.plan ? esc(x.w.name) + ' · ' + x.w.ex.length + ' ejercicios' : 'Recuperar también es entrenar.') : date === t && x.plan ? 'Cuando lo hagas, aquí verás lo que trabajaste.' : 'Sin entreno ni actividad registrada. Si hiciste algo, regístralo con el botón +.'}</small></span></div>`;
   const pl = x.plan && did.length && x.kind === 'gym' && x.plan.label !== x.label ? `<p class="small muted">Tu plan decía ${esc(x.plan.label.toLowerCase())}; hiciste ${esc(x.label.toLowerCase())}. El cerebro cuenta lo que hiciste.</p>` : '';
   openModal(`<div class="hx-eyebrow">TU SEMANA</div><h3 style="margin:2px 0 8px">${WEEKDAYS[(new Date(date + 'T12:00:00').getDay() + 6) % 7]} ${esc(longDate(date))}</h3>${body}${pl}
     ${date === t && !did.length && x.plan ? '<button class="block" id="sw-go">Empezar ' + esc(x.plan.label.toLowerCase()) + '</button>' : ''}
     <button class="ghost block" id="sw-x">← Volver</button>`, m => {
     const g = $('#sw-go', m); if (g) g.onclick = () => { closeModal(true); if (x.w.dayId) startSession(DB.profile.routine, x.w.dayId); else startSession('custom', null, x.w.id); showTab('train'); window.scrollTo(0, 0); };
+    $$('[data-swses]', m).forEach(b => b.onclick = () => { const s = DB.sessions.find(y => y.id === b.dataset.swses); if (s && s.end) openSessionDetail(s.id); else { closeModal(true); showTab('train'); } });
     $('#sw-x', m).onclick = () => closeModal();
   });
 }

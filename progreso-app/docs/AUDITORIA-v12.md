@@ -2155,3 +2155,14 @@ Pedido de 6 testers: tomarle foto a un aparato, en cualquier gym, y que FIERRO d
 - **HTML:** no incluye esta función (el modelo triplicaría el archivo) y los botones no aparecen.
 - **Pruebas:** v86 (393 y 320 px) con el modelo real, más la regresión.
 - **Pendiente:** probar en teléfonos reales (tiempo, memoria y placas de verdad).
+
+## 51.1 · Quitar series y reabrir un entreno
+
+Comentarios de testers: "se agregan series pero no se quitan" y "terminé por accidente y ya no pude editar".
+
+- **Causa 1:** quitar una serie sí existía, pero escondido en la hoja que abre el número de la serie. Ahora hay un **− Serie +** en la tarjeta. La hoja del número quita esa serie en concreto, guardada o pendiente, y ••• quita el ejercicio completo. Todo con Deshacer y sin tocar la rutina.
+- **Causa 2:** un entreno terminado no se podía reabrir. Ahora se abre desde el resumen ("¿Te faltó algo? Seguir o corregir"), desde la fila de hoy en "Tu semana", al tocar un día o en Últimas sesiones.
+- **Reabierto (`corregir.js`):** la pausa no cuenta en la duración; la flecha guarda, no borra; "Dejarlo como estaba" regresa series, récords y horas. Si se cierra la app, el entreno sigue abierto con todo.
+- **De otro día:** conserva fecha y duración, no arranca el descanso y sus series no pasan a ser "la última vez".
+- **Detalle del entreno:** cada serie se corrige con un toque.
+- **Pruebas:** v87 (393 y 320), con principiante y rutina predefinida, más la regresión.
