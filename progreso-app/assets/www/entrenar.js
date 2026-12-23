@@ -60,7 +60,7 @@ function p2Card(n, on, browse) {
 }
 function openExercisePicker2(opts) {
   opts = opts || {};
-  const sel = [], browse = !!opts.browse;
+  const sel = opts.pre || (opts.pre = []), browse = !!opts.browse;   // 51.0: la selección sobrevive a la foto del aparato y a la ficha
   const draw = (m, q) => {
     const ql = (q || '').toLowerCase().trim();
     const list = Object.keys(EX).filter(n => (PK2.g === 'all' || EX[n].g === PK2.g || (PK2.g === 'pecholibre' && typeof EX_META === 'object' && EX_META[n]))

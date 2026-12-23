@@ -2139,3 +2139,19 @@ Comentario de testers: en "Registrar comida", "Lo mismo que ayer" y "Registra en
 - Repetir lo de ayer o lo de siempre sigue disponible en la lista "Repetir", junto a Recientes y Favoritos.
 - "Desayuno" ya no se corta en las pestañas de horario.
 - Pruebas: v85 (393 y 320), v72 actualizada, regresión v57–v84.
+
+## 51.0 · ¿Qué aparato es?
+
+Pedido de 6 testers: tomarle foto a un aparato, en cualquier gym, y que FIERRO diga cuál es.
+
+- **Dónde:** botón de cámara junto a "Entreno rápido" y junto al buscador de ejercicios. Sin bloques nuevos.
+- **Qué hace (`aparatos.js`, `vendor/mac/mqcore.mjs`):** compara la foto con 51 tipos de aparato (TinyCLIP 45M a 8 bits, MIT), lee la placa con su nombre en inglés o español (PP-OCRv3, Apache 2.0) y recuerda los que la persona confirma. Todo en el teléfono, con ONNX Runtime Web en un worker que se cierra tras 2 minutos sin uso.
+- **Resultado:** nombre, ejercicios, 3 pasos, último peso y "Entrenar aquí ahora" o "Añadir a mi entreno". Si duda, lo dice y pregunta qué movimiento haces.
+- **Memoria:** `profile.macMem`, hasta 80 huellas numéricas de unos 0.7 KB; nunca la foto. Un puro letrero no se memoriza.
+- **Medición en Chromium con 424 fotos etiquetadas (opción correcta en 1.º / entre 3 / entre 5):** máquinas de fuerza con una persona encima 33 / 52 / 63 % (154 fotos); cardio, barras y mancuernas 91 / 99 / 100 % (90); varios de gym 79 / 98 / 99 % (180). Con la pregunta del movimiento, fuerza sube a 45 / 69 % (medido antes en Python, con el modelo sin comprimir).
+- **Memoria medida:** misma máquina en otra foto casi igual, 69 % reconocida; máquina nunca enseñada, 3.4 % confundida con otra (con 60 guardadas). Falta medir la misma máquina desde otro ángulo.
+- **Placas:** 30 placas sintéticas giradas, borrosas y con ruido; el nombre se leyó bien en todas. No hay medición con placas reales.
+- **Fotos de medición:** Free Exercise DB (dominio público) y dos conjuntos de Kaggle (MIT y CC0). Las de Kaggle no están en el repositorio ni en la app.
+- **HTML:** no incluye esta función (el modelo triplicaría el archivo) y los botones no aparecen.
+- **Pruebas:** v86 (393 y 320 px) con el modelo real, más la regresión.
+- **Pendiente:** probar en teléfonos reales (tiempo, memoria y placas de verdad).

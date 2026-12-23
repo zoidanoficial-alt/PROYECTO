@@ -49,6 +49,8 @@ def js(path):
     if path == 'foto.js':
         s = s.replace("import('./vendor/mp/vision_bundle.mjs')", "import(await __Z('vendor/mp/vision_bundle.mjs'))")
         s = re.sub(r"(wasmLoaderPath|wasmBinaryPath|modelAssetPath): '([^']+)'", r"\1: await __Z('\2')", s)
+    if path == 'aparatos.js':
+        return s   # aquí no se activa: su modelo no va en el HTML (pesaría el triple)
     left = re.findall(r"""["'`(](?:\./)?(?:img|vendor|personal)/[\w./${}-]+""", re.sub(r"__[AZ]\((?:girly\(\))?[^)]*\)+", '', s))
     if left:
         sys.exit(f'{path}: rutas sin empaquetar {left}')
@@ -85,7 +87,7 @@ html = html.replace('src="img/logo.png"', f'src="data:image/png;base64,{b64(WWW 
 
 files = sorted(p for d in ('img', 'data', 'personal', 'vendor') for p in (WWW / d).rglob('*')
                if p.is_file() and p.suffix in {'.jpg', '.png', '.json', '.js', '.mjs', '.wasm', '.tflite'}
-               and p.name != 'personal.js' and 'personal/ex' not in p.as_posix())
+               and p.name != 'personal.js' and 'personal/ex' not in p.as_posix() and 'vendor/mac' not in p.as_posix())
 tags = []
 for p in files:
     raw = p.read_bytes()
