@@ -17,6 +17,10 @@ import android.database.Cursor;
 import android.provider.OpenableColumns;
 import org.json.JSONObject;
 import java.io.ByteArrayOutputStream;
+import android.media.AudioAttributes;
+import android.media.AudioDeviceInfo;
+import android.media.AudioFocusRequest;
+import android.media.AudioManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -75,6 +79,8 @@ public class MainActivity extends Activity {
     private String pendingGeoOrigin;
     /** Voz para las carreras guiadas. */
     private TextToSpeech tts;
+    private AudioFocusRequest fxFocus;
+    private int fxOldVol = -1, fxSetVol = -1;
     private boolean ttsReady;
     private static final int REQ_BT = 5;
     private static final int REQ_HC = 6;
@@ -157,7 +163,30 @@ public class MainActivity extends Activity {
     @Override
     protected void onPause() {
         visible = false;
+        fxRelease();
         super.onPause();
+    }
+
+    /** 56.0 · Con audífonos no se toca el volumen: va directo al oído. */
+    private static boolean fxHeadphones(AudioManager am) {
+        for (AudioDeviceInfo d : am.getDevices(AudioManager.GET_DEVICES_OUTPUTS)) {
+            int t = d.getType();
+            if (t == AudioDeviceInfo.TYPE_WIRED_HEADSET || t == AudioDeviceInfo.TYPE_WIRED_HEADPHONES || t == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP
+                    || t == AudioDeviceInfo.TYPE_USB_HEADSET || t == 23 /* aparato auditivo */ || t == 26 /* audífonos BLE */) return true;
+        }
+        return false;
+    }
+
+    /** Regresa el volumen y la música de otras apps a como estaban. Si moviste el volumen mientras sonaba, se respeta. */
+    private synchronized void fxRelease() {
+        try {
+            AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
+            if (am == null) return;
+            if (fxOldVol >= 0 && am.getStreamVolume(AudioManager.STREAM_MUSIC) == fxSetVol) am.setStreamVolume(AudioManager.STREAM_MUSIC, fxOldVol, 0);
+            fxOldVol = -1;
+            if (fxFocus != null) { am.abandonAudioFocusRequest(fxFocus); fxFocus = null; }
+        } catch (Exception ignored) {
+        }
     }
 
     private PendingIntent restIntent(String title, String text) {
@@ -668,6 +697,49 @@ public class MainActivity extends Activity {
             if (v != null && v.hasVibrator()) {
                 v.vibrate(VibrationEffect.createOneShot(Math.min(ms, 2000), VibrationEffect.DEFAULT_AMPLITUDE));
             }
+        }
+
+        /** 56.0 · Vibración con ritmo: "0,90,260,70" = espera, vibra, espera, vibra (ms). */
+        @JavascriptInterface
+        public void vibratePattern(String csv) {
+            try {
+                String[] p = csv.split(",");
+                long[] t = new long[Math.min(p.length, 40)];
+                for (int i = 0; i < t.length; i++) t[i] = Math.max(0, Math.min(2000, Long.parseLong(p[i].trim())));
+                Vibrator v = (Vibrator) getSystemService(VIBRATOR_SERVICE);
+                if (v != null && v.hasVibrator()) v.vibrate(VibrationEffect.createWaveform(t, -1));
+            } catch (Exception ignored) {
+            }
+        }
+
+        /** 56.0 · Antes de la música de FIERRO: baja la de otras apps y, si se pide, sube el volumen del teléfono. */
+        @JavascriptInterface
+        public void fxBegin(int pct, boolean evenVibrate) {
+            synchronized (MainActivity.this) {
+                try {
+                    AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
+                    if (am == null || !visible) return;
+                    if (fxFocus == null) {
+                        fxFocus = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
+                                .setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build()).build();
+                        am.requestAudioFocus(fxFocus);
+                    }
+                    int mode = am.getRingerMode();
+                    boolean okMode = mode == AudioManager.RINGER_MODE_NORMAL || (evenVibrate && mode == AudioManager.RINGER_MODE_VIBRATE);
+                    if (pct <= 0 || fxOldVol >= 0 || !okMode || am.isVolumeFixed() || fxHeadphones(am)) return;
+                    int cur = am.getStreamVolume(AudioManager.STREAM_MUSIC), want = Math.round(am.getStreamMaxVolume(AudioManager.STREAM_MUSIC) * Math.min(100, pct) / 100f);
+                    if (cur >= want) return;
+                    am.setStreamVolume(AudioManager.STREAM_MUSIC, want, 0);
+                    fxSetVol = am.getStreamVolume(AudioManager.STREAM_MUSIC);
+                    fxOldVol = cur;
+                } catch (Exception ignored) {
+                }
+            }
+        }
+
+        @JavascriptInterface
+        public void fxEnd() {
+            fxRelease();
         }
 
         /** Mantiene la pantalla encendida mientras hay un entreno en curso. */

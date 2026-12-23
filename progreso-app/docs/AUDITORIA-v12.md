@@ -2247,3 +2247,14 @@ Petición de Daniel, con dos audios suyos (FL Studio). Módulo: `assets/www/soni
 **Sin probar en teléfono real:** la mezcla con Spotify y la voz del teléfono.
 
 Prueba: `tests/e2e/v91.mjs`.
+
+## 56.0 · Música a todo volumen y Zeus 100% Whey
+
+- **Audios masterizados para celular.** En el de inicio la música entraba a menos de la mitad que la batería: ahora va de −9 a unos −3 LUFS. El de logro va de −6 a unos −4 LUFS. Se reforzaron medios y agudos, que es lo que da la bocina del teléfono.
+- **Vía de música normal** (`latencyHint: 'playback'`) en vez de la de baja latencia.
+- **Volumen del teléfono:** sube a 90 % mientras suena y regresa solo (`fxBegin`/`fxEnd`). No lo sube con audífonos. En vibrar solo lo sube al empezar a entrenar, no en los logros. Se apaga en Logros → Música.
+- **Otras apps:** pide que bajen su música mientras suena la de FIERRO (foco de audio con atenuación) y la suelta al acabar.
+- **Vibración al ritmo de la batería.** Error corregido: los patrones de vibración nunca habían llegado a Android, porque la función nativa solo aceptaba un número. Ahora también vibran con ritmo las medallas.
+- **Zeus 100% Whey** en la base de alimentos, con los datos de la etiqueta: scoop de 36 g, 139 kcal, 22 g de proteína.
+
+**Sin probar en teléfono real:** el cambio de volumen, la atenuación de otras apps y la vibración. Prueba: `tests/e2e/v91.mjs` con un puente de Android simulado.

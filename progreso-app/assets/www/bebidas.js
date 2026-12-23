@@ -23,6 +23,7 @@ if (typeof ICONS_L !== 'undefined' && !ICONS_L['cup-soda']) ICONS_L['cup-soda'] 
   ['linaza', 'Linaza molida', 534, 18.3, 28.9, 42.2, 'gra', '', { 'cucharada': 7 }],
   ['leche_coco', 'Bebida de coco sin azúcar', 20, 0.2, 1, 1.9, 'otr', '', { 'taza': 240 }],
   ['agua_coco', 'Agua de coco', 19, 0.7, 3.7, 0.2, 'otr', '', { 'vaso': 240 }],
+  ['zeus_whey', 'Zeus 100% Whey (con creatina)', 386, 61, 22, 6, 'prot', '', { 'scoop': 36 }],   // 56.0: de la etiqueta
   ['caseina', 'Proteína caseína (polvo)', 357, 78, 10, 1.5, 'prot', '', { 'scoop': 33 }],
   ['leche_alm', 'Leche de almendra sin azúcar', 15, 0.6, 0.6, 1.1, 'otr', '', { 'taza': 240 }],
   ['crema_alm', 'Crema de almendra', 614, 21, 18.8, 55.5, 'gra', '', { 'cucharada': 16 }],

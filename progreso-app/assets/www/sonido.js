@@ -8,7 +8,7 @@
  * ===================================================================== */
 const FX_SRC = { inicio: 'data/snd/inicio.mp3', logro: 'data/snd/logro.mp3' };
 const FX_DROP = 1.8;   // segundo en que pega el golpe después del silencio: ahí entra CARAJOOO
-const fxOn = k => DB.profile['fx' + k] !== false;   // In: inicio · Vo: voz · Lo: logro · Pa: frases
+const fxOn = k => DB.profile['fx' + k] !== false;   // In: inicio · Vo: voz · Lo: logro · Pa: frases · Vl: volumen del teléfono
 /* [español, original, de dónde sale, para qué sirve: r récord · m medalla · n nutrición] */
 const FX_PADDY = [
   ['Soy de Liverpool. A nosotros no nos noquean.', 'I’m a Scouser. We don’t get knocked out.', 'Entrevista en la jaula, debut en UFC, 2021', 'rm'],
@@ -29,22 +29,26 @@ function fxBuf(k) { return FX.buf[k] || (FX.buf[k] = fxRaw(k).then(b => FX.ctx.d
 /** Toca un audio. Devuelve true si empezó. No encima dos: el logro que ya suena no se reinicia. */
 async function fxPlay(k) {
   if (FX.now && FX.now.k === k) return true;
-  fxStop(0.25);
+  fxStop(0.25, true);
   const me = FX.now = { k, src: null, g: null };
   try {
-    FX.ctx = FX.ctx || new (window.AudioContext || window.webkitAudioContext)();
+    FX.ctx = FX.ctx || new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'playback' });   // la vía normal de música: suena más lleno que la de baja latencia
     if (FX.ctx.state !== 'running') FX.ctx.resume().catch(() => {});
     const t0 = performance.now(), b = await fxBuf(k);
-    if (FX.now !== me || performance.now() - t0 > 1500) { if (FX.now === me) FX.now = null; return false; }   // tarde: mejor nada que fuera de tiempo
+    if (FX.now !== me || performance.now() - t0 > 1500) { if (FX.now === me) { FX.now = null; fxNative(false); } return false; }   // tarde: mejor nada que fuera de tiempo
     const s = FX.ctx.createBufferSource(), g = FX.ctx.createGain();
     s.buffer = b; g.gain.value = 1; s.connect(g).connect(FX.ctx.destination);
     me.src = s; me.g = g;
-    s.onended = () => { if (FX.now === me) FX.now = null; fxPill(); };
-    s.start(); fxPill(); return true;
-  } catch (e) { if (FX.now === me) FX.now = null; return false; }
+    s.onended = () => { if (FX.now === me) { FX.now = null; fxNative(false); } fxPill(); };
+    fxNative(true, k); s.start(); fxPill(); return true;
+  } catch (e) { if (FX.now === me) { FX.now = null; fxNative(false); } return false; }
 }
-function fxStop(fade) {
+/** En Android: baja la música de otras apps y sube el volumen del teléfono mientras suena; al acabar regresa todo.
+ *  Con audífonos no lo sube. El logro no lo sube si el teléfono está en vibrar (puede sonar en la oficina). */
+function fxNative(on, k) { try { if (!bridge || !bridge.fxBegin) return; if (on) bridge.fxBegin(fxOn('Vl') ? 90 : 0, k === 'inicio'); else bridge.fxEnd(); } catch (e) {} }
+function fxStop(fade, next) {
   const n = FX.now; FX.now = null; fxPill(); if (!n || !n.src) return;
+  if (!next) setTimeout(() => { if (!FX.now) fxNative(false); }, (fade == null ? 0.3 : fade) * 1000 + 30);
   const t = FX.ctx.currentTime, f = fade == null ? 0.3 : fade;
   try { n.g.gain.cancelScheduledValues(t); n.g.gain.setValueAtTime(n.g.gain.value, t); n.g.gain.linearRampToValueAtTime(0.0001, t + f); n.src.stop(t + f + 0.02); } catch (e) {}
 }
@@ -67,7 +71,7 @@ function fxVoice(text) {
 async function fxStart(o) {
   o = o || {}; if (!fxOn('In')) return;
   const t = Date.now(); if (t - FX.startAt < 1500) return; FX.startAt = t;
-  await fxPlay('inicio');   // al volumen original del audio: no se baja ni mientras habla la voz
+  await fxPlay('inicio');   // a todo: no se baja ni mientras habla la voz
   if (!o.quiet && fxOn('Vo')) fxVoice('¡Dalo todo, carajo!');
   fxShout();
 }
@@ -79,7 +83,7 @@ function fxShout() {
   document.body.appendChild(el);
   const t = Date.now(), end = () => { document.removeEventListener('pointerdown', tap, true); el.classList.add('out'); setTimeout(() => el.remove(), 300); }, tap = () => { if (Date.now() - t > 400) end(); };
   document.addEventListener('pointerdown', tap, true);
-  setTimeout(() => { if (el.isConnected) { vibrate([40, 30, 160]); } }, FX_DROP * 1000);
+  vibrate([90, 260, 70, 480, 110, 340, 80, 370, 400]);   // al ritmo de la batería: 0, 0.35, 0.9, 1.35 y 1.8 s
   setTimeout(end, 4300);
 }
 
@@ -139,10 +143,10 @@ window.addEventListener('load', () => {
     const row = (id, k, t) => `<label class="habit"><input type="checkbox" id="${id}" ${fxOn(k) ? 'checked' : ''}> ${t}</label>`;
     box.insertAdjacentHTML('afterend', `<div class="ds-h">Música</div><div class="hy-set" id="fx-set">
       ${row('fx-in', 'In', '“Dalo todo carajo” al empezar a entrenar')}${row('fx-vo', 'Vo', 'Que la voz del teléfono lo grite')}
-      ${row('fx-lo', 'Lo', 'Música en récords, medallas y meta de nutrición')}${row('fx-pa', 'Pa', 'Frases de Paddy Pimblett')}
+      ${row('fx-lo', 'Lo', 'Música en récords, medallas y meta de nutrición')}${row('fx-pa', 'Pa', 'Frases de Paddy Pimblett')}${row('fx-vl', 'Vl', 'Subir el volumen del teléfono mientras suena (con audífonos no)')}
       <div class="row" style="gap:8px"><button class="secondary" id="fx-t1" style="flex:1">Probar inicio</button><button class="secondary" id="fx-t2" style="flex:1">Probar logro</button></div>
       <details class="fx-src"><summary>De dónde salen las frases</summary>${FX_PADDY.map(q => `<p><b>${esc(q[0])}</b><small>“${esc(q[1])}” ${esc(q[2])}</small></p>`).join('')}<p><small>Traducidas del inglés. Paddy Pimblett no tiene relación con FIERRO.</small></p></details></div>`);
-    [['fx-in', 'In'], ['fx-vo', 'Vo'], ['fx-lo', 'Lo'], ['fx-pa', 'Pa']].forEach(([id, k]) => { $('#' + id).onchange = e => { DB.profile['fx' + k] = e.target.checked; saveData(); if (!e.target.checked && k !== 'Pa') fxStop(); }; });
+    [['fx-in', 'In'], ['fx-vo', 'Vo'], ['fx-lo', 'Lo'], ['fx-pa', 'Pa'], ['fx-vl', 'Vl']].forEach(([id, k]) => { $('#' + id).onchange = e => { DB.profile['fx' + k] = e.target.checked; saveData(); if (!e.target.checked && k !== 'Pa' && k !== 'Vl') fxStop(); }; });
     $('#fx-t1').onclick = () => { FX.startAt = 0; if (!fxOn('In')) return toast('Activa primero la música de inicio'); fxStop(0.05); fxStart(); };
     $('#fx-t2').onclick = () => { if (!hypeOn()) return toast('Activa primero “Logro desbloqueado”'); achToast('Nuevo récord · Press de banca', '100 kg × 5'); };
     return r;

@@ -47,11 +47,12 @@ function snack(msg, action, fn, ms) {
   snack._t = setTimeout(hide, ms || 6000);
 }
 
-const APP_VERSION = '55.1';
+const APP_VERSION = '56.0';
 const bridge = window.AndroidBridge || null;
 function vibrate(ms) {
   try {
-    if (bridge && bridge.vibrate) bridge.vibrate(ms);
+    if (bridge && Array.isArray(ms) && bridge.vibratePattern) bridge.vibratePattern('0,' + ms.join(','));   // 56.0: los patrones no llegaban a Android
+    else if (bridge && bridge.vibrate) bridge.vibrate(Array.isArray(ms) ? Math.max(...ms) : ms);
     else if (navigator.vibrate) navigator.vibrate(ms);
   } catch (e) {}
 }

@@ -28,6 +28,7 @@ const NF_FIB = {
 };
 'pollo_c pollo muslo res_m_c res_m bistec arrachera cerdo tilapia salmon atun camaron huevo clara whey panela oaxaca griego yogur leche leche_d aceite aceite_v mantequilla mayonesa refresco azucar kefir pavo_m bacalao bisonte pavo_p agua te cafe leche_coco caseina'
   .split(' ').forEach(id => { NF_FIB[id] = [0, 0]; });
+if (!NF_X.zeus_whey) NF_X.zeus_whey = [3, 272, null, 'proteina suero whey polvo zeus concentrada'];   // etiqueta del bote
 Object.keys(NF_FIB).forEach(id => { if (NF_BY[id] && !NF_X[id]) NF_X[id] = [NF_FIB[id][0], null, NF_FIB[id][1], '']; });
 
 /** Gramos de fibra de una comida registrada, o null si no hay dato (restaurantes, platillos y lo escrito a mano). */

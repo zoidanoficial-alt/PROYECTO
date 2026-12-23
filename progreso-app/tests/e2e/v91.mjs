@@ -48,6 +48,12 @@ for (const [n, f] of [['wod', () => startWod('xm1')], ['hyrox', () => { hxMissio
   ok(st.on, n + ' sin música'); if (n === 'carrera') ok(st.v === 1 && !/carajo/.test(st.s), 'carrera encima la voz ' + JSON.stringify(st));
   await clean(); await ev(() => { WP = null; clearInterval(wpTick); document.querySelectorAll('.wp,#wp').forEach(e => e.remove()); }); }
 await ev(() => { RUN.st = null; clearInterval(RUN.timer); saveRunState(); hx().active = null; saveData(); });
+/* 6b. Zeus whey: se encuentra, por scoop y con fibra; y el puente de Android */
+const z = await ev(() => { const f = NF_BY.zeus_whey, m = nfMacros(f, f[8].scoop); return [nfSearch('zeus').length, m.kcal, m.p, m.c, m.f, Math.round(NF_X.zeus_whey[0] * .36 * 10) / 10]; }); ok(JSON.stringify(z) === '[1,139,22,7.9,2.2,1.1]', 'zeus ' + JSON.stringify(z));
+{ const p2 = await (await b.newContext({ viewport: { width: W, height: 852 } })).newPage(); await p2.addInitScript(() => { window.CALLS = []; const h = n => (...a) => { CALLS.push(n + '(' + a.join() + ')'); return n === 'speak'; }; window.AndroidBridge = { fxBegin: h('fxBegin'), fxEnd: h('fxEnd'), vibratePattern: h('vibratePattern'), vibrate: h('vibrate'), speak: h('speak') }; });
+  await p2.goto('http://127.0.0.1:8765/index.html'); await p2.waitForTimeout(900);
+  const C = await p2.evaluate(async () => { const w = t => new Promise(r => setTimeout(r, t)); CALLS.length = 0; await fxStart(); await w(200); await fxPlay('logro'); await w(400); const a = CALLS.slice(); CALLS.length = 0; fxStop(0.05); await w(200); const e = CALLS.slice(); CALLS.length = 0; DB.profile.fxVl = false; await fxPlay('logro'); return [a, e, CALLS.slice()]; });
+  ok(C[0].filter(x => /^fx/.test(x)).join('|') === 'fxBegin(90,true)|fxBegin(90,false)' && C[0].includes('speak(¡Dalo todo, carajo!)') && C[0].some(x => /^vibratePattern\(0,90,260/.test(x)), 'puente al sonar ' + C[0].join('|')); ok(C[1].join() === 'fxEnd()', 'no regresa el volumen ' + C[1]); ok(C[2].join() === 'fxBegin(0,false)', 'sube el volumen apagado ' + C[2]); await p2.close(); }
 /* 7. Rotación: no repite hasta dar la vuelta */
 ok(await ev(() => ['r', 'm', 'n'].every(u => { const n = FX_PADDY.filter(q => q[3].includes(u)).length; return new Set(Array.from({ length: n }, () => fxQuote(u)[0])).size === n; })), 'repite frases');
 /* 8. Ajustes: se ven, apagan y prueban */
