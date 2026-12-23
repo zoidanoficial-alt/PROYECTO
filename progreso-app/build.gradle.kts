@@ -16,8 +16,8 @@ android {
         applicationId = "com.zoidan.progreso"
         minSdk = 26
         targetSdk = 34
-        versionCode = 97
-        versionName = "55.0"
+        versionCode = 98
+        versionName = "55.1"
     }
 
     signingConfigs {

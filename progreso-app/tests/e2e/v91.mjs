@@ -20,8 +20,8 @@ await wait(1500); await clean(); ok(await ev(() => !!FX.raw.inicio && !!FX.raw.l
 await ev(() => { FX.startAt = 0; startSession('libre'); showTab('train'); }); await wait(350);
 ok(await now() === 'inicio', 'no suena el inicio'); ok(await ev(() => FX.ctx.state === 'running'), 'el audio no corre');
 ok(Math.abs(await ev(async () => (await FX.buf.inicio).duration) - 17.16) < 0.3, 'duración del inicio');
-ok((await ev(() => SAID)).join() === '¡Dalo todo, carajo!', 'voz'); ok(await ev(() => FX.now.g.gain.value < 0.6), 'no baja mientras habla');
-await wait(2600); ok(await ev(() => document.querySelector('#fx-shout').textContent) === 'DALO TODOCARAJOOOOOOO', 'texto'); ok(await ev(() => FX.now.g.gain.value > 0.85), 'no vuelve a subir');
+ok((await ev(() => SAID)).join() === '¡Dalo todo, carajo!', 'voz'); ok(await ev(() => FX.now.g.gain.value === 1), 'no va al volumen original');
+await wait(2600); ok(await ev(() => document.querySelector('#fx-shout').textContent) === 'DALO TODOCARAJOOOOOOO', 'texto'); ok(await ev(() => FX.now.g.gain.value === 1), 'cambia de volumen'); ok(await ev(async () => { const d = (await FX.buf.inicio).getChannelData(0); let m = 0; for (const x of d) m = Math.max(m, Math.abs(x)); return m > 0.95; }), 'el audio trae menos volumen que el original');
 await inside('#fx-shout b', 'frase'); await shot('inicio');
 ok(await ev(() => !document.elementFromPoint(150, 400).closest('#fx-shout')), 'la frase tapa los toques');
 await page.mouse.click(5, 300); await wait(450); ok(!await page.$('#fx-shout'), 'un toque no la quita'); ok(await now() === 'inicio', 'el toque cortó la música'); await shot('pildora'); await page.click('#fx-pill'); await wait(300); ok(await now() === null && !await page.$('#fx-pill'), 'silenciar');
@@ -44,8 +44,8 @@ await ev(() => { const e = day(todayStr()); e.meals = []; delete e.nutOk; }); aw
 /* 6. WOD, HYROX, carrera (sin medallas pendientes, que traen su propia música) */
 await ev(() => { medalScan({ silent: true }); }); await wait(400); await clean();
 for (const [n, f] of [['wod', () => startWod('xm1')], ['hyrox', () => { hxMission = () => ({ type: 'z2', changes: [], ses: { n: 'Prueba', measure: '', blocks: [['Trote', '20 min']] } }); hxStartSession(); }], ['carrera', () => startRun({ title: 'x', cinta: true })]]) {
-  await ev(() => { FX.startAt = 0; SAID.length = 0; medalScan({ silent: true }); }); await ev(f); await wait(500); const st = await ev(() => ({ on: !!FX.now, hx: !!hx().active, v: FX.now && FX.now.vol, k: FX.now && FX.now.k, md: !!document.querySelector('#md-pop'), t: (document.querySelector('.hype') || {}).textContent, s: SAID.join('|') }));
-  ok(st.on, n + ' sin música'); if (n === 'carrera') ok(st.v < 0.5 && !/carajo/.test(st.s), 'carrera encima la voz ' + JSON.stringify(st));
+  await ev(() => { FX.startAt = 0; SAID.length = 0; medalScan({ silent: true }); }); await ev(f); await wait(500); const st = await ev(() => ({ on: !!FX.now, hx: !!hx().active, v: FX.now && FX.now.g && FX.now.g.gain.value, k: FX.now && FX.now.k, md: !!document.querySelector('#md-pop'), t: (document.querySelector('.hype') || {}).textContent, s: SAID.join('|') }));
+  ok(st.on, n + ' sin música'); if (n === 'carrera') ok(st.v === 1 && !/carajo/.test(st.s), 'carrera encima la voz ' + JSON.stringify(st));
   await clean(); await ev(() => { WP = null; clearInterval(wpTick); document.querySelectorAll('.wp,#wp').forEach(e => e.remove()); }); }
 await ev(() => { RUN.st = null; clearInterval(RUN.timer); saveRunState(); hx().active = null; saveData(); });
 /* 7. Rotación: no repite hasta dar la vuelta */

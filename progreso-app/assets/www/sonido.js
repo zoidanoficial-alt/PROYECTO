@@ -27,7 +27,7 @@ const FX = { ctx: null, raw: {}, buf: {}, now: null, startAt: 0 };
 function fxRaw(k) { return FX.raw[k] || (FX.raw[k] = fetch(FX_SRC[k]).then(r => { if (!r.ok) throw new Error('falta ' + k); return r.arrayBuffer(); }).catch(e => { FX.raw[k] = null; throw e; })); }
 function fxBuf(k) { return FX.buf[k] || (FX.buf[k] = fxRaw(k).then(b => FX.ctx.decodeAudioData(b.slice(0))).catch(e => { FX.buf[k] = null; throw e; })); }
 /** Toca un audio. Devuelve true si empezó. No encima dos: el logro que ya suena no se reinicia. */
-async function fxPlay(k, vol) {
+async function fxPlay(k) {
   if (FX.now && FX.now.k === k) return true;
   fxStop(0.25);
   const me = FX.now = { k, src: null, g: null };
@@ -37,8 +37,8 @@ async function fxPlay(k, vol) {
     const t0 = performance.now(), b = await fxBuf(k);
     if (FX.now !== me || performance.now() - t0 > 1500) { if (FX.now === me) FX.now = null; return false; }   // tarde: mejor nada que fuera de tiempo
     const s = FX.ctx.createBufferSource(), g = FX.ctx.createGain();
-    s.buffer = b; g.gain.value = vol || 0.9; s.connect(g).connect(FX.ctx.destination);
-    me.src = s; me.g = g; me.vol = g.gain.value;
+    s.buffer = b; g.gain.value = 1; s.connect(g).connect(FX.ctx.destination);
+    me.src = s; me.g = g;
     s.onended = () => { if (FX.now === me) FX.now = null; fxPill(); };
     s.start(); fxPill(); return true;
   } catch (e) { if (FX.now === me) FX.now = null; return false; }
@@ -63,14 +63,12 @@ function fxVoice(text) {
   try { if (window.speechSynthesis) { const u = new SpeechSynthesisUtterance(text); u.lang = 'es-MX'; u.rate = 1.1; speechSynthesis.cancel(); speechSynthesis.speak(u); return true; } } catch (e) {}
   return false;
 }
-/** o.quiet: en carrera, la voz ya va dando indicaciones; la música suena bajita y sin voz. */
+/** o.quiet: en carrera, la voz ya va dando indicaciones: suena la música, pero sin el grito. */
 async function fxStart(o) {
   o = o || {}; if (!fxOn('In')) return;
   const t = Date.now(); if (t - FX.startAt < 1500) return; FX.startAt = t;
-  const ok = await fxPlay('inicio', o.quiet ? 0.4 : 0.9);
-  if (ok && !o.quiet && fxOn('Vo') && fxVoice('¡Dalo todo, carajo!') && FX.now && FX.now.g) {   // baja la música mientras habla y sube en el golpe
-    const g = FX.now.g.gain, c = FX.ctx.currentTime; g.setValueAtTime(0.45, c); g.setValueAtTime(0.45, c + FX_DROP - 0.12); g.linearRampToValueAtTime(FX.now.vol, c + FX_DROP);
-  }
+  await fxPlay('inicio');   // al volumen original del audio: no se baja ni mientras habla la voz
+  if (!o.quiet && fxOn('Vo')) fxVoice('¡Dalo todo, carajo!');
   fxShout();
 }
 /** La frase en grande, 4 segundos. No tapa toques: el primero la quita y también cuenta en la app. */
