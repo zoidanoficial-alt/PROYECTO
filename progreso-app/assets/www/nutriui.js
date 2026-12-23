@@ -68,7 +68,7 @@ function flUnits(f) { return Object.assign({ 'g': 1 }, Object.fromEntries(Object
 function flRender() {
   const root = $('#fl-root'); if (!root) return;
   if (typeof bcSync === 'function') bcSync();
-  const s = nState(), tg = targets(), tot = dayTotals(FL.date);
+  const s = nState();
   let rows;
   if (FL.q) rows = nfSearch(FL.q).map(f => ({ f }));
   else if (FL.list === 'rec') rows = nuRecent().slice(0, 15);
@@ -91,7 +91,7 @@ function flRender() {
       ${FL.basket.map((b, i) => `<div class="fl-bi"><span>${esc(b.label)}</span><small>${b.m.kcal} kcal</small><button data-bdel="${i}" aria-label="Quitar">✕</button></div>`).join('')}
       <button class="block" id="fl-save">Guardar en ${SLOTS[FL.slot].toLowerCase()}</button>
       ${FL.basket.length > 1 ? '<button class="ghost block" id="fl-keep">Guardar como comida frecuente</button>' : ''}</div>` : ''}
-    <p class="small muted" style="margin:10px 0 4px">Hoy llevas ${nKcal(tot.kcal)} de ${nKcal(tg.kcal)} kcal. ${!FL.q && FL.list === 'rest' ? 'Fuente: ' + esc(RST_SRC[FL.chain || RST_CHAINS[0]]) + ' Si no está tu restaurante, usa el botón de abajo.' : !FL.q && FL.list === 'emp' ? 'Productos escaneados: de Open Food Facts (licencia ODbL) o capturados por ti. Se guardan solo en tu teléfono.' : 'Valores USDA/SMAE por 100 g: si tienes la etiqueta, úsala.'}</p>
+    <p class="small muted" style="margin:10px 0 4px">${!FL.q && FL.list === 'rest' ? 'Fuente: ' + esc(RST_SRC[FL.chain || RST_CHAINS[0]]) + ' Si no está tu restaurante, usa el botón de abajo.' : !FL.q && FL.list === 'emp' ? 'Productos escaneados: de Open Food Facts (licencia ODbL) o capturados por ti. Se guardan solo en tu teléfono.' : 'Valores USDA/SMAE por 100 g: si tienes la etiqueta, úsala.'}</p>
     <button class="ghost block" id="fl-manual">Escribir macros a mano o restaurante</button>`;
   const q = $('#fl-q', root); q.oninput = () => { FL.q = q.value; const pos = q.selectionStart; flRender(); const n = $('#fl-q'); n.focus(); n.setSelectionRange(pos, pos); };
   $$('[data-fls]', root).forEach(b => b.onclick = () => { FL.slot = b.dataset.fls; flRender(); });

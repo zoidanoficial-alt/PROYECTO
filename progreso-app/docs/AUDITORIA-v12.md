@@ -2128,3 +2128,14 @@ Basado en el informe "Días de carga y descarga en el gimnasio" (Bell y col. 202
 - **No se hizo:** red social, porque exige servidores y moderación y sacaría datos del teléfono.
 - **Pruebas:** v84 (393 y 320 px) y regresión. `v65` falla igual desde 48.9. `v44`, `v45` y `v53` están obsoletas y salieron de la regresión.
 - **Pendiente:** probar en un teléfono real el sonido con música de fondo, compartir la imagen y un CSV real de Hevy.
+
+## 50.1 · Lo que comiste hoy, primero
+
+Comentario de testers: en "Registrar comida", "Lo mismo que ayer" y "Registra en 1 toque" tapaban lo importante.
+
+- Se quitaron esos bloques del registro y también "Desayuno de ayer · 1 toque" de la pantalla Comida.
+- En su lugar va la lista de lo que comiste ese día, por horario, con kcal, proteína, ✕ y Deshacer (vuelve al mismo lugar). Con más de 8 alimentos solo queda abierto el horario elegido.
+- La lista se aparta al buscar o al elegir un alimento.
+- Repetir lo de ayer o lo de siempre sigue disponible en la lista "Repetir", junto a Recientes y Favoritos.
+- "Desayuno" ya no se corta en las pestañas de horario.
+- Pruebas: v85 (393 y 320), v72 actualizada, regresión v57–v84.

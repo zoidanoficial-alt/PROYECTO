@@ -22,26 +22,24 @@ const ok = await page.evaluate(() => {
 console.log('seed', JSON.stringify(ok));
 await page.click('#tabs [data-tab=food]'); await page.waitForTimeout(500);
 await page.evaluate(() => { nutTab = 'hoy'; renderFood(); }); await page.waitForTimeout(300);
-const reps = await page.$$eval('[data-cmrep]', x => x.map(y => y.dataset.cmrep));
-console.log('repetir', reps); if (!reps.length) fail('sin repetir ayer');
+if (await page.$('[data-cmrep]')) fail('50.1: lo de ayer ya no va en Hoy'); if (!await page.$('.nu-dash .cm-day')) fail('sin lista del día');
 await page.evaluate(() => document.querySelectorAll('.md-pop,#md-pop,.zelda,.zl-scene').forEach(e => e.remove()));
 const order = await page.evaluate(() => { const v = document.querySelector('#view-food'), d = v.querySelector('.nu-dash'), c = v.querySelector('#cd-open'); return !c || !!(d.compareDocumentPosition(c) & Node.DOCUMENT_POSITION_FOLLOWING); });
 if (!order) fail('dietas arriba del día');
 await page.screenshot({ path: `out/v72-hoy-${W}.png` });
-// 1 toque: repetir desayuno de ayer
+// Repetir lo de ayer, desde su lista
 const before = await page.evaluate(() => cmMeals(todayStr()).length);
-await page.click(`[data-cmrep="${reps.includes('des') ? 'des' : reps[0]}"]`); await page.waitForTimeout(300);
-const after = await page.evaluate(() => cmMeals(todayStr()).length);
-if (after - before < 1) fail('repetir no registró'); 
+await page.evaluate(() => openFoodLog(todayStr(), 'com')); await page.waitForTimeout(200); await page.click('[data-fll="rep"]'); await page.click('[data-cmf]'); await page.waitForTimeout(300);
+if (await page.evaluate(() => cmMeals(todayStr()).length) - before < 1) fail('repetir no registró');
 // Deshacer
 await page.click('#snack-act'); await page.waitForTimeout(200);
 if (await page.evaluate(() => cmMeals(todayStr()).length) !== before) fail('deshacer');
 // Registro: comidas de siempre en desayuno
-await page.evaluate(() => openFoodLog(todayStr(), 'des')); await page.waitForTimeout(300);
-const fast = await page.$$eval('.cm-one', x => x.map(y => y.textContent.trim().slice(0, 50)));
+await page.evaluate(() => openFoodLog(todayStr(), 'des')); await page.waitForTimeout(300); await page.click('[data-fll="rep"]');
+const fast = await page.$$eval('[data-cmf]', x => x.map(y => y.textContent.trim().slice(0, 50)));
 console.log('rapidas', fast); if (fast.length < 1) fail('faltan opciones rápidas');
 await page.screenshot({ path: `out/v72-log-${W}.png` });
-await page.click('.cm-one'); await page.waitForTimeout(300);
+await page.click('[data-cmf]'); await page.waitForTimeout(300);
 if (await page.evaluate(() => cmMeals(todayStr(), 'des').length) !== 2) fail('de siempre no registró 2');
 // Sin culpa: comer de más
 await page.evaluate(() => { const e = day(todayStr()); e.meals.push({ name: 'Pizza', p: 40, c: 300, f: 120, s: 0, kcal: 4000, slot: 'cen', t: Date.now() }); saveData(); nutTab = 'hoy'; renderFood(); });

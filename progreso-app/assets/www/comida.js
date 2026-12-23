@@ -2,8 +2,7 @@
 /* =====================================================================
  *  47.8 · Comida sin culpa y en pocos toques
  *  - Pasarte de tu meta no es un error: texto neutral y sin color de alerta.
- *  - "Repetir lo de ayer" por horario: 1 toque desde Comida.
- *  - "Tus comidas de siempre": combinaciones que repites (o que guardaste) se registran con 1 toque.
+ *  - 50.1: lo primero es lo que comiste ese día. "Repetir" (lo de ayer y lo de siempre) es una lista más del registro.
  * ===================================================================== */
 const CM_DAYS = 14;
 const cmKcal = m => m.kcal != null ? m.kcal : m.p * 4 + m.c * 4 + m.f * 9;
@@ -42,14 +41,28 @@ function cmFrequent(slot) {
   return saved.concat(auto.filter(a => !saved.some(s => s.items.map(m => m.fid).sort().join('|') === a.items.map(m => m.fid).sort().join('|'))));
 }
 
-/* ---------- Hoy: una fila de "repetir" bajo los horarios ---------- */
-function cmQuickRow() {
-  const t = todayStr(), now = slotNow();
-  const order = [now].concat(Object.keys(SLOTS).filter(k => k !== now));
-  const opts = order.filter(k => !cmMeals(t, k).length && cmYesterday(k).length).slice(0, 2);
-  if (!opts.length) return '';
-  return `<div class="cm-quick">${opts.map(k => { const kc = Math.round(cmYesterday(k).reduce((a, m) => a + cmKcal(m), 0));
-    return `<button class="cm-rep" data-cmrep="${k}">${ico('rotate-ccw', 16)}<span><b>${SLOTS[k]} de ayer</b><small>${nKcal(kc)} kcal · 1 toque</small></span></button>`; }).join('')}</div>`;
+/* ---------- Lo que comiste ese día, por horario ---------- */
+const CM_OPEN = {};
+function cmDayList(date, slot) {
+  const ms = cmMeals(date), tg = targets(), kc = a => Math.round(a.reduce((x, m) => x + cmKcal(m), 0));
+  const head = `<div class="cm-dh"><b>${date === todayStr() ? 'Hoy llevas' : 'El ' + shortDate(date) + ' comiste'}</b><span><b>${nKcal(kc(ms))}</b> de ${nKcal(tg.kcal)} kcal</span></div>`;
+  if (!ms.length) return `<div class="cm-day">${head}<p class="small muted">Aquí irá apareciendo lo que comas.</p></div>`;
+  const G = Object.keys(SLOTS).concat('otro').map(k => [k, ms.map((m, i) => [m, i]).filter(([m]) => (SLOTS[m.slot] ? m.slot : 'otro') === k)]).filter(g => g[1].length);
+  return `<div class="cm-day">${head}${G.map(([k, L]) => `<details data-cmd="${date}|${k}" ${(CM_OPEN[date + '|' + k] != null ? CM_OPEN[date + '|' + k] : ms.length <= 8 || k === slot) ? 'open' : ''}><summary><span>${SLOTS[k] || 'Sin horario'}</span><small>${L.length > 1 ? L.length + ' alimentos · ' : ''}${nKcal(kc(L.map(x => x[0])))} kcal</small></summary>
+    ${L.map(([m, i]) => `<div class="cm-it"><span>${esc(m.name)}</span><small>${nKcal(cmKcal(m))} kcal · P ${Math.round(m.p)}</small><button data-cmx="${i}" aria-label="Quitar ${esc(m.name)}">✕</button></div>`).join('')}</details>`).join('')}</div>`;
+}
+function cmBindDay(root, date) {
+  $$('details[data-cmd] > summary', root).forEach(x => x.onclick = () => { const d = x.parentElement; CM_OPEN[d.dataset.cmd] = !d.open; });
+  const again = () => keepScroll(() => { const y = $('#modal').scrollTop; render(currentTab); if ($('#fl-root')) { flRender(); $('#modal').scrollTop = y; } });
+  $$('[data-cmx]', root).forEach(b => b.onclick = () => {
+    const e = day(date), i = +b.dataset.cmx, m = e.meals.splice(i, 1)[0]; if (!m) return; saveData(); again();
+    snack('Quitaste ' + m.name, 'Deshacer', () => { const x = day(date); x.meals = x.meals || []; x.meals.splice(Math.min(i, x.meals.length), 0, m); saveData(); again(); });
+  });
+}
+/** Lo que puedes repetir en un horario: lo de ayer y tus combinaciones de siempre. */
+function cmRepeat(slot) {
+  const y = cmYesterday(slot), sig = ms => ms.map(m => m.fid || m.name).sort().join('|'), n = SLOTS[slot].toLowerCase();
+  return (y.length ? [{ t: 'Lo mismo que ayer', items: y }] : []).concat(cmFrequent(slot).filter(x => !y.length || sig(x.items) !== sig(y)).slice(0, 4).map(x => ({ t: x.saved ? x.name : `Tu ${n} de siempre`, items: x.items })));
 }
 
 window.addEventListener('load', () => {
@@ -61,38 +74,39 @@ window.addEventListener('load', () => {
     h = h.replace(' class="over"', ' class="cm-over"').replace('kcal por encima', 'kcal sobre tu meta');
     const tg = targets(), tot = dayTotals(todayStr());
     if (tot.kcal > tg.kcal) h = h.replace('<div class="nu-macs">', '<p class="cm-calm">Un día arriba no cambia tu progreso: la app ajusta con tu promedio de la semana.</p><div class="nu-macs">');
-    return h.replace(/(<div class="nu-slots">[\s\S]*?<\/div>)/, '$1' + cmQuickRow());
+    return h.replace(/(<div class="nu-slots">[\s\S]*?<\/div>)/, (_, x) => x + cmDayList(todayStr(), slotNow()));
   };
   const bind = nuBindTop;
   nuBindTop = function (v) {
     const r = bind.apply(this, arguments);
-    $$('[data-cmrep]', v).forEach(b => b.onclick = () => { const k = b.dataset.cmrep; cmLog(todayStr(), k, cmYesterday(k), SLOTS[k] + ' de ayer'); });
+cmBindDay(v, todayStr());
     return r;
   };
 
-  /* Registro: "repetir" y "de siempre" arriba, registran con 1 toque. */
+  /* Registro: arriba lo que comiste ese día; "Repetir" es una lista más. */
   const fr = flRender;
   flRender = function () {
-    const r = fr.apply(this, arguments);
-    const root = $('#fl-root'); if (!root || FL.q || FL.sel || FL.basket.length) return r;
-    const y = cmYesterday(FL.slot), sig = ms => ms.map(m => m.fid || m.name).sort().join('|'), ys = sig(y);
-    const fq = cmFrequent(FL.slot).filter(x => !y.length || sig(x.items) !== ys).slice(0, 4);
-    if (!y.length && !fq.length) return r;
-    const ykc = Math.round(y.reduce((a, m) => a + cmKcal(m), 0));
-    const html = `<div class="cm-fast"><div class="cm-fast-h">Registra en 1 toque</div>
-      ${y.length ? `<button class="cm-one" data-cmy="1">${ico('rotate-ccw', 18)}<span><b>Lo mismo que ayer</b><small>${esc(y.map(m => m.name).join(' + ').slice(0, 80))} · ${nKcal(ykc)} kcal</small></span></button>` : ''}
-      ${fq.map((x, i) => `<button class="cm-one" data-cmf="${i}">${ico(x.saved ? 'star' : 'refresh-cw', 18)}<span><b>${esc(x.saved ? x.name : 'Tu ' + SLOTS[FL.slot].toLowerCase() + ' de siempre')}</b><small>${esc(x.saved ? x.items.map(m => m.name.split(' · ')[0]).join(' + ').slice(0, 80) : x.name.slice(0, 80))} · ${nKcal(Math.round(x.items.reduce((a, m) => a + cmKcal(m), 0)))} kcal</small></span></button>`).join('')}</div>`;
-    const anchor = $('.fl-lists', root) || $('.fl-qrow', root);
-    if (anchor) anchor.insertAdjacentHTML('afterend', html);
-    const yb = $('[data-cmy]', root); if (yb) yb.onclick = () => cmLog(FL.date, FL.slot, y, 'Lo mismo que ayer');
-    $$('[data-cmf]', root).forEach(b => b.onclick = () => { const x = fq[+b.dataset.cmf]; cmLog(FL.date, FL.slot, x.items, x.saved ? x.name : 'Tu ' + SLOTS[FL.slot].toLowerCase() + ' de siempre'); });
+    const rep = cmRepeat(FL.slot); if (FL.list === 'rep' && !rep.length) FL.list = 'rec';
+    const r = fr.apply(this, arguments), root = $('#fl-root'); if (!root || FL.q || FL.sel) return r;
+    const chips = $('.fl-lists', root); if (!chips) return r;
+    if (rep.length) {
+      const at = $('[data-fll="saved"]', chips); at.insertAdjacentHTML('beforebegin', `<button class="chip-btn ${FL.list === 'rep' ? 'on' : ''}" data-fll="rep">Repetir</button>`);
+      $('[data-fll="rep"]', chips).onclick = () => { FL.list = 'rep'; flRender(); };
+    }
+    if (FL.list === 'rep') {
+      $('.fl-list', root).innerHTML = rep.map((x, i) => `<div class="fl-row"><button class="fl-pick" data-cmf="${i}"><b>${esc(x.t)}</b><small>${esc(x.items.map(m => m.name.split(' · ')[0]).join(' + '))} · ${nKcal(x.items.reduce((a, m) => a + cmKcal(m), 0))} kcal</small></button></div>`).join('');
+      $$('[data-cmf]', root).forEach(b => b.onclick = () => { const x = rep[+b.dataset.cmf]; cmLog(FL.date, FL.slot, x.items, x.t); });
+    }
+    chips.insertAdjacentHTML('beforebegin', cmDayList(FL.date, FL.slot)); cmBindDay(root, FL.date);
+    const on = $('.on', chips); if (on && FL.list !== 'rec') chips.scrollLeft = Math.max(0, on.offsetLeft - chips.offsetLeft - 24);
     return r;
   };
   /* En Hoy, lo primero es tu día: las dietas de película y las bebidas bajan al final. */
   const rf = renderFood;
   renderFood = function () {
     const r = rf.apply(this, arguments);
-    try { const v = $('#view-food'); if (v && nutTab === 'hoy') ['#cd-open', '#beb-open'].forEach(id => { const c = $(id, v); if (c) v.appendChild(c); }); } catch (e) { console.error(e); }
+    try { const v = $('#view-food'); if (v && nutTab === 'hoy' && $('.cm-day', v)) { const tb = $('.card.keep table', v); if (tb && !tb.closest('.cm-day')) tb.remove(); }   // la lista ya está arriba
+      if (v && nutTab === 'hoy') ['#cd-open', '#beb-open'].forEach(id => { const c = $(id, v); if (c) v.appendChild(c); }); } catch (e) { console.error(e); }
     return r;
   };
   if (currentTab === 'food') render('food');
