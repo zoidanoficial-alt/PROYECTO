@@ -2183,3 +2183,17 @@ Base: PDF "Por qué se estanca el crecimiento muscular en el fisicoculturismo".
 - **Umbrales propios, no del PDF:** sueño < 6.5 h, estrés ≥ 3.5 de 5, 3+ reps de sobra, 85 % de la meta de series, 4 días con alcohol en 21, 8 semanas con el mismo ejercicio.
 - **Pruebas:** v88 (393 y 320). v76 se actualizó porque la descarga ya no es por calendario.
 - **Pendiente:** ver con datos reales de testers si la causa que propone les hace sentido.
+
+## 53.0 · Descanso automático y recuperación por músculo
+
+Base: PDF "Hipertrofia acelerada" y la petición de los testers. Todo en `recupera.js`.
+
+- **Historial por músculo:** series, repeticiones, kilos y días de los últimos 7 días, 4 semanas y total. Está en Progreso → Gimnasio → Músculos.
+- **Horas de recuperación:** 24 si el músculo solo ayudó; 36 (hasta 3 series), 48 (menos de 10), 60 (menos de 15) o 72. Se suman 24 h si la mitad o más de las series fueron al fallo, 12 h si moviste 25 % más kilos que tu promedio y 12 h si dormiste menos de 6 h. Tope de 96 h (48 en abdomen y pantorrilla). Una carrera de 8 km o más cuenta 24 h de pierna y una sesión de HYROX, 36 h.
+- **Sugerencia:** compara el entreno que toca con la recuperación a la hora en que sueles entrenar. Si 35 % o más de sus series caen en músculos cansados, propone otro entreno de la misma rutina, o descansar si ninguno queda. Aparece al terminar un entreno, en Entrenar y en Hoy (solo si hay choque). No cambia la rutina; se puede ocultar una semana.
+- **Descanso entre series:** usa el % del máximo estimado (o las repeticiones si no hay historial), si es compuesto, si llegaste al fallo y si se te caen 3 o más repeticiones. Compuestos 1:30, 2:00 o 3:00; aislamiento 1:15, 1:30 o 2:00; +30 s por fallo y +30 s por caída. Se mueve de −30 a +90 s del descanso de la rutina, entre 1 y 4 min. No toca superseries, ejercicios por tiempo ni rutinas con descansos de menos de 1 min.
+- **Control:** tocar el cronómetro o el descanso del ejercicio abre "Automático / El de mi rutina / Fijo".
+- **Error corregido:** en las rutinas por ciclo, un día de descanso se quedaba fijo hasta elegir otro día a mano. Ahora pasa solo al día siguiente. Si haces otro entreno por sugerencia, el pendiente queda para la próxima.
+- **Honestidad:** 48–72 h y +24 h por fallo vienen del PDF. Los escalones por series, los +12 h, el 35 % y los segundos exactos son reglas propias. No se mide la recuperación real.
+- **Fuera:** el PDF también trae divisiones, dietas y suplementos ya cubiertos en la app.
+- **Pruebas:** v89 (393 y 320) más la regresión. Simulando 4 semanas de las 10 rutinas de la app, la sugerencia contradice el plan en 12 de 196 entrenos.
