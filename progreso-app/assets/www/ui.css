@@ -476,3 +476,35 @@ body.in-session .hype { bottom: auto; top: calc(10px + env(safe-area-inset-top, 
 .rq .kit-item.on{outline:1.5px solid var(--accent)}
 #tb-label{cursor:pointer;padding:8px 0}
 .rq .fr-r img,.rq .fr-r>svg{flex:none}
+
+/* 54.0 · ¿Grasa o hinchazón? */
+.pz-w{padding:12px 14px;margin:0 0 12px;border-radius:14px;background:var(--surface-2)}
+.pz-w small{display:block;margin-top:4px;color:var(--muted);font-size:13px;line-height:1.45}.pz-w small b{color:var(--text)}
+.pz-w .linkish{min-height:40px;padding:6px 0 0}
+.pz-t{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.pz-t em{font-style:normal;font-weight:700;font-variant-numeric:tabular-nums;color:var(--muted)}
+.pz-t em.ok{color:var(--good,#34d399)}.pz-t em.mid,.pz-t em.high{color:var(--warn,#f5a524)}
+.pz-bar{position:relative;height:8px;margin:12px 0 10px;border-radius:4px;background:var(--line)}
+.pz-bar u{position:absolute;top:0;bottom:0;border-radius:4px;background:var(--good,#34d399);opacity:.55}
+.pz-bar i{position:absolute;top:50%;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:var(--text);border:3px solid var(--surface-2)}
+.pz-fib{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin:10px 0 4px}
+.pz-fib span{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0}
+.pz-fib u{display:flex;align-items:flex-end;width:100%;height:56px;border-radius:6px;background:var(--line);overflow:hidden;text-decoration:none}
+.pz-fib i{display:block;width:100%;background:var(--accent)}.pz-fib i.part{opacity:.4}
+.pz-fib b{font-size:12.5px;font-variant-numeric:tabular-nums}.pz-fib small{margin:0;font-size:11.5px}
+.pz-ck{display:flex;flex-direction:column;gap:6px;margin:0 0 12px}
+.pz-ck button{display:flex;gap:10px;align-items:center;min-height:48px;padding:9px 12px;border-radius:12px;background:var(--surface-2);color:var(--text);text-align:left;font-size:14.5px;font-weight:500;line-height:1.35;box-shadow:none}
+.pz-ck i{flex:none;display:flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:7px;border:1.5px solid var(--muted)}.pz-ck i svg{opacity:0}
+.pz-ck .on{outline:1.5px solid var(--accent)}.pz-ck .on i{background:var(--accent);border-color:var(--accent);color:var(--on-accent,#04212b)}.pz-ck .on i svg{opacity:1}
+.pz-op{display:flex;flex-direction:column;gap:8px;margin-bottom:8px}.pz-op button{min-height:52px;margin:0;text-align:left;justify-content:flex-start}.pz-op .on{outline:1.5px solid var(--accent)}
+.pz-fig{display:block;width:100%;max-width:300px;height:auto;margin:4px auto 10px}
+.pz-fig path{fill:none;stroke-linecap:round}.pz-fig .b{stroke:var(--text);stroke-width:2.4}.pz-fig .r{stroke:var(--muted);stroke-width:2}.pz-fig .t{stroke:var(--accent);stroke-width:5}.pz-fig .n{fill:var(--muted)}
+.pz-fig text{fill:var(--muted);font-size:11px}.pz-fig .k{fill:var(--accent);font-weight:700}
+.ps{scroll-margin-top:104px}
+.pz-br{text-align:center;padding-top:44px}
+.pz-circ{display:flex;align-items:center;justify-content:center;width:220px;height:220px;margin:0 auto 20px;border-radius:50%;position:relative}
+.pz-circ::before{content:"";position:absolute;inset:0;border-radius:50%;background:var(--accent);opacity:.22;transform:scale(.5);transition:transform linear;transition-duration:inherit}
+.pz-circ.in::before{transform:scale(1)}
+.pz-circ span{position:relative}.pz-circ b,.pz-circ small{display:block}.pz-circ b{font-size:20px}.pz-circ small{margin-top:4px;font-size:28px;font-weight:700;min-height:34px;font-variant-numeric:tabular-nums}
+.ds-h .linkish{min-height:0;padding:0}
+@media (prefers-reduced-motion:reduce){.pz-circ::before{transition:none}}

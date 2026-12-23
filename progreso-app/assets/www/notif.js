@@ -12,14 +12,15 @@ const NOTIF_TYPES = {
   weigh: { ico: '⚖️', name: 'Pesarte', desc: 'Cada mañana, si aún no registras tu peso', time: '07:30' },
   water: { ico: '💧', name: 'Agua', desc: '3 avisos al día solo si vas por debajo de tu meta', time: null },
   food: { ico: '🍗', name: 'Proteína del día', desc: 'En la noche, si te falta proteína', time: '20:30' },
+  waist: { ico: '📏', name: 'Medir tu cintura', desc: 'A las 4 semanas de tu última medida', time: '08:00' },
   commits: { ico: '🤝', name: 'Mis compromisos', desc: 'Si tienes uno pendiente hoy', time: '20:00' },
   comeback: { ico: '👋', name: 'Regreso amable', desc: 'Un solo aviso si llevas 4+ días sin moverte', time: '18:00' },
   weekly: { ico: '📊', name: 'Resumen semanal', desc: 'Domingo en la tarde', time: '19:00' },
   events: { ico: '🏁', name: 'Competiciones', desc: 'Tu objetivo a 90/30/14/7/1 días y cierres de inscripción', time: '09:00' },
   cycle: { ico: '🌸', name: 'Ciclo (texto discreto)', desc: '2 días antes de la fecha estimada; no dice de qué se trata', time: '09:00' }
 };
-const NOTIF_ORDER = ['events', 'run', 'train', 'checkin', 'weigh', 'food', 'water', 'commits', 'comeback', 'weekly', 'cycle'];
-const NOTIF_IDS = { train: 101, run: 102, checkin: 103, weigh: 104, water: 105, food: 106, commits: 107, comeback: 108, weekly: 109, cycle: 110, events: 111 };
+const NOTIF_ORDER = ['events', 'waist', 'run', 'train', 'checkin', 'weigh', 'food', 'water', 'commits', 'comeback', 'weekly', 'cycle'];
+const NOTIF_IDS = { train: 101, run: 102, checkin: 103, weigh: 104, water: 105, food: 106, commits: 107, comeback: 108, weekly: 109, cycle: 110, events: 111, waist: 113 };
 const QUIET = [7, 22];   // solo entre 7:00 y 22:00
 const PER_DAY = 4;
 /** Horas elegibles: de 7:00 a 21:45 cada 15 min, en formato de 24 h (el selector nativo de hora corta el a. m./p. m.). */
@@ -67,6 +68,8 @@ function buildReminders(now) {
     if (on('checkin') && (plan || rs) && !(isToday && rec)) add('checkin', T.checkin.time, '⚡ ¿Cómo llegas hoy?', '30 segundos y te digo si mantener, reducir o descargar.', 'home');
     // Peso
     if (on('weigh') && !(isToday && DB.days[date] && DB.days[date].weight != null)) add('weigh', T.weigh.time, '⚖️ Buenos días: ¿te pesas?', 'Antes de desayunar, misma báscula. Lo que cuenta es la media de 7 días.', 'home');
+    // Cintura: solo si ya te mides; a los 28 días y una vez más a los 42
+    if (on('waist') && typeof pzWaistsAll === 'function') { const w = pzWaistsAll().pop(); if (w && [28, 42].includes(daysBetween(w.date, date))) add('waist', T.waist.time, '📏 Toca medir tu cintura', 'Antes de desayunar y en el mismo punto que la última vez.', 'progress'); }
     // Agua: solo si vas por debajo de lo esperado a esa hora
     if (on('water') && tg.water) [['11:00', 0.3], ['15:00', 0.6], ['19:00', 0.85]].forEach(([h, f]) => {
       const have = isToday ? tot.water : 0;

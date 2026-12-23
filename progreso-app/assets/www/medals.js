@@ -180,7 +180,7 @@ function mdCtx() {
     hxSt: hxst, hxN: hxn, hxSim: sims.length ? Math.min(...sims) : null, hpi: hpi || 0, hx1k: r1k.length ? Math.min(...r1k) : null,
     foodDays, protDays, waterDays, stratWeeks: Math.floor(stratDays / 7),
     lost: p.phase === 'definicion' && cur ? Math.max(0, p.startWeight - cur) : 0, gained: p.phase === 'volumen' && cur ? Math.max(0, cur - p.startWeight) : 0,
-    waist: waists.length > 1 ? Math.max(0, waists[0].waist - Math.min(...waists.map(w => w.waist))) : 0, measures: (DB.measures || []).length,
+    waist: Math.max(0, ...['navel', 'mid'].map(s => { const w = waists.filter(x => (x.site || 'navel') === s); return w.length > 1 ? w[0].waist - Math.min(...w.map(x => x.waist)) : 0; })), measures: (DB.measures || []).length,
     checkins, sleep7, early: ses.filter(s => new Date(s.start).getHours() < 7).length, late: ses.filter(s => new Date(s.start).getHours() >= 21).length,
     distinctEx: new Set(sets.map(l => l.ex)).size, actMin: acts.reduce((a, x) => a + (x.min || 0), 0), actTypes: new Set(acts.map(x => x.type)).size, retos: (DB.retos || []).filter(r => r.complete !== false).length
   };

@@ -28,7 +28,7 @@ function bcValid(code) {
 function bcRow(code, p) {
   const u = {}; if (p.sg > 0) u['porción'] = p.sg; if (p.pk > 0 && p.pk !== p.sg) u['paquete'] = p.pk;
   const r2 = x => Math.round((+x || 0) * 100) / 100;
-  return ['bc_' + code, (p.n || 'Producto ' + code) + (p.b ? ' · ' + p.b : ''), r2(p.k), r2(p.p), r2(p.c), r2(p.f), 'emp', '', u, { code, na: p.na == null ? null : +p.na, src: p.src }];
+  return ['bc_' + code, (p.n || 'Producto ' + code) + (p.b ? ' · ' + p.b : ''), r2(p.k), r2(p.p), r2(p.c), r2(p.f), 'emp', '', u, { code, na: p.na == null ? null : +p.na, fb: p.fb == null ? null : +p.fb, src: p.src }];
 }
 function bcInject(code, p) {
   const r = bcRow(code, p), old = NF_BY[r[0]];
@@ -36,7 +36,7 @@ function bcInject(code, p) {
   NF_BY[r[0]] = r; return r;
 }
 /** Mete en la base todos los productos guardados (también tras importar un respaldo). */
-function bcSync() { const P = bcProds(); Object.keys(P).forEach(c => { const id = 'bc_' + c; if (!NF_BY[id] || NF_BY[id][9].src !== P[c].src || NF_BY[id][2] !== Math.round((+P[c].k || 0) * 100) / 100) bcInject(c, P[c]); }); }
+function bcSync() { const P = bcProds(); Object.keys(P).forEach(c => { const id = 'bc_' + c; if (!NF_BY[id] || NF_BY[id][9].src !== P[c].src || NF_BY[id][9].fb !== (P[c].fb == null ? null : +P[c].fb) || NF_BY[id][2] !== Math.round((+P[c].k || 0) * 100) / 100) bcInject(c, P[c]); }); }
 function bcSave(code, p) { p.t = Date.now(); bcProds()[code] = p; saveData(); return bcInject(code, p); }
 
 /** Vuelve al registro con el producto abierto en el editor. */
@@ -60,7 +60,7 @@ async function bcFetch(code) {
     const na = n(N.sodium_100g) != null ? N.sodium_100g * 1000 : n(N.salt_100g) != null ? N.salt_100g * 400 : null;
     const sg = n(P.serving_quantity), pk = n(P.product_quantity);
     const out = { n: String(P.product_name_es || P.product_name || P.generic_name_es || '').trim().slice(0, 60), b: String(P.brands || '').split(',')[0].trim().slice(0, 30),
-      k: k == null ? null : Math.round(k), p: n(N.proteins_100g), c: n(N.carbohydrates_100g), f: n(N.fat_100g), na: na == null ? null : Math.round(na),
+      k: k == null ? null : Math.round(k), p: n(N.proteins_100g), c: n(N.carbohydrates_100g), f: n(N.fat_100g), fb: n(N.fiber_100g), na: na == null ? null : Math.round(na),
       sg: sg > 0 && sg < 3000 ? Math.round(sg) : 0, pk: pk > 0 && pk < 10000 ? Math.round(pk) : 0, src: 'off' };
     out.ok = !!out.n && [out.k, out.p, out.c, out.f].every(v => v != null);
     return out;
@@ -155,7 +155,7 @@ function bcScan() {
 function bcForm(code, pre, why) {
   const base = pre || bcProds()[code] || {};
   let per = base.src === 'yo' && base.sg > 0 ? 'por' : '100';
-  const M = ['k', 'p', 'c', 'f', 'na'];
+  const M = ['k', 'p', 'c', 'f', 'fb', 'na'];
   const V = { n: base.n || '', b: base.b || '', sg: base.sg || null, pk: base.pk || 0 };
   const conv = (x, fac) => x == null ? null : Math.round(x * fac * 10) / 10;
   M.forEach(k => { V[k] = base[k] == null ? null : per === 'por' ? conv(base[k], base.sg / 100) : base[k]; });
@@ -165,7 +165,7 @@ function bcForm(code, pre, why) {
     <label>Marca<input id="bf-b" value="${esc(V.b)}" maxlength="30" placeholder="Opcional"></label>
     <label>Porción de la etiqueta (g o ml)<input id="bf-sg" inputmode="decimal" value="${V.sg || ''}" placeholder="Ej. 30"></label>
     <div class="seg" style="margin:10px 0 6px"><button data-per="100" class="${per === '100' ? 'on' : ''}">Por 100 g</button><button data-per="por" class="${per === 'por' ? 'on' : ''}">Por porción</button></div>
-    <div class="bf-grid">${[['k', 'Energía (kcal)'], ['p', 'Proteínas (g)'], ['c', 'Carbohidratos (g)'], ['f', 'Grasas totales (g)'], ['na', 'Sodio (mg)']].map(([k, l]) => `<label>${l}<input id="bf-${k}" inputmode="decimal" value="${V[k] == null ? '' : V[k]}"></label>`).join('')}</div>
+    <div class="bf-grid">${[['k', 'Energía (kcal)'], ['p', 'Proteínas (g)'], ['c', 'Carbohidratos (g)'], ['f', 'Grasas totales (g)'], ['fb', 'Fibra (g)'], ['na', 'Sodio (mg)']].map(([k, l]) => `<label>${l}<input id="bf-${k}" inputmode="decimal" value="${V[k] == null ? '' : V[k]}"></label>`).join('')}</div>
     <p class="small muted" style="margin:8px 0">La tabla mexicana trae "por 100 g" y "por porción": usa la que quieras, pero marca cuál. Si la energía viene en kJ, divídela entre 4.184.</p>
     <p id="bf-err" class="small bf-err"></p>
     <button class="block" id="bf-save">Guardar en Mis productos</button>
@@ -184,7 +184,7 @@ function bcForm(code, pre, why) {
       if (['k', 'p', 'c', 'f'].some(k => V[k] == null || V[k] < 0)) { err.textContent = 'Faltan energía, proteínas, carbohidratos o grasas.'; return; }
       const fac = per === 'por' ? 100 / sg : 1;
       const c2 = (x, fc) => Math.round(x * fc * 100) / 100;
-      const p = { n: String(V.n).trim().slice(0, 60), b: String(V.b).trim().slice(0, 30), k: c2(V.k, fac), p: c2(V.p, fac), c: c2(V.c, fac), f: c2(V.f, fac), na: V.na == null ? null : Math.round(V.na * fac), sg: Math.round(sg), pk: V.pk || 0, src: 'yo' };
+      const p = { n: String(V.n).trim().slice(0, 60), b: String(V.b).trim().slice(0, 30), k: c2(V.k, fac), p: c2(V.p, fac), c: c2(V.c, fac), f: c2(V.f, fac), fb: V.fb == null || V.fb < 0 ? null : c2(V.fb, fac), na: V.na == null ? null : Math.round(V.na * fac), sg: Math.round(sg), pk: V.pk || 0, src: 'yo' };
       if (p.p + p.c + p.f > 101) { err.textContent = 'Proteínas + carbohidratos + grasas pasan de 100 g por cada 100 g: ¿eran valores por porción?'; return; }
       if (p.k > 950) { err.textContent = 'Más de 950 kcal por 100 g no es posible: revisa la energía.'; return; }
       bcSave(code, p); bcBackToLog(code, 'Guardado en Mis productos');

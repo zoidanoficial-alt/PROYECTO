@@ -143,7 +143,7 @@ function nAdherence(days) {
   return { days, logged, pct: Math.round(logged / days * 100), onKcal: logged ? Math.round(onK / logged * 100) : 0, onProt: logged ? Math.round(onP / logged * 100) : 0, avgKcal: logged ? Math.round(sk / logged) : null, avgP: logged ? Math.round(sp / logged) : null };
 }
 function nWaist(fromDate) {
-  const w = (DB.measures || []).filter(x => x.waist).sort((a, b) => a.date < b.date ? -1 : 1); if (!w.length) return null;
+  const w = pzWaists(); if (!w.length) return null;
   const last = w[w.length - 1], base = w.filter(x => x.date <= (fromDate || addDays(todayStr(), -28))).pop() || w[0];
   return { now: last.waist, base: base.waist, delta: Math.round((last.waist - base.waist) * 10) / 10, date: last.date, baseDate: base.date, n: w.length };
 }

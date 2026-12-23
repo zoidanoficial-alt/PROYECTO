@@ -47,7 +47,7 @@ function snack(msg, action, fn, ms) {
   snack._t = setTimeout(hide, ms || 6000);
 }
 
-const APP_VERSION = '53.0';
+const APP_VERSION = '54.0';
 const bridge = window.AndroidBridge || null;
 function vibrate(ms) {
   try {
@@ -2528,24 +2528,25 @@ function openDayForm(date) {
 
 function renderMeasures(el) {
   const list = DB.measures.slice().sort((a, b) => a.date < b.date ? 1 : -1);
-  const waist = DB.measures.filter(m => m.waist != null).sort((a, b) => a.date < b.date ? -1 : 1);
+  const waist = pzWaists(), mixed = pzWaistsAll().length > waist.length;   // 54.0: solo se comparan medidas del mismo punto
   el.innerHTML = `
     <button class="block" id="meas-add">+ Nuevas medidas</button>
-    <div class="card" style="margin-top:12px"><h2>Cintura <small>· a la altura del ombligo</small></h2><canvas class="chart" id="waist-chart"></canvas></div>
+    <div class="pz" style="margin-top:12px">${pzRatioCard()}</div>
+    <div class="card" style="margin-top:12px"><h2>Cintura <small>· ${waist.length && pzSiteOf(waist[waist.length - 1]) === 'navel' ? 'a la altura del ombligo' : 'en el punto medio'}</small></h2><canvas class="chart" id="waist-chart"></canvas>${mixed ? '<p class="small muted" style="margin:6px 0 0">Cambiaste el punto donde mides. La gráfica solo compara medidas del mismo punto.</p>' : ''}</div>
     <div class="card"><h2>Historial</h2>
       ${list.length ? `<table><thead><tr><th>Día</th><th class="num">Cintura</th><th class="num">Pecho</th><th class="num">Brazo</th><th class="num">Cadera</th></tr></thead><tbody>
         ${list.map(m => `<tr class="tap" data-id="${m.id}"><td>${shortDate(m.date)}</td><td class="num">${fmt(m.waist)}</td><td class="num">${fmt(m.chest)}</td><td class="num">${fmt(m.arm)}</td><td class="num">${fmt(m.hip)}</td></tr>`).join('')}
-      </tbody></table>` : '<div class="empty">Mide cintura, pecho y brazo cada 4 semanas.</div>'}
+      </tbody></table>` : '<div class="empty">Mide cintura, pecho y brazo cada 2 a 4 semanas.</div>'}
     </div>
     <p class="small muted">Si la cintura baja y la fuerza se mantiene, estás perdiendo grasa y no músculo.</p>`;
-  $('#meas-add').onclick = () => openMeasureForm();
+  $('#meas-add').onclick = () => openMeasureForm(); pzBindHow(el);
   $$('#prog-body tr.tap').forEach(tr => tr.onclick = () => openMeasureForm(tr.dataset.id));
   showChart(() => drawChart($('#waist-chart'), { series: [{ points: waist.map(m => ({ date: m.date, y: m.waist })), color: getVar('--blue'), dots: true, r: 3.5 }] }));
 }
 
 function openMeasureForm(id) {
   const m0 = DB.measures.find(x => x.id === id) || { date: todayStr() };
-  const v = x => x == null ? '' : x;
+  const v = x => x == null ? '' : x; let site = id ? pzSiteOf(m0) : pzSite();
   openModal(`
     <h3>Medidas</h3>
     <label>Fecha<input type="date" id="m-date" value="${m0.date}" max="${todayStr()}"></label>
@@ -2555,15 +2556,22 @@ function openMeasureForm(id) {
       <label>Brazo (cm)<input id="m-arm" inputmode="decimal" value="${v(m0.arm)}" placeholder="flexionado"></label>
       <label>Cadera (cm)<input id="m-hip" inputmode="decimal" value="${v(m0.hip)}"></label>
     </div>
+    <div class="ds-h" style="margin-top:4px">¿Dónde mediste la cintura?<button class="linkish ds-h-r" id="m-how">Cómo medir</button></div>
+    <div class="seg" style="margin-bottom:6px">${Object.keys(PZ_SITES).map(k => `<button data-msite="${k}" class="${site === k ? 'on' : ''}">${PZ_SITES[k]}</button>`).join('')}</div>
+    <p class="small muted" id="m-site" style="margin:0 0 12px"></p>
     <div class="row">${id ? '<button class="danger" id="m-del">Borrar</button>' : ''}<button class="secondary" id="m-cancel" style="flex:1">Cancelar</button><button id="m-save" style="flex:1">Guardar</button></div>`, m => {
     $('#m-cancel', m).onclick = closeModal;
+    const siteTxt = () => { const w = pzWaistsAll().filter(x => x.id !== id), l = w[w.length - 1]; $('#m-site', m).textContent = !id && l && pzSiteOf(l) !== site ? 'Antes medías en otro punto: esta medida empieza una comparación nueva.' : site === 'mid' ? 'Entre la última costilla y el hueso de la cadera.' : 'A la altura del ombligo.'; };
+    $$('[data-msite]', m).forEach(b => b.onclick = () => { site = b.dataset.msite; $$('[data-msite]', m).forEach(x => x.classList.toggle('on', x === b)); siteTxt(); }); siteTxt();
+    $('#m-how', m).onclick = () => openWaistHow(() => openMeasureForm(id));
     const del = $('#m-del', m);
     if (del) del.onclick = () => { DB.measures = DB.measures.filter(x => x.id !== id); saveData(); closeModal(); renderProgress(); };
     $('#m-save', m).onclick = () => {
       const rec = { id: id || uid(), date: $('#m-date', m).value || todayStr(), waist: num($('#m-waist', m).value), chest: num($('#m-chest', m).value), arm: num($('#m-arm', m).value), hip: num($('#m-hip', m).value) };
       if ([rec.waist, rec.chest, rec.arm, rec.hip].every(x => x == null)) { toast('Escribe al menos una medida'); return; }
+      if (rec.waist != null) { if (rec.waist < 40 || rec.waist > 220) { toast('Revisa la cintura: va en centímetros'); return; } rec.site = site; if (!id) DB.profile.waistSite = site; }
       DB.measures = DB.measures.filter(x => x.id !== rec.id).concat(rec);
-      saveData(); closeModal(); renderProgress(); toast('Guardado');
+      pzTick(); saveData(); closeModal(); renderProgress(); toast('Guardado');
     };
   });
 }

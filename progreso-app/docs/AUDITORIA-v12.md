@@ -2197,3 +2197,35 @@ Base: PDF "Hipertrofia acelerada" y la petición de los testers. Todo en `recupe
 - **Honestidad:** 48–72 h y +24 h por fallo vienen del PDF. Los escalones por series, los +12 h, el 35 % y los segundos exactos son reglas propias. No se mide la recuperación real.
 - **Fuera:** el PDF también trae divisiones, dietas y suplementos ya cubiertos en la app.
 - **Pruebas:** v89 (393 y 320) más la regresión. Simulando 4 semanas de las 10 rutinas de la app, la sugerencia contradice el plan en 12 de 196 entrenos.
+
+## 54.0 · ¿Grasa o hinchazón?
+
+Origen: investigación del equipo sobre grasa abdominal e inflamación. Módulo nuevo: `assets/www/panza.js` (prefijo `pz`).
+
+**Qué hace**
+- **Señales de alarma primero.** Si se marca una, la app manda al médico (hoy o con cita) y no propone nada. En el embarazo tampoco.
+- **Cinco preguntas** (seis en mujeres) separan hinchazón (cambia en horas) de grasa (cambia en semanas). Puede salir "las dos" o "no es claro".
+- **Grasa:** revisa comida y peso, cardio, fuerza, sueño y estrés, fibra y alcohol con los datos guardados. Propone un cambio por 4 semanas. El resultado se lee en la cintura: cuenta como cambio desde 1 cm, y si el hábito no se hizo lo dice.
+- **Hinchazón:** pasos en orden (estreñimiento, forma de comer, alimento que coincide, respiración), 2 semanas cada uno. Al terminar los pasos manda a un profesional.
+- **Un solo cambio activo:** si había una prueba de "¿Por qué me estanqué?", se cierra al empezar esta.
+- **Cintura entre estatura** en Medidas y Panza. Cada medida guarda dónde se tomó (`site`: punto medio u ombligo) y solo se comparan medidas del mismo punto. Las anteriores a 54.0 cuentan como ombligo.
+- **Fibra del día** con datos de USDA (SR Legacy) para los básicos que no la tenían. Si falta el dato de un alimento, se dice "o más".
+- **Molestias:** se anotan desde el botón +. Compara días con y sin cada grupo de alimentos (prueba exacta de Fisher, p < 0.05, mínimo 4 días de cada lado). Se presenta como coincidencia, no como causa. Con trigo no se propone quitarlo, para no estropear un análisis de celiaquía.
+- **Respiración guiada** (4 s entra, 6 s sale) de 3, 5 o 10 minutos.
+- Cinco mitos nuevos y un aviso para medirse a los 28 y 42 días, solo si ya se mide la cintura.
+
+**Límites de seguridad**
+- No propone bajar de peso a menores de 18, con IMC menor a 20 o con cintura/estatura menor a 0.43.
+- No propone calorías por debajo del metabolismo basal estimado ni de 1,200 (mujeres) o 1,500 (hombres).
+- Si el peso baja más de 1 % por semana, propone comer más y no sugiere más cardio.
+- No mide "inflamación", no quema grasa localizada y no toca sodio ni agua para verse más plano.
+
+**Arreglos de paso**
+- La cintura del check-in semanal ahora también se guarda en Medidas.
+- "Alto en fibra" y la fibra de los productos escaneados (si Open Food Facts la trae) ya se usan. En la captura manual hay un campo de fibra.
+
+**Dónde está:** Progreso → Cuerpo → Panza, Aprende → ¿Grasa o hinchazón?, Comida → Aprende → Panza en paz. No se agregó nada a la pantalla de Comida.
+
+**Sin probar en teléfono real.** Los umbrales de las preguntas son criterio propio basado en la investigación, no un cuestionario validado.
+
+Prueba: `tests/e2e/v90.mjs`.

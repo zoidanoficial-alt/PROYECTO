@@ -281,7 +281,7 @@ function openCheckinWeekly(back) {
   const draw = m => {
     m.innerHTML = `<h3>Check-in semanal</h3>
       <p class="small muted" style="margin-top:0">Lo que revisaría un coach cada semana. Peso promedio de 7 días: <b>${avg ? fmt(avg.avg) + ' kg' : 'registra tu peso'}</b> · poses: <b>${posingMinutes(7)} min</b>.</p>
-      <label>Cintura (cm, a la altura del ombligo)<input id="ck-waist" inputmode="decimal" value="${c.waist}"></label>
+      <label>Cintura (cm, ${PZ_SITES[pzSite()].toLowerCase()})<input id="ck-waist" inputmode="decimal" value="${c.waist}"></label>
       ${sc('energy', 'Energía (1 baja · 5 alta)')}${sc('hunger', 'Hambre (1 poca · 5 mucha)')}${sc('sleep', 'Sueño (1 malo · 5 bueno)')}
       <label>Notas<textarea id="ck-notes" rows="2" placeholder="Cómo te sentiste, cambios, dudas para tu coach">${esc(c.notes)}</textarea></label>
       <button class="block" id="ck-save">Guardar check-in</button>
@@ -292,6 +292,7 @@ function openCheckinWeekly(back) {
     $('#ck-save', m).onclick = () => {
       DB.checkins = (DB.checkins || []).filter(x => x.date !== todayStr());
       DB.checkins.push({ date: todayStr(), w: avg ? Math.round(avg.avg * 10) / 10 : null, waist: num($('#ck-waist', m).value), energy: c.energy, hunger: c.hunger, sleep: c.sleep, notes: $('#ck-notes', m).value.slice(0, 500), pose: posingMinutes(7) });
+      const wv = num($('#ck-waist', m).value); if (wv >= 40 && wv <= 220) { const mt = todayStr(), old = DB.measures.find(x => x.date === mt); if (old) Object.assign(old, { waist: wv, site: pzSite() }); else DB.measures.push({ id: uid(), date: mt, waist: wv, chest: null, arm: null, hip: null, site: pzSite() }); }   // 54.0: también cuenta en Medidas
       saveData(); toast('Check-in guardado'); openCheckinWeekly(back);
     };
     $('#ck-photo', m).onclick = () => { closeModal(); progMode = 'photos'; showTab('progress'); };
