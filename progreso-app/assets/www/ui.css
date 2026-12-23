@@ -528,3 +528,7 @@ body.in-session .hype { bottom: auto; top: calc(10px + env(safe-area-inset-top, 
 .fx-src summary{min-height:44px;display:flex;align-items:center;font-size:14px;font-weight:650;cursor:pointer}.fx-src p{margin:0 0 10px;font-size:14px;line-height:1.4}.fx-src p b,.fx-src p small{display:block}.fx-src p small{color:var(--muted);font-size:13px}
 @media (prefers-reduced-motion:reduce){.fx-1,.fx-shout .fx-2,.fx-2 i,.zl-q{animation-duration:.01s}}
 @media (max-width:359px){.fx-pill{width:44px;padding:0;justify-content:center;gap:0;font-size:0}}
+/* 56.1 · peso × reps */
+.eq-tbl{margin:12px 0 4px;text-align:center}.eq-tbl>small{display:block;font-size:11px;font-weight:800;letter-spacing:.06em;color:var(--muted);margin-bottom:6px}
+.eq-tbl>div{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.eq-tbl span{background:var(--card2,rgba(128,128,128,.12));border-radius:12px;padding:8px 4px;display:flex;flex-direction:column;min-width:0}.eq-tbl span b{font-size:15px}.eq-tbl span small{font-size:12px;color:var(--muted)}
+.eq-best{display:flex;gap:8px;align-items:center;margin:8px 0 0}.eq-badge{display:flex;justify-content:center;margin:8px auto;color:var(--pr-2,#e3b21b)}

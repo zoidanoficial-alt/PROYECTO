@@ -33,7 +33,9 @@ const mxBw = n => Object.keys(MD_BW).find(k => MD_BW[k].ex.includes(n));
 function mxNext(name) {
   const X = mxCtx(), k = mxKey(name), b = mxBw(name), out = [];
   const nx = f => { const L = X.fam[f]; if (!L) return null; const m = L.find(x => !X.st.got[x.id]); return m ? { m, p: mdProgress(m, X.c), v: mdVal(m, X.c) || 0 } : null; };
-  if (k) ['max-' + k, 'rel-' + k, 'gain-' + k, 'times-' + k].forEach(f => { const r = nx(f); if (r) out.push(r); });
+  // 56.1: si trabajas a 8 reps o más, primero la que se gana con reps
+  const lt = k ? eqLast(k, name) : null, hi = lt && lt.r >= 8;
+  if (k) (hi ? ['eq-' + k, 'max-' + k] : ['max-' + k, 'eq-' + k]).concat(['rel-' + k, 'gain-' + k, 'times-' + k]).forEach(f => { const r = nx(f); if (r) { r.ex = name; out.push(r); } });
   if (b) { const r = nx('bw-' + b); if (r) out.unshift(r); }
   if (!out.length) {   // sin familia propia: "reps con peso" con tus mejores series de este ejercicio
     const ls = DB.lifts.filter(l => l.ex === name && l.r > 0 && l.w > 0);
@@ -49,12 +51,15 @@ function mxNext(name) {
     }
     if (best) out.push(best);
   }
+  { const r = nx('esf-' + exInfo(name).g); if (r) out.push(r); }
   if (!out.length) return [];
   const [first, ...rest] = out; return [first].concat(rest.filter(r => r.p > 0).sort((a, b) => b.p - a.p)).slice(0, 2);
 }
 function mxMiss(r) {
   const m = r.m, v = r.v || 0, g = m.goal, d = g - v, f = d === 1 ? 'falta' : 'faltan';
   if (m.stat === 'liftMax') return v ? `${f} ${fmt(d, d % 1 ? 1 : 0)} kg` : 'anota tu primera serie';
+  if (m.stat === 'eqMax') return eqMiss(m, r.ex);
+  if (m.stat === 'hardMg') return `${f} ${d} ${d === 1 ? 'serie' : 'series'}`;
   if (m.stat === 'liftTimes') return `${f} ${d} ${d === 1 ? 'sesión' : 'sesiones'}`;
   if (m.stat === 'liftGain') return `vas en ${v >= 0 ? '+' : ''}${fmt(v, 1)} %`;
   if (m.stat === 'rel') return `vas en ${fmt(v, 2)}× tu peso`;

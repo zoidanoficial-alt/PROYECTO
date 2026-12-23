@@ -2258,3 +2258,18 @@ Prueba: `tests/e2e/v91.mjs`.
 - **Zeus 100% Whey** en la base de alimentos, con los datos de la etiqueta: scoop de 36 g, 139 kcal, 22 g de proteína.
 
 **Sin probar en teléfono real:** el cambio de volumen, la atenuación de otras apps y la vibración. Prueba: `tests/e2e/v91.mjs` con un puente de Android simulado.
+
+## 56.1 · Las repeticiones también cuentan (comentario de testers)
+
+**Qué pasaba:** los récords ya contaban las reps, pero las medallas por ejercicio casi solo miraban los kilos. 60 kg × 20 valía lo mismo que 60 kg × 1.
+
+- **Peso × reps** (`eq-*`, por ejercicio): nivel = peso × (1 + (reps − 1) / 30), con tope de 30 reps. 100 × 1, 82.5 × 8 y 62.5 × 20 ganan la misma medalla. Cada medalla enseña qué series la ganan y cuántas reps faltan con tu último peso. Es una equivalencia para comparar series, no un 1RM.
+- **Series con esfuerzo** (`esf-*`, por músculo): series con RIR 0–3 anotado. Al fallo vale igual que con 3 en reserva, para no premiar pasarse.
+- **% de mejora:** también con series de más de 12 reps, comparadas solo entre ellas.
+- **Récord de reps:** tiene su pantalla en el resumen. En peso corporal nunca salía, porque solo se buscaba el de 1RM.
+- **Siguiente medalla:** si tu última serie fue de 8 reps o más, sale primero la de peso × reps.
+- Lo ya cumplido con el historial se guarda sin avisos. Las medallas de kilos no cambian.
+
+**Límites:** el RIR es lo que cada quien anota y viene puesto en 2. La masa muscular crece parecido con unas 5 a 30 reps si la serie es exigente; la fuerza máxima sí pide peso alto, por eso siguen las dos escaleras.
+
+Prueba: `tests/e2e/v92.mjs`. `v45` falla igual en 56.0 (prueba vieja).

@@ -67,7 +67,7 @@ function mdCatalog() {
   Object.keys(MD_LIFTS).forEach(k => { const L = MD_LIFTS[k];
     fam('fuerza', 'max-' + k, L.kg, kg => ({ id: `max-${k}-${kg}`, n: `${L.n} · ${kg} kg`, d: `Levanta ${kg} kg${L.per ? ' ' + L.per : ''} en ${L.n.toLowerCase()} al menos una repetición.`, lab: String(kg), sub: 'KG', stat: 'liftMax', arg: k, goal: kg }));
     fam('prog', 'times-' + k, [1, 10, 25, 50, 100, 200], n => ({ id: `times-${k}-${n}`, n: `${L.n} · ${n} ${n === 1 ? 'sesión' : 'sesiones'}`, d: `Entrena ${L.n.toLowerCase()} en ${n} ${n === 1 ? 'sesión' : 'sesiones'} distintas.`, lab: '×' + n, sub: 'SESIONES', stat: 'liftTimes', arg: k, goal: n }));
-    fam('prog', 'gain-' + k, [5, 10, 15, 20, 25, 30, 40, 50], p => ({ id: `gain-${k}-${p}`, n: `${L.n} · +${p} %`, d: `Sube ${p} % tu 1RM estimado de ${L.n.toLowerCase()} frente a hace 12 semanas.`, lab: '+' + p, sub: '% 1RM', stat: 'liftGain', arg: k, goal: p }));
+    fam('prog', 'gain-' + k, [5, 10, 15, 20, 25, 30, 40, 50], p => ({ id: `gain-${k}-${p}`, n: `${L.n} · +${p} %`, d: `Sube ${p} % tu marca de ${L.n.toLowerCase()} (peso y reps) frente a hace 12 semanas.`, lab: '+' + p, sub: '% MARCA', stat: 'liftGain', arg: k, goal: p }));
   });
   ['sq', 'dl', 'bp', 'ohp', 'ht', 'row', 'rdl', 'inc'].forEach(k => fam('rel', 'rel-' + k, [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 2.25, 2.5, 3], x => ({ id: `rel-${k}-${x}`, n: `${MD_LIFTS[k].n} · ${mdNum(x)}× tu peso`, d: `Tu 1RM estimado en ${MD_LIFTS[k].n.toLowerCase()} llega a ${mdNum(x)} veces tu peso corporal.`, lab: mdNum(x) + '×', sub: 'TU PESO', stat: 'rel', arg: k, goal: x })));
   // Repeticiones con un peso (cualquier ejercicio): "50 reps con 50 kg"

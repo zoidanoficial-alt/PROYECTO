@@ -436,13 +436,13 @@ window.addEventListener('load', () => {
     RG_NEWS[s.id] = news;
     const r = sum.apply(this, arguments); if (!again) rgBeep('end');
     try {
-      const m = $('#modal'), ok = $('#sum-ok', m), sets = DB.lifts.filter(l => l.sid === s.id), pr = gamify() ? DB.achievements.find(a => a.pr && a.id.endsWith('-1rm') && sets.some(l => a.id.startsWith('pr-' + l.id))) : null, cmp = isBeginner() ? '' : rgCompare(sessionVolume(s.id));
+      const m = $('#modal'), ok = $('#sum-ok', m), sets = DB.lifts.filter(l => l.sid === s.id), pr = gamify() ? eqBestPR(sets) : null, cmp = isBeginner() ? '' : rgCompare(sessionVolume(s.id));
       const st = $('.rs-stats', m); if (st && cmp) st.insertAdjacentHTML('afterend', `<p class="rs-cmp">${ico('weight', 16)}<span>${esc(cmp)}</span></p>`);
       if (news.length && gamify()) (st || ok).insertAdjacentHTML(st ? 'afterend' : 'beforebegin', `<div class="rs-md">${news.slice(0, 4).map(x => `<button data-rsm="${x.id}">${mdSvg(x, true, 44)}<small>${esc(x.n)}</small></button>`).join('')}</div>`);
       ok.insertAdjacentHTML('beforebegin', `<div class="rs-act">${pr ? `<button class="secondary" id="sum-pr">${ico('trophy', 17, 'lead')}Ver mi récord</button>` : ''}<button class="secondary" id="sum-sh">${ico('share-2', 17, 'lead')}Compartir</button></div>`);
       const back = () => openSessionSummary(s);
       $('#sum-sh', m).onclick = () => openShareCard(s, back);
-      if (pr) $('#sum-pr', m).onclick = () => openPRCelebration(sets.find(l => pr.id.startsWith('pr-' + l.id)).ex);
+      if (pr) $('#sum-pr', m).onclick = () => pr.reps ? openRepsPR(pr.l) : openPRCelebration(pr.l.ex);
       $$('[data-rsm]', m).forEach(b => b.onclick = () => { openMedal(b.dataset.rsm); const x = $('#md-x'); if (x) { x.textContent = '← Volver'; x.onclick = back; } });
       if (news.length && gamify() && !again) setTimeout(() => { if ($('#sum-ok')) mdCelebrate(news.slice()); }, 900);
     } catch (e) { console.error(e); }
