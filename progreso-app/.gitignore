@@ -1,0 +1,12 @@
+.tools/
+build/
+dist/*-paquete.zip
+.gradle/
+local.properties
+dist/*-codigo.zip
+
+# Ilustraciones sin licencia confirmada: solo en la copia local del dueño
+assets/www/personal/ex/
+
+# Versión HTML (se rehace con tools/html.py)
+dist/FIERRO-*.html

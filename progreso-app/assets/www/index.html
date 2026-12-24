@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="es" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>FIERRO</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="events.css">
+<link rel="stylesheet" href="watch.css">
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="ladder.css">
+<link rel="stylesheet" href="resist.css">
+<link rel="stylesheet" href="pfhyrox.css">
+<link rel="stylesheet" href="athlete.css">
+<link rel="stylesheet" href="ds.css">
+<link rel="stylesheet" href="evo.css">
+<link rel="stylesheet" href="nutri.css">
+<link rel="stylesheet" href="medals.css">
+<link rel="stylesheet" href="hype.css">
+<link rel="stylesheet" href="perflab.css">
+<link rel="stylesheet" href="plan.css">
+<link rel="stylesheet" href="brand.css">
+<link rel="stylesheet" href="navidad.css">
+<link rel="stylesheet" href="nutriplus.css">
+<link rel="stylesheet" href="personal/personal.css">
+<link rel="stylesheet" href="ui.css">
+</head>
+<body>
+<div id="fx-boot" aria-hidden="true"><div class="fxb-in">
+  <svg class="fxb-mark" viewBox="0 0 100 100"><defs><linearGradient id="fxbF" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#C9CED6"/></linearGradient></defs>
+    <path class="fxb-hex" d="M50.00 13.75 L81.39 31.88 L81.39 68.12 L50.00 86.25 L18.61 68.12 L18.61 31.87 Z" pathLength="1" fill="none" stroke="#C6F432" stroke-width="7.5" stroke-linejoin="miter"/>
+    <path class="fxb-f" d="M45.00 30.00 L73.80 30.00 L69.53 38.80 L52.73 38.80 L51.20 46.00 L64.80 46.00 L61.50 54.00 L49.50 54.00 L46.10 70.00 L36.50 70.00 Z" fill="url(#fxbF)"/><path class="fxb-spark" d="M73.00 22.00 L76.00 29.00 L83.00 31.00 L76.00 33.00 L73.00 40.00 L70.00 33.00 L63.00 31.00 L70.00 29.00 Z" fill="#C6F432"/></svg>
+  <svg class="fxb-word" viewBox="-2 -2 504.3 104"><path d="M21.26 0.00 L93.26 0.00 L82.58 22.00 L40.58 22.00 L36.75 40.00 L70.75 40.00 L62.50 60.00 L32.50 60.00 L24.00 100.00 L0.00 100.00 Z M106.26 0.00 L130.26 0.00 L109.00 100.00 L85.00 100.00 Z M143.26 0.00 L215.26 0.00 L206.58 22.00 L162.58 22.00 L158.97 39.00 L194.97 39.00 L188.50 60.00 L154.50 60.00 L150.68 78.00 L198.68 78.00 L194.00 100.00 L122.00 100.00 Z M228.26 0.00 L290.26 0.00 L304.43 18.00 L298.90 44.00 L281.93 58.00 L289.00 100.00 L263.00 100.00 L257.08 62.00 L239.08 62.00 L231.00 100.00 L207.00 100.00 Z M247.58 22.00 L275.58 22.00 L278.73 26.00 L276.60 36.00 L271.75 40.00 L243.75 40.00 Z M323.26 0.00 L385.26 0.00 L399.43 18.00 L393.90 44.00 L376.93 58.00 L384.00 100.00 L358.00 100.00 L352.08 62.00 L334.08 62.00 L326.00 100.00 L302.00 100.00 Z M342.58 22.00 L370.58 22.00 L373.73 26.00 L371.60 36.00 L366.75 40.00 L338.75 40.00 Z M434.26 0.00 L484.26 0.00 L496.85 16.00 L482.40 84.00 L463.00 100.00 L413.00 100.00 L400.40 84.00 L414.85 16.00 Z M437.58 22.00 L471.58 22.00 L459.68 78.00 L425.68 78.00 Z" fill="#fff" fill-rule="evenodd"/></svg>
+  <small class="fxb-tag">DALE FIERRO</small></div></div>
+<script>setTimeout(function(){var b=document.getElementById("fx-boot");if(b)b.remove();},2300);</script>
+
+<header>
+  <img class="hdr-logo" src="img/logo.png" alt="">
+  <div class="hdr-text">
+    <h1 id="hdr-title">Inicio</h1>
+    <p id="hdr-sub"></p>
+  </div>
+  <button class="hdr-ella" id="hdr-ella" hidden aria-pressed="false"><span>Modo Ella</span></button>
+</header>
+
+<main>
+  <section class="view active" id="view-home"></section>
+  <section class="view" id="view-train"></section>
+  <section class="view" id="view-hyrox"></section>
+  <section class="view" id="view-food"></section>
+  <section class="view" id="view-progress"></section>
+  <section class="view" id="view-logros"></section>
+  <section class="view" id="view-more"></section>
+</main>
+
+<div class="timer-bar" id="timer-bar">
+  <span class="t" id="tb-time">0:00</span>
+  <span class="lbl" id="tb-label">Descanso</span>
+  <button id="tb-repeat" hidden>＋ Igual</button>
+  <button class="secondary" id="tb-minus">−15</button>
+  <button class="secondary" id="tb-plus">+15</button>
+  <button class="ghost" id="tb-stop">✕</button>
+</div>
+
+<button class="fab" id="fab" aria-label="Registrar">+</button>
+
+<nav class="tabs" id="tabs">
+  <button data-tab="home" class="on">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>
+    <span class="tl">Hoy</span>
+  </button>
+  <button data-tab="train">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h18M6 7v10M18 7v10M3 9v6M21 9v6"/></svg>
+    <span class="tl">Plan</span>
+  </button>
+  <button data-tab="hyrox">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="14" r="7"/><path d="M12 14l3-3M10 3h4M12 3v4M19 7l1.5-1.5"/></svg>
+    <span class="tl">HYROX</span>
+  </button>
+  <button data-tab="food">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3v8a2 2 0 0 0 2 2v8M5 3v5M9 3v5M17 3c-2 0-3 3-3 6s1 4 3 4v8"/></svg>
+    <span class="tl">Nutrición</span>
+  </button>
+  <button data-tab="progress">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18M5 16l4-5 4 3 6-8"/></svg>
+    <span class="tl">Progreso</span>
+  </button>
+  <button data-tab="logros">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="15" r="6"/><path d="M8.5 10.2 6 3h4l2 4 2-4h4l-2.5 7.2"/></svg>
+    <span class="tl">Logros</span>
+  </button>
+  <button data-tab="more">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+    <span class="tl">Perfil</span>
+  </button>
+</nav>
+
+<div class="modal-bg" id="modal-bg"><div class="modal" id="modal"></div></div>
+<div class="toast" id="toast"></div>
+
+<script src="icons.js"></script>
+<script src="data.js"></script>
+<script src="poleas.js"></script>
+<script src="ella.js"></script>
+<script src="pecho.js"></script>
+<script src="coach.js"></script>
+<script src="journey.js"></script>
+<script src="cycle.js"></script>
+<script src="strength.js"></script>
+<script src="running.js"></script>
+<script src="treadmill.js"></script>
+<script src="runplan.js"></script>
+<script src="missions.js"></script>
+<script src="pf.js"></script>
+<script src="retos.js"></script>
+<script src="notif.js"></script>
+<script src="ruta.js"></script>
+<script src="facil.js"></script>
+<script src="decide.js"></script>
+<script src="compite.js"></script>
+<script src="kit.js"></script>
+<script src="protect.js"></script>
+<script src="hyrox.js"></script>
+<script src="hxart.js"></script>
+<script src="exfotos.js"></script>
+<script src="worldmap.js"></script>
+<script src="events.js"></script>
+<script src="hxranks.js"></script>
+<script src="watch.js"></script>
+<script src="body.js"></script>
+<script src="hxtimer.js"></script>
+<script src="pfhyrox.js"></script>
+<script src="athlete.js"></script>
+<script src="champs.js"></script>
+<script src="hxtab.js"></script>
+<script src="hxladder.js"></script>
+<script src="resist.js"></script>
+<script src="foods.js"></script>
+<script src="restaurantes.js"></script>
+<script src="nutri.js"></script>
+<script src="nutriui.js"></script>
+<script src="nutriplus.js"></script>
+<script src="cbcocina.js"></script>
+<script src="barcode.js"></script>
+<script src="medals.js"></script>
+<script src="vitrina.js"></script>
+<script src="esfuerzo.js"></script>
+<script src="hype.js"></script>
+<script src="hxstation.js"></script>
+<script src="hxfields.js"></script>
+<script src="hxnames.js"></script>
+<script src="perflab.js"></script>
+<script src="plan.js"></script>
+<script src="cbum.js"></script>
+<script src="hxproject.js"></script>
+<script src="hxroutine.js"></script>
+<script src="progsec.js"></script>
+<script src="zelda.js"></script>
+<script src="navidad.js"></script>
+<script src="personal/personal.js"></script>
+<script src="personal/ex/fotos.js"></script>
+<script src="trend.js"></script>
+<script src="today.js"></script>
+<script src="watchgoal.js"></script>
+<script src="flow.js"></script>
+<script src="perfil.js"></script>
+<script src="app.js"></script>
+<script src="export.js"></script>
+<script src="nube.js"></script>
+<script src="ui.js"></script>
+<script src="orden.js"></script>
+<script src="aprende.js"></script>
+<script src="misrutinas.js"></script>
+<script src="hxhist.js"></script>
+<script src="recomp.js"></script>
+<script src="cinedietas.js"></script>
+<script src="bebidas.js"></script>
+<script src="entrenar.js"></script>
+<script src="comida.js"></script>
+<script src="calistenia.js"></script>
+<script src="cargadescarga.js"></script>
+<script src="temporada.js"></script>
+<script src="cuerpo.js"></script>
+<script src="cbnat.js"></script>
+<script src="etapas.js"></script>
+<script src="semana.js"></script>
+<script src="foto.js"></script>
+<script src="top10.js"></script>
+<script src="alimentos.js"></script>
+<script src="micocina.js"></script>
+<script src="registro.js"></script>
+<script src="aparatos.js"></script>
+<script src="corregir.js"></script>
+<script src="freno.js"></script>
+<script src="recupera.js"></script>
+<script src="panza.js"></script>
+<script src="sonido.js"></script>
+<script src="nutricion.js"></script>
+<script src="grasa.js"></script>
+<script src="rivales.js"></script>
+</body>
+</html>
