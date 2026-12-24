@@ -6,7 +6,7 @@ const errs = [], net = []; page.on('pageerror', e => errs.push(e.message)); page
 const fail = m => errs.push(m), wait = t => page.waitForTimeout(t), ev = (f, a) => page.evaluate(f, a), click = s => page.$eval(s, e => e.click());
 const eq = (a, x, n) => { if (JSON.stringify(a) !== JSON.stringify(x)) fail(`${n}: ${JSON.stringify(a)} ≠ ${JSON.stringify(x)}`); };
 const shot = n => page.screenshot({ path: `out/v86-${n}-${W}.png` });
-const over = async n => { const o = await ev(() => [...document.querySelectorAll('.modal *, section.view.active *')].filter(e => e.offsetParent && e.getBoundingClientRect().right > innerWidth + 1 && !e.closest('.chips,.seg.scroll,.p2-chips,.rd-strip')).slice(0, 3).map(e => e.className + '|' + e.textContent.slice(0, 30))); if (o.length) fail('desborde ' + n + ' ' + JSON.stringify(o)); };
+const over = async n => { const o = await ev(() => [...document.querySelectorAll('.modal *, section.view.active *')].filter(e => e.offsetParent && e.getBoundingClientRect().right > innerWidth + 1 && !e.closest('.chips,.seg.scroll,.p2-chips,.rd-strip,.cp-strip')).slice(0, 3).map(e => e.className + '|' + e.textContent.slice(0, 30))); if (o.length) fail('desborde ' + n + ' ' + JSON.stringify(o)); };
 await page.addInitScript(() => { window.MP_DEFAULT_PLAN = 'gym'; }); await page.goto('http://127.0.0.1:8765/index.html');
 await page.fill('#ob-name', 'Dan'); for (let k = 0; k < 6; k++) await page.click('#ob-next'); await page.click('[data-ch="level|avanzado"]'); await page.click('#ob-next'); await wait(900);
 for (let i = 0; i < 4; i++) { const g = await page.$('#gd-next'); if (g && await g.isVisible()) await g.click(); }

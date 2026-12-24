@@ -9,7 +9,7 @@
  *   - Perfil: una lista corta; cada entrada abre su subpantalla.
  *   - El botón + es el único lugar para registrar.
  * ===================================================================== */
-const OR_NAV = { train: 'Entrenar', food: 'Comida' };
+const OR_NAV = { train: 'Entrenar', food: 'Nutrición' };
 const orHx = () => typeof mainSport === 'function' && mainSport() === 'hyrox';
 /** Pestaña de la barra que se ilumina para cada vista. */
 const OR_LIT = { hyrox: 'train', logros: 'progress' };
@@ -266,7 +266,7 @@ function openAthletes() {
 
 /* ---------------- Ganchos ---------------- */
 window.addEventListener('load', () => {
-  Object.assign(TITLES, { train: 'Entrenar', food: 'Comida' });
+  Object.assign(TITLES, { train: 'Entrenar', food: 'Nutrición' });
   const fab = $('#fab'); if (fab) fab.onclick = openLogSheet;
   openQuickSheet = openLogSheet;
   // Entrenar se adapta: con HYROX como disciplina abre el centro HYROX.

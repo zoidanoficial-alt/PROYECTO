@@ -43,7 +43,7 @@ await page.evaluate(() => { closeModal(true); }); await clean();
 
 /* 3. Crear alimento sin código */
 await page.evaluate(() => openFoodLog(todayStr(), 'cen')); await wait(150); await page.fill('#fl-q', 'mole de mi abuela'); await wait(400);
-await page.screenshot({ path: `out/v83-nada-${W}.png` }); await click('#fl-new'); await wait(200); await page.screenshot({ path: `out/v83-crear-${W}.png`, fullPage: false });
+await page.screenshot({ path: `out/v83-nada-${W}.png` }); await click('#fl-new'); await wait(200); await click('[data-nw="lab"]'); await wait(200); await page.screenshot({ path: `out/v83-crear-${W}.png`, fullPage: false });
 const frm = await page.evaluate(() => ({ t: document.querySelector('.modal').textContent, ids: [...document.querySelectorAll('.modal input')].map(i => i.id + '=' + i.value) })); console.log(frm.ids.join(' '));
 if (/mio_/.test(frm.t) || !/Crear alimento/.test(frm.t)) fail('formulario enseña el id interno');
 await page.fill('#bf-k', '180'); await page.fill('#bf-p', '4'); await page.fill('#bf-c', '18'); await page.fill('#bf-f', '10'); await page.fill('#bf-sg', '60'); await click('#bf-save'); await wait(300);

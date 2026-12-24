@@ -11,7 +11,7 @@ for (let i = 0; i < 4; i++) { const g = await page.$('#gd-next'); if (g && await
 await page.evaluate(() => { try { closeModal(true); } catch (e) {} document.getElementById('md-pop')?.remove(); });
 // barra
 const nav = await page.$$eval('#tabs button[data-tab]', bs => bs.filter(b => !b.hidden && b.offsetWidth).map(b => b.textContent.trim()));
-if (nav.join('|') !== 'Hoy|Entrenar|Comida|Progreso|Perfil') fail('nav: ' + nav.join('|'));
+if (nav.join('|') !== 'Hoy|Entrenar|Nutrición|Progreso|Perfil') fail('nav: ' + nav.join('|'));
 // Hoy
 await page.evaluate(() => showTab('home'));
 const hoy = await page.evaluate(() => ({ day: !!document.querySelector('#view-home .od-day'), idea: !!document.querySelector('#view-home .od-idea'), more: !!document.querySelector('#od-more'), tiles: document.querySelectorAll('#view-home [data-od]').length, top: [...document.querySelectorAll('#view-home > *')].map(e => e.className || e.id).slice(0, 8) }));

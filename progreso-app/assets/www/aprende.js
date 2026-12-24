@@ -35,7 +35,7 @@ function openAprende() {
 const OR_TOUR = [
   ['house', 'Hoy: lo que toca', 'Arriba está lo que toca hoy. Debajo, <b>Tu día</b>: entreno, comida, agua y peso con un toque.'],
   ['plus', 'El + registra todo', 'Peso, comida, agua, entreno, foto o medidas: siempre desde el botón <b>+</b>.'],
-  ['layers', 'Cada cosa en su lugar', '<b>Entrenar</b>: tu rutina. <b>Comida</b>: tu nutrición. <b>Progreso</b>: avances y logros. <b>Perfil</b>: ajustes y respaldo.']
+  ['layers', 'Cada cosa en su lugar', '<b>Entrenar</b>: tu rutina. <b>Nutrición</b>: tu meta y lo que comes. <b>Progreso</b>: avances y logros. <b>Perfil</b>: ajustes y respaldo.']
 ];
 function orTour(again) {
   let i = 0;

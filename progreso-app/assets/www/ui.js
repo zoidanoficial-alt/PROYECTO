@@ -5,7 +5,7 @@
  *  - El botón + se esconde mientras tapa un botón o un campo; vuelve al
  *    hacer scroll y quedar libre.
  * ===================================================================== */
-const UI_NAV_LABELS = { food: 'Comida' };
+const UI_NAV_LABELS = { food: 'Nutrición' };
 
 function uiNav() {
   const lg = document.querySelector('#tabs [data-tab=logros]'); if (lg) lg.hidden = true;

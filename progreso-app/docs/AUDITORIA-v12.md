@@ -2273,3 +2273,14 @@ Prueba: `tests/e2e/v91.mjs`.
 **Límites:** el RIR es lo que cada quien anota y viene puesto en 2. La masa muscular crece parecido con unas 5 a 30 reps si la serie es exigente; la fuerza máxima sí pide peso alto, por eso siguen las dos escaleras.
 
 Prueba: `tests/e2e/v92.mjs`. `v45` falla igual en 56.0 (prueba vieja).
+
+## 57.0 · Nutrición: dos metas, tu peso y un "+" (comentarios de testers)
+
+- La pestaña **Comida** ahora se llama **Nutrición**. El horario "Comida" (entre desayuno y cena) sigue igual.
+- **Dos opciones arriba:** Hipertrofia y Déficit calórico, con las calorías ya calculadas con tu peso. Recomposición, mantenimiento y rendimiento siguen en "Otras metas".
+- **¿Cuánto necesito?** Peso + días de ejercicio → calorías, proteína, carbohidratos y grasa antes de aceptar, y con qué alimentos juntar la proteína. Usa el motor que ya existía (`nCalc`, Mifflin-St Jeor); no hay fórmulas nuevas. Nada se guarda hasta "Usar esta meta", y se puede deshacer.
+- Si la **Temporada** está encendida, cambiar de meta también cambia su fase, para que entreno y comida digan lo mismo.
+- **Seguridad:** no propone déficit a menores de 18, con IMC menor a 20 ni con cintura ya chica; ofrece mantenerse. "Otras metas" pasa por el mismo filtro.
+- **+ Alimento nuevo** en Hoy y arriba en el buscador: sin datos (se compara con uno parecido y se marca como estimado), con etiqueta o con código de barras. "Crear alimento" ya existía, pero estaba hasta abajo.
+
+Prueba: `tests/e2e/v93.mjs`. Sin probar en teléfono real.

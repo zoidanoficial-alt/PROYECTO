@@ -111,7 +111,7 @@ function rcData() {
 
 /* ---------- Pausa a mantenimiento ---------- */
 function rcBreakStart(weeks) {
-  if (!nOn()) { toast('Activa tu plan de nutrición en Comida para usar la pausa'); return; }
+  if (!nOn()) { toast('Elige tu meta en Nutrición para usar la pausa'); return; }
   const s = nState(), t = todayStr(), n = nTargets(), deficit = Math.max(0, Math.round(-(n.delta + (n.adj || 0))));   // déficit real (aunque el piso de seguridad lo recorte)
   if (!deficit) { toast('Ya comes en mantenimiento'); return; }
   s.adj = (s.adj || 0) + deficit;
