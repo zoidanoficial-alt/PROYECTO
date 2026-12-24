@@ -2284,3 +2284,15 @@ Prueba: `tests/e2e/v92.mjs`. `v45` falla igual en 56.0 (prueba vieja).
 - **+ Alimento nuevo** en Hoy y arriba en el buscador: sin datos (se compara con uno parecido y se marca como estimado), con etiqueta o con código de barras. "Crear alimento" ya existía, pero estaba hasta abajo.
 
 Prueba: `tests/e2e/v93.mjs`. Sin probar en teléfono real.
+
+## 57.1 · Grasa corporal automática y "¿A quién le ganas?"
+
+- **Bienvenida:** con peso, estatura, edad y sexo sale un primer estimado de grasa (Deurenberg, 1991). Si se da la cintura, cambia a RFM (Woolcott y Bergman, 2018).
+- **Medidas:** al guardar la cintura aparece el porcentaje con su margen (±5 puntos), los kg de grasa, qué cambió desde la medida anterior y qué meta conviene. Cada fila del historial trae su estimado.
+- **¿A quién le ganas?** Brazo, pecho y cintura junto a Tom Holland, Brad Pitt, Zac Efron, Chris Hemsworth, CBum y Arnold; también "con tu estatura".
+- **Fuentes:** ninguna medida es oficial. Las de los actores vienen de sitios de famosos que no coinciden, así que se guarda el rango completo. Brazo de Pitt: 14.25–15.5 in; Hemsworth: 15–18 in; Holland: 13–14 in; Efron: 15–16 in; CBum: 20–21 in; Arnold: 22 in. No se encontró cadera de ninguno.
+- **Reglas:** solo adultos. La cintura no se "gana". Con CBum y Arnold se avisa que reconocieron usar esteroides y se ofrece el techo natural. Las mujeres se comparan con su primera medida, porque no hay datos publicados con respaldo.
+- **Error evitado:** la bienvenida se abre antes de que carguen los últimos scripts; el cálculo en vivo ahora espera a que estén listos.
+- **Pendiente antes de Play Store:** permiso para usar nombres de famosos.
+
+Prueba: `tests/e2e/v94.mjs`. Sin probar en teléfono real.

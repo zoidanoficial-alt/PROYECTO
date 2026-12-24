@@ -28,7 +28,7 @@ function psSummary(k) {
   if (k === 'gym') { const n = DB.sessions.filter(s => s.end).length; return n ? `${n} entreno${n > 1 ? 's' : ''} · ${new Set(DB.lifts.map(l => l.ex)).size} ejercicios` : 'Sin entrenos todavía'; }
   if (k === 'hyrox') { const me = typeof hxMyBest === 'function' && DB.hyrox ? hxMyBest() : null; return me ? `Mejor marca ${hxT(me.sec)}` : DB.hyrox && DB.hyrox.results.length ? `${DB.hyrox.results.length} tiempos` : 'Sin tiempos todavía'; }
   if (k === 'run') { const n = (DB.runs || []).length; return n ? `${n} carrera${n > 1 ? 's' : ''} · ${fmt((DB.runs || []).reduce((a, r) => a + (r.km || 0), 0), 0)} km` : 'Sin carreras todavía'; }
-  if (k === 'cuerpo') { const w = currentWeight(); return w ? `${fmt(w)} kg` : 'Peso, medidas y fotos'; }
+  if (k === 'cuerpo') { const w = currentWeight(); const e = gcNow(); return w ? `${fmt(w)} kg${e ? ` · ≈ ${e.r} % de grasa` : ''}` : 'Peso, medidas y fotos'; }
   if (k === 'general') return 'Tu disciplina, tu forma y tu historia';
   const log = typeof wodLog === 'function' ? wodLog(k) : [];
   return log.length ? `${log.length} sesión${log.length > 1 ? 'es' : ''} · ${log.filter(x => x.date >= addDays(t, -30)).length} este mes` : 'Sin sesiones todavía';

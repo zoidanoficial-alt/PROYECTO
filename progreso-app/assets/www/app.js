@@ -47,7 +47,7 @@ function snack(msg, action, fn, ms) {
   snack._t = setTimeout(hide, ms || 6000);
 }
 
-const APP_VERSION = '57.0';
+const APP_VERSION = '57.1';
 const bridge = window.AndroidBridge || null;
 function vibrate(ms) {
   try {
@@ -2532,15 +2532,17 @@ function renderMeasures(el) {
   const waist = pzWaists(), mixed = pzWaistsAll().length > waist.length;   // 54.0: solo se comparan medidas del mismo punto
   el.innerHTML = `
     <button class="block" id="meas-add">+ Nuevas medidas</button>
+    <div style="margin-top:12px">${gcCard()}</div>
+    ${rvCard()}
     <div class="pz" style="margin-top:12px">${pzRatioCard()}</div>
     <div class="card" style="margin-top:12px"><h2>Cintura <small>· ${waist.length && pzSiteOf(waist[waist.length - 1]) === 'navel' ? 'a la altura del ombligo' : 'en el punto medio'}</small></h2><canvas class="chart" id="waist-chart"></canvas>${mixed ? '<p class="small muted" style="margin:6px 0 0">Cambiaste el punto donde mides. La gráfica solo compara medidas del mismo punto.</p>' : ''}</div>
     <div class="card"><h2>Historial</h2>
       ${list.length ? `<table><thead><tr><th>Día</th><th class="num">Cintura</th><th class="num">Pecho</th><th class="num">Brazo</th><th class="num">Cadera</th></tr></thead><tbody>
-        ${list.map(m => `<tr class="tap" data-id="${m.id}"><td>${shortDate(m.date)}</td><td class="num">${fmt(m.waist)}</td><td class="num">${fmt(m.chest)}</td><td class="num">${fmt(m.arm)}</td><td class="num">${fmt(m.hip)}</td></tr>`).join('')}
+        ${list.map(m => `<tr class="tap" data-id="${m.id}"><td>${shortDate(m.date)}${(e => e ? `<small class="gc-row">≈ ${e.r} % grasa</small>` : '')(m.waist ? gcEst(Object.assign(gcBase(), { waist: m.waist })) : null)}</td><td class="num">${fmt(m.waist)}</td><td class="num">${fmt(m.chest)}</td><td class="num">${fmt(m.arm)}</td><td class="num">${fmt(m.hip)}</td></tr>`).join('')}
       </tbody></table>` : '<div class="empty">Mide cintura, pecho y brazo cada 2 a 4 semanas.</div>'}
     </div>
     <p class="small muted">Si la cintura baja y la fuerza se mantiene, estás perdiendo grasa y no músculo.</p>`;
-  $('#meas-add').onclick = () => openMeasureForm(); pzBindHow(el);
+  $('#meas-add').onclick = () => openMeasureForm(); pzBindHow(el); gcBind(el); rvBind(el);
   $$('#prog-body tr.tap').forEach(tr => tr.onclick = () => openMeasureForm(tr.dataset.id));
   showChart(() => drawChart($('#waist-chart'), { series: [{ points: waist.map(m => ({ date: m.date, y: m.waist })), color: getVar('--blue'), dots: true, r: 3.5 }] }));
 }
@@ -2572,7 +2574,8 @@ function openMeasureForm(id) {
       if ([rec.waist, rec.chest, rec.arm, rec.hip].every(x => x == null)) { toast('Escribe al menos una medida'); return; }
       if (rec.waist != null) { if (rec.waist < 40 || rec.waist > 220) { toast('Revisa la cintura: va en centímetros'); return; } rec.site = site; if (!id) DB.profile.waistSite = site; }
       DB.measures = DB.measures.filter(x => x.id !== rec.id).concat(rec);
-      pzTick(); saveData(); closeModal(); renderProgress(); toast('Guardado');
+      pzTick(); saveData(); closeModal(); renderProgress(); const lw = gcLast();
+      if (lw && lw.id === rec.id) openBodyResult(); else toast(rec.arm && pzAdult() && !fem() ? `Tu brazo: ${rvN(rec.arm)} cm. ${rvSay(rec.arm)}` : 'Guardado');   // 57.1: al guardar la cintura, tu grasa corporal
     };
   });
 }
@@ -3103,7 +3106,7 @@ function applyTheme() {
 function openOnboarding() {
   const p = DB.profile, total = 7;
   let step = 0;
-  const draft = { name: p.name, startWeight: p.startWeight, height: p.height, age: p.age, goalWeight: p.goalWeight, phase: p.phase, somatotype: p.somatotype, routine: p.routine, gym: 'pf', limits: [], mode: 'completo',
+  const draft = { name: p.name, startWeight: p.startWeight, height: p.height, age: p.age, goalWeight: p.goalWeight, phase: p.phase, somatotype: p.somatotype, routine: p.routine, gym: 'pf', limits: [], mode: 'completo', sex: p.sex === 'f' ? 'f' : 'm', waist: '',
     stage: '2', minutes: '45', days: '3', recovery: 'normal', enjoy: ['fuerza'], barriers: [], level: 'principiante' };
   const multi = (key, map) => `<div class="chips">${Object.keys(map).map(k => `<button class="chip-btn ${draft[key].includes(k) ? 'on' : ''}" data-multi="${key}|${k}">${map[k][0]} ${map[k][1]}</button>`).join('')}</div>`;
   const progress = () => `<div class="ob-step">Paso ${step + 1} de ${total}</div><div class="ob-progress">${Array.from({ length: total }, (_, i) => `<i class="${i <= step ? 'on' : ''}"></i>`).join('')}</div>`;
@@ -3117,7 +3120,10 @@ function openOnboarding() {
         <label>Peso meta (kg)<input id="ob-g" inputmode="decimal" value="${draft.goalWeight}"></label>
         <label>Altura (cm)<input id="ob-h" inputmode="numeric" value="${draft.height}"></label>
         <label>Edad<input id="ob-a" inputmode="numeric" value="${draft.age}"></label>
+        <label>Cintura (cm)<input id="ob-c" inputmode="decimal" value="${draft.waist}" placeholder="opcional"></label>
+        <div class="ob-sex"><span>Para tus cálculos</span><div class="seg">${[['m', 'Hombre'], ['f', 'Mujer']].map(([k, n]) => `<button data-obsex="${k}" class="${draft.sex === k ? 'on' : ''}">${n}</button>`).join('')}</div></div>
       </div>
+      <p class="gc-ob" id="ob-gc" role="status"></p>
       <label class="check"><input type="checkbox" id="ob-cyc" ${draft.cycleWant ? 'checked' : ''}> <span>Quiero registrar mi ciclo menstrual (opcional; te pediré permiso)</span></label>`,
     () => `<h3>Tu punto de partida</h3>
       <p class="small muted" style="margin-top:0">Sin juicios: así sé por dónde empezar contigo.</p>
@@ -3158,8 +3164,13 @@ function openOnboarding() {
     $$('[data-ch]', m).forEach(b => b.onclick = () => { const [k, v] = b.dataset.ch.split('|'); draft[k] = v; if (k === 'stage') { draft.routine = v === '1' ? 'inicio' : draft.routine === 'inicio' ? 'pro' : draft.routine; if (!draft.levelPicked) draft.level = Number(v) >= 3 ? 'avanzado' : 'principiante'; } if (k === 'level') draft.levelPicked = true; draw(m); });
     $$('[data-multi]', m).forEach(b => b.onclick = () => { const [k, v] = b.dataset.multi.split('|'); draft[k] = draft[k].includes(v) ? draft[k].filter(x => x !== v) : draft[k].concat(v); draw(m); });
     $$('[data-lim]', m).forEach(b => b.onclick = () => { const k = b.dataset.lim; draft.limits = draft.limits.includes(k) ? draft.limits.filter(x => x !== k) : draft.limits.concat(k); draw(m); });
+    if (step === 0) {   // 57.1: con el peso ya sale un primer estimado de grasa corporal
+      const live = () => { if (typeof gcObLine !== 'function') { window.addEventListener('load', live, { once: true }); return; } if (!$('#ob-gc', m)) return; const v = k => num($('#ob-' + k, m).value); $('#ob-gc', m).innerHTML = gcObLine({ kg: v('w'), cm: v('h'), age: v('a'), waist: v('c'), f: draft.sex === 'f' }); };
+      ['w', 'h', 'a', 'c'].forEach(k => $('#ob-' + k, m).addEventListener('input', live)); live();
+      $$('[data-obsex]', m).forEach(b => b.onclick = () => { draft.sex = b.dataset.obsex; $$('[data-obsex]', m).forEach(x => x.classList.toggle('on', x === b)); live(); });
+    }
     $$('[data-oblook]', m).forEach(b => b.onclick = () => {
-      draft.name = $('#ob-name', m).value.trim();
+      draft.name = $('#ob-name', m).value.trim(); draft.sex = b.dataset.oblook === 'f' ? 'f' : 'm'; draft.waist = $('#ob-c', m).value;
       ['w', 'g', 'h', 'a'].forEach(k => { const v = num($('#ob-' + k, m).value); if (v) draft[{ w: 'startWeight', g: 'goalWeight', h: 'height', a: 'age' }[k]] = v; });
       if (b.dataset.oblook === 'f') { setElla(true); if (draft.startWeight === 88 && draft.height === 180) Object.assign(draft, { startWeight: 65, goalWeight: 60, height: 163 }); draft.routine = draft.routine === 'pro' ? 'gluteo' : draft.routine; }
       else setElla(false);
@@ -3171,6 +3182,7 @@ function openOnboarding() {
         draft.name = $('#ob-name', m).value.trim();
         draft.startWeight = num($('#ob-w', m).value); draft.goalWeight = num($('#ob-g', m).value);
         draft.height = num($('#ob-h', m).value); draft.age = num($('#ob-a', m).value); draft.cycleWant = $('#ob-cyc', m).checked;
+        draft.waist = $('#ob-c', m).value.trim(); if (draft.waist && !(num(draft.waist) >= 40 && num(draft.waist) <= 220)) { toast('Revisa la cintura: va en centímetros'); return; }
         if (!(draft.startWeight > 30 && draft.goalWeight > 30 && draft.height > 100 && draft.age > 10)) { toast('Revisa tus datos'); return; }
       }
       if (step === total - 1) {
@@ -3184,9 +3196,11 @@ function openOnboarding() {
         else if (!DB.profile.guideSeen) setTimeout(openGuide, 700);   // 17.0.1: guía de 3 pasos
         addEvent(todayStr(), 'stage', 'Empezaste en la etapa ' + draft.stage + ': ' + STAGES[draft.stage].name, STAGES[draft.stage].ico);
         pickerMine = true; track('onboarded');
+        DB.profile.sex = draft.sex;
         if (!Object.values(DB.days).some(d => d.weight != null)) day(todayStr()).weight = draft.startWeight;
+        if (draft.waist) { DB.measures = DB.measures.filter(x => x.date !== todayStr()).concat({ id: uid(), date: todayStr(), waist: num(draft.waist), chest: null, arm: null, hip: null, site: pzSite() }); }
         saveData(); closeModal(true); showTab('home');
-        toast(`¡Listo${draft.name ? ', ' + draft.name : ''}! Tu objetivo: ${targets().kcal.toLocaleString('es-MX')} kcal al día`);
+        toast(`¡Listo${draft.name ? ', ' + draft.name : ''}! Tu objetivo: ${targets().kcal.toLocaleString('es-MX')} kcal al día${(e => e ? ` · ≈ ${e.r} % de grasa` : '')(gcNow())}`);
         return;
       }
       step++; draw(m);
