@@ -27,6 +27,9 @@ class Enlace(
     interface Telefono {
         fun chats(): List<ChatActivo>
 
+        /** Vuelve a mandar lo que siga en pantalla: hay un relevo nuevo. */
+        fun releer()
+
         /** Devuelve null si WhatsApp aceptó la respuesta, o el motivo del fallo. */
         fun responder(chat: String, texto: String): String?
     }
@@ -62,6 +65,7 @@ class Enlace(
         pendientes.clear()
         fallos = 0
         conectar()
+        telefono?.releer()
     }
 
     /** Volvió la red o sonó el despertador: no esperes al siguiente reintento. */
@@ -120,7 +124,7 @@ class Enlace(
     private fun recibir(w: WebSocket, texto: String) {
         val m = try { JSONObject(texto) } catch (_: org.json.JSONException) { return }
         when (m.optString("tipo")) {
-            "recibido" -> pendientes.remove(m.optString("id"))
+            "recibido" -> if (pendientes.remove(m.optString("id")) != null) Diagnostico.anotar("el relevo lo recibió")
             "responder" -> {
                 val id = m.optString("id")
                 if (!atendidas.add(id)) return // nunca enviar dos veces
@@ -131,6 +135,7 @@ class Enlace(
                 }
                 val r = JSONObject().put("tipo", "resultado").put("id", id).put("ok", error == null)
                 if (error != null) r.put("error", error)
+                Diagnostico.anotar("respuesta de Alexa: ${error ?: "entregada a WhatsApp"}")
                 w.send(r.toString())
             }
         }

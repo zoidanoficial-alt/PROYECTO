@@ -25,6 +25,7 @@ class MainActivity : Activity() {
     private lateinit var permiso: Button
     private lateinit var restringido: Button
     private lateinit var bateria: Button
+    private lateinit var diagnostico: TextView
     private lateinit var enlaceTexto: EditText
     private val ajustes by lazy { Ajustes(this) }
     private val enlace get() = (application as App).enlace
@@ -71,6 +72,9 @@ class MainActivity : Activity() {
         })
         texto("Los mensajes que lleguen a tus notificaciones de WhatsApp se envían a tu relevo, y Alexa los lee cuando se lo pides.", 14f)
 
+        texto("Diagnóstico", 18f)
+        diagnostico = texto("", 14f)
+
         setContentView(ScrollView(this).apply { fitsSystemWindows = true; addView(columna) })
         if (savedInstanceState == null) atender(intent)
     }
@@ -87,12 +91,14 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         enlace.alCambiar = { runOnUiThread(::pintar) }
+        Diagnostico.alCambiar = { runOnUiThread(::pintar) }
         enlace.revisar()
         pintar()
     }
 
     override fun onPause() {
         enlace.alCambiar = null
+        Diagnostico.alCambiar = null
         super.onPause()
     }
 
@@ -112,6 +118,7 @@ class MainActivity : Activity() {
                 else -> "Sin conexión. Reintentando…"
             }
         }
+        diagnostico.text = Diagnostico.texto()
         permiso.text = if (conPermiso()) "✅ Permiso concedido" else "Dar permiso"
         restringido.visibility = if (conPermiso()) View.GONE else View.VISIBLE
         bateria.text = if (sinAhorro()) "✅ Sin ahorro de batería" else "Quitar ahorro de batería"

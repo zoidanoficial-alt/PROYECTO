@@ -9,6 +9,8 @@ import android.content.Context
 import android.content.Intent
 import android.net.ConnectivityManager
 import android.net.Network
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
@@ -21,6 +23,8 @@ class Escucha : NotificationListenerService(), Enlace.Telefono {
     private val activos = LinkedHashMap<String, Activo>()
     private val vistos = LinkedHashSet<String>()
     private val respondidos = HashMap<String, Long>()
+    private val leidos = HashMap<String, Runnable>()
+    private val principal = Handler(Looper.getMainLooper())
     private var red: ConnectivityManager.NetworkCallback? = null
 
     override fun onListenerConnected() {
@@ -53,8 +57,12 @@ class Escucha : NotificationListenerService(), Enlace.Telefono {
     override fun onNotificationPosted(sbn: StatusBarNotification) = procesar(sbn)
 
     private fun procesar(sbn: StatusBarNotification) {
-        val c = Lector.leer(sbn) ?: return
-        if (c.grupo && !Ajustes(this).grupos) return
+        val c = Lector.leer(sbn) { Diagnostico.anotar("omitida: $it") } ?: return
+        val ajustes = Ajustes(this)
+        if (ajustes.vinculo == null) return // al vincular se vuelve a leer
+        if (c.grupo && !ajustes.grupos) return Diagnostico.anotar("omitida: es de un grupo")
+        // WhatsApp a veces quita la notificación y la pone otra vez: no estaba leída.
+        leidos.remove(c.chat)?.let(principal::removeCallbacks)
         val nuevos = synchronized(activos) {
             if (!c.grupo) {
                 activos.remove(c.chat)
@@ -66,7 +74,19 @@ class Escucha : NotificationListenerService(), Enlace.Telefono {
                 while (vistos.size > MAX_VISTOS) vistos.remove(vistos.first())
             }
         }
+        if (nuevos.isNotEmpty()) Diagnostico.anotar("mensajes nuevos: ${nuevos.size}")
         nuevos.forEach { enlace.mensaje(c, it) }
+    }
+
+    override fun releer() {
+        principal.post {
+            synchronized(activos) { vistos.clear() }
+            try {
+                activeNotifications.orEmpty().forEach(::procesar)
+            } catch (_: SecurityException) {
+                // El servicio se está desconectando; al volver se releen.
+            }
+        }
     }
 
     override fun onNotificationRemoved(sbn: StatusBarNotification, rankingMap: RankingMap?, reason: Int) {
@@ -79,7 +99,14 @@ class Escucha : NotificationListenerService(), Enlace.Telefono {
             SystemClock.elapsedRealtime() - (respondidos[chat] ?: -MARGEN_MS) < MARGEN_MS
         }
         // Responder por Alexa también la retira, pero puede haber mensajes sin oír.
-        if (!porAlexa) enlace.leido(chat)
+        if (porAlexa) return
+        val aviso = Runnable {
+            leidos.remove(chat)
+            Diagnostico.anotar("leído en WhatsApp (motivo $reason)")
+            enlace.leido(chat)
+        }
+        leidos.put(chat, aviso)?.let(principal::removeCallbacks)
+        principal.postDelayed(aviso, ESPERA_LEIDO_MS)
     }
 
     override fun chats(): List<ChatActivo> =
@@ -101,6 +128,7 @@ class Escucha : NotificationListenerService(), Enlace.Telefono {
         const val MAX_CHATS = 50
         const val MAX_VISTOS = 1000
         const val MARGEN_MS = 15_000L
+        const val ESPERA_LEIDO_MS = 4_000L
     }
 }
 

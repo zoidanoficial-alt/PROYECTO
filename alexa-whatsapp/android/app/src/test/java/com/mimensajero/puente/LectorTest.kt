@@ -59,6 +59,48 @@ class LectorTest {
         assertNotEquals(c.chat, Lector.leer(sbn(base().setStyle(estilo).build(), tag = "otro"))!!.chat)
     }
 
+    @Test fun `sin autores usa el titulo, y explica por que omite`() {
+        fun estilo() = NotificationCompat.MessagingStyle(yo).setGroupConversation(false).addMessage("hola", 1, null as Person?)
+        // Con mi propio nombre de título, el mensaje es mío.
+        assertNull(Lector.leer(sbn(base().setStyle(estilo()).build())))
+        val c = Lector.leer(sbn(base().setStyle(estilo().setConversationTitle("Ana")).build()))!!
+        assertEquals("Ana", c.nombre)
+        assertEquals("hola", c.mensajes.single().texto)
+        var motivo = ""
+        assertNull(Lector.leer(sbn(base(conRespuesta = false).build())) { motivo = it })
+        assertTrue(motivo, "sin botón" in motivo)
+    }
+
+    @Test fun `quitar y volver a poner la notificacion no es leerla`() {
+        val llegan = java.util.concurrent.LinkedBlockingQueue<org.json.JSONObject>()
+        mockwebserver3.MockWebServer().use { s ->
+            s.enqueue(mockwebserver3.MockResponse.Builder().webSocketUpgrade(object : okhttp3.WebSocketListener() {
+                override fun onMessage(webSocket: okhttp3.WebSocket, text: String) { llegan.add(org.json.JSONObject(text)) }
+            }).build())
+            s.start()
+            Ajustes(ctx).vinculo = Vinculo(s.url("/").toString().trimEnd('/'), "k")
+            val servicio = org.robolectric.Robolectric.setupService(Escucha::class.java)
+            servicio.onListenerConnected()
+            fun tipo() = llegan.poll(10, java.util.concurrent.TimeUnit.SECONDS)?.getString("tipo")
+            assertEquals("estado", tipo())
+            val estilo = NotificationCompat.MessagingStyle(yo).addMessage("hola", 1, persona("Ana"))
+            val n = sbn(base().setStyle(estilo).build())
+            val motivo = android.service.notification.NotificationListenerService.REASON_APP_CANCEL
+            servicio.onNotificationPosted(n)
+            assertEquals("mensaje", tipo())
+            val reloj = shadowOf(Looper.getMainLooper())
+            servicio.onNotificationRemoved(n, null, motivo)
+            reloj.idleFor(1, java.util.concurrent.TimeUnit.SECONDS)
+            servicio.onNotificationPosted(n)
+            reloj.idleFor(10, java.util.concurrent.TimeUnit.SECONDS)
+            assertNull(llegan.poll(300, java.util.concurrent.TimeUnit.MILLISECONDS))
+            servicio.onNotificationRemoved(n, null, motivo)
+            reloj.idleFor(5, java.util.concurrent.TimeUnit.SECONDS)
+            assertEquals("leido", tipo())
+            servicio.onDestroy()
+        }
+    }
+
     @Test fun `nombra al autor y al grupo`() {
         val estilo = NotificationCompat.MessagingStyle(yo).setGroupConversation(true)
             .setConversationTitle("Fut (3 mensajes)").addMessage("hoy no", 1, persona("Luis"))

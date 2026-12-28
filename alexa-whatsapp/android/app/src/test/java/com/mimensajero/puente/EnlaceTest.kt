@@ -29,6 +29,7 @@ class EnlaceTest {
     private class Falso : Enlace.Telefono {
         val enviados = LinkedBlockingQueue<Pair<String, String>>()
         override fun chats() = listOf(ChatActivo("c1", "Ana"))
+        override fun releer() {}
         override fun responder(chat: String, texto: String): String? {
             if (chat != "c1") return "sin_accion"
             enviados.add(chat to texto)
