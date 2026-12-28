@@ -59,16 +59,13 @@ class LectorTest {
         assertNotEquals(c.chat, Lector.leer(sbn(base().setStyle(estilo).build(), tag = "otro"))!!.chat)
     }
 
-    @Test fun `sin autores usa el titulo, y explica por que omite`() {
-        fun estilo() = NotificationCompat.MessagingStyle(yo).setGroupConversation(false).addMessage("hola", 1, null as Person?)
-        // Con mi propio nombre de título, el mensaje es mío.
-        assertNull(Lector.leer(sbn(base().setStyle(estilo()).build())))
-        val c = Lector.leer(sbn(base().setStyle(estilo().setConversationTitle("Ana")).build()))!!
-        assertEquals("Ana", c.nombre)
-        assertEquals("hola", c.mensajes.single().texto)
-        var motivo = ""
-        assertNull(Lector.leer(sbn(base(conRespuesta = false).build())) { motivo = it })
-        assertTrue(motivo, "sin botón" in motivo)
+    @Test fun `explica por que omite`() {
+        val motivos = mutableListOf<String>()
+        val mio = NotificationCompat.MessagingStyle(yo).addMessage("hola", 1, null as Person?)
+        assertNull(Lector.leer(sbn(base().setStyle(mio).build())) { motivos += it })
+        assertNull(Lector.leer(sbn(base(conRespuesta = false).build())) { motivos += it })
+        assertTrue(motivos[0], "sin mensajes de otra persona (1 en total" in motivos[0])
+        assertTrue(motivos[1], "sin botón" in motivos[1])
     }
 
     @Test fun `quitar y volver a poner la notificacion no es leerla`() {

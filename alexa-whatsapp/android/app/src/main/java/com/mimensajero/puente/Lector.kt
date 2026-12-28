@@ -69,13 +69,10 @@ object Lector {
         val yo = estilo.user
         // Lo que tú respondiste aparece sin autor o con tu propia ficha.
         val conTexto = estilo.messages.filter { !it.text.isNullOrBlank() }
-        var ajenos = conTexto.filter { m ->
+        val ajenos = conTexto.filter { m ->
             val p = m.person
             p != null && !(p.key != null && p.key == yo.key && p.name?.toString() == yo.name?.toString())
         }
-        // En un chat directo sin ningún autor, el título dice quién escribe (salvo que seas tú).
-        val deOtro = !estilo.isGroupConversation && titulo(n) != yo.name?.toString()
-        if (ajenos.isEmpty() && deOtro && conTexto.all { it.person == null }) ajenos = conTexto
         val ultimo = ajenos.lastOrNull()
         if (ultimo == null) {
             omitir("sin mensajes de otra persona (${estilo.messages.size} en total, ${conTexto.size} con texto)")
