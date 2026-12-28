@@ -1,0 +1,124 @@
+{
+  "interactionModel": {
+    "languageModel": {
+      "invocationName": "mi mensajero",
+      "intents": [
+        { "name": "AMAZON.CancelIntent", "samples": [] },
+        { "name": "AMAZON.HelpIntent", "samples": [] },
+        { "name": "AMAZON.StopIntent", "samples": ["salir"] },
+        { "name": "AMAZON.NavigateHomeIntent", "samples": [] },
+        { "name": "AMAZON.FallbackIntent", "samples": [] },
+        { "name": "AMAZON.RepeatIntent", "samples": [] },
+        { "name": "AMAZON.YesIntent", "samples": ["envíalo", "mándalo", "sigue"] },
+        { "name": "AMAZON.NoIntent", "samples": ["no lo envíes", "no lo mandes"] },
+        {
+          "name": "PinIntent",
+          "slots": [{ "name": "pin", "type": "AMAZON.FOUR_DIGIT_NUMBER" }],
+          "samples": ["{pin}", "mi pin es {pin}", "el pin es {pin}", "pin {pin}"]
+        },
+        {
+          "name": "LeerMensajesIntent",
+          "slots": [],
+          "samples": [
+            "lee mis mensajes",
+            "léeme mis mensajes",
+            "lee los mensajes",
+            "leer mensajes",
+            "qué mensajes tengo",
+            "tengo mensajes",
+            "tengo mensajes nuevos",
+            "mis mensajes"
+          ]
+        },
+        {
+          "name": "LeerDeContactoIntent",
+          "slots": [{ "name": "contacto", "type": "CONTACTO" }],
+          "samples": [
+            "lee los mensajes de {contacto}",
+            "léeme los mensajes de {contacto}",
+            "mensajes de {contacto}",
+            "qué dice {contacto}",
+            "qué me escribió {contacto}"
+          ]
+        },
+        {
+          "name": "ResponderIntent",
+          "slots": [],
+          "samples": ["responde", "responder", "contesta", "contestar", "respóndele", "contéstale"]
+        },
+        {
+          "name": "EnviarMensajeIntent",
+          "slots": [
+            {
+              "name": "contacto",
+              "type": "CONTACTO",
+              "samples": ["{contacto}", "a {contacto}", "para {contacto}"]
+            },
+            {
+              "name": "mensaje",
+              "type": "AMAZON.SearchQuery",
+              "samples": ["{mensaje}", "dile que {mensaje}", "dile {mensaje}", "que {mensaje}"]
+            }
+          ],
+          "samples": [
+            "envía un mensaje",
+            "enviar un mensaje",
+            "manda un mensaje",
+            "mandar un mensaje",
+            "envía un mensaje a {contacto}",
+            "enviar un mensaje a {contacto}",
+            "manda un mensaje a {contacto}",
+            "mándale un mensaje a {contacto}",
+            "escríbele a {contacto}"
+          ]
+        }
+      ],
+      "types": [
+        {
+          "name": "CONTACTO",
+          "values": [
+            { "name": { "value": "Ana", "synonyms": ["Anita"] } },
+            { "name": { "value": "Mamá", "synonyms": ["mi mamá"] } },
+            { "name": { "value": "Papá", "synonyms": ["mi papá"] } }
+          ]
+        }
+      ]
+    },
+    "dialog": {
+      "delegationStrategy": "SKILL_RESPONSE",
+      "intents": [
+        {
+          "name": "EnviarMensajeIntent",
+          "confirmationRequired": false,
+          "prompts": {},
+          "slots": [
+            {
+              "name": "contacto",
+              "type": "CONTACTO",
+              "confirmationRequired": false,
+              "elicitationRequired": true,
+              "prompts": { "elicitation": "Elicit.Slot.Contacto" }
+            },
+            {
+              "name": "mensaje",
+              "type": "AMAZON.SearchQuery",
+              "confirmationRequired": false,
+              "elicitationRequired": true,
+              "prompts": { "elicitation": "Elicit.Slot.Mensaje" }
+            }
+          ]
+        }
+      ]
+    },
+    "prompts": [
+      {
+        "id": "Elicit.Slot.Contacto",
+        "variations": [{ "type": "PlainText", "value": "¿A quién se lo envío?" }]
+      },
+      {
+        "id": "Elicit.Slot.Mensaje",
+        "variations": [{ "type": "PlainText", "value": "¿Qué le digo?" }]
+      }
+    ]
+  }
+}

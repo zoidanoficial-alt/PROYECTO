@@ -1,0 +1,4 @@
+[
+  { "nombre": "Ana", "telefono": "5215512345678", "alias": ["Anita"] },
+  { "nombre": "Mamá", "telefono": "5215587654321", "alias": ["mi mamá", "ma"] }
+]
