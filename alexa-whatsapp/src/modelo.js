@@ -6,7 +6,7 @@ import { Contactos } from './contactos.js';
 
 const ruta = (r) => fileURLToPath(new URL(`../${r}`, import.meta.url));
 const modelo = JSON.parse(readFileSync(ruta('modelo/es-MX.json'), 'utf8'));
-const { lista } = Contactos.desdeArchivo(ruta('contactos.json'));
+const { lista } = new Contactos(JSON.parse(readFileSync(ruta('contactos.json'), 'utf8')));
 modelo.interactionModel.languageModel.types.find((t) => t.name === 'CONTACTO').values = lista.map(
   ({ nombre, alias }) => ({ name: { value: nombre, synonyms: alias } }),
 );

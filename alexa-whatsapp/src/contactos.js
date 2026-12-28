@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs';
-
 /** Minúsculas, sin acentos ni signos: "¡Mamá!" -> "mama" */
 export function normalizar(texto) {
   return String(texto ?? '')
@@ -21,6 +19,17 @@ export function claveTelefono(telefono) {
   return digitos;
 }
 
+/** Elementos con `claves` que coinciden: exactos o, si no hay, por palabra. */
+export function buscarEn(lista, dicho) {
+  const q = normalizar(dicho).replace(/^a /, '');
+  if (!q) return [];
+  const exactas = lista.filter((c) => c.claves.includes(q));
+  if (exactas.length) return exactas;
+  return lista.filter((c) =>
+    c.claves.some((k) => k && (` ${k} `.includes(` ${q} `) || ` ${q} `.includes(` ${k} `))),
+  );
+}
+
 export class Contactos {
   constructor(lista) {
     if (!Array.isArray(lista)) throw new Error('contactos.json debe ser una lista');
@@ -33,19 +42,8 @@ export class Contactos {
     });
   }
 
-  static desdeArchivo(ruta) {
-    return new Contactos(JSON.parse(readFileSync(ruta, 'utf8')));
-  }
-
-  /** Devuelve todas las coincidencias: exactas o, si no hay, por palabra. */
   buscar(dicho) {
-    const q = normalizar(dicho).replace(/^a /, '');
-    if (!q) return [];
-    const exactas = this.lista.filter((c) => c.claves.includes(q));
-    if (exactas.length) return exactas;
-    return this.lista.filter((c) =>
-      c.claves.some((k) => ` ${k} `.includes(` ${q} `) || ` ${q} `.includes(` ${k} `)),
-    );
+    return buscarEn(this.lista, dicho);
   }
 
   porTelefono(telefono) {

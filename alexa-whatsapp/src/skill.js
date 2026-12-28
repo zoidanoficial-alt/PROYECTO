@@ -21,10 +21,29 @@ export function hablable(texto) {
 
 const plural = (n) => (n === 1 ? 'un mensaje nuevo' : `${n} mensajes nuevos`);
 
-export function crearSkill({ skillId, pin, contactos, bandeja, whatsapp, ahora = Date.now }) {
-  // Los fallos se cuentan entre sesiones: reabrir la skill no da más intentos.
-  let fallos = 0;
-  let bloqueadoHasta = 0;
+const TEXTOS = {
+  desconocido: (quien) => `No tengo a ${quien} en tus contactos autorizados.`,
+  sinPermiso: 'Esa persona no está en tus contactos autorizados, así que no puedo responderle.',
+  desconectado: 'Ojo: WhatsApp está desconectado.',
+};
+
+/**
+ * `contactos` = { buscar(dicho), porTelefono(chat) }: a quién se puede escribir.
+ * `candado` cuenta los PIN fallidos entre sesiones: reabrir la skill no da más
+ * intentos. Quien llama puede guardarlo para que sobreviva reinicios.
+ * `nombres()` devuelve nombres para que Alexa los reconozca mejor.
+ */
+export function crearSkill({
+  skillId,
+  pin,
+  contactos,
+  bandeja,
+  whatsapp,
+  ahora = Date.now,
+  candado = { fallos: 0, bloqueadoHasta: 0 },
+  textos = TEXTOS,
+  nombres = null,
+}) {
 
   const sesion = (h) => h.attributesManager.getSessionAttributes();
   const nombreIntent = (h) =>
@@ -60,11 +79,18 @@ export function crearSkill({ skillId, pin, contactos, bandeja, whatsapp, ahora =
       .getResponse();
   }
 
-  function resolverContacto(dicho) {
-    const hallados = contactos.buscar(dicho);
+  function resolverContacto(h, dicho) {
+    let hallados = contactos.buscar(dicho);
+    if (hallados.length > 1) {
+      // Dos chats con el mismo nombre: gana el que se acaba de leer.
+      const reciente = contactos.porTelefono(sesion(h).ultimoChat ?? '');
+      if (hallados.includes(reciente) && normalizar(reciente.nombre) === normalizar(dicho)) {
+        hallados = [reciente];
+      }
+    }
     if (hallados.length === 1) return { contacto: hallados[0] };
     if (!hallados.length) {
-      return { error: `No tengo a ${hablable(dicho)} en tus contactos autorizados. ¿A quién?` };
+      return { error: `${textos.desconocido(hablable(dicho))} ¿A quién?` };
     }
     const nombres = hallados.slice(0, 4).map((c) => hablable(c.nombre)).join(', o ');
     return { error: `Tengo varios: ${nombres}. ¿Cuál?` };
@@ -74,7 +100,7 @@ export function crearSkill({ skillId, pin, contactos, bandeja, whatsapp, ahora =
 
   function inicio(h) {
     const n = bandeja.listar().length;
-    const aviso = whatsapp.conectado ? '' : 'Ojo: WhatsApp está desconectado. ';
+    const aviso = whatsapp.conectado ? '' : `${textos.desconectado} `;
     if (!n) {
       return preguntar(h, `${aviso}No tienes mensajes nuevos. Puedes decir: envía un mensaje.`);
     }
@@ -122,7 +148,7 @@ export function crearSkill({ skillId, pin, contactos, bandeja, whatsapp, ahora =
 
   function redactar(h, { dicho = null, mensaje = null } = {}) {
     if (!dicho) return pedirDato(h, 'contacto', '¿A quién se lo envío?');
-    const { contacto, error } = resolverContacto(dicho);
+    const { contacto, error } = resolverContacto(h, dicho);
     if (error) return pedirDato(h, 'contacto', error);
     const nombre = hablable(contacto.nombre);
     if (!mensaje) return pedirDato(h, 'mensaje', `¿Qué le digo a ${nombre}?`, contacto.nombre);
@@ -139,7 +165,7 @@ export function crearSkill({ skillId, pin, contactos, bandeja, whatsapp, ahora =
     }
     const contacto = contactos.porTelefono(ultimoChat);
     if (!contacto) {
-      return preguntar(h, 'Esa persona no está en tus contactos autorizados, así que no puedo responderle.');
+      return preguntar(h, textos.sinPermiso);
     }
     return redactar(h, { dicho: contacto.nombre });
   }
@@ -185,7 +211,7 @@ export function crearSkill({ skillId, pin, contactos, bandeja, whatsapp, ahora =
       ),
     handle(h) {
       const s = sesion(h);
-      if (ahora() < bloqueadoHasta) {
+      if (ahora() < candado.bloqueadoHasta) {
         return despedir(h, 'Demasiados intentos fallidos. Prueba más tarde.');
       }
       if (nombreIntent(h) !== 'PinIntent') {
@@ -194,15 +220,15 @@ export function crearSkill({ skillId, pin, contactos, bandeja, whatsapp, ahora =
         return preguntar(h, 'Dime tu PIN de cuatro dígitos.', '¿Cuál es tu PIN?');
       }
       if (slot(h, 'pin') !== pin) {
-        fallos += 1;
-        if (fallos >= MAX_FALLOS_PIN) {
-          fallos = 0;
-          bloqueadoHasta = ahora() + BLOQUEO_MS;
+        candado.fallos += 1;
+        if (candado.fallos >= MAX_FALLOS_PIN) {
+          candado.fallos = 0;
+          candado.bloqueadoHasta = ahora() + BLOQUEO_MS;
           return despedir(h, 'Demasiados intentos fallidos. Prueba más tarde.');
         }
         return preguntar(h, 'Ese PIN no es correcto. Inténtalo otra vez.', '¿Cuál es tu PIN?');
       }
-      fallos = 0;
+      candado.fallos = 0;
       s.autorizado = true;
       const { accion, datos } = s.pendiente ?? { accion: 'inicio' };
       delete s.pendiente;
@@ -301,6 +327,24 @@ export function crearSkill({ skillId, pin, contactos, bandeja, whatsapp, ahora =
       manejaFinSesion,
       manejaResto,
     )
+    .addResponseInterceptors({
+      // Enseña a Alexa los nombres actuales, una vez por sesión y ya con PIN.
+      process(h, respuesta) {
+        const s = sesion(h);
+        if (!nombres || !respuesta || respuesta.shouldEndSession) return;
+        if (respuesta.directives?.length || s.nombresEnviados || (pin && !s.autorizado)) return;
+        const valores = [...new Set(nombres().map(normalizar))].filter(Boolean).slice(0, 100);
+        if (!valores.length) return;
+        s.nombresEnviados = true;
+        respuesta.directives = [
+          {
+            type: 'Dialog.UpdateDynamicEntities',
+            updateBehavior: 'REPLACE',
+            types: [{ name: 'CONTACTO', values: valores.map((value) => ({ name: { value } })) }],
+          },
+        ];
+      },
+    })
     .addErrorHandlers({
       canHandle: () => true,
       handle(h, error) {

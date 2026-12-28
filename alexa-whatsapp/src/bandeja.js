@@ -1,23 +1,16 @@
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
-import { dirname } from 'node:path';
-
 const MAX_PENDIENTES = 200;
 const MAX_VISTOS = 1000;
 
-/** Mensajes sin leer. Se guardan en disco para sobrevivir reinicios. */
+/**
+ * Mensajes sin leer. `almacen` = { cargar(), guardar(datos) } decide dónde se
+ * guardan; sin él, viven solo en memoria.
+ */
 export class Bandeja {
-  constructor(ruta = null) {
-    this.ruta = ruta;
-    this.pendientes = [];
-    this.vistos = [];
-    if (!ruta) return;
-    try {
-      const { pendientes, vistos } = JSON.parse(readFileSync(ruta, 'utf8'));
-      this.pendientes = pendientes ?? [];
-      this.vistos = vistos ?? [];
-    } catch (e) {
-      if (e.code !== 'ENOENT') console.error('No pude leer la bandeja; empiezo vacía:', e.message);
-    }
+  constructor(almacen = null) {
+    this.almacen = almacen;
+    const { pendientes = [], vistos = [] } = almacen?.cargar() ?? {};
+    this.pendientes = pendientes;
+    this.vistos = vistos;
   }
 
   /** mensaje: { id, chat, nombre, texto, grupo }. Devuelve false si es repetido. */
@@ -52,12 +45,6 @@ export class Bandeja {
   }
 
   #guardar() {
-    if (!this.ruta) return;
-    mkdirSync(dirname(this.ruta), { recursive: true, mode: 0o700 });
-    const tmp = `${this.ruta}.tmp`;
-    writeFileSync(tmp, JSON.stringify({ pendientes: this.pendientes, vistos: this.vistos }), {
-      mode: 0o600,
-    });
-    renameSync(tmp, this.ruta);
+    this.almacen?.guardar({ pendientes: this.pendientes, vistos: this.vistos });
   }
 }

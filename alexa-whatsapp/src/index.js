@@ -1,5 +1,6 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { almacenArchivo } from './archivo.js';
 import { crearAvisador } from './avisos.js';
 import { Bandeja } from './bandeja.js';
 import { Contactos } from './contactos.js';
@@ -30,12 +31,12 @@ if (!existsSync(ruta('contactos.json'))) {
 
 let contactos;
 try {
-  contactos = Contactos.desdeArchivo(ruta('contactos.json'));
+  contactos = new Contactos(JSON.parse(readFileSync(ruta('contactos.json'), 'utf8')));
 } catch (e) {
   salir(`contactos.json: ${e.message}`);
 }
 
-const bandeja = new Bandeja(ruta('data/bandeja.json'));
+const bandeja = new Bandeja(almacenArchivo(ruta('data/bandeja.json')));
 const whatsapp = new WhatsApp({
   rutaAuth: ruta('data/auth'),
   bandeja,

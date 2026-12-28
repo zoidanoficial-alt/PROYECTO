@@ -3,6 +3,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
+import { almacenArchivo } from '../src/archivo.js';
 import { crearAvisador } from '../src/avisos.js';
 import { Bandeja } from '../src/bandeja.js';
 import { Contactos } from '../src/contactos.js';
@@ -105,8 +106,8 @@ test('la bandeja sobrevive a un reinicio', () => {
   try {
     const ruta = join(dir, 'x', 'b.json');
     const m = { id: '1', chat: 'c', nombre: 'Ana', texto: 'hola' };
-    new Bandeja(ruta).agregar(m);
-    const otra = new Bandeja(ruta);
+    new Bandeja(almacenArchivo(ruta)).agregar(m);
+    const otra = new Bandeja(almacenArchivo(ruta));
     assert.deepEqual(otra.listar(), [m]);
     assert.equal(otra.agregar(m), false);
   } finally {

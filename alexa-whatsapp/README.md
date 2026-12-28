@@ -2,6 +2,17 @@
 
 Skill privada de Alexa que lee y envía mensajes de tu WhatsApp personal.
 
+Hay dos modos, con la misma skill:
+
+| | [APK](APK.md) (recomendado) | Servidor (este documento) |
+|---|---|---|
+| Conexión | Notificaciones de tu WhatsApp oficial | Baileys, no oficial |
+| Riesgo de bloqueo | Bajo | Mayor |
+| Iniciar chats nuevos | No | Sí |
+| Necesita | Android encendido + Cloudflare gratis | Servidor 24/7 |
+
+## Modo servidor
+
 ```
 Tú → Echo → Amazon → túnel HTTPS → este servidor → WhatsApp
 ```
@@ -41,7 +52,7 @@ y quita a Termux la optimización de batería en los ajustes de Android.
 
 ```bash
 cd alexa-whatsapp
-npm ci --ignore-scripts
+npm ci --omit=dev --ignore-scripts
 cp .env.example .env
 cp contactos.example.json contactos.json
 ```
