@@ -68,6 +68,14 @@ test('lee en lotes de tres y sigue al decir sí', async () => {
   assert.equal(bandeja.listar().length, 0);
 });
 
+test('al abrir ofrece leer, y basta con decir sí', async () => {
+  const { di, llega } = montar({ pin: '4821' });
+  llega('Ana', 'hola');
+  await di('Launch');
+  assert.match((await di('PinIntent', { pin: '4821' })).voz, /un mensaje nuevo. ¿Te lo leo\?/);
+  assert.match((await di('AMAZON.YesIntent')).voz, /Ana dice: hola/);
+});
+
 test('envía solo tras confirmar, y una sola vez', async () => {
   const { di, enviados } = montar();
   let r = await di('EnviarMensajeIntent');

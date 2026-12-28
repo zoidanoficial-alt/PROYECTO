@@ -20,10 +20,13 @@ Tú → Echo → Amazon → túnel HTTPS → este servidor → WhatsApp
 | Dices | Hace |
 |---|---|
 | "Alexa, abre mi mensajero" | Pide el PIN y dice cuántos mensajes hay |
-| "lee mis mensajes" | Los lee de tres en tres |
+| "sí", cuando pregunta "¿Te los leo?" | Los lee de tres en tres |
 | "lee los mensajes de Ana" | Solo los de Ana |
 | "responde" | Contesta al último que leyó |
 | "envía un mensaje a Ana" | Dictas, Alexa lo repite y pide confirmación |
+
+Dentro de la skill habla **sin decir "Alexa"**: "Alexa, lee mis mensajes" lo atiende
+la mensajería propia de Amazon.
 
 ## Antes de empezar
 

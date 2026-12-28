@@ -104,11 +104,10 @@ export function crearSkill({
     if (!n) {
       return preguntar(h, `${aviso}No tienes mensajes nuevos. Puedes decir: envía un mensaje.`);
     }
-    return preguntar(
-      h,
-      `${aviso}Tienes ${plural(n)}. Di: lee mis mensajes, o envía un mensaje.`,
-      'Di: lee mis mensajes, o envía un mensaje.',
-    );
+    // Se pregunta en vez de sugerir "lee mis mensajes": con "Alexa" delante, esa
+    // frase la atiende la mensajería propia de Amazon y no esta skill.
+    sesion(h).espera = { tipo: 'seguir', chat: null };
+    return preguntar(h, `${aviso}Tienes ${plural(n)}. ¿${n === 1 ? 'Te lo leo' : 'Te los leo'}?`, '¿Te leo los mensajes?');
   }
 
   function leer(h, { dicho = null, chat = null } = {}) {
@@ -276,7 +275,7 @@ export function crearSkill({
       const si = nombreIntent(h) === 'AMAZON.YesIntent';
       if (!espera) {
         return si
-          ? preguntar(h, 'Puedes decir: lee mis mensajes, o envía un mensaje.')
+          ? preguntar(h, 'Puedes decir: qué mensajes tengo, o envía un mensaje.')
           : despedir(h, 'Hasta luego.');
       }
       if (espera.tipo === 'enviar') {
@@ -311,7 +310,7 @@ export function crearSkill({
       const texto =
         sesion(h).espera?.tipo === 'enviar'
           ? 'No te entendí. ¿Envío el mensaje? Di sí o no.'
-          : 'Puedes decir: lee mis mensajes, lee los mensajes de Ana, envía un mensaje a Ana, o responde.';
+          : 'Puedes decir: qué mensajes tengo, mensajes de Ana, envía un mensaje a Ana, o responde.';
       return preguntar(h, texto);
     },
   };
