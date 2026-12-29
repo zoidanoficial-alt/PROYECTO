@@ -16,6 +16,20 @@ export function diaLocal(ms, zona) {
 
 export const sumarDias = (dia, n) => iso(new Date(Date.parse(dia) + n * DIA_MS));
 
+/** Mismo día, `n` meses después; el 31 cae en el último día si el mes es corto. */
+export function sumarMeses(dia, n) {
+  const [a, m, d] = dia.split('-').map(Number);
+  const ultimo = new Date(Date.UTC(a, m + n, 0)).getUTCDate();
+  return iso(new Date(Date.UTC(a, m - 1 + n, Math.min(d, ultimo))));
+}
+
+/** Meses que quedan, contando el empezado; nunca menos de uno. */
+export function mesesHasta(desde, hasta) {
+  let n = 1;
+  while (sumarMeses(desde, n) < hasta) n += 1;
+  return n;
+}
+
 /** Busca lo dicho en { nombre: [sinónimos] }. */
 function reconocer(tabla, dicho) {
   const q = normalizar(dicho);

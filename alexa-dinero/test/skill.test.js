@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import test from 'node:test';
-import { diaLocal, periodo } from '../src/fechas.js';
+import { CONSEJOS } from '../src/consejos.js';
+import { diaLocal, mesesHasta, periodo, sumarMeses } from '../src/fechas.js';
 import { Libro } from '../src/libro.js';
+import { aniosParaLibertad, nombreMeta, patrimonioLibre } from '../src/plan.js';
 import { crearSkill } from '../src/skill.js';
 import { categoriaDe, dinero } from '../src/texto.js';
 import { ID, leer, peticion } from './ayuda.js';
@@ -146,4 +148,100 @@ test('fechas en hora de México, y cruces de año', () => {
 test('dinero hablado y categorías', () => {
   assert.deepEqual([100, 50, 101, 2_000_000_00].map(dinero), ['1 peso', '50 centavos', '1 peso con 1 centavo', '2000000 de pesos']);
   assert.deepEqual(['la gasolina del carro', 'uber eats', 'uber', 'GASOLINA', 'xyz'].map(categoriaDe), ['Transporte', 'Comida', 'Transporte', 'Transporte', 'Otros']);
+});
+
+test('apartar sale del saldo, no es gasto, y no deja sacar de más', async () => {
+  const { di } = montar();
+  await di('FijarSaldoIntent', { monto: '3000' });
+  assert.match((await di('ApartarIntent', { monto: '5000', meta: 'emergencias' })).voz, /No lo aparté, porque tienes 3000/);
+  assert.match((await di('ApartarIntent', { monto: '1000', meta: 'mi fondo de emergencia' })).voz, /Aparté 1000 pesos para fondo de emergencia\. Llevas 1000/);
+  assert.match((await di('SaldoIntent')).voz, /^Tienes 2000 pesos, y aparte 1000 pesos guardados/);
+  assert.match((await di('CuantoGasteIntent')).voz, /No tengo gastos/);
+  assert.match((await di('SacarIntent', { monto: '1500', meta: 'emergencias' })).voz, /solo hay 1000 pesos, así que no moví nada/);
+  assert.match((await di('SacarIntent', { monto: '400', meta: 'emergencias' })).voz, /quedan 600 pesos/);
+  assert.match((await di('SaldoIntent')).voz, /^Tienes 2400 pesos, y aparte 600/);
+  assert.match((await di('CorregirIntent', { monto: '1' })).voz, /fue un ahorro/);
+  await di('BorrarIntent');
+  assert.match((await di('AMAZON.YesIntent')).voz, /Borré 400 pesos que sacaste de fondo/);
+  assert.match((await di('SaldoIntent')).voz, /^Tienes 2000/);
+});
+
+test('metas con nombre y plazo dicen cuánto apartar al mes', async () => {
+  const { di, enFecha } = montar();
+  assert.equal((await di('MetaIntent', { monto: '20000', meta: 'un viaje' })).pide.slotToElicit, 'meses');
+  const r = await di('MetaIntent', { monto: '20000', meta: 'un viaje', meses: '10' });
+  assert.match(r.voz, /20000 pesos para viaje en 10 meses\. Aparta 2000 pesos al mes\. Como es a corto plazo/);
+  assert.match((await di('ApartarIntent', { monto: '2000', meta: 'viajes' })).voz, /para viaje\. Llevas 2000 pesos de 20000 pesos\. .* aparta 1800/);
+  assert.doesNotMatch((await di('MetaIntent', { monto: '500000', meta: 'casa', anios: '10' })).voz, /corto plazo/);
+  enFecha('2028-01-01T18:00:00Z');
+  assert.match((await di('MetasIntent', { meta: 'viaje' })).voz, /Ya se cumplió la fecha y faltan 18000/);
+  assert.match((await di('BorrarMetaIntent', { meta: 'el viaje' })).voz, /Quité la meta de viaje\. Lo que apartaste, 2000 pesos, sigue/);
+  assert.match((await di('BorrarMetaIntent', { meta: 'yate' })).voz, /No tengo una meta/);
+});
+
+test('los cuatro pasos avanzan con los números reales', async () => {
+  const { di } = montar();
+  const paso = async () => (await di('PasoIntent')).voz;
+  assert.match(await paso(), /paso uno.*anota lo que te entra/);
+  await di('IngresoIntent', { monto: '10000', concepto: 'quincena' });
+  assert.match((await di('GastoIntent', { monto: '9000', concepto: 'renta' })).voz, /Ojo: ya es el 90 por ciento/);
+  assert.match(await paso(), /se te fue el 90 por ciento .* Hay que bajar 1000 pesos\. .*Casa, con 9000/);
+  await di('CorregirIntent', { monto: '5000' });
+  assert.match(await paso(), /cuánto te cuesta vivir un mes/);
+  assert.match((await di('CostoVidaIntent', { monto: '1000' })).voz, /debería ser de 6000 pesos/);
+  assert.match(await paso(), /paso dos: .*0 pesos de 6000/);
+  await di('ApartarIntent', { monto: '6000', meta: 'emergencias' });
+  assert.match(await paso(), /paso tres/);
+  await di('MetaIntent', { monto: '500', meta: 'cámara', meses: '3' });
+  assert.match(await paso(), /paso cuatro.*1000 pesos al mes/);
+  await di('ApartarIntent', { monto: '10', meta: 'mi jubilación' });
+  assert.match(await paso(), /Ya vas en los cuatro pasos/);
+});
+
+test('costo de vida: promedia solo meses anotados completos', async () => {
+  const m = montar('2026-10-15T18:00:00Z');
+  await m.di('GastoIntent', { monto: '1', concepto: 'pan' }); // octubre, incompleto
+  m.enFecha('2026-11-10T18:00:00Z');
+  await m.di('GastoIntent', { monto: '1000', concepto: 'renta' });
+  assert.match((await m.di('LibertadIntent')).voz, /cuánto te cuesta vivir/);
+  m.enFecha('2026-12-10T18:00:00Z');
+  await m.di('GastoIntent', { monto: '7', concepto: 'pan' });
+  assert.match((await m.di('LibertadIntent')).voz, /con 1000 pesos al mes, necesitas juntar unos 348000 pesos/);
+});
+
+test('cálculos iguales a los ejemplos del libro', () => {
+  assert.equal(patrimonioLibre(1000), 348_000);
+  assert.deepEqual([50, 35].map(aniosParaLibertad), [16, 22]);
+  assert.deepEqual(['emergencias', 'mi jubilación', 'la casa', 'mi mamá'].map(nombreMeta), ['fondo de emergencia', 'retiro', 'casa', 'mamá']);
+  assert.equal(sumarMeses('2026-10-31', 4), '2027-02-28');
+  assert.deepEqual([mesesHasta('2026-12-29', '2027-02-28'), mesesHasta('2026-12-29', '2026-12-30')], [2, 1]);
+});
+
+test('antes de comprar dice si alcanza y cuántos días cuesta, sin anotarlo', async () => {
+  const { di } = montar();
+  assert.match((await di('CompraIntent', { monto: '100' })).voz, /necesito saber cuánto tienes/);
+  await di('IngresoIntent', { monto: '9000', concepto: 'sueldo' });
+  await di('FijarSaldoIntent', { monto: '4000' });
+  assert.match((await di('CompraIntent', { monto: '3000' })).voz, /Te alcanza, y te quedarían 1000 pesos\. Te cuesta unos 10 días/);
+  assert.match((await di('CompraIntent', { monto: '5000' })).voz, /No te alcanza: te faltan 1000/);
+  assert.match((await di('SaldoIntent')).voz, /^Tienes 4000/);
+});
+
+test('consejos sin repetir hasta dar la vuelta', async () => {
+  const { di } = montar();
+  const voces = [];
+  for (let i = 0; i <= CONSEJOS.length; i++) voces.push((await di('ConsejoIntent')).voz);
+  assert.equal(new Set(voces).size, CONSEJOS.length);
+  assert.equal(voces.at(-1), voces[0]);
+});
+
+test('conserva lo anotado con la primera versión', () => {
+  const db = new DatabaseSync(':memory:');
+  db.exec(`CREATE TABLE movimientos (id INTEGER PRIMARY KEY AUTOINCREMENT, tipo TEXT NOT NULL CHECK (tipo IN ('gasto', 'ingreso', 'ajuste')),
+    centavos INTEGER NOT NULL, concepto TEXT NOT NULL, categoria TEXT NOT NULL, dia TEXT NOT NULL);
+    INSERT INTO movimientos VALUES (7, 'ingreso', 500, 'x', 'Ingreso', '2026-12-29')`);
+  const abrir = () => new Libro((q, ...d) => db.prepare(q).all(...d));
+  abrir();
+  assert.equal(abrir().saldo(), 500);
+  assert.equal(abrir().ultimos()[0].id, 7);
 });

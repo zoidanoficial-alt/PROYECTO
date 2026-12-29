@@ -1,7 +1,7 @@
 {
   "interactionModel": {
     "languageModel": {
-      "invocationName": "mi dinero",
+      "invocationName": "warren buffett",
       "intents": [
         {
           "name": "AMAZON.CancelIntent",
@@ -517,6 +517,413 @@
             "está mal eran {monto} pesos",
             "está mal eran {monto} con {centavos}",
             "está mal eran {monto} pesos con {centavos} centavos"
+          ]
+        },
+        {
+          "name": "CostoVidaIntent",
+          "slots": [
+            {
+              "name": "monto",
+              "type": "AMAZON.NUMBER",
+              "samples": [
+                "{monto}",
+                "{monto} pesos",
+                "son {monto}",
+                "son {monto} pesos"
+              ]
+            }
+          ],
+          "samples": [
+            "cambia mi costo de vida",
+            "mi costo de vida es {monto}",
+            "mi costo de vida es {monto} pesos",
+            "mi costo de vida es de {monto}",
+            "mi costo de vida es de {monto} pesos",
+            "vivir me cuesta {monto}",
+            "vivir me cuesta {monto} pesos",
+            "gasto al mes {monto}",
+            "gasto al mes {monto} pesos",
+            "necesito {monto} al mes",
+            "necesito {monto} pesos al mes",
+            "vivo con {monto} al mes",
+            "vivo con {monto} pesos al mes",
+            "necesito {monto} pesos al mes para vivir"
+          ]
+        },
+        {
+          "name": "ApartarIntent",
+          "slots": [
+            {
+              "name": "monto",
+              "type": "AMAZON.NUMBER",
+              "samples": [
+                "{monto}",
+                "{monto} pesos",
+                "son {monto}",
+                "son {monto} pesos"
+              ]
+            },
+            {
+              "name": "meta",
+              "type": "META",
+              "samples": [
+                "{meta}",
+                "para {meta}",
+                "para mi {meta}",
+                "de {meta}",
+                "la de {meta}",
+                "es para {meta}"
+              ]
+            }
+          ],
+          "samples": [
+            "quiero ahorrar",
+            "aparta dinero",
+            "aparta para {meta}",
+            "ahorra para {meta}",
+            "aparta {monto}",
+            "aparta {monto} pesos",
+            "aparta {monto} para {meta}",
+            "aparta {monto} para mi {meta}",
+            "aparta {monto} en {meta}",
+            "aparta {monto} pesos para {meta}",
+            "aparta {monto} pesos para mi {meta}",
+            "aparta {monto} pesos en {meta}",
+            "aparté {monto}",
+            "aparté {monto} pesos",
+            "aparté {monto} para {meta}",
+            "aparté {monto} para mi {meta}",
+            "aparté {monto} en {meta}",
+            "aparté {monto} pesos para {meta}",
+            "aparté {monto} pesos para mi {meta}",
+            "aparté {monto} pesos en {meta}",
+            "ahorré {monto}",
+            "ahorré {monto} pesos",
+            "ahorré {monto} para {meta}",
+            "ahorré {monto} para mi {meta}",
+            "ahorré {monto} en {meta}",
+            "ahorré {monto} pesos para {meta}",
+            "ahorré {monto} pesos para mi {meta}",
+            "ahorré {monto} pesos en {meta}",
+            "ahorra {monto}",
+            "ahorra {monto} pesos",
+            "ahorra {monto} para {meta}",
+            "ahorra {monto} para mi {meta}",
+            "ahorra {monto} en {meta}",
+            "ahorra {monto} pesos para {meta}",
+            "ahorra {monto} pesos para mi {meta}",
+            "ahorra {monto} pesos en {meta}",
+            "guardé {monto}",
+            "guardé {monto} pesos",
+            "guardé {monto} para {meta}",
+            "guardé {monto} para mi {meta}",
+            "guardé {monto} en {meta}",
+            "guardé {monto} pesos para {meta}",
+            "guardé {monto} pesos para mi {meta}",
+            "guardé {monto} pesos en {meta}",
+            "guarda {monto}",
+            "guarda {monto} pesos",
+            "guarda {monto} para {meta}",
+            "guarda {monto} para mi {meta}",
+            "guarda {monto} en {meta}",
+            "guarda {monto} pesos para {meta}",
+            "guarda {monto} pesos para mi {meta}",
+            "guarda {monto} pesos en {meta}",
+            "quiero apartar {monto}",
+            "quiero apartar {monto} pesos",
+            "quiero apartar {monto} para {meta}",
+            "quiero apartar {monto} para mi {meta}",
+            "quiero apartar {monto} en {meta}",
+            "quiero apartar {monto} pesos para {meta}",
+            "quiero apartar {monto} pesos para mi {meta}",
+            "quiero apartar {monto} pesos en {meta}",
+            "que aparté {monto}",
+            "que aparté {monto} pesos",
+            "que aparté {monto} para {meta}",
+            "que aparté {monto} para mi {meta}",
+            "que aparté {monto} en {meta}",
+            "que aparté {monto} pesos para {meta}",
+            "que aparté {monto} pesos para mi {meta}",
+            "que aparté {monto} pesos en {meta}"
+          ]
+        },
+        {
+          "name": "SacarIntent",
+          "slots": [
+            {
+              "name": "monto",
+              "type": "AMAZON.NUMBER",
+              "samples": [
+                "{monto}",
+                "{monto} pesos",
+                "son {monto}",
+                "son {monto} pesos"
+              ]
+            },
+            {
+              "name": "meta",
+              "type": "META",
+              "samples": [
+                "{meta}",
+                "para {meta}",
+                "para mi {meta}",
+                "de {meta}",
+                "la de {meta}",
+                "es para {meta}"
+              ]
+            }
+          ],
+          "samples": [
+            "saca dinero del ahorro",
+            "saqué dinero del ahorro",
+            "saca {monto} de {meta}",
+            "saca {monto} del {meta}",
+            "saca {monto} del ahorro de {meta}",
+            "saca {monto} del ahorro",
+            "saca {monto} pesos de {meta}",
+            "saca {monto} pesos del {meta}",
+            "saca {monto} pesos del ahorro de {meta}",
+            "saca {monto} pesos del ahorro",
+            "saqué {monto} de {meta}",
+            "saqué {monto} del {meta}",
+            "saqué {monto} del ahorro de {meta}",
+            "saqué {monto} del ahorro",
+            "saqué {monto} pesos de {meta}",
+            "saqué {monto} pesos del {meta}",
+            "saqué {monto} pesos del ahorro de {meta}",
+            "saqué {monto} pesos del ahorro",
+            "retira {monto} de {meta}",
+            "retira {monto} del {meta}",
+            "retira {monto} del ahorro de {meta}",
+            "retira {monto} del ahorro",
+            "retira {monto} pesos de {meta}",
+            "retira {monto} pesos del {meta}",
+            "retira {monto} pesos del ahorro de {meta}",
+            "retira {monto} pesos del ahorro",
+            "retiré {monto} de {meta}",
+            "retiré {monto} del {meta}",
+            "retiré {monto} del ahorro de {meta}",
+            "retiré {monto} del ahorro",
+            "retiré {monto} pesos de {meta}",
+            "retiré {monto} pesos del {meta}",
+            "retiré {monto} pesos del ahorro de {meta}",
+            "retiré {monto} pesos del ahorro"
+          ]
+        },
+        {
+          "name": "MetaIntent",
+          "slots": [
+            {
+              "name": "monto",
+              "type": "AMAZON.NUMBER",
+              "samples": [
+                "{monto}",
+                "{monto} pesos",
+                "son {monto}",
+                "son {monto} pesos"
+              ]
+            },
+            {
+              "name": "meta",
+              "type": "META",
+              "samples": [
+                "{meta}",
+                "para {meta}",
+                "para mi {meta}",
+                "de {meta}",
+                "la de {meta}",
+                "es para {meta}"
+              ]
+            },
+            {
+              "name": "meses",
+              "type": "AMAZON.NUMBER",
+              "samples": [
+                "{meses}",
+                "{meses} meses",
+                "en {meses} meses",
+                "son {meses} meses"
+              ]
+            },
+            {
+              "name": "anios",
+              "type": "AMAZON.NUMBER"
+            }
+          ],
+          "samples": [
+            "nueva meta",
+            "quiero una meta",
+            "crea una meta",
+            "crea una meta para {meta}",
+            "quiero juntar para {meta}",
+            "quiero juntar {monto}",
+            "quiero juntar {monto} pesos",
+            "quiero juntar {monto} para {meta}",
+            "quiero juntar {monto} para {meta} en {meses} meses",
+            "quiero juntar {monto} para {meta} en {anios} años",
+            "quiero juntar {monto} en {meses} meses para {meta}",
+            "quiero juntar {monto} pesos para {meta}",
+            "quiero juntar {monto} pesos para {meta} en {meses} meses",
+            "quiero juntar {monto} pesos para {meta} en {anios} años",
+            "quiero juntar {monto} pesos en {meses} meses para {meta}",
+            "mi meta es juntar {monto}",
+            "mi meta es juntar {monto} pesos",
+            "mi meta es juntar {monto} para {meta}",
+            "mi meta es juntar {monto} para {meta} en {meses} meses",
+            "mi meta es juntar {monto} para {meta} en {anios} años",
+            "mi meta es juntar {monto} en {meses} meses para {meta}",
+            "mi meta es juntar {monto} pesos para {meta}",
+            "mi meta es juntar {monto} pesos para {meta} en {meses} meses",
+            "mi meta es juntar {monto} pesos para {meta} en {anios} años",
+            "mi meta es juntar {monto} pesos en {meses} meses para {meta}",
+            "quiero ahorrar {monto}",
+            "quiero ahorrar {monto} pesos",
+            "quiero ahorrar {monto} para {meta}",
+            "quiero ahorrar {monto} para {meta} en {meses} meses",
+            "quiero ahorrar {monto} para {meta} en {anios} años",
+            "quiero ahorrar {monto} en {meses} meses para {meta}",
+            "quiero ahorrar {monto} pesos para {meta}",
+            "quiero ahorrar {monto} pesos para {meta} en {meses} meses",
+            "quiero ahorrar {monto} pesos para {meta} en {anios} años",
+            "quiero ahorrar {monto} pesos en {meses} meses para {meta}"
+          ]
+        },
+        {
+          "name": "MetasIntent",
+          "slots": [
+            {
+              "name": "meta",
+              "type": "META"
+            }
+          ],
+          "samples": [
+            "mis metas",
+            "mis ahorros",
+            "cómo van mis metas",
+            "cómo van mis ahorros",
+            "cuánto he ahorrado",
+            "cuánto tengo ahorrado",
+            "cuánto llevo ahorrado",
+            "cuánto llevo para {meta}",
+            "cuánto tengo para {meta}",
+            "cuánto me falta para {meta}",
+            "cómo va la meta de {meta}",
+            "cómo va mi {meta}",
+            "cómo va el {meta}"
+          ]
+        },
+        {
+          "name": "BorrarMetaIntent",
+          "slots": [
+            {
+              "name": "meta",
+              "type": "META",
+              "samples": [
+                "{meta}",
+                "para {meta}",
+                "para mi {meta}",
+                "de {meta}",
+                "la de {meta}",
+                "es para {meta}"
+              ]
+            }
+          ],
+          "samples": [
+            "borra una meta",
+            "quita una meta",
+            "borra la meta de {meta}",
+            "quita la meta de {meta}",
+            "elimina la meta de {meta}"
+          ]
+        },
+        {
+          "name": "PasoIntent",
+          "slots": [],
+          "samples": [
+            "en qué paso voy",
+            "qué paso sigue",
+            "qué sigue",
+            "qué hago con mi dinero",
+            "cómo está mi salud financiera",
+            "mi salud financiera",
+            "revisa mis finanzas",
+            "mi plan",
+            "cuál es mi plan",
+            "dame un diagnóstico",
+            "cómo ando de dinero"
+          ]
+        },
+        {
+          "name": "LibertadIntent",
+          "slots": [
+            {
+              "name": "porcentaje",
+              "type": "AMAZON.NUMBER"
+            }
+          ],
+          "samples": [
+            "libertad financiera",
+            "mi libertad financiera",
+            "cuánto necesito para mi libertad financiera",
+            "cuánto necesito para ser libre",
+            "cuánto necesito para dejar de trabajar",
+            "cuánto necesito para vivir de mis inversiones",
+            "si invierto el {porcentaje} por ciento",
+            "si invierto el {porcentaje} por ciento cuánto tardo",
+            "si invierto el {porcentaje} por ciento en cuántos años soy libre",
+            "si ahorro el {porcentaje} por ciento",
+            "si ahorro el {porcentaje} por ciento cuánto tardo",
+            "si ahorro el {porcentaje} por ciento en cuántos años soy libre"
+          ]
+        },
+        {
+          "name": "CompraIntent",
+          "slots": [
+            {
+              "name": "monto",
+              "type": "AMAZON.NUMBER",
+              "samples": [
+                "{monto}",
+                "{monto} pesos",
+                "son {monto}",
+                "son {monto} pesos"
+              ]
+            }
+          ],
+          "samples": [
+            "quiero comprar algo",
+            "me conviene comprar algo",
+            "puedo comprar algo de {monto}",
+            "puedo comprar algo de {monto} pesos",
+            "puedo gastar {monto}",
+            "puedo gastar {monto} pesos",
+            "quiero comprar algo de {monto}",
+            "quiero comprar algo de {monto} pesos",
+            "quiero comprar algo que cuesta {monto}",
+            "quiero comprar algo que cuesta {monto} pesos",
+            "me alcanza para algo de {monto}",
+            "me alcanza para algo de {monto} pesos",
+            "me conviene comprar algo de {monto}",
+            "me conviene comprar algo de {monto} pesos",
+            "si gasto {monto}",
+            "si gasto {monto} pesos",
+            "cuánto trabajo me cuesta algo de {monto}",
+            "cuánto trabajo me cuesta algo de {monto} pesos"
+          ]
+        },
+        {
+          "name": "ConsejoIntent",
+          "slots": [],
+          "samples": [
+            "dame un consejo",
+            "un consejo",
+            "otro consejo",
+            "dame otro consejo",
+            "consejo del día",
+            "consejo financiero",
+            "enséñame algo de finanzas",
+            "enséñame algo de dinero",
+            "aconséjame"
           ]
         }
       ],
@@ -1407,6 +1814,156 @@
           ]
         },
         {
+          "name": "META",
+          "values": [
+            {
+              "name": {
+                "value": "emergencias"
+              }
+            },
+            {
+              "name": {
+                "value": "emergencia"
+              }
+            },
+            {
+              "name": {
+                "value": "fondo de emergencia"
+              }
+            },
+            {
+              "name": {
+                "value": "retiro"
+              }
+            },
+            {
+              "name": {
+                "value": "jubilación"
+              }
+            },
+            {
+              "name": {
+                "value": "un viaje"
+              }
+            },
+            {
+              "name": {
+                "value": "viaje"
+              }
+            },
+            {
+              "name": {
+                "value": "vacaciones"
+              }
+            },
+            {
+              "name": {
+                "value": "una casa"
+              }
+            },
+            {
+              "name": {
+                "value": "casa"
+              }
+            },
+            {
+              "name": {
+                "value": "un carro"
+              }
+            },
+            {
+              "name": {
+                "value": "carro"
+              }
+            },
+            {
+              "name": {
+                "value": "una moto"
+              }
+            },
+            {
+              "name": {
+                "value": "moto"
+              }
+            },
+            {
+              "name": {
+                "value": "la boda"
+              }
+            },
+            {
+              "name": {
+                "value": "escuela"
+              }
+            },
+            {
+              "name": {
+                "value": "universidad"
+              }
+            },
+            {
+              "name": {
+                "value": "una cámara"
+              }
+            },
+            {
+              "name": {
+                "value": "cámara"
+              }
+            },
+            {
+              "name": {
+                "value": "computadora"
+              }
+            },
+            {
+              "name": {
+                "value": "celular"
+              }
+            },
+            {
+              "name": {
+                "value": "mi negocio"
+              }
+            },
+            {
+              "name": {
+                "value": "negocio"
+              }
+            },
+            {
+              "name": {
+                "value": "navidad"
+              }
+            },
+            {
+              "name": {
+                "value": "regalos"
+              }
+            },
+            {
+              "name": {
+                "value": "renta"
+              }
+            },
+            {
+              "name": {
+                "value": "enganche"
+              }
+            },
+            {
+              "name": {
+                "value": "mudanza"
+              }
+            },
+            {
+              "name": {
+                "value": "deudas"
+              }
+            }
+          ]
+        },
+        {
           "name": "DIA",
           "values": [
             {
@@ -1635,6 +2192,145 @@
               "prompts": {}
             }
           ]
+        },
+        {
+          "name": "CostoVidaIntent",
+          "confirmationRequired": false,
+          "prompts": {},
+          "slots": [
+            {
+              "name": "monto",
+              "type": "AMAZON.NUMBER",
+              "confirmationRequired": false,
+              "elicitationRequired": true,
+              "prompts": {
+                "elicitation": "Elicit.CostoVidaIntent.monto"
+              }
+            }
+          ]
+        },
+        {
+          "name": "ApartarIntent",
+          "confirmationRequired": false,
+          "prompts": {},
+          "slots": [
+            {
+              "name": "monto",
+              "type": "AMAZON.NUMBER",
+              "confirmationRequired": false,
+              "elicitationRequired": true,
+              "prompts": {
+                "elicitation": "Elicit.ApartarIntent.monto"
+              }
+            },
+            {
+              "name": "meta",
+              "type": "META",
+              "confirmationRequired": false,
+              "elicitationRequired": true,
+              "prompts": {
+                "elicitation": "Elicit.ApartarIntent.meta"
+              }
+            }
+          ]
+        },
+        {
+          "name": "SacarIntent",
+          "confirmationRequired": false,
+          "prompts": {},
+          "slots": [
+            {
+              "name": "monto",
+              "type": "AMAZON.NUMBER",
+              "confirmationRequired": false,
+              "elicitationRequired": true,
+              "prompts": {
+                "elicitation": "Elicit.SacarIntent.monto"
+              }
+            },
+            {
+              "name": "meta",
+              "type": "META",
+              "confirmationRequired": false,
+              "elicitationRequired": true,
+              "prompts": {
+                "elicitation": "Elicit.SacarIntent.meta"
+              }
+            }
+          ]
+        },
+        {
+          "name": "MetaIntent",
+          "confirmationRequired": false,
+          "prompts": {},
+          "slots": [
+            {
+              "name": "monto",
+              "type": "AMAZON.NUMBER",
+              "confirmationRequired": false,
+              "elicitationRequired": true,
+              "prompts": {
+                "elicitation": "Elicit.MetaIntent.monto"
+              }
+            },
+            {
+              "name": "meta",
+              "type": "META",
+              "confirmationRequired": false,
+              "elicitationRequired": true,
+              "prompts": {
+                "elicitation": "Elicit.MetaIntent.meta"
+              }
+            },
+            {
+              "name": "meses",
+              "type": "AMAZON.NUMBER",
+              "confirmationRequired": false,
+              "elicitationRequired": true,
+              "prompts": {
+                "elicitation": "Elicit.MetaIntent.meses"
+              }
+            },
+            {
+              "name": "anios",
+              "type": "AMAZON.NUMBER",
+              "confirmationRequired": false,
+              "elicitationRequired": false,
+              "prompts": {}
+            }
+          ]
+        },
+        {
+          "name": "BorrarMetaIntent",
+          "confirmationRequired": false,
+          "prompts": {},
+          "slots": [
+            {
+              "name": "meta",
+              "type": "META",
+              "confirmationRequired": false,
+              "elicitationRequired": true,
+              "prompts": {
+                "elicitation": "Elicit.BorrarMetaIntent.meta"
+              }
+            }
+          ]
+        },
+        {
+          "name": "CompraIntent",
+          "confirmationRequired": false,
+          "prompts": {},
+          "slots": [
+            {
+              "name": "monto",
+              "type": "AMAZON.NUMBER",
+              "confirmationRequired": false,
+              "elicitationRequired": true,
+              "prompts": {
+                "elicitation": "Elicit.CompraIntent.monto"
+              }
+            }
+          ]
         }
       ]
     },
@@ -1690,6 +2386,96 @@
           {
             "type": "PlainText",
             "value": "¿Cuánto era?"
+          }
+        ]
+      },
+      {
+        "id": "Elicit.CostoVidaIntent.monto",
+        "variations": [
+          {
+            "type": "PlainText",
+            "value": "¿Cuánto te cuesta vivir un mes?"
+          }
+        ]
+      },
+      {
+        "id": "Elicit.ApartarIntent.monto",
+        "variations": [
+          {
+            "type": "PlainText",
+            "value": "¿Cuánto apartas?"
+          }
+        ]
+      },
+      {
+        "id": "Elicit.ApartarIntent.meta",
+        "variations": [
+          {
+            "type": "PlainText",
+            "value": "¿Para qué?"
+          }
+        ]
+      },
+      {
+        "id": "Elicit.SacarIntent.monto",
+        "variations": [
+          {
+            "type": "PlainText",
+            "value": "¿Cuánto sacaste?"
+          }
+        ]
+      },
+      {
+        "id": "Elicit.SacarIntent.meta",
+        "variations": [
+          {
+            "type": "PlainText",
+            "value": "¿De qué ahorro?"
+          }
+        ]
+      },
+      {
+        "id": "Elicit.MetaIntent.monto",
+        "variations": [
+          {
+            "type": "PlainText",
+            "value": "¿Cuánto quieres juntar?"
+          }
+        ]
+      },
+      {
+        "id": "Elicit.MetaIntent.meta",
+        "variations": [
+          {
+            "type": "PlainText",
+            "value": "¿Para qué lo quieres juntar?"
+          }
+        ]
+      },
+      {
+        "id": "Elicit.MetaIntent.meses",
+        "variations": [
+          {
+            "type": "PlainText",
+            "value": "¿En cuántos meses?"
+          }
+        ]
+      },
+      {
+        "id": "Elicit.BorrarMetaIntent.meta",
+        "variations": [
+          {
+            "type": "PlainText",
+            "value": "¿Qué meta quito?"
+          }
+        ]
+      },
+      {
+        "id": "Elicit.CompraIntent.monto",
+        "variations": [
+          {
+            "type": "PlainText",
+            "value": "¿Cuánto cuesta?"
           }
         ]
       }

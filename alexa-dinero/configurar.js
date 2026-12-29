@@ -20,7 +20,7 @@ function correr(args, opciones = {}) {
 const rl = createInterface({ input: process.stdin, output: process.stdout });
 let skillId;
 for (;;) {
-  skillId = (await rl.question('Skill ID de "mi dinero" (consola de Alexa > Endpoint): ')).trim();
+  skillId = (await rl.question('Skill ID (consola de Alexa > Endpoint): ')).trim();
   if (/^amzn1\.ask\.skill\.[0-9a-f-]{36}$/.test(skillId)) break;
   console.log('Debe verse así: amzn1.ask.skill.xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx');
 }

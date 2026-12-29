@@ -46,6 +46,12 @@ export const INGRESOS = [
   'mi mamá', 'mi papá',
 ];
 
+export const METAS = [
+  'emergencias', 'emergencia', 'fondo de emergencia', 'retiro', 'jubilación', 'un viaje', 'viaje', 'vacaciones', 'una casa', 'casa',
+  'un carro', 'carro', 'una moto', 'moto', 'la boda', 'escuela', 'universidad', 'una cámara', 'cámara', 'computadora', 'celular',
+  'mi negocio', 'negocio', 'navidad', 'regalos', 'renta', 'enganche', 'mudanza', 'deudas',
+];
+
 export const DIAS = { hoy: ['el día de hoy'], ayer: ['el día de ayer'], antier: ['anteayer', 'antes de ayer'] };
 
 export const PERIODOS = {
