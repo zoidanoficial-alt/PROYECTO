@@ -32,6 +32,13 @@ class Enlace(
 
         /** Devuelve null si WhatsApp aceptó la respuesta, o el motivo del fallo. */
         fun responder(chat: String, texto: String): String?
+
+        /** Si puede buscar en la agenda. */
+        fun agenda(): Boolean
+        fun buscar(dicho: String): List<Contacto>
+
+        /** Deja listo un mensaje para un contacto; mismo resultado que [responder]. */
+        fun preparar(contacto: String, texto: String): String?
     }
 
     @Volatile var estado = Estado.SIN_VINCULAR
@@ -44,7 +51,11 @@ class Enlace(
         .readTimeout(20, TimeUnit.SECONDS)
         .build()
 
-    private var telefono: Telefono? = null
+    @Volatile private var telefono: Telefono? = null
+
+    /** Falso si Android no ha encendido el servicio que lee notificaciones. */
+    val conServicio get() = telefono != null
+
     private var ws: WebSocket? = null
     private var reintento: ScheduledFuture<*>? = null
     private var fallos = 0
@@ -52,6 +63,18 @@ class Enlace(
     private val atendidas = LinkedHashSet<String>()
 
     fun iniciar(t: Telefono) = hilo.execute { telefono = t; conectar() }
+
+    /** Cambió un permiso: cuenta otra vez qué puede hacer el teléfono. */
+    fun anunciar() = hilo.execute { if (estado == Estado.CONECTADO) ws?.let(::presentarse) }
+
+    private fun presentarse(w: WebSocket) {
+        val chats = JSONArray()
+        telefono?.chats()?.forEach { chats.put(JSONObject().put("chat", it.chat).put("nombre", it.nombre)) }
+        w.send(
+            JSONObject().put("tipo", "estado").put("chats", chats)
+                .put("agenda", telefono?.agenda() == true).toString(),
+        )
+    }
 
     fun detener() = hilo.execute {
         telefono = null
@@ -101,9 +124,7 @@ class Enlace(
             override fun onOpen(webSocket: WebSocket, response: Response) = siVigente(webSocket) {
                 fallos = 0
                 cambiar(Estado.CONECTADO)
-                val chats = JSONArray()
-                telefono?.chats()?.forEach { chats.put(JSONObject().put("chat", it.chat).put("nombre", it.nombre)) }
-                webSocket.send(JSONObject().put("tipo", "estado").put("chats", chats).toString())
+                presentarse(webSocket)
                 pendientes.values.forEach(webSocket::send)
             }
 
@@ -125,13 +146,29 @@ class Enlace(
         val m = try { JSONObject(texto) } catch (_: org.json.JSONException) { return }
         when (m.optString("tipo")) {
             "recibido" -> if (pendientes.remove(m.optString("id")) != null) Diagnostico.anotar("el relevo lo recibió")
-            "responder" -> {
+            "buscar" -> {
+                val hallados = JSONArray()
+                telefono?.buscar(m.optString("dicho"))
+                    ?.forEach { hallados.put(JSONObject().put("contacto", it.id).put("nombre", it.nombre)) }
+                w.send(
+                    JSONObject().put("tipo", "resultado").put("id", m.optString("id"))
+                        .put("ok", true).put("contactos", hallados).toString(),
+                )
+            }
+            "responder", "preparar" -> {
                 val id = m.optString("id")
                 if (!atendidas.add(id)) return // nunca enviar dos veces
                 if (atendidas.size > 100) atendidas.remove(atendidas.first())
                 val error = when {
                     ahora() > m.optLong("vence") -> "vencida"
-                    else -> telefono?.responder(m.optString("chat"), m.optString("texto")) ?: if (telefono == null) "sin_servicio" else null
+                    else -> when (val t = telefono) {
+                        null -> "sin_servicio"
+                        else -> if (m.optString("tipo") == "preparar") {
+                            t.preparar(m.optString("contacto"), m.optString("texto"))
+                        } else {
+                            t.responder(m.optString("chat"), m.optString("texto"))
+                        }
+                    }
                 }
                 val r = JSONObject().put("tipo", "resultado").put("id", id).put("ok", error == null)
                 if (error != null) r.put("error", error)

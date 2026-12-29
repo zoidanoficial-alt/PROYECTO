@@ -7,10 +7,16 @@ Tú → Echo → Amazon → relevo (Cloudflare) → APK en tu Android → WhatsA
 El APK lee las notificaciones de WhatsApp y contesta con su botón "Responder",
 como un reloj inteligente. No se conecta a WhatsApp por su cuenta.
 
-**Puede:** leer mensajes nuevos y responder a quien te haya escrito.
-**No puede:** iniciar chats con quien no te haya escrito hace poco, leer el
-historial, ni leer chats cuya notificación no aparezca (silenciados, bloqueados
-con contraseña, o con el contenido oculto).
+**Puede:** leer mensajes nuevos, responder a quien te haya escrito y, si le das
+permiso a tus contactos, dejar listo un mensaje para cualquiera de ellos: te
+llega un aviso, lo tocas y lo envías desde WhatsApp.
+**No puede:** enviar solo a quien no te ha escrito, leer el historial, ni leer
+chats cuya notificación no aparezca (silenciados, bloqueados con contraseña, o
+con el contenido oculto).
+
+La agenda no sale del teléfono: el relevo pregunta por un nombre y recibe solo
+los que coinciden, sin números. Los apodos ("recuerda que mi mamá es Gaby") se
+guardan en tu relevo.
 
 ## Instalación
 

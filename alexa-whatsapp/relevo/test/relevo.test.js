@@ -146,7 +146,7 @@ test('lee y responde de punta a punta', async () => {
   assert.equal(tel.recibidos[0].chat, 'chatAna');
   assert.equal(tel.recibidos[0].texto, 'Llego en diez');
   assert.ok(tel.recibidos[0].vence > Date.now());
-  assert.match((await di('EnviarMensajeIntent', { contacto: 'Pedro' })).voz, /No encontré a Pedro/);
+  assert.match((await di('EnviarMensajeIntent', { contacto: 'Pedro' })).voz, /No veo a Pedro/);
   await tel.cerrar();
 });
 
@@ -160,6 +160,26 @@ test('escribe desde cero a un contacto de la agenda', async () => {
   assert.match((await di('AMAZON.YesIntent')).voz, /Toca el aviso/);
   const { tipo, contacto, texto } = tel.recibidos[0];
   assert.deepEqual({ tipo, contacto, texto }, { tipo: 'preparar', contacto: '7', texto: 'Ya voy' });
+  await tel.cerrar();
+});
+
+test('aprende que "mi mamá" es otro nombre y no lo olvida', async () => {
+  const gaby = { contacto: '9', nombre: 'Amor Gaby de Mi Vida ❤️' };
+  const tel = await telefono({ agenda: (d) => (/gaby/i.test(d) ? [gaby] : []) });
+  tel.ws.send(JSON.stringify({ tipo: 'estado', chats: [], agenda: true }));
+  await tel.enviar({ tipo: 'leido', id: 'g1', chat: 'x' });
+  let di = sesionAlexa();
+  await di('DecirleIntent', { contacto: 'mi mamá', recado: 'ya voy' });
+  let r = await di('PinIntent', { pin: '4821' });
+  assert.match(r.voz, /No encontré a mi mamá en tu teléfono.*Con qué nombre/);
+  assert.equal(r.directivas[0].updatedIntent.slots.mensaje.value, 'ya voy');
+  assert.match((await di('EnviarMensajeIntent', { contacto: 'Gaby', mensaje: 'ya voy' })).voz, /Para Amor Gaby/);
+  assert.match((await di('AMAZON.YesIntent')).voz, /Quieres que mama sea Amor Gaby/);
+  assert.match((await di('AMAZON.YesIntent')).voz, /Cuando digas mama/);
+  di = sesionAlexa();
+  await di('DecirleIntent', { contacto: 'a mi mamá', recado: 'hola' });
+  assert.match((await di('PinIntent', { pin: '4821' })).voz, /Para Amor Gaby.*: Hola/);
+  assert.match((await di('ApodoIntent', { contacto: 'jefa', apodo: 'Gaby' })).voz, /Cuando digas jefa, será Amor Gaby/);
   await tel.cerrar();
 });
 
@@ -187,7 +207,7 @@ test('leer en WhatsApp quita el mensaje; el estado define a quién responder', a
   const di = sesionAlexa();
   await di('LeerMensajesIntent');
   assert.match((await di('PinIntent', { pin: '4821' })).voz, /No tienes mensajes nuevos/);
-  assert.match((await di('EnviarMensajeIntent', { contacto: 'Ana' })).voz, /No encontré a Ana/);
+  assert.match((await di('EnviarMensajeIntent', { contacto: 'Ana' })).voz, /No veo a Ana/);
   assert.match((await di('EnviarMensajeIntent', { contacto: 'Eva' })).voz, /Qué le digo a Eva/);
   await tel.cerrar();
 });

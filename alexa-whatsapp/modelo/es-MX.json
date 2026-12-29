@@ -155,6 +155,27 @@
           ]
         },
         {
+          "name": "ApodoIntent",
+          "slots": [
+            {
+              "name": "contacto",
+              "type": "CONTACTO"
+            },
+            {
+              "name": "apodo",
+              "type": "CONTACTO"
+            }
+          ],
+          "samples": [
+            "recuerda que {apodo} es {contacto}",
+            "aprende que {apodo} es {contacto}",
+            "guarda que {apodo} es {contacto}",
+            "cuando diga {apodo} es {contacto}",
+            "guarda a {contacto} como {apodo}",
+            "llama {apodo} a {contacto}"
+          ]
+        },
+        {
           "name": "CambiarMensajeIntent",
           "slots": [],
           "samples": [
@@ -277,6 +298,106 @@
                 "synonyms": [
                   "mi papá"
                 ]
+              }
+            },
+            {
+              "name": {
+                "value": "mi mamá"
+              }
+            },
+            {
+              "name": {
+                "value": "mi papá"
+              }
+            },
+            {
+              "name": {
+                "value": "mi amor"
+              }
+            },
+            {
+              "name": {
+                "value": "mi vida"
+              }
+            },
+            {
+              "name": {
+                "value": "mi esposa"
+              }
+            },
+            {
+              "name": {
+                "value": "mi esposo"
+              }
+            },
+            {
+              "name": {
+                "value": "mi novia"
+              }
+            },
+            {
+              "name": {
+                "value": "mi novio"
+              }
+            },
+            {
+              "name": {
+                "value": "mi hermano"
+              }
+            },
+            {
+              "name": {
+                "value": "mi hermana"
+              }
+            },
+            {
+              "name": {
+                "value": "mi hijo"
+              }
+            },
+            {
+              "name": {
+                "value": "mi hija"
+              }
+            },
+            {
+              "name": {
+                "value": "mi jefe"
+              }
+            },
+            {
+              "name": {
+                "value": "mi jefa"
+              }
+            },
+            {
+              "name": {
+                "value": "mi abuela"
+              }
+            },
+            {
+              "name": {
+                "value": "mi abuelo"
+              }
+            },
+            {
+              "name": {
+                "value": "mi tía"
+              }
+            },
+            {
+              "name": {
+                "value": "mi tío"
+              }
+            },
+            {
+              "name": {
+                "value": "mi suegra"
+              }
+            },
+            {
+              "name": {
+                "value": "Gaby"
               }
             }
           ]

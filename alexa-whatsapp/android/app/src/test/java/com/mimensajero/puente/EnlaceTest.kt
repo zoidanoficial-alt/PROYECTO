@@ -30,6 +30,12 @@ class EnlaceTest {
         val enviados = LinkedBlockingQueue<Pair<String, String>>()
         override fun chats() = listOf(ChatActivo("c1", "Ana"))
         override fun releer() {}
+        override fun agenda() = true
+        override fun buscar(dicho: String) = Nombres.buscar(listOf(Contacto("9", "Amor Gaby de Mi Vida ❤️", "5215512345678")), dicho)
+        override fun preparar(contacto: String, texto: String): String? {
+            enviados.add(contacto to texto)
+            return null
+        }
         override fun responder(chat: String, texto: String): String? {
             if (chat != "c1") return "sin_accion"
             enviados.add(chat to texto)
@@ -70,6 +76,14 @@ class EnlaceTest {
             assertEquals("sin_accion", r.espera().getString("error"))
             assertEquals("vencida", r.espera().getString("error"))
             assertEquals(1, tel.enviados.size)
+
+            w.send("""{"tipo":"buscar","id":"b1","dicho":"Gabi"}""")
+            val hallado = r.espera()
+            assertFalse("el número no debe salir", "5512345678" in hallado.toString())
+            assertEquals("9", hallado.getJSONArray("contactos").getJSONObject(0).getString("contacto"))
+            w.send("""{"tipo":"preparar","id":"p1","contacto":"9","texto":"hola","vence":$luego}""")
+            assertTrue(r.espera().getBoolean("ok"))
+            assertEquals("9" to "hola", tel.enviados.last())
 
             w.close(1001, "adiós")
             assertNotNull(r.abiertos.poll(15, SECONDS))

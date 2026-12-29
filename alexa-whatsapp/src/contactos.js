@@ -19,6 +19,11 @@ export function claveTelefono(telefono) {
   return digitos;
 }
 
+/** Quita lo que sobra al nombrar a alguien: "a mi mamá" -> "mama" */
+export function limpiar(dicho) {
+  return normalizar(dicho).replace(/^(a|para) /, '').replace(/^mi (?=.)/, '');
+}
+
 /** Cómo suena: "Dany" y "Dani", o "Yessica" y "Jesica", quedan casi iguales. */
 function sonido(texto) {
   return normalizar(texto)
@@ -57,7 +62,7 @@ function suenaIgual(dicho, clave) {
  * tampoco, los que suenan parecido. El teléfono repite esta regla en Contactos.kt.
  */
 export function buscarEn(lista, dicho) {
-  const q = normalizar(dicho).replace(/^(a|para) /, '').replace(/^mi (?=.)/, '');
+  const q = limpiar(dicho);
   if (!q) return [];
   const exactas = lista.filter((c) => c.claves.includes(q));
   if (exactas.length) return exactas;

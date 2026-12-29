@@ -1,6 +1,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import { crearAvisador } from '../../src/avisos.js';
 import { Bandeja } from '../../src/bandeja.js';
+import { limpiar } from '../../src/contactos.js';
 import { crearSkill } from '../../src/skill.js';
 import { Chats } from './chats.js';
 
@@ -10,7 +11,6 @@ const VIGENCIA_MS = 15_000;
 const BUSCAR_MS = 2_500; // Alexa corta a los 8 s
 
 const TEXTOS = {
-  desconocido: (quien) => `No encontré a ${quien}.`,
   sinPermiso: 'Ya no puedo responder a ese chat desde la notificación.',
   desconectado: 'Ojo: tu teléfono no está conectado.',
 };
@@ -28,6 +28,7 @@ export class Buzon extends DurableObject {
     });
     this.chats = new Chats(this.#leer('chats') ?? []);
     this.candado = this.#leer('candado') ?? { fallos: 0, bloqueadoHasta: 0 };
+    this.apodos = this.#leer('apodos') ?? {};
     this.esperas = new Map();
     this.avisar = crearAvisador({ token: env.VOICEMONKEY_TOKEN, device: env.VOICEMONKEY_DEVICE });
     const buzon = this;
@@ -49,8 +50,21 @@ export class Buzon extends DurableObject {
           this.#pedir({ tipo: 'preparar', contacto, texto: mensaje }),
       },
       candado: this.candado,
-      textos: TEXTOS,
-      nombres: () => this.chats.lista.map((c) => c.nombre),
+      textos: {
+        ...TEXTOS,
+        desconocido: (quien) =>
+          this.#conAgenda()
+            ? `No encontré a ${quien} en tu teléfono.`
+            : `No veo a ${quien} entre quienes te han escrito hace poco.`,
+      },
+      nombres: () => [...Object.keys(this.apodos), ...this.chats.lista.map((c) => c.nombre)],
+      apodos: {
+        resolver: (dicho) => (Object.hasOwn(this.apodos, limpiar(dicho)) ? this.apodos[limpiar(dicho)] : null),
+        guardar: (apodo, nombre) => {
+          this.apodos[apodo] = nombre;
+          this.#escribir('apodos', this.apodos);
+        },
+      },
     });
   }
 
@@ -89,9 +103,13 @@ export class Buzon extends DurableObject {
     return new Response(null, { status: 101, webSocket: cliente });
   }
 
+  #conAgenda() {
+    return this.#telefono()?.deserializeAttachment()?.agenda === true;
+  }
+
   /** Busca en la agenda del teléfono, que nunca sale de él: solo vuelven los parecidos. */
   async #buscarAgenda(dicho) {
-    if (!this.#telefono()?.deserializeAttachment()?.agenda) return [];
+    if (!this.#conAgenda()) return [];
     try {
       const r = await this.#pedir({ tipo: 'buscar', dicho: texto(dicho, 100) }, BUSCAR_MS);
       return (Array.isArray(r.contactos) ? r.contactos : [])

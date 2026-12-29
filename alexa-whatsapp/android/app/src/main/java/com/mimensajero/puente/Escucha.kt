@@ -9,11 +9,13 @@ import android.content.Context
 import android.content.Intent
 import android.net.ConnectivityManager
 import android.net.Network
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
+import androidx.core.app.NotificationManagerCompat
 
 /** Android la mantiene viva mientras tenga permiso para leer notificaciones. */
 class Escucha : NotificationListenerService(), Enlace.Telefono {
@@ -124,18 +126,42 @@ class Escucha : NotificationListenerService(), Enlace.Telefono {
         }
     }
 
-    private companion object {
-        const val MAX_CHATS = 50
-        const val MAX_VISTOS = 1000
-        const val MARGEN_MS = 15_000L
-        const val ESPERA_LEIDO_MS = 4_000L
+    override fun agenda() = Contactos(this).permitido()
+
+    override fun buscar(dicho: String) = Contactos(this).buscar(dicho)
+
+    override fun preparar(contacto: String, texto: String): String? {
+        val c = Contactos(this).porId(contacto) ?: return "sin_contacto"
+        return Borrador.avisar(this, c, texto)
+    }
+
+    companion object {
+        /**
+         * Algunos teléfonos no vuelven a encender el servicio tras cerrarlo o
+         * actualizar la app. requestRebind solo no basta: Android lo ignora si
+         * cree que sigue conectado, así que antes se pide desconectar (Android 14+).
+         */
+        fun despertar(contexto: Context) {
+            if ((contexto.applicationContext as App).enlace.conServicio) return
+            if (contexto.packageName !in NotificationManagerCompat.getEnabledListenerPackages(contexto)) return
+            val yo = ComponentName(contexto, Escucha::class.java)
+            if (Build.VERSION.SDK_INT >= 34) requestUnbind(yo)
+            requestRebind(yo)
+        }
+
+
+        private const val MAX_CHATS = 50
+        private const val MAX_VISTOS = 1000
+        private const val MARGEN_MS = 15_000L
+        private const val ESPERA_LEIDO_MS = 4_000L
     }
 }
 
-/** Revisa la conexión cada tanto, incluso con el teléfono en reposo. */
+/** Revisa la conexión cada tanto, al encender el teléfono y al actualizar la app. */
 class Despertador : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         (context.applicationContext as App).enlace.revisar()
+        Escucha.despertar(context)
         programar(context)
     }
 

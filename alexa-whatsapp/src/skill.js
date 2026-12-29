@@ -1,5 +1,5 @@
 import Alexa from 'ask-sdk-core';
-import { normalizar } from './contactos.js';
+import { limpiar, normalizar } from './contactos.js';
 
 const LOTE = 3;
 const MAX_TEXTO = 400; // al leer mensajes ajenos
@@ -36,6 +36,7 @@ const TEXTOS = {
  * `contactos` = { buscar(dicho), porTelefono(chat) }: a quién se puede escribir.
  * Opcional: `buscarAgenda(dicho)` da contactos del teléfono con `nuevo: true`; a
  * esos no se les envía, `whatsapp.preparar` deja el mensaje listo para tocar enviar.
+ * `apodos` = { resolver(dicho), guardar(apodo, nombre) }: "mi mamá" -> "Gaby".
  * `candado` cuenta los PIN fallidos entre sesiones: reabrir la skill no da más
  * intentos. Quien llama puede guardarlo para que sobreviva reinicios.
  * `nombres()` devuelve nombres para que Alexa los reconozca mejor.
@@ -50,6 +51,7 @@ export function crearSkill({
   candado = { fallos: 0, bloqueadoHasta: 0 },
   textos = TEXTOS,
   nombres = null,
+  apodos = null,
 }) {
 
   const sesion = (h) => h.attributesManager.getSessionAttributes();
@@ -90,7 +92,8 @@ export function crearSkill({
       .getResponse();
   }
 
-  async function resolverContacto(h, dicho) {
+  async function resolverContacto(h, pedido) {
+    const dicho = apodos?.resolver(pedido) ?? pedido;
     let hallados = contactos.buscar(dicho);
     const esExacto = (c) => normalizar(c.nombre) === normalizar(dicho);
     if (contactos.buscarAgenda && !hallados.some(esExacto)) {
@@ -110,7 +113,7 @@ export function crearSkill({
     }
     if (hallados.length === 1) return { contacto: hallados[0] };
     if (!hallados.length) {
-      return { error: `${textos.desconocido(hablable(dicho))} ¿A quién?` };
+      return { falta: true, error: `${textos.desconocido(hablable(dicho))} ¿Con qué nombre está guardado?` };
     }
     const nombres = hallados.slice(0, 4).map((c) => hablable(c.nombre)).join(', o ');
     return { error: `Tengo varios: ${nombres}. ¿Cuál?` };
@@ -134,8 +137,9 @@ export function crearSkill({
     const s = sesion(h);
     if (dicho) {
       // Busca entre los pendientes: quien escribe puede no estar en contactos.json.
-      const hallados = contactos.buscar(dicho);
-      const q = normalizar(dicho);
+      const real = apodos?.resolver(dicho) ?? dicho;
+      const hallados = contactos.buscar(real);
+      const q = limpiar(real);
       chat = bandeja.listar().find(
         (m) =>
           hallados.includes(contactos.porTelefono(m.chat)) ||
@@ -170,7 +174,8 @@ export function crearSkill({
     delete sesion(h).previo;
     // Lo ya dictado se conserva mientras se aclara a quién va.
     if (!dicho) return pedirDato(h, 'contacto', '¿A quién se lo envío?', { mensaje });
-    const { contacto, error } = await resolverContacto(h, dicho);
+    const { contacto, error, falta } = await resolverContacto(h, dicho);
+    if (falta) sesion(h).apodo = limpiar(dicho);
     if (error) return pedirDato(h, 'contacto', error, { mensaje });
     const nombre = hablable(contacto.nombre);
     sesion(h).destino = contacto.nombre;
@@ -212,6 +217,24 @@ export function crearSkill({
     return confirmar(h, { ...espera, texto }, `Agregué: ${hablable(mensaje, MAX_ENVIO)}.`);
   }
 
+  /** "Recuerda que mi mamá es Gaby", en cualquier orden. */
+  async function apodar(h, { contacto: a, apodo: b }) {
+    if (!apodos || !a || !b) {
+      return preguntar(h, 'Di, por ejemplo: recuerda que mi mamá es Gaby, con el nombre que tienes guardado.');
+    }
+    for (const [quien, apodo] of [[a, b], [b, a]]) {
+      const { contacto, falta, error } = await resolverContacto(h, quien);
+      if (contacto) return guardarApodo(h, { apodo: limpiar(apodo), nombre: contacto.nombre });
+      if (!falta) return preguntar(h, error);
+    }
+    return preguntar(h, `${textos.desconocido(hablable(a))} Dilo como está guardado en tu teléfono.`);
+  }
+
+  function guardarApodo(h, { apodo, nombre }) {
+    apodos.guardar(apodo, nombre);
+    return preguntar(h, `Listo. Cuando digas ${hablable(apodo)}, será ${hablable(nombre)}. ¿Algo más?`);
+  }
+
   /** "Cámbialo": vuelve a dictar para la misma persona. */
   function corregir(h) {
     const { destino } = sesion(h);
@@ -249,13 +272,17 @@ export function crearSkill({
     clearTimeout(reloj);
     const nombre = hablable(contacto.nombre);
     if (resultado === 'ok') {
-      delete sesion(h).destino;
-      return preguntar(
-        h,
-        nuevo
-          ? `Listo. Toca el aviso en tu teléfono y envíalo a ${nombre}. ¿Algo más?`
-          : `Enviado a ${nombre}. ¿Algo más?`,
-      );
+      const s = sesion(h);
+      const { apodo } = s;
+      delete s.destino;
+      delete s.apodo;
+      const hecho = nuevo
+        ? `Listo. Toca el aviso en tu teléfono y envíalo a ${nombre}.`
+        : `Enviado a ${nombre}.`;
+      // Primero lo pidió con otro nombre que no encontré: ofrece aprenderlo.
+      if (!apodos || !apodo) return preguntar(h, `${hecho} ¿Algo más?`);
+      s.espera = { tipo: 'apodo', apodo, nombre: contacto.nombre };
+      return preguntar(h, `${hecho} ¿Quieres que ${hablable(apodo)} sea ${nombre} la próxima vez?`);
     }
     if (resultado === 'lento') {
       return preguntar(
@@ -266,7 +293,7 @@ export function crearSkill({
     return preguntar(h, `No pude enviar el mensaje a ${nombre}. ¿Algo más?`);
   }
 
-  const acciones = { inicio, leer, redactar, responder, corregir, agregar };
+  const acciones = { inicio, leer, redactar, responder, corregir, agregar, apodar };
 
   // --- PIN ----------------------------------------------------------------
 
@@ -337,6 +364,8 @@ export function crearSkill({
           accion: 'agregar',
           datos: { mensaje: slot(h, 'mensaje'), espera: sesion(h).espera ?? null },
         };
+      case 'ApodoIntent':
+        return { accion: 'apodar', datos: { contacto: slot(h, 'contacto'), apodo: slot(h, 'apodo') } };
       case 'CambiarMensajeIntent':
         return { accion: 'corregir' };
       default:
@@ -370,6 +399,7 @@ export function crearSkill({
       if (espera.tipo === 'enviar') {
         return si ? enviar(h, espera) : preguntar(h, 'De acuerdo, no lo envié. Di cámbialo para dictarlo otra vez, o salir.');
       }
+      if (espera.tipo === 'apodo' && si) return guardarApodo(h, espera);
       return si ? leer(h, { chat: espera.chat }) : preguntar(h, 'De acuerdo. ¿Algo más?');
     },
   };

@@ -1,12 +1,16 @@
 package com.mimensajero.puente
 
+import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.os.PowerManager
 import android.provider.Settings
 import android.text.InputType
@@ -25,6 +29,8 @@ class MainActivity : Activity() {
     private lateinit var permiso: Button
     private lateinit var restringido: Button
     private lateinit var bateria: Button
+    private lateinit var agenda: Button
+    private val reloj = Handler(Looper.getMainLooper())
     private lateinit var diagnostico: TextView
     private lateinit var enlaceTexto: EditText
     private val ajustes by lazy { Ajustes(this) }
@@ -57,12 +63,16 @@ class MainActivity : Activity() {
         }
         texto("2. Que Android no la cierre", 18f)
         bateria = boton("") { pedirBateria() }
+        if (Build.MANUFACTURER.equals("xiaomi", ignoreCase = true)) boton("Activar inicio automático") { inicioAutomatico() }
         texto("3. Vincular con el relevo", 18f)
         enlaceTexto = poner(EditText(this).apply {
             hint = "Escanea el QR o pega aquí el enlace"
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
         })
         boton("Vincular") { vincular(enlaceTexto.text.toString()) }
+        texto("4. Escribir a tus contactos", 18f)
+        agenda = boton("") { pedirAgenda() }
+        texto("Para mensajes a quien no te ha escrito: Alexa deja un aviso aquí, lo tocas y envías. Tu agenda no sale del teléfono; solo los nombres que coinciden con lo que pides.", 14f)
         texto("Opciones", 18f)
         poner(Switch(this).apply {
             text = "Leer también los grupos"
@@ -93,10 +103,15 @@ class MainActivity : Activity() {
         enlace.alCambiar = { runOnUiThread(::pintar) }
         Diagnostico.alCambiar = { runOnUiThread(::pintar) }
         enlace.revisar()
+        enlace.anunciar()
+        // Le da tiempo a Android de encenderlo solo antes de insistir.
+        reloj.postDelayed({ Escucha.despertar(this) }, 3_000)
+        reloj.postDelayed(::pintar, 8_000)
         pintar()
     }
 
     override fun onPause() {
+        reloj.removeCallbacksAndMessages(null)
         enlace.alCambiar = null
         Diagnostico.alCambiar = null
         super.onPause()
@@ -111,6 +126,7 @@ class MainActivity : Activity() {
         estado.text = when {
             v == null -> "Sin vincular"
             !conPermiso() -> "Falta el permiso de notificaciones"
+            !enlace.conServicio -> "⚠️ Lectura apagada. Encendiendo… Si no cambia en 15 segundos, toca \"Permiso concedido\", apaga Mi mensajero y vuelve a encenderlo."
             else -> when (enlace.estado) {
                 Enlace.Estado.CONECTADO -> "✅ Conectado a ${v.servidor}"
                 Enlace.Estado.CONECTANDO -> "Conectando…"
@@ -121,7 +137,35 @@ class MainActivity : Activity() {
         diagnostico.text = Diagnostico.texto()
         permiso.text = if (conPermiso()) "✅ Permiso concedido" else "Dar permiso"
         restringido.visibility = if (conPermiso()) View.GONE else View.VISIBLE
+        agenda.text = if (conAgenda()) "✅ Contactos listos" else "Permitir contactos y avisos"
         bateria.text = if (sinAhorro()) "✅ Sin ahorro de batería" else "Quitar ahorro de batería"
+    }
+
+    private fun conAgenda() =
+        Contactos(this).permitido() && NotificationManagerCompat.from(this).areNotificationsEnabled()
+
+    private fun pedirAgenda() {
+        if (conAgenda()) return
+        val permisos = mutableListOf(Manifest.permission.READ_CONTACTS)
+        if (Build.VERSION.SDK_INT >= 33) permisos += Manifest.permission.POST_NOTIFICATIONS
+        requestPermissions(permisos.toTypedArray(), 1)
+    }
+
+    override fun onRequestPermissionsResult(codigo: Int, permisos: Array<String>, resultados: IntArray) {
+        super.onRequestPermissionsResult(codigo, permisos, resultados)
+        enlace.anunciar()
+        pintar()
+        if (!conAgenda()) Toast.makeText(this, "Faltó un permiso. Actívalo en Información de la app > Permisos", Toast.LENGTH_LONG).show()
+    }
+
+    private fun inicioAutomatico() = try {
+        startActivity(
+            Intent().setClassName("com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity"),
+        )
+    } catch (_: ActivityNotFoundException) {
+        abrir(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
+    } catch (_: SecurityException) {
+        abrir(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
     }
 
     @SuppressLint("BatteryLife")
