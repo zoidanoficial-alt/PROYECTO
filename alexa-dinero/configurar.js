@@ -49,6 +49,8 @@ async function pedir(pregunta, valido, ayuda) {
   }
 }
 
+if (process.argv.includes('--otra-skill')) delete guardado.skillId;
+if (guardado.skillId) console.log(`Skill ID guardado: ${guardado.skillId}\nPara cambiarlo: npm run publicar -- --otra-skill`);
 guardado.skillId ??= await pedir(
   'Skill ID (consola de Alexa > Endpoint): ',
   /^amzn1\.ask\.skill\.[0-9a-f-]{36}$/,

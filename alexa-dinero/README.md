@@ -69,7 +69,8 @@ Compilar la app: `cd android && ./gradlew :app:testDebugUnitTest :app:assembleRe
    idioma **Spanish (MX)**, *Custom*, *Provision your own*, *Start from Scratch*.
 2. *Interaction Model → JSON Editor*: pega `modelo/es-MX.json`, guarda y construye (*Build*).
 3. En *Endpoint → HTTPS* copia *Your Skill ID*.
-4. En esta carpeta: `npm ci` y `npm run publicar`. Pega el Skill ID cuando lo pida; solo lo pide una vez.
+4. En esta carpeta: `npm ci` y `npm run publicar`. Pega el Skill ID cuando lo pida; solo lo pide una vez
+   (`npm run publicar -- --otra-skill` lo cambia).
    Al terminar se abre tu página.
 5. Pega en *Endpoint → HTTPS → Default Region* la dirección que muestra, con el certificado
    *My development endpoint is a sub-domain of a domain that has a wildcard certificate…*
