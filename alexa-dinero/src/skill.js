@@ -97,8 +97,9 @@ export function crearSkill({ skillId, libro, cuentas }) {
     const fijo = esGasto && slot(h, 'concepto') && cuentas.buscarPago(slot(h, 'concepto'));
     const centavos = monto(h) ?? (fijo && !h.requestEnvelope.request.intent.slots.monto?.value ? fijo.centavos : null);
     if (!centavos) return pedirDato(h, 'monto', esGasto ? '¿Cuánto gastaste?' : '¿Cuánto recibiste?');
-    let concepto = slot(h, 'concepto');
-    if (!concepto) return pedirDato(h, 'concepto', esGasto ? '¿En qué lo gastaste?' : '¿De qué fue?');
+    const dato = esGasto ? 'concepto' : 'origen'; // Amazon exige un nombre por tipo de slot
+    let concepto = slot(h, dato);
+    if (!concepto) return pedirDato(h, dato, esGasto ? '¿En qué lo gastaste?' : '¿De qué fue?');
 
     // Alexa a veces mete el día dentro del concepto: "gasolina ayer".
     const pegado = / (hoy|ayer|antier|anteayer)$/i.exec(concepto);
@@ -382,8 +383,8 @@ export function crearSkill({ skillId, libro, cuentas }) {
   }
 
   function fijarPago(h) {
-    const dicho = slot(h, 'concepto');
-    if (!dicho) return pedirDato(h, 'concepto', '¿Qué pagas cada mes?');
+    const dicho = slot(h, 'pago');
+    if (!dicho) return pedirDato(h, 'pago', '¿Qué pagas cada mes?');
     const centavos = monto(h);
     if (!centavos) return pedirDato(h, 'monto', `¿Cuánto pagas de ${hablable(sinArticulo(dicho))}?`);
     const dia = Number(slot(h, 'numero'));
@@ -401,8 +402,8 @@ export function crearSkill({ skillId, libro, cuentas }) {
   }
 
   function quitarPago(h) {
-    const dicho = slot(h, 'concepto');
-    if (!dicho) return pedirDato(h, 'concepto', '¿Qué pago fijo quito?');
+    const dicho = slot(h, 'pago');
+    if (!dicho) return pedirDato(h, 'pago', '¿Qué pago fijo quito?');
     const p = cuentas.buscarPago(dicho);
     if (!p) return contestar(h, `No tengo un pago fijo de ${hablable(sinArticulo(dicho))}.`);
     libro.borrarPago(p.nombre);

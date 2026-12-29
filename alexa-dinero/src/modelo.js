@@ -42,19 +42,19 @@ const intents = [
   },
   {
     name: 'IngresoIntent',
-    slots: slots({ monto: NUM, centavos: NUM, concepto: 'CONCEPTO_INGRESO', dia: 'DIA' }),
+    slots: slots({ monto: NUM, centavos: NUM, origen: 'CONCEPTO_INGRESO', dia: 'DIA' }),
     samples: [
       'anota un ingreso', 'agrega un ingreso', 'nuevo ingreso', 'un ingreso', 'me pagaron', 'me depositaron',
       ...cruzar(['me pagaron', 'me depositaron', 'gané', 'recibí', 'cobré', 'me cayeron', 'me entraron', 'me dieron',
         'anota un ingreso de', 'agrega un ingreso de', 'que me pagaron'], MONTO),
       ...cruzar(['me pagaron', 'me depositaron', 'gané', 'recibí', 'cobré', 'me cayeron', 'me entraron', 'me dieron',
-        'anota un ingreso de'], cruzar(MONTO, ['de {concepto}', 'por {concepto}'])),
-      ...cruzar(['{dia} me pagaron', '{dia} gané', '{dia} recibí'], cruzar(MONTO, ['de {concepto}'])),
-      ...cruzar(['me pagaron', 'gané', 'recibí'], cruzar(CON_CENTAVOS, ['de {concepto}'])),
+        'anota un ingreso de'], cruzar(MONTO, ['de {origen}', 'por {origen}'])),
+      ...cruzar(['{dia} me pagaron', '{dia} gané', '{dia} recibí'], cruzar(MONTO, ['de {origen}'])),
+      ...cruzar(['me pagaron', 'gané', 'recibí'], cruzar(CON_CENTAVOS, ['de {origen}'])),
     ],
     pide: {
       monto: ['¿Cuánto recibiste?', PREGUNTA_MONTO],
-      concepto: ['¿De qué fue?', ['{concepto}', 'de {concepto}', 'por {concepto}', 'fue de {concepto}', 'fue por {concepto}']],
+      origen: ['¿De qué fue?', ['{origen}', 'de {origen}', 'por {origen}', 'fue de {origen}', 'fue por {origen}']],
     },
   },
   {
@@ -241,15 +241,15 @@ const intents = [
   },
   {
     name: 'PagoFijoIntent',
-    slots: slots({ concepto: 'PAGO', monto: NUM, numero: NUM }),
+    slots: slots({ pago: 'PAGO', monto: NUM, numero: NUM }),
     samples: [
-      'agrega un pago fijo', 'nuevo pago fijo', 'un pago fijo', 'agrega un pago fijo de {concepto}', 'recuérdame pagar {concepto}',
-      'recuérdame pagar {concepto} el día {numero}', 'recuérdame pagar {concepto} cada día {numero}',
-      ...cruzar(['cada mes pago', 'pago al mes', 'recuérdame pagar'], cruzar(MONTO, ['de {concepto}', 'de {concepto} el día {numero}'])),
-      ...cruzar(['pago {concepto} el día {numero} y son', 'la {concepto} se paga el día {numero} y son'], MONTO),
+      'agrega un pago fijo', 'nuevo pago fijo', 'un pago fijo', 'agrega un pago fijo de {pago}', 'recuérdame pagar {pago}',
+      'recuérdame pagar {pago} el día {numero}', 'recuérdame pagar {pago} cada día {numero}',
+      ...cruzar(['cada mes pago', 'pago al mes', 'recuérdame pagar'], cruzar(MONTO, ['de {pago}', 'de {pago} el día {numero}'])),
+      ...cruzar(['pago {pago} el día {numero} y son', 'la {pago} se paga el día {numero} y son'], MONTO),
     ],
     pide: {
-      concepto: ['¿Qué pagas cada mes?', ['{concepto}', 'de {concepto}', 'es {concepto}', 'pago {concepto}']],
+      pago: ['¿Qué pagas cada mes?', ['{pago}', 'de {pago}', 'es {pago}', 'pago {pago}']],
       monto: ['¿Cuánto pagas?', PREGUNTA_SIMPLE],
       numero: ['¿Qué día del mes?', ['{numero}', 'el {numero}', 'el día {numero}', 'día {numero}', 'los días {numero}']],
     },
@@ -261,9 +261,9 @@ const intents = [
   },
   {
     name: 'QuitarPagoIntent',
-    slots: slots({ concepto: 'PAGO' }),
-    samples: ['quita un pago fijo', 'borra un pago fijo', 'quita el pago fijo de {concepto}', 'borra el pago fijo de {concepto}', 'quita el pago de {concepto}', 'borra el pago de {concepto}'],
-    pide: { concepto: ['¿Qué pago fijo quito?', ['{concepto}', 'el de {concepto}', 'de {concepto}']] },
+    slots: slots({ pago: 'PAGO' }),
+    samples: ['quita un pago fijo', 'borra un pago fijo', 'quita el pago fijo de {pago}', 'borra el pago fijo de {pago}', 'quita el pago de {pago}', 'borra el pago de {pago}'],
+    pide: { pago: ['¿Qué pago fijo quito?', ['{pago}', 'el de {pago}', 'de {pago}']] },
   },
   {
     name: 'DiIntent',

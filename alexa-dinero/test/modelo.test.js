@@ -32,6 +32,17 @@ test('frases válidas, sin repetir y con slots declarados', () => {
   }
 });
 
+// Reglas que Amazon revisa al construir.
+test('un nombre de slot usa el mismo tipo en todos los intents', () => {
+  const tipoDe = new Map();
+  for (const { name, slots = [] } of languageModel.intents) {
+    for (const s of slots) {
+      assert.equal(s.type, tipoDe.get(s.name) ?? s.type, `${s.name} en ${name}`);
+      tipoDe.set(s.name, s.type);
+    }
+  }
+});
+
 test('cada dato que se pregunta tiene pregunta y respuestas de ejemplo', () => {
   const ids = new Set(prompts.map((p) => p.id));
   for (const i of dialog.intents) {

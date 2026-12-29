@@ -170,14 +170,14 @@
               "type": "AMAZON.NUMBER"
             },
             {
-              "name": "concepto",
+              "name": "origen",
               "type": "CONCEPTO_INGRESO",
               "samples": [
-                "{concepto}",
-                "de {concepto}",
-                "por {concepto}",
-                "fue de {concepto}",
-                "fue por {concepto}"
+                "{origen}",
+                "de {origen}",
+                "por {origen}",
+                "fue de {origen}",
+                "fue por {origen}"
               ]
             },
             {
@@ -214,54 +214,54 @@
             "agrega un ingreso de {monto} pesos",
             "que me pagaron {monto}",
             "que me pagaron {monto} pesos",
-            "me pagaron {monto} de {concepto}",
-            "me pagaron {monto} por {concepto}",
-            "me pagaron {monto} pesos de {concepto}",
-            "me pagaron {monto} pesos por {concepto}",
-            "me depositaron {monto} de {concepto}",
-            "me depositaron {monto} por {concepto}",
-            "me depositaron {monto} pesos de {concepto}",
-            "me depositaron {monto} pesos por {concepto}",
-            "gané {monto} de {concepto}",
-            "gané {monto} por {concepto}",
-            "gané {monto} pesos de {concepto}",
-            "gané {monto} pesos por {concepto}",
-            "recibí {monto} de {concepto}",
-            "recibí {monto} por {concepto}",
-            "recibí {monto} pesos de {concepto}",
-            "recibí {monto} pesos por {concepto}",
-            "cobré {monto} de {concepto}",
-            "cobré {monto} por {concepto}",
-            "cobré {monto} pesos de {concepto}",
-            "cobré {monto} pesos por {concepto}",
-            "me cayeron {monto} de {concepto}",
-            "me cayeron {monto} por {concepto}",
-            "me cayeron {monto} pesos de {concepto}",
-            "me cayeron {monto} pesos por {concepto}",
-            "me entraron {monto} de {concepto}",
-            "me entraron {monto} por {concepto}",
-            "me entraron {monto} pesos de {concepto}",
-            "me entraron {monto} pesos por {concepto}",
-            "me dieron {monto} de {concepto}",
-            "me dieron {monto} por {concepto}",
-            "me dieron {monto} pesos de {concepto}",
-            "me dieron {monto} pesos por {concepto}",
-            "anota un ingreso de {monto} de {concepto}",
-            "anota un ingreso de {monto} por {concepto}",
-            "anota un ingreso de {monto} pesos de {concepto}",
-            "anota un ingreso de {monto} pesos por {concepto}",
-            "{dia} me pagaron {monto} de {concepto}",
-            "{dia} me pagaron {monto} pesos de {concepto}",
-            "{dia} gané {monto} de {concepto}",
-            "{dia} gané {monto} pesos de {concepto}",
-            "{dia} recibí {monto} de {concepto}",
-            "{dia} recibí {monto} pesos de {concepto}",
-            "me pagaron {monto} con {centavos} de {concepto}",
-            "me pagaron {monto} pesos con {centavos} centavos de {concepto}",
-            "gané {monto} con {centavos} de {concepto}",
-            "gané {monto} pesos con {centavos} centavos de {concepto}",
-            "recibí {monto} con {centavos} de {concepto}",
-            "recibí {monto} pesos con {centavos} centavos de {concepto}"
+            "me pagaron {monto} de {origen}",
+            "me pagaron {monto} por {origen}",
+            "me pagaron {monto} pesos de {origen}",
+            "me pagaron {monto} pesos por {origen}",
+            "me depositaron {monto} de {origen}",
+            "me depositaron {monto} por {origen}",
+            "me depositaron {monto} pesos de {origen}",
+            "me depositaron {monto} pesos por {origen}",
+            "gané {monto} de {origen}",
+            "gané {monto} por {origen}",
+            "gané {monto} pesos de {origen}",
+            "gané {monto} pesos por {origen}",
+            "recibí {monto} de {origen}",
+            "recibí {monto} por {origen}",
+            "recibí {monto} pesos de {origen}",
+            "recibí {monto} pesos por {origen}",
+            "cobré {monto} de {origen}",
+            "cobré {monto} por {origen}",
+            "cobré {monto} pesos de {origen}",
+            "cobré {monto} pesos por {origen}",
+            "me cayeron {monto} de {origen}",
+            "me cayeron {monto} por {origen}",
+            "me cayeron {monto} pesos de {origen}",
+            "me cayeron {monto} pesos por {origen}",
+            "me entraron {monto} de {origen}",
+            "me entraron {monto} por {origen}",
+            "me entraron {monto} pesos de {origen}",
+            "me entraron {monto} pesos por {origen}",
+            "me dieron {monto} de {origen}",
+            "me dieron {monto} por {origen}",
+            "me dieron {monto} pesos de {origen}",
+            "me dieron {monto} pesos por {origen}",
+            "anota un ingreso de {monto} de {origen}",
+            "anota un ingreso de {monto} por {origen}",
+            "anota un ingreso de {monto} pesos de {origen}",
+            "anota un ingreso de {monto} pesos por {origen}",
+            "{dia} me pagaron {monto} de {origen}",
+            "{dia} me pagaron {monto} pesos de {origen}",
+            "{dia} gané {monto} de {origen}",
+            "{dia} gané {monto} pesos de {origen}",
+            "{dia} recibí {monto} de {origen}",
+            "{dia} recibí {monto} pesos de {origen}",
+            "me pagaron {monto} con {centavos} de {origen}",
+            "me pagaron {monto} pesos con {centavos} centavos de {origen}",
+            "gané {monto} con {centavos} de {origen}",
+            "gané {monto} pesos con {centavos} centavos de {origen}",
+            "recibí {monto} con {centavos} de {origen}",
+            "recibí {monto} pesos con {centavos} centavos de {origen}"
           ]
         },
         {
@@ -1003,13 +1003,13 @@
           "name": "PagoFijoIntent",
           "slots": [
             {
-              "name": "concepto",
+              "name": "pago",
               "type": "PAGO",
               "samples": [
-                "{concepto}",
-                "de {concepto}",
-                "es {concepto}",
-                "pago {concepto}"
+                "{pago}",
+                "de {pago}",
+                "es {pago}",
+                "pago {pago}"
               ]
             },
             {
@@ -1038,26 +1038,26 @@
             "agrega un pago fijo",
             "nuevo pago fijo",
             "un pago fijo",
-            "agrega un pago fijo de {concepto}",
-            "recuérdame pagar {concepto}",
-            "recuérdame pagar {concepto} el día {numero}",
-            "recuérdame pagar {concepto} cada día {numero}",
-            "cada mes pago {monto} de {concepto}",
-            "cada mes pago {monto} de {concepto} el día {numero}",
-            "cada mes pago {monto} pesos de {concepto}",
-            "cada mes pago {monto} pesos de {concepto} el día {numero}",
-            "pago al mes {monto} de {concepto}",
-            "pago al mes {monto} de {concepto} el día {numero}",
-            "pago al mes {monto} pesos de {concepto}",
-            "pago al mes {monto} pesos de {concepto} el día {numero}",
-            "recuérdame pagar {monto} de {concepto}",
-            "recuérdame pagar {monto} de {concepto} el día {numero}",
-            "recuérdame pagar {monto} pesos de {concepto}",
-            "recuérdame pagar {monto} pesos de {concepto} el día {numero}",
-            "pago {concepto} el día {numero} y son {monto}",
-            "pago {concepto} el día {numero} y son {monto} pesos",
-            "la {concepto} se paga el día {numero} y son {monto}",
-            "la {concepto} se paga el día {numero} y son {monto} pesos"
+            "agrega un pago fijo de {pago}",
+            "recuérdame pagar {pago}",
+            "recuérdame pagar {pago} el día {numero}",
+            "recuérdame pagar {pago} cada día {numero}",
+            "cada mes pago {monto} de {pago}",
+            "cada mes pago {monto} de {pago} el día {numero}",
+            "cada mes pago {monto} pesos de {pago}",
+            "cada mes pago {monto} pesos de {pago} el día {numero}",
+            "pago al mes {monto} de {pago}",
+            "pago al mes {monto} de {pago} el día {numero}",
+            "pago al mes {monto} pesos de {pago}",
+            "pago al mes {monto} pesos de {pago} el día {numero}",
+            "recuérdame pagar {monto} de {pago}",
+            "recuérdame pagar {monto} de {pago} el día {numero}",
+            "recuérdame pagar {monto} pesos de {pago}",
+            "recuérdame pagar {monto} pesos de {pago} el día {numero}",
+            "pago {pago} el día {numero} y son {monto}",
+            "pago {pago} el día {numero} y son {monto} pesos",
+            "la {pago} se paga el día {numero} y son {monto}",
+            "la {pago} se paga el día {numero} y son {monto} pesos"
           ]
         },
         {
@@ -1078,22 +1078,22 @@
           "name": "QuitarPagoIntent",
           "slots": [
             {
-              "name": "concepto",
+              "name": "pago",
               "type": "PAGO",
               "samples": [
-                "{concepto}",
-                "el de {concepto}",
-                "de {concepto}"
+                "{pago}",
+                "el de {pago}",
+                "de {pago}"
               ]
             }
           ],
           "samples": [
             "quita un pago fijo",
             "borra un pago fijo",
-            "quita el pago fijo de {concepto}",
-            "borra el pago fijo de {concepto}",
-            "quita el pago de {concepto}",
-            "borra el pago de {concepto}"
+            "quita el pago fijo de {pago}",
+            "borra el pago fijo de {pago}",
+            "quita el pago de {pago}",
+            "borra el pago de {pago}"
           ]
         },
         {
@@ -2998,12 +2998,12 @@
               "prompts": {}
             },
             {
-              "name": "concepto",
+              "name": "origen",
               "type": "CONCEPTO_INGRESO",
               "confirmationRequired": false,
               "elicitationRequired": true,
               "prompts": {
-                "elicitation": "Elicit.IngresoIntent.concepto"
+                "elicitation": "Elicit.IngresoIntent.origen"
               }
             },
             {
@@ -3247,12 +3247,12 @@
           "prompts": {},
           "slots": [
             {
-              "name": "concepto",
+              "name": "pago",
               "type": "PAGO",
               "confirmationRequired": false,
               "elicitationRequired": true,
               "prompts": {
-                "elicitation": "Elicit.PagoFijoIntent.concepto"
+                "elicitation": "Elicit.PagoFijoIntent.pago"
               }
             },
             {
@@ -3281,12 +3281,12 @@
           "prompts": {},
           "slots": [
             {
-              "name": "concepto",
+              "name": "pago",
               "type": "PAGO",
               "confirmationRequired": false,
               "elicitationRequired": true,
               "prompts": {
-                "elicitation": "Elicit.QuitarPagoIntent.concepto"
+                "elicitation": "Elicit.QuitarPagoIntent.pago"
               }
             }
           ]
@@ -3422,7 +3422,7 @@
         ]
       },
       {
-        "id": "Elicit.IngresoIntent.concepto",
+        "id": "Elicit.IngresoIntent.origen",
         "variations": [
           {
             "type": "PlainText",
@@ -3566,7 +3566,7 @@
         ]
       },
       {
-        "id": "Elicit.PagoFijoIntent.concepto",
+        "id": "Elicit.PagoFijoIntent.pago",
         "variations": [
           {
             "type": "PlainText",
@@ -3593,7 +3593,7 @@
         ]
       },
       {
-        "id": "Elicit.QuitarPagoIntent.concepto",
+        "id": "Elicit.QuitarPagoIntent.pago",
         "variations": [
           {
             "type": "PlainText",

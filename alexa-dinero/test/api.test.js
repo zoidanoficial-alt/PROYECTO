@@ -66,9 +66,9 @@ test('límite: avisa cuánto queda y cuándo te pasas', async () => {
 
 test('pagos fijos: vencen, se pagan por voz y borrar el gasto los regresa', async () => {
   const { di, api, haz, enFecha } = montar('2026-12-29T18:00:00Z');
-  await di('IngresoIntent', { monto: '1', concepto: 'x' });
-  assert.match(await di('PagoFijoIntent', { concepto: 'la renta', monto: '5000', numero: '31' }), /renta, 5000 pesos, es en 2 días/);
-  await di('PagoFijoIntent', { concepto: 'luz', monto: '300', numero: '5' }); // el 5 ya pasó: el próximo mes
+  await di('IngresoIntent', { monto: '1', origen: 'x' });
+  assert.match(await di('PagoFijoIntent', { pago: 'la renta', monto: '5000', numero: '31' }), /renta, 5000 pesos, es en 2 días/);
+  await di('PagoFijoIntent', { pago: 'luz', monto: '300', numero: '5' }); // el 5 ya pasó: el próximo mes
   assert.deepEqual(api.estado().pagos.map((p) => [p.nombre, p.vence]), [['renta', '2026-12-31'], ['luz', '2027-01-05']]);
   assert.deepEqual(api.avisos().map((a) => a.nombre), ['renta']);
   assert.match(await di('Launch'), /Recuerda: renta, 5000 pesos, es en 2 días/);

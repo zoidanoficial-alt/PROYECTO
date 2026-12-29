@@ -60,7 +60,7 @@ test('saldo: empieza con lo que tienes, suma y resta', async () => {
   await di('GastoIntent', { monto: '100', concepto: 'luz' });
   assert.match((await di('FijarSaldoIntent', { monto: '3000' })).voz, /tienes 3000 pesos/);
   await di('GastoIntent', { monto: '500', concepto: 'súper' });
-  assert.match((await di('IngresoIntent', { monto: '1000', concepto: 'una venta' })).voz, /entraron 1000 pesos por una venta\. Ahora tienes 3500 pesos/);
+  assert.match((await di('IngresoIntent', { monto: '1000', origen: 'una venta' })).voz, /entraron 1000 pesos por una venta\. Ahora tienes 3500 pesos/);
   assert.match((await di('SaldoIntent')).voz, /^Tienes 3500 pesos/);
   await di('GastoIntent', { monto: '3600', concepto: 'renta' });
   assert.match((await di('SaldoIntent')).voz, /^Vas abajo por 100 pesos/);
@@ -122,7 +122,7 @@ test('corrige la cantidad del último', async () => {
 test('resumen e ingresos', async () => {
   const { di } = montar();
   assert.match((await di('ResumenIntent')).voz, /No hay nada anotado este mes/);
-  await di('IngresoIntent', { monto: '1000', concepto: 'sueldo' });
+  await di('IngresoIntent', { monto: '1000', origen: 'sueldo' });
   await di('GastoIntent', { monto: '300', concepto: 'cine' });
   await di('GastoIntent', { monto: '900', concepto: 'ropa' });
   assert.match(
@@ -185,7 +185,7 @@ test('los cuatro pasos avanzan con los números reales', async () => {
   const { di } = montar();
   const paso = async () => (await di('PasoIntent')).voz;
   assert.match(await paso(), /paso uno.*anota lo que te entra/);
-  await di('IngresoIntent', { monto: '10000', concepto: 'quincena' });
+  await di('IngresoIntent', { monto: '10000', origen: 'quincena' });
   assert.match((await di('GastoIntent', { monto: '9000', concepto: 'renta' })).voz, /Ojo: ya es el 90 por ciento/);
   assert.match(await paso(), /se te fue el 90 por ciento .* Hay que bajar 1000 pesos\. .*Casa, con 9000/);
   await di('CorregirIntent', { monto: '5000' });
@@ -222,7 +222,7 @@ test('cálculos iguales a los ejemplos del libro', () => {
 test('antes de comprar dice si alcanza y cuántos días cuesta, sin anotarlo', async () => {
   const { di } = montar();
   assert.match((await di('CompraIntent', { monto: '100' })).voz, /necesito saber cuánto tienes/);
-  await di('IngresoIntent', { monto: '9000', concepto: 'sueldo' });
+  await di('IngresoIntent', { monto: '9000', origen: 'sueldo' });
   await di('FijarSaldoIntent', { monto: '4000' });
   assert.match((await di('CompraIntent', { monto: '3000' })).voz, /Te alcanza, y te quedarían 1000 pesos\. Te cuesta unos 10 días/);
   assert.match((await di('CompraIntent', { monto: '5000' })).voz, /No te alcanza: te faltan 1000/);
