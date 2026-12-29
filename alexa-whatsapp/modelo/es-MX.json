@@ -3,18 +3,61 @@
     "languageModel": {
       "invocationName": "mi mensajero",
       "intents": [
-        { "name": "AMAZON.CancelIntent", "samples": [] },
-        { "name": "AMAZON.HelpIntent", "samples": [] },
-        { "name": "AMAZON.StopIntent", "samples": ["salir"] },
-        { "name": "AMAZON.NavigateHomeIntent", "samples": [] },
-        { "name": "AMAZON.FallbackIntent", "samples": [] },
-        { "name": "AMAZON.RepeatIntent", "samples": [] },
-        { "name": "AMAZON.YesIntent", "samples": ["envíalo", "mándalo", "sigue"] },
-        { "name": "AMAZON.NoIntent", "samples": ["no lo envíes", "no lo mandes"] },
+        {
+          "name": "AMAZON.CancelIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.HelpIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.StopIntent",
+          "samples": [
+            "salir"
+          ]
+        },
+        {
+          "name": "AMAZON.NavigateHomeIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.FallbackIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.RepeatIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.YesIntent",
+          "samples": [
+            "envíalo",
+            "mándalo",
+            "sigue"
+          ]
+        },
+        {
+          "name": "AMAZON.NoIntent",
+          "samples": [
+            "no lo envíes",
+            "no lo mandes"
+          ]
+        },
         {
           "name": "PinIntent",
-          "slots": [{ "name": "pin", "type": "AMAZON.FOUR_DIGIT_NUMBER" }],
-          "samples": ["{pin}", "mi pin es {pin}", "el pin es {pin}", "pin {pin}"]
+          "slots": [
+            {
+              "name": "pin",
+              "type": "AMAZON.FOUR_DIGIT_NUMBER"
+            }
+          ],
+          "samples": [
+            "{pin}",
+            "mi pin es {pin}",
+            "el pin es {pin}",
+            "pin {pin}"
+          ]
         },
         {
           "name": "LeerMensajesIntent",
@@ -32,7 +75,12 @@
         },
         {
           "name": "LeerDeContactoIntent",
-          "slots": [{ "name": "contacto", "type": "CONTACTO" }],
+          "slots": [
+            {
+              "name": "contacto",
+              "type": "CONTACTO"
+            }
+          ],
           "samples": [
             "lee los mensajes de {contacto}",
             "léeme los mensajes de {contacto}",
@@ -42,9 +90,78 @@
           ]
         },
         {
-          "name": "ResponderIntent",
+          "name": "DecirleIntent",
+          "slots": [
+            {
+              "name": "contacto",
+              "type": "CONTACTO"
+            },
+            {
+              "name": "recado",
+              "type": "RECADO"
+            }
+          ],
+          "samples": [
+            "dile a {contacto} que {recado}",
+            "avísale a {contacto} que {recado}",
+            "cuéntale a {contacto} que {recado}",
+            "escríbele a {contacto} que {recado}",
+            "mándale decir a {contacto} que {recado}",
+            "le diga a {contacto} que {recado}",
+            "le avise a {contacto} que {recado}",
+            "quiero decirle a {contacto} que {recado}",
+            "puedes decirle a {contacto} que {recado}",
+            "envíale un mensaje a {contacto} que {recado}",
+            "mándale un mensaje a {contacto} que {recado}",
+            "envía un mensaje a {contacto} que {recado}",
+            "manda un mensaje a {contacto} que {recado}",
+            "envía un mensaje a {contacto} que diga {recado}",
+            "manda un mensaje a {contacto} que diga {recado}",
+            "mándale un mensaje a {contacto} que diga {recado}",
+            "envíale un mensaje a {contacto} que diga {recado}",
+            "envía un mensaje a {contacto} diciendo {recado}",
+            "manda un mensaje a {contacto} diciendo {recado}"
+          ]
+        },
+        {
+          "name": "CambiarMensajeIntent",
           "slots": [],
-          "samples": ["responde", "responder", "contesta", "contestar", "respóndele", "contéstale"]
+          "samples": [
+            "cámbialo",
+            "cambia el mensaje",
+            "corrígelo",
+            "corrige el mensaje",
+            "otra vez el mensaje",
+            "no es ese mensaje",
+            "quiero cambiarlo",
+            "dictarlo otra vez",
+            "díctalo otra vez",
+            "está mal",
+            "no cámbialo"
+          ]
+        },
+        {
+          "name": "ResponderIntent",
+          "slots": [
+            {
+              "name": "mensaje",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "responde",
+            "responder",
+            "contesta",
+            "contestar",
+            "respóndele",
+            "contéstale",
+            "responde que {mensaje}",
+            "respóndele que {mensaje}",
+            "contesta que {mensaje}",
+            "contéstale que {mensaje}",
+            "dile que {mensaje}",
+            "no dile que {mensaje}"
+          ]
         },
         {
           "name": "EnviarMensajeIntent",
@@ -52,12 +169,21 @@
             {
               "name": "contacto",
               "type": "CONTACTO",
-              "samples": ["{contacto}", "a {contacto}", "para {contacto}"]
+              "samples": [
+                "{contacto}",
+                "a {contacto}",
+                "para {contacto}"
+              ]
             },
             {
               "name": "mensaje",
               "type": "AMAZON.SearchQuery",
-              "samples": ["{mensaje}", "dile que {mensaje}", "dile {mensaje}", "que {mensaje}"]
+              "samples": [
+                "{mensaje}",
+                "dile que {mensaje}",
+                "dile {mensaje}",
+                "que {mensaje}"
+              ]
             }
           ],
           "samples": [
@@ -69,7 +195,28 @@
             "enviar un mensaje a {contacto}",
             "manda un mensaje a {contacto}",
             "mándale un mensaje a {contacto}",
-            "escríbele a {contacto}"
+            "escríbele a {contacto}",
+            "mándale un mensaje",
+            "escribe un mensaje",
+            "escribir un mensaje",
+            "quiero mandar un mensaje",
+            "quiero enviar un mensaje",
+            "mensaje para {contacto}",
+            "un mensaje para {contacto}",
+            "envíale un mensaje a {contacto}",
+            "escribe un mensaje a {contacto}",
+            "escribe a {contacto}",
+            "quiero mandarle un mensaje a {contacto}",
+            "quiero enviarle un mensaje a {contacto}",
+            "quiero escribirle a {contacto}",
+            "manda un whatsapp a {contacto}",
+            "mándale un whatsapp a {contacto}",
+            "envíale un whatsapp a {contacto}",
+            "le mande un mensaje a {contacto}",
+            "le envíe un mensaje a {contacto}",
+            "mande un mensaje a {contacto}",
+            "envíe un mensaje a {contacto}",
+            "le escriba a {contacto}"
           ]
         }
       ],
@@ -77,9 +224,265 @@
         {
           "name": "CONTACTO",
           "values": [
-            { "name": { "value": "Ana", "synonyms": ["Anita"] } },
-            { "name": { "value": "Mamá", "synonyms": ["mi mamá"] } },
-            { "name": { "value": "Papá", "synonyms": ["mi papá"] } }
+            {
+              "name": {
+                "value": "Ana",
+                "synonyms": [
+                  "Anita"
+                ]
+              }
+            },
+            {
+              "name": {
+                "value": "Mamá",
+                "synonyms": [
+                  "mi mamá"
+                ]
+              }
+            },
+            {
+              "name": {
+                "value": "Papá",
+                "synonyms": [
+                  "mi papá"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "RECADO",
+          "values": [
+            {
+              "name": {
+                "value": "ya voy"
+              }
+            },
+            {
+              "name": {
+                "value": "ya voy en camino"
+              }
+            },
+            {
+              "name": {
+                "value": "ya llegué"
+              }
+            },
+            {
+              "name": {
+                "value": "ya llegué a la casa"
+              }
+            },
+            {
+              "name": {
+                "value": "llego en diez minutos"
+              }
+            },
+            {
+              "name": {
+                "value": "llego en media hora más o menos"
+              }
+            },
+            {
+              "name": {
+                "value": "voy a llegar tarde"
+              }
+            },
+            {
+              "name": {
+                "value": "espérame tantito"
+              }
+            },
+            {
+              "name": {
+                "value": "no voy a poder ir"
+              }
+            },
+            {
+              "name": {
+                "value": "nos vemos mañana"
+              }
+            },
+            {
+              "name": {
+                "value": "nos vemos a las ocho en la casa"
+              }
+            },
+            {
+              "name": {
+                "value": "al rato te marco"
+              }
+            },
+            {
+              "name": {
+                "value": "al rato le marco"
+              }
+            },
+            {
+              "name": {
+                "value": "me llame cuando pueda"
+              }
+            },
+            {
+              "name": {
+                "value": "me marque por favor cuando salga del trabajo"
+              }
+            },
+            {
+              "name": {
+                "value": "gracias"
+              }
+            },
+            {
+              "name": {
+                "value": "muchas gracias por todo"
+              }
+            },
+            {
+              "name": {
+                "value": "sí"
+              }
+            },
+            {
+              "name": {
+                "value": "no"
+              }
+            },
+            {
+              "name": {
+                "value": "está bien"
+              }
+            },
+            {
+              "name": {
+                "value": "de acuerdo"
+              }
+            },
+            {
+              "name": {
+                "value": "todo bien"
+              }
+            },
+            {
+              "name": {
+                "value": "lo quiero mucho"
+              }
+            },
+            {
+              "name": {
+                "value": "te quiero mucho"
+              }
+            },
+            {
+              "name": {
+                "value": "la extraño"
+              }
+            },
+            {
+              "name": {
+                "value": "feliz cumpleaños"
+              }
+            },
+            {
+              "name": {
+                "value": "buenos días"
+              }
+            },
+            {
+              "name": {
+                "value": "buenas noches que descanses"
+              }
+            },
+            {
+              "name": {
+                "value": "compre leche y pan de regreso"
+              }
+            },
+            {
+              "name": {
+                "value": "traiga tortillas y refresco por favor"
+              }
+            },
+            {
+              "name": {
+                "value": "pase por los niños a la escuela"
+              }
+            },
+            {
+              "name": {
+                "value": "mañana no hay clases"
+              }
+            },
+            {
+              "name": {
+                "value": "ya está lista la comida"
+              }
+            },
+            {
+              "name": {
+                "value": "la junta se cambió para el jueves a las cinco"
+              }
+            },
+            {
+              "name": {
+                "value": "ya le deposité el dinero"
+              }
+            },
+            {
+              "name": {
+                "value": "me mande la dirección por favor"
+              }
+            },
+            {
+              "name": {
+                "value": "ya salió su pedido y llega el viernes"
+              }
+            },
+            {
+              "name": {
+                "value": "estoy ocupado y le contesto en la noche"
+              }
+            },
+            {
+              "name": {
+                "value": "hoy no puedo pero mañana sí"
+              }
+            },
+            {
+              "name": {
+                "value": "qué va a querer de cenar"
+              }
+            },
+            {
+              "name": {
+                "value": "a qué hora llega"
+              }
+            },
+            {
+              "name": {
+                "value": "dónde está"
+              }
+            },
+            {
+              "name": {
+                "value": "cómo sigue"
+              }
+            },
+            {
+              "name": {
+                "value": "ya comí"
+              }
+            },
+            {
+              "name": {
+                "value": "se me olvidaron las llaves y no puedo entrar"
+              }
+            },
+            {
+              "name": {
+                "value": "el coche no prende y necesito que venga por mí"
+              }
+            }
           ]
         }
       ]
@@ -97,14 +500,18 @@
               "type": "CONTACTO",
               "confirmationRequired": false,
               "elicitationRequired": true,
-              "prompts": { "elicitation": "Elicit.Slot.Contacto" }
+              "prompts": {
+                "elicitation": "Elicit.Slot.Contacto"
+              }
             },
             {
               "name": "mensaje",
               "type": "AMAZON.SearchQuery",
               "confirmationRequired": false,
               "elicitationRequired": true,
-              "prompts": { "elicitation": "Elicit.Slot.Mensaje" }
+              "prompts": {
+                "elicitation": "Elicit.Slot.Mensaje"
+              }
             }
           ]
         }
@@ -113,11 +520,21 @@
     "prompts": [
       {
         "id": "Elicit.Slot.Contacto",
-        "variations": [{ "type": "PlainText", "value": "¿A quién se lo envío?" }]
+        "variations": [
+          {
+            "type": "PlainText",
+            "value": "¿A quién se lo envío?"
+          }
+        ]
       },
       {
         "id": "Elicit.Slot.Mensaje",
-        "variations": [{ "type": "PlainText", "value": "¿Qué le digo?" }]
+        "variations": [
+          {
+            "type": "PlainText",
+            "value": "¿Qué le digo?"
+          }
+        ]
       }
     ]
   }

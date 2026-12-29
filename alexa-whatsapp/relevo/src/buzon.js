@@ -7,9 +7,10 @@ import { Chats } from './chats.js';
 // El teléfono descarta una respuesta que le llegue más tarde que esto, para que
 // un mensaje dado por perdido no salga por sorpresa al volver la señal.
 const VIGENCIA_MS = 15_000;
+const BUSCAR_MS = 2_500; // Alexa corta a los 8 s
 
 const TEXTOS = {
-  desconocido: (quien) => `No veo un chat reciente con ${quien}. Solo puedo responder a quien te haya escrito.`,
+  desconocido: (quien) => `No encontré a ${quien}.`,
   sinPermiso: 'Ya no puedo responder a ese chat desde la notificación.',
   desconectado: 'Ojo: tu teléfono no está conectado.',
 };
@@ -33,13 +34,19 @@ export class Buzon extends DurableObject {
     this.skill = crearSkill({
       skillId: env.ALEXA_SKILL_ID,
       pin: env.PIN,
-      contactos: this.chats,
+      contactos: {
+        buscar: (dicho) => this.chats.buscar(dicho),
+        porTelefono: (chat) => this.chats.porTelefono(chat),
+        buscarAgenda: (dicho) => this.#buscarAgenda(dicho),
+      },
       bandeja: this.bandeja,
       whatsapp: {
         get conectado() {
           return buzon.#telefono() !== null;
         },
-        enviar: (chat, mensaje) => this.#responder(chat, mensaje),
+        enviar: ({ telefono: chat }, mensaje) => this.#pedir({ tipo: 'responder', chat, texto: mensaje }),
+        preparar: ({ telefono: contacto }, mensaje) =>
+          this.#pedir({ tipo: 'preparar', contacto, texto: mensaje }),
       },
       candado: this.candado,
       textos: TEXTOS,
@@ -82,7 +89,22 @@ export class Buzon extends DurableObject {
     return new Response(null, { status: 101, webSocket: cliente });
   }
 
-  async #responder({ telefono: chat }, mensaje) {
+  /** Busca en la agenda del teléfono, que nunca sale de él: solo vuelven los parecidos. */
+  async #buscarAgenda(dicho) {
+    if (!this.#telefono()?.deserializeAttachment()?.agenda) return [];
+    try {
+      const r = await this.#pedir({ tipo: 'buscar', dicho: texto(dicho, 100) }, BUSCAR_MS);
+      return (Array.isArray(r.contactos) ? r.contactos : [])
+        .slice(0, 5)
+        .map((c) => ({ telefono: texto(c?.contacto, 64), nombre: texto(c?.nombre, 100), nuevo: true }))
+        .filter((c) => c.telefono && c.nombre);
+    } catch (e) {
+      console.error('Agenda:', e.message);
+      return [];
+    }
+  }
+
+  async #pedir(orden, plazo = VIGENCIA_MS) {
     const ws = this.#telefono();
     if (!ws) throw new Error('teléfono desconectado');
     const id = crypto.randomUUID();
@@ -90,15 +112,13 @@ export class Buzon extends DurableObject {
       const reloj = setTimeout(() => {
         this.esperas.delete(id);
         reject(new Error('el teléfono no contestó'));
-      }, VIGENCIA_MS);
+      }, plazo);
       this.esperas.set(id, (r) => {
         clearTimeout(reloj);
         this.esperas.delete(id);
-        r.ok ? resolve() : reject(new Error(`el teléfono no pudo: ${texto(r.error, 100)}`));
+        r.ok ? resolve(r) : reject(new Error(`el teléfono no pudo: ${texto(r.error, 100)}`));
       });
-      ws.send(
-        JSON.stringify({ tipo: 'responder', id, chat, texto: mensaje, vence: Date.now() + VIGENCIA_MS }),
-      );
+      ws.send(JSON.stringify({ ...orden, id, vence: Date.now() + plazo }));
     });
   }
 
@@ -114,6 +134,7 @@ export class Buzon extends DurableObject {
       return;
     }
     if (m?.tipo === 'estado' && Array.isArray(m.chats)) {
+      ws.serializeAttachment({ agenda: m.agenda === true });
       this.chats.reemplazar(
         m.chats
           .map((c) => ({ chat: texto(c?.chat, 64), nombre: texto(c?.nombre, 100) }))

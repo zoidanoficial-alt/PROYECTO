@@ -19,15 +19,53 @@ export function claveTelefono(telefono) {
   return digitos;
 }
 
-/** Elementos con `claves` que coinciden: exactos o, si no hay, por palabra. */
+/** Cómo suena: "Dany" y "Dani", o "Yessica" y "Jesica", quedan casi iguales. */
+function sonido(texto) {
+  return normalizar(texto)
+    .replace(/ch/g, 'x')
+    .replace(/h/g, '')
+    .replace(/ll|y/g, 'i')
+    .replace(/qu/g, 'k')
+    .replace(/c(?=[ei])|z/g, 's')
+    .replace(/c/g, 'k')
+    .replace(/v/g, 'b')
+    .replace(/g(?=[ei])/g, 'j')
+    .replace(/(.)\1+/g, '$1');
+}
+
+function distancia(a, b) {
+  let fila = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const nueva = [i];
+    for (let j = 1; j <= b.length; j++) {
+      nueva[j] = Math.min(fila[j] + 1, nueva[j - 1] + 1, fila[j - 1] + (a[i - 1] !== b[j - 1]));
+    }
+    fila = nueva;
+  }
+  return fila[b.length];
+}
+
+function suenaIgual(dicho, clave) {
+  const palabras = sonido(clave).split(' ');
+  return sonido(dicho)
+    .split(' ')
+    .every((d) => palabras.some((p) => distancia(d, p) <= (d.length >= 8 ? 2 : d.length >= 5 ? 1 : 0)));
+}
+
+/**
+ * Elementos con `claves` que coinciden: exactos; si no hay, por palabra; y si
+ * tampoco, los que suenan parecido. El teléfono repite esta regla en Contactos.kt.
+ */
 export function buscarEn(lista, dicho) {
-  const q = normalizar(dicho).replace(/^a /, '');
+  const q = normalizar(dicho).replace(/^(a|para) /, '').replace(/^mi (?=.)/, '');
   if (!q) return [];
   const exactas = lista.filter((c) => c.claves.includes(q));
   if (exactas.length) return exactas;
-  return lista.filter((c) =>
+  const porPalabra = lista.filter((c) =>
     c.claves.some((k) => k && (` ${k} `.includes(` ${q} `) || ` ${q} `.includes(` ${k} `))),
   );
+  if (porPalabra.length) return porPalabra;
+  return lista.filter((c) => c.claves.some((k) => k && suenaIgual(q, k)));
 }
 
 export class Contactos {

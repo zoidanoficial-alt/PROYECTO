@@ -58,7 +58,7 @@ after(() => {
 });
 
 /** Teléfono simulado. */
-async function telefono({ alResponder = () => ({ ok: true }) } = {}) {
+async function telefono({ alResponder = () => ({ ok: true }), agenda = null } = {}) {
   const ws = new WebSocket(`${base.replace('http', 'ws')}/telefono`, {
     headers: { authorization: `Bearer ${CLAVE}` },
   });
@@ -67,7 +67,10 @@ async function telefono({ alResponder = () => ({ ok: true }) } = {}) {
   ws.on('message', (d) => {
     const m = JSON.parse(d);
     if (m.tipo === 'recibido') acuses.get(m.id)?.();
-    if (m.tipo === 'responder') {
+    if (m.tipo === 'buscar') {
+      ws.send(JSON.stringify({ tipo: 'resultado', id: m.id, ok: true, contactos: agenda(m.dicho) }));
+    }
+    if (m.tipo === 'responder' || m.tipo === 'preparar') {
       recibidos.push(m);
       const r = alResponder(m);
       if (r) ws.send(JSON.stringify({ tipo: 'resultado', id: m.id, ...r }));
@@ -143,7 +146,20 @@ test('lee y responde de punta a punta', async () => {
   assert.equal(tel.recibidos[0].chat, 'chatAna');
   assert.equal(tel.recibidos[0].texto, 'Llego en diez');
   assert.ok(tel.recibidos[0].vence > Date.now());
-  assert.match((await di('EnviarMensajeIntent', { contacto: 'Pedro' })).voz, /Solo puedo responder/);
+  assert.match((await di('EnviarMensajeIntent', { contacto: 'Pedro' })).voz, /No encontré a Pedro/);
+  await tel.cerrar();
+});
+
+test('escribe desde cero a un contacto de la agenda', async () => {
+  const tel = await telefono({ agenda: (d) => (d === 'Rosa' ? [{ contacto: '7', nombre: 'Rosa' }] : []) });
+  tel.ws.send(JSON.stringify({ tipo: 'estado', chats: [], agenda: true }));
+  await tel.enviar({ tipo: 'leido', id: 'a1', chat: 'x' });
+  const di = sesionAlexa();
+  await di('DecirleIntent', { contacto: 'Rosa', recado: 'ya voy' });
+  assert.match((await di('PinIntent', { pin: '4821' })).voz, /Para Rosa: Ya voy.*listo en tu teléfono/);
+  assert.match((await di('AMAZON.YesIntent')).voz, /Toca el aviso/);
+  const { tipo, contacto, texto } = tel.recibidos[0];
+  assert.deepEqual({ tipo, contacto, texto }, { tipo: 'preparar', contacto: '7', texto: 'Ya voy' });
   await tel.cerrar();
 });
 
@@ -171,7 +187,7 @@ test('leer en WhatsApp quita el mensaje; el estado define a quién responder', a
   const di = sesionAlexa();
   await di('LeerMensajesIntent');
   assert.match((await di('PinIntent', { pin: '4821' })).voz, /No tienes mensajes nuevos/);
-  assert.match((await di('EnviarMensajeIntent', { contacto: 'Ana' })).voz, /No veo un chat/);
+  assert.match((await di('EnviarMensajeIntent', { contacto: 'Ana' })).voz, /No encontré a Ana/);
   assert.match((await di('EnviarMensajeIntent', { contacto: 'Eva' })).voz, /Qué le digo a Eva/);
   await tel.cerrar();
 });

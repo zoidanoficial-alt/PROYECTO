@@ -185,3 +185,62 @@ test('el modelo declara los intents y slots que usa el código', () => {
   for (const i of usados) assert.ok(declarados.has(i), i);
   for (const d of dialog.intents) assert.ok(declarados.has(d.name));
 });
+
+test('en una sola frase, y se puede corregir antes de enviar', async () => {
+  const { di, enviados } = montar();
+  assert.match((await di('DecirleIntent', { contacto: 'Ana', recado: 'ya voy' })).voz, /Para Ana: Ya voy\. ¿Lo envío\?/);
+  const r = await di('CambiarMensajeIntent');
+  assert.equal(r.dir.slotToElicit, 'mensaje');
+  assert.equal(r.dir.updatedIntent.slots.contacto.value, 'Ana');
+  await di('EnviarMensajeIntent', { contacto: 'Ana', mensaje: 'llego tarde' });
+  await di('ResponderIntent', { mensaje: 'no llego' }); // "no, dile que no llego"
+  assert.match((await di('AMAZON.YesIntent')).voz, /Enviado a Ana/);
+  await di('AMAZON.YesIntent');
+  assert.deepEqual(enviados, [['Ana', 'No llego']]);
+});
+
+test('conserva lo dictado mientras aclara a quién, y entiende nombres parecidos', async () => {
+  const { di } = montar();
+  const r = await di('DecirleIntent', { contacto: 'Luis', recado: 'ya voy' });
+  assert.match(r.voz, /Tengo varios/);
+  assert.equal(r.dir.updatedIntent.slots.mensaje.value, 'ya voy');
+  assert.match((await di('DecirleIntent', { contacto: 'Luiz Peres', recado: 'ya voy' })).voz, /Para Luis Pérez/);
+  assert.match((await di('DecirleIntent', { contacto: 'Pedro', recado: 'x' })).voz, /No tengo a Pedro/);
+});
+
+test('tras leer, "responde que..." contesta a esa persona', async () => {
+  const { di, llega, enviados } = montar();
+  llega('Ana', 'hola', '5215512345678');
+  await di('LeerMensajesIntent');
+  assert.match((await di('ResponderIntent', { mensaje: 'ya voy' })).voz, /Para Ana: Ya voy/);
+  await di('AMAZON.YesIntent');
+  assert.deepEqual(enviados, [['Ana', 'Ya voy']]);
+});
+
+test('el modelo de voz cumple las reglas de Alexa', () => {
+  const { languageModel: lm, dialog } = JSON.parse(
+    readFileSync(new URL('../modelo/es-MX.json', import.meta.url), 'utf8'),
+  ).interactionModel;
+  const vistos = new Set();
+  for (const i of lm.intents) {
+    const tipos = Object.fromEntries((i.slots ?? []).map((s) => [s.name, s.type]));
+    for (const s of i.samples) {
+      assert.ok(!vistos.has(s), `repetida: ${s}`);
+      vistos.add(s);
+      assert.match(s, /^[\p{L}' {}]+$/u);
+      const usados = [...s.matchAll(/\{(\w+)\}/g)].map((x) => x[1]);
+      for (const u of usados) assert.ok(tipos[u], `${i.name}: falta ${u}`);
+      if (usados.some((u) => tipos[u] === 'AMAZON.SearchQuery')) {
+        assert.equal(usados.length, 1, `SearchQuery va solo: ${s}`);
+        assert.notEqual(s, `{${usados[0]}}`);
+      }
+    }
+    for (const t of Object.values(tipos)) {
+      assert.ok(t.startsWith('AMAZON.') || lm.types.some((x) => x.name === t), `falta el tipo ${t}`);
+    }
+  }
+  for (const d of dialog.intents) {
+    const i = lm.intents.find((x) => x.name === d.name);
+    assert.deepEqual(d.slots.map((s) => s.name), i.slots.map((s) => s.name));
+  }
+});

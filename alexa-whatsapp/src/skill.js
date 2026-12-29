@@ -29,6 +29,8 @@ const TEXTOS = {
 
 /**
  * `contactos` = { buscar(dicho), porTelefono(chat) }: a quién se puede escribir.
+ * Opcional: `buscarAgenda(dicho)` da contactos del teléfono con `nuevo: true`; a
+ * esos no se les envía, `whatsapp.preparar` deja el mensaje listo para tocar enviar.
  * `candado` cuenta los PIN fallidos entre sesiones: reabrir la skill no da más
  * intentos. Quien llama puede guardarlo para que sobreviva reinicios.
  * `nombres()` devuelve nombres para que Alexa los reconozca mejor.
@@ -60,7 +62,7 @@ export function crearSkill({
     h.responseBuilder.speak(texto).withShouldEndSession(true).getResponse();
 
   /** Pide un dato de EnviarMensajeIntent, aunque vengamos de otro intent. */
-  function pedirDato(h, dato, texto, contacto = null) {
+  function pedirDato(h, dato, texto, { contacto = null, mensaje = null } = {}) {
     return h.responseBuilder
       .speak(texto)
       .reprompt(texto)
@@ -73,14 +75,27 @@ export function crearSkill({
             confirmationStatus: 'NONE',
             ...(contacto && { value: contacto }),
           },
-          mensaje: { name: 'mensaje', confirmationStatus: 'NONE' },
+          mensaje: {
+            name: 'mensaje',
+            confirmationStatus: 'NONE',
+            ...(mensaje && { value: mensaje }),
+          },
         },
       })
       .getResponse();
   }
 
-  function resolverContacto(h, dicho) {
+  async function resolverContacto(h, dicho) {
     let hallados = contactos.buscar(dicho);
+    const esExacto = (c) => normalizar(c.nombre) === normalizar(dicho);
+    if (contactos.buscarAgenda && !hallados.some(esExacto)) {
+      const agenda = await contactos.buscarAgenda(dicho);
+      const ya = new Set(hallados.map((c) => normalizar(c.nombre)));
+      const exactos = agenda.filter(esExacto);
+      hallados = exactos.length
+        ? exactos
+        : [...hallados, ...agenda.filter((c) => !ya.has(normalizar(c.nombre)))];
+    }
     if (hallados.length > 1) {
       // Dos chats con el mismo nombre: gana el que se acaba de leer.
       const reciente = contactos.porTelefono(sesion(h).ultimoChat ?? '');
@@ -102,7 +117,7 @@ export function crearSkill({
     const n = bandeja.listar().length;
     const aviso = whatsapp.conectado ? '' : `${textos.desconectado} `;
     if (!n) {
-      return preguntar(h, `${aviso}No tienes mensajes nuevos. Puedes decir: envía un mensaje.`);
+      return preguntar(h, `${aviso}No tienes mensajes nuevos. Puedes decir: dile a, el nombre, que, y tu mensaje.`);
     }
     // Se pregunta en vez de sugerir "lee mis mensajes": con "Alexa" delante, esa
     // frase la atiende la mensajería propia de Amazon y no esta skill.
@@ -145,38 +160,51 @@ export function crearSkill({
     return preguntar(h, `${texto} Eso es todo. Puedes decir: responde.`, 'Di responde, o salir.');
   }
 
-  function redactar(h, { dicho = null, mensaje = null } = {}) {
-    if (!dicho) return pedirDato(h, 'contacto', '¿A quién se lo envío?');
-    const { contacto, error } = resolverContacto(h, dicho);
-    if (error) return pedirDato(h, 'contacto', error);
+  async function redactar(h, { dicho = null, mensaje = null } = {}) {
+    // Lo ya dictado se conserva mientras se aclara a quién va.
+    if (!dicho) return pedirDato(h, 'contacto', '¿A quién se lo envío?', { mensaje });
+    const { contacto, error } = await resolverContacto(h, dicho);
+    if (error) return pedirDato(h, 'contacto', error, { mensaje });
     const nombre = hablable(contacto.nombre);
-    if (!mensaje) return pedirDato(h, 'mensaje', `¿Qué le digo a ${nombre}?`, contacto.nombre);
+    sesion(h).destino = contacto.nombre;
+    if (!mensaje) {
+      return pedirDato(h, 'mensaje', `¿Qué le digo a ${nombre}?`, { contacto: contacto.nombre });
+    }
 
     const texto = mensaje.charAt(0).toUpperCase() + mensaje.slice(1);
-    sesion(h).espera = { tipo: 'enviar', telefono: contacto.telefono, texto };
-    return preguntar(h, `Para ${nombre}: ${hablable(texto)}. ¿Lo envío?`, '¿Lo envío? Di sí o no.');
+    const { telefono, nuevo = false } = contacto;
+    sesion(h).espera = { tipo: 'enviar', telefono, texto, ...(nuevo && { nuevo: contacto.nombre }) };
+    const pregunta = nuevo ? '¿Lo dejo listo en tu teléfono?' : '¿Lo envío?';
+    return preguntar(h, `Para ${nombre}: ${hablable(texto)}. ${pregunta}`, `${pregunta} Di sí, no, o cámbialo.`);
   }
 
-  function responder(h) {
+  /** "Cámbialo": vuelve a dictar para la misma persona. */
+  function corregir(h) {
+    const { destino } = sesion(h);
+    if (!destino) return preguntar(h, 'No hay ningún mensaje que cambiar.');
+    return pedirDato(h, 'mensaje', `Dime el mensaje para ${hablable(destino)}.`, { contacto: destino });
+  }
+
+  function responder(h, { mensaje = null } = {}) {
     const { ultimoChat } = sesion(h);
     if (!ultimoChat) {
-      return preguntar(h, 'No sé a quién responder. Di: envía un mensaje a, y el nombre.');
+      return preguntar(h, 'No sé a quién responder. Di: dile a, el nombre, que, y tu mensaje.');
     }
     const contacto = contactos.porTelefono(ultimoChat);
     if (!contacto) {
       return preguntar(h, textos.sinPermiso);
     }
-    return redactar(h, { dicho: contacto.nombre });
+    return redactar(h, { dicho: contacto.nombre, mensaje });
   }
 
-  async function enviar(h, { telefono, texto }) {
-    const contacto = contactos.porTelefono(telefono);
+  async function enviar(h, { telefono, texto, nuevo }) {
+    const contacto = nuevo ? { telefono, nombre: nuevo } : contactos.porTelefono(telefono);
     if (!contacto) return preguntar(h, 'Ese contacto ya no está autorizado.');
     let reloj;
     const limite = new Promise((resolve) => {
       reloj = setTimeout(resolve, ESPERA_ENVIO_MS, 'lento');
     });
-    const envio = whatsapp.enviar(contacto, texto).then(
+    const envio = (nuevo ? whatsapp.preparar(contacto, texto) : whatsapp.enviar(contacto, texto)).then(
       () => 'ok',
       (e) => {
         console.error('Falló el envío:', e.message);
@@ -186,7 +214,15 @@ export function crearSkill({
     const resultado = await Promise.race([envio, limite]);
     clearTimeout(reloj);
     const nombre = hablable(contacto.nombre);
-    if (resultado === 'ok') return preguntar(h, `Enviado a ${nombre}. ¿Algo más?`);
+    if (resultado === 'ok') {
+      delete sesion(h).destino;
+      return preguntar(
+        h,
+        nuevo
+          ? `Listo. Toca el aviso en tu teléfono y envíalo a ${nombre}. ¿Algo más?`
+          : `Enviado a ${nombre}. ¿Algo más?`,
+      );
+    }
     if (resultado === 'lento') {
       return preguntar(
         h,
@@ -196,7 +232,7 @@ export function crearSkill({
     return preguntar(h, `No pude enviar el mensaje a ${nombre}. ¿Algo más?`);
   }
 
-  const acciones = { inicio, leer, redactar, responder };
+  const acciones = { inicio, leer, redactar, responder, corregir };
 
   // --- PIN ----------------------------------------------------------------
 
@@ -248,8 +284,22 @@ export function crearSkill({
           accion: 'redactar',
           datos: { dicho: slot(h, 'contacto'), mensaje: slot(h, 'mensaje') },
         };
-      case 'ResponderIntent':
-        return { accion: 'responder' };
+      case 'DecirleIntent':
+        return {
+          accion: 'redactar',
+          datos: { dicho: slot(h, 'contacto'), mensaje: slot(h, 'recado') },
+        };
+      case 'ResponderIntent': {
+        const mensaje = slot(h, 'mensaje');
+        const s = sesion(h);
+        // "No, dile que..." antes de confirmar corrige ese mensaje, no otro chat.
+        if (mensaje && s.espera?.tipo === 'enviar') {
+          return { accion: 'redactar', datos: { dicho: s.destino, mensaje } };
+        }
+        return { accion: 'responder', datos: { mensaje } };
+      }
+      case 'CambiarMensajeIntent':
+        return { accion: 'corregir' };
       default:
         return null;
     }
@@ -260,8 +310,8 @@ export function crearSkill({
   const manejaAcciones = {
     canHandle: (h) => accionDe(h) !== null,
     handle(h) {
-      delete sesion(h).espera; // cambiar de tema cancela una confirmación pendiente
       const { accion, datos } = accionDe(h);
+      delete sesion(h).espera; // cambiar de tema cancela una confirmación pendiente
       return acciones[accion](h, datos);
     },
   };
@@ -279,7 +329,7 @@ export function crearSkill({
           : despedir(h, 'Hasta luego.');
       }
       if (espera.tipo === 'enviar') {
-        return si ? enviar(h, espera) : preguntar(h, 'De acuerdo, no lo envié. ¿Algo más?');
+        return si ? enviar(h, espera) : preguntar(h, 'De acuerdo, no lo envié. Di cámbialo para dictarlo otra vez, o salir.');
       }
       return si ? leer(h, { chat: espera.chat }) : preguntar(h, 'De acuerdo. ¿Algo más?');
     },
@@ -309,8 +359,8 @@ export function crearSkill({
     handle: (h) => {
       const texto =
         sesion(h).espera?.tipo === 'enviar'
-          ? 'No te entendí. ¿Envío el mensaje? Di sí o no.'
-          : 'Puedes decir: qué mensajes tengo, mensajes de Ana, envía un mensaje a Ana, o responde.';
+          ? 'No te entendí. Di sí para enviarlo, no, o cámbialo.'
+          : 'Puedes decir: qué mensajes tengo, dile a Ana que ya voy, o responde.';
       return preguntar(h, texto);
     },
   };
