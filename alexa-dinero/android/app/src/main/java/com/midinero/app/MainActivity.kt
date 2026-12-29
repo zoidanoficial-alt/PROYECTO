@@ -79,6 +79,8 @@ class MainActivity : Activity() {
             setBackgroundColor(getColor(R.color.fondo))
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
+            // Con la letra del sistema muy grande no cabían las cifras; se respeta hasta cierto punto.
+            settings.textZoom = settings.textZoom.coerceAtMost(LETRA_MAX)
             settings.allowFileAccess = false
             settings.allowContentAccess = false
             addJavascriptInterface(Puente(), "Android")
@@ -215,5 +217,6 @@ class MainActivity : Activity() {
 
     private companion object {
         const val GUARDAR = 2
+        const val LETRA_MAX = 110
     }
 }

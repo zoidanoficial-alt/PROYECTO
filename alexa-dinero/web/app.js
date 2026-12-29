@@ -8,8 +8,11 @@ const memoria = {
   poner: (k, v) => localStorage.setItem(k, JSON.stringify(v)),
 };
 
+const VERSION = 2; // la misma que en src/api.js
+
 let clave = memoria.leer('clave');
 let estado = memoria.leer('estado');
+if (estado?.version !== VERSION) estado = null; // lo guardó otra versión: puede faltarle algo
 let cola = memoria.leer('cola') ?? []; // gastos e ingresos anotados sin señal
 let mes = null; // null: el mes en curso, según el servidor
 let pestana = 'inicio';
@@ -33,6 +36,9 @@ function h(tag, props = {}, ...hijos) {
 const conCentavos = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' });
 const sinCentavos = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN', maximumFractionDigits: 0 });
 const $$ = (c) => (c % 100 ? conCentavos : sinCentavos).format(c / 100);
+const entero = new Intl.NumberFormat('es-MX', { maximumFractionDigits: 0 });
+/** Para el eje: completo mientras quepa, y si no "120 k". */
+const deEje = (c) => (Math.abs(c) < 1e7 ? entero : compacto).format(c / 100);
 const compacto = new Intl.NumberFormat('es-MX', { notation: 'compact', maximumFractionDigits: 1 });
 
 const fecha = (dia, f) => new Intl.DateTimeFormat('es-MX', { ...f, timeZone: 'UTC' }).format(new Date(`${dia}T00:00:00Z`));
@@ -86,6 +92,14 @@ async function pedir(ruta, orden) {
 const consulta = () => (mes ? `?mes=${mes}` : '');
 
 function recibir(nuevo) {
+  if (nuevo.version !== VERSION) {
+    // Se publicó otra versión con esta pantalla abierta. Un solo intento, por si aún no se propaga.
+    if (sessionStorage.getItem('recarga') !== String(nuevo.version)) {
+      sessionStorage.setItem('recarga', nuevo.version);
+      location.reload();
+    }
+    return;
+  }
   if (mes && nuevo.mes !== mes) return; // llegó tarde: ya cambió de mes
   estado = nuevo;
   if (!mes) memoria.poner('estado', estado);
@@ -649,12 +663,12 @@ function curva(lienzo, ancho, datos, r, cifraGrande, delta) {
     h('svg:stop', { offset: 0, class: 'brillo-a' }), h('svg:stop', { offset: 1, class: 'brillo-b' }))),
   e.marcas.map((v) => [
     h('svg:line', { class: 'reja', x1: 0, x2: W, y1: y(v), y2: y(v) }),
-    Math.abs(y(v) - yUltimo) > 16 && y(v) > 6 && h('svg:text', { x: W + 8, y: y(v) + 4 }, compacto.format(v / 100)),
+    Math.abs(y(v) - yUltimo) > 16 && y(v) > 6 && h('svg:text', { x: W + 8, y: y(v) + 4 }, deEje(v)),
   ]),
   cuerpo,
   h('svg:line', { class: 'precio', x1: 0, x2: W, y1: y(ultimo), y2: y(ultimo) }),
   h('svg:rect', { class: 'etiqueta', x: W + 2, y: yUltimo - 10, width: der - 2, height: 20 }),
-  h('svg:text', { class: 'en-etiqueta', x: W + 8, y: yUltimo + 4 }, compacto.format(ultimo / 100)),
+  h('svg:text', { class: 'en-etiqueta', x: W + 8, y: yUltimo + 4 }, deEje(ultimo)),
   pies.map((i, n) => h('svg:text', { x: x(i), y: alto - 5, 'text-anchor': n === 0 && !enVelas ? 'start' : i === pts.length - 1 ? 'end' : 'middle' },
     r === 'anio' ? fecha(pts[i].dia, { month: 'short', year: '2-digit' }) : fecha(pts[i].dia, { day: 'numeric', month: 'short' }))),
   cruz);
@@ -862,6 +876,8 @@ let cintaPrevia = '';
 function pintarCinta() {
   const piezas = [
     estado.conSaldo && ['Disponible', $$(estado.saldo), ''],
+    ['Entró', $$(estado.entro), ''],
+    ['Gastaste', $$(estado.gasto), ''],
     ...estado.porCategoria.map((c) => {
       const p = cambio(c.total, antesDe(c.categoria));
       return [c.categoria, $$(c.total), conSigno(p), p > 0 ? 'mal' : p < 0 ? 'bien' : ''];
@@ -873,9 +889,15 @@ function pintarCinta() {
   if (texto === cintaPrevia) return; // no reinicia el movimiento sin motivo
   cintaPrevia = texto;
   const tira = () => h('div', { class: 'tira' }, piezas.map(([n, v, x, c]) => h('span', {}, h('b', {}, n), ` ${v} `, x && h('i', { class: c }, x))));
-  $('cinta').hidden = !piezas.length;
-  const pista_ = h('div', { class: 'corre', style: { animationDuration: `${12 + piezas.length * 5}s` } }, tira(), tira(), tira(), tira());
-  $('cinta').replaceChildren(pista_);
+  const banda = h('div', { class: 'corre' }, tira());
+  $('cinta').hidden = false;
+  $('cinta').replaceChildren(banda);
+  // Copias de sobra para llenar cualquier ancho; al correr una completa, vuelve a empezar sin salto.
+  const ancho = banda.firstChild.offsetWidth;
+  const copias = Math.ceil(Math.max(screen.width, innerWidth) / ancho);
+  for (let i = 0; i < copias; i++) banda.append(tira());
+  banda.style.setProperty('--tira', `${-ancho}px`);
+  banda.style.animationDuration = `${ancho / 40}s`;
 }
 
 const agrupar = (lista) => {
@@ -916,11 +938,19 @@ function pintar() {
   saldoPrevio = estado.saldo;
 }
 
+/** Achica una cifra hasta que quepa en su renglón: un número partido se lee mal. */
+function caber(e) {
+  e.style.fontSize = '';
+  const cabe = e.clientWidth / e.scrollWidth;
+  if (cabe < 1) e.style.fontSize = `${(parseFloat(getComputedStyle(e).fontSize) * cabe * 0.98).toFixed(1)}px`;
+}
+
 /** Las gráficas se dibujan al ancho real, para que el texto no se estire. */
 let anchoPrevio = 0;
 function dibujar() {
   anchoPrevio = $('contenido').clientWidth;
   for (const l of document.querySelectorAll('.lienzo')) if (l.clientWidth) l.dibujar(l.clientWidth);
+  for (const e of document.querySelectorAll('.grande, .cantidad, .datos dd')) caber(e);
 }
 new ResizeObserver(() => $('contenido').clientWidth !== anchoPrevio && estado && dibujar()).observe($('contenido'));
 

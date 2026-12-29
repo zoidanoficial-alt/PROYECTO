@@ -3,6 +3,11 @@ import { CONSEJOS } from './consejos.js';
 import { diasEntre, periodoMes, sumarMeses } from './fechas.js';
 import { patrimonioLibre } from './plan.js';
 
+/**
+ * Sube cuando cambia lo que trae `estado`, junto con VERSION en web/app.js: una pantalla
+ * abierta con la versión anterior se recarga sola, y descarta lo que tenía guardado.
+ */
+export const VERSION = 2;
 const MAX_CENTAVOS = 100_000_000_00;
 const TODAS = [...Object.keys(CATEGORIAS), OTROS];
 
@@ -48,6 +53,7 @@ export function crearApi({ libro, cuentas }) {
     const p = periodoMes(mes);
     const costo = cuentas.costoDeVida();
     return {
+      version: VERSION,
       hoy,
       mes,
       categorias: TODAS,

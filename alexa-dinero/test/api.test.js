@@ -196,3 +196,9 @@ test('la curva termina en el saldo real y empieza con el saldo inicial', async (
   assert.deepEqual(e.curva, { inicio: '2026-10-01', base: 95000, puntos: [['2026-12-29', -20000]] });
   assert.equal(fin(e), e.saldo);
 });
+
+test('la página y el servidor usan la misma versión', async () => {
+  const { readFileSync } = await import('node:fs');
+  const [, web] = /const VERSION = (\d+);/.exec(readFileSync(new URL('../web/app.js', import.meta.url), 'utf8'));
+  assert.equal(Number(web), montar().api.estado().version);
+});

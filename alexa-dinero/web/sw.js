@@ -1,5 +1,5 @@
 // Guarda la página para abrirla sin señal. Los datos (/api) nunca pasan por aquí.
-const CAJA = 'dinero-v2';
+const CAJA = 'dinero-v3';
 const ARCHIVOS = ['/', '/app.js', '/graficas.js', '/estilo.css', '/qrcode.mjs', '/icono.svg', '/manifest.webmanifest'];
 
 self.addEventListener('install', (e) => {
