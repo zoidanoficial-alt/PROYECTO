@@ -15,6 +15,7 @@ const TABLAS = [
   'CREATE TABLE IF NOT EXISTS metas (nombre TEXT PRIMARY KEY, centavos INTEGER NOT NULL, limite TEXT NOT NULL)',
   'CREATE TABLE IF NOT EXISTS limites (categoria TEXT PRIMARY KEY, centavos INTEGER NOT NULL)',
   'CREATE TABLE IF NOT EXISTS pagos (nombre TEXT PRIMARY KEY, centavos INTEGER NOT NULL, dia INTEGER NOT NULL, siguiente TEXT NOT NULL)',
+  'CREATE TABLE IF NOT EXISTS sueldo (id INTEGER PRIMARY KEY CHECK (id = 1), centavos INTEGER NOT NULL, siguiente TEXT NOT NULL)',
   'CREATE TABLE IF NOT EXISTS ajustes (clave TEXT PRIMARY KEY, valor INTEGER NOT NULL)',
 ];
 
@@ -181,6 +182,17 @@ export class Libro {
 
   borrarPago(nombre) {
     return this.#escribir('DELETE FROM pagos WHERE nombre = ? RETURNING *', nombre).length > 0;
+  }
+
+  /** { centavos, siguiente }: lo de cada quincena y la fecha de la que falta cobrar. */
+  sueldo() {
+    return this.sql('SELECT centavos, siguiente FROM sueldo')[0] ?? null;
+  }
+
+  /** Cero lo quita. */
+  fijarSueldo(centavos, siguiente) {
+    if (centavos) this.#escribir('INSERT OR REPLACE INTO sueldo (id, centavos, siguiente) VALUES (1, ?, ?)', centavos, siguiente);
+    else this.#escribir('DELETE FROM sueldo');
   }
 
   ajuste(clave) {

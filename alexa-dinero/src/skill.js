@@ -1,6 +1,6 @@
 import Alexa from 'ask-sdk-core';
 import { CONSEJOS } from './consejos.js';
-import { diaDicho, periodo, sumarDias, sumarMeses } from './fechas.js';
+import { diaDicho, frecuencia, periodo, sumarDias, sumarMeses } from './fechas.js';
 import { aniosParaLibertad, EMERGENCIA, GASTO_MAX, MESES_EMERGENCIA, patrimonioLibre } from './plan.js';
 import { categoriaDe, categoriaNombrada, dinero, hablable, normalizar, sinArticulo } from './texto.js';
 
@@ -10,6 +10,8 @@ const INGRESO = 'IngresoIntent';
 const SALIR = ['AMAZON.StopIntent', 'AMAZON.CancelIntent', 'AMAZON.NavigateHomeIntent'];
 const AYUDA =
   'Puedes decir: gasté 200 en gasolina, me pagaron 5000, cuánto gasté esta semana, cuánto dinero tengo, en qué paso voy, o dame un consejo.';
+
+const PREGUNTA_COBRO = '¿Ya te cayó la quincena?';
 
 export function crearSkill({ skillId, libro, cuentas }) {
   const { hoy, esteMes: mes, porciento, costoDeVida } = cuentas;
@@ -81,6 +83,11 @@ export function crearSkill({ skillId, libro, cuentas }) {
     }
     const gastado = libro.total('gasto', periodo('hoy', hoy()));
     const llevas = gastado ? `Hoy llevas ${dinero(gastado)} de gasto.` : 'Hoy no has anotado gastos.';
+    const s = cuentas.sueldo();
+    if (s && s.dias <= 0) {
+      sesion(h).cobro = s.siguiente;
+      return preguntar(h, `${llevas} ¿Ya te cayó la quincena de ${dinero(s.centavos)}?`, PREGUNTA_COBRO);
+    }
     const toca = cuentas.pagos().find((p) => p.dias <= 3);
     return preguntar(h, `${llevas}${toca ? ` Recuerda: ${pagoHablado(toca)}.` : ''} ¿Qué anoto?`, AYUDA);
   }
@@ -107,7 +114,7 @@ export function crearSkill({ skillId, libro, cuentas }) {
     const dia = diaDicho(slot(h, 'dia') ?? pegado?.[1], hoy());
     const m = esGasto
       ? cuentas.gastar({ centavos, concepto, dia })
-      : libro.anotar({ tipo: 'ingreso', centavos, concepto, dia, categoria: 'Ingreso' });
+      : cuentas.cobrar({ centavos, concepto, dia });
     const que = `${dinero(centavos)} ${esGasto ? 'en' : 'por'} ${hablable(concepto)}${cuando(dia)}`;
     if (!esGasto) {
       return contestar(h, `Anoté que entraron ${que}.${libro.tieneSaldoInicial() ? ` Ahora ${saldoHablado()}.` : ''}`);
@@ -119,6 +126,51 @@ export function crearSkill({ skillId, libro, cuentas }) {
     const l = cuentas.limites().find((x) => x.categoria === m.categoria);
     const queda = l ? ` ${limiteHablado(l)}.` : '';
     return contestar(h, `Anoté ${que}.${pagado} Este mes llevas ${dinero(gastado)}.${queda}${ojo}`);
+  }
+
+  // --- Quincena ---------------------------------------------------------------
+
+  const fechaHablada = (dia) =>
+    new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(dia));
+
+  function fijarSueldo(h) {
+    const centavos = monto(h);
+    if (!centavos) return pedirDato(h, 'monto', '¿Cuánto ganas cada quincena?');
+    const alMes = frecuencia(slot(h, 'frecuencia')) === 'mes';
+    const cada = alMes ? Math.round(centavos / 2) : centavos;
+    cuentas.fijarSueldo(cada);
+    const s = cuentas.sueldo();
+    const cuando = s.dias < 0 ? 'fue' : 'es';
+    return contestar(
+      h,
+      `Listo: ${dinero(cada)} cada quincena, los días 15 y último. La que sigue por cobrar ${cuando} el ${fechaHablada(s.siguiente)}. ` +
+        'Todavía no lo sumo a tu saldo; lo sumo cuando me digas que ya te cayó.',
+    );
+  }
+
+  function cobrar(h) {
+    const s = cuentas.sueldo();
+    if (!s) return preguntar(h, 'Todavía no sé cuánto ganas. Di, por ejemplo: gano 5000 a la quincena.');
+    const m = cuentas.cobrar({ centavos: s.centavos, concepto: 'quincena', dia: hoy() });
+    if (!m.pago) {
+      cuentas.borrar(m.id);
+      return preguntar(h, `La que sigue es hasta el ${fechaHablada(s.siguiente)}. Si te entró otro dinero, di: me pagaron, la cantidad, y de qué.`);
+    }
+    return contestar(h, `¡Qué bien! Anoté ${dinero(s.centavos)} de tu quincena.${libro.tieneSaldoInicial() ? ` Ahora ${saldoHablado()}. ${porDiaHablado()}` : ''}`);
+  }
+
+  function porDiaHablado() {
+    const { porDia, faltan, hasta, fijos } = cuentas.sueldo();
+    const aparte = fijos ? `, ya apartados ${dinero(fijos)} de pagos fijos` : '';
+    const dias = faltan === 1 ? 'Mañana es quincena' : `Faltan ${faltan} días para tu quincena del ${fechaHablada(hasta)}`;
+    return porDia ? `${dias}: puedes gastar hasta ${dinero(porDia)} al día${aparte}.` : `${dias} y no te queda para gastar${aparte}.`;
+  }
+
+  function porDia(h) {
+    const s = cuentas.sueldo();
+    if (!s) return preguntar(h, 'Para calcularlo dime cuánto ganas. Por ejemplo: gano 5000 a la quincena.');
+    if (s.porDia === null) return preguntar(h, 'Me falta saber cuánto tienes. Di, por ejemplo: tengo 3000 pesos.');
+    return contestar(h, `${s.dias < 0 ? 'No me has confirmado tu última quincena. ' : ''}${porDiaHablado()}`);
   }
 
   function saldo(h) {
@@ -435,6 +487,9 @@ export function crearSkill({ skillId, libro, cuentas }) {
   }
 
   const acciones = {
+    SueldoIntent: fijarSueldo,
+    CobreIntent: cobrar,
+    PorDiaIntent: porDia,
     LimiteIntent: fijarLimite,
     LimitesIntent: limites,
     QuitarLimiteIntent: quitarLimite,
@@ -468,10 +523,20 @@ export function crearSkill({ skillId, libro, cuentas }) {
     CorregirIntent: corregir,
   };
 
-  function siNo(h) {
-    const { borrar: id } = sesion(h);
+  function olvidarPregunta(h) {
     delete sesion(h).borrar;
+    delete sesion(h).cobro;
+  }
+
+  function siNo(h) {
+    const { borrar: id, cobro } = sesion(h);
+    olvidarPregunta(h);
     const si = intent(h) === 'AMAZON.YesIntent';
+    if (cobro) {
+      if (!si) return preguntar(h, 'De acuerdo, luego te pregunto. ¿Qué anoto?', AYUDA);
+      // Pudo confirmarse mientras tanto desde la app.
+      return libro.sueldo()?.siguiente === cobro ? cobrar(h) : preguntar(h, 'Esa ya estaba anotada. ¿Qué anoto?', AYUDA);
+    }
     if (id === undefined) return si ? preguntar(h, 'Dime qué anoto.', AYUDA) : despedir(h, 'Hasta luego.');
     if (!si) return preguntar(h, 'De acuerdo, lo dejo. ¿Algo más?');
     const m = cuentas.borrar(id);
@@ -488,14 +553,16 @@ export function crearSkill({ skillId, libro, cuentas }) {
       {
         canHandle: (h) => Object.hasOwn(acciones, intent(h) ?? ''),
         handle(h) {
-          delete sesion(h).borrar; // cambiar de tema cancela el borrado pendiente
+          olvidarPregunta(h); // cambiar de tema cancela lo que se preguntó
           return acciones[intent(h)](h);
         },
       },
       {
         canHandle: () => true,
         handle: (h) =>
-          sesion(h).borrar === undefined
+          sesion(h).cobro
+            ? preguntar(h, `${PREGUNTA_COBRO} Di sí o no.`, PREGUNTA_COBRO)
+            : sesion(h).borrar === undefined
             ? preguntar(h, `${intent(h) === 'AMAZON.HelpIntent' ? '' : 'No te entendí. '}${AYUDA}`, AYUDA)
             : preguntar(h, '¿Lo borro? Di sí o no.', '¿Lo borro?'),
       },

@@ -59,6 +59,7 @@ export function crearApi({ libro, cuentas }) {
       metas: cuentas.metas(),
       limites: cuentas.limites(p),
       pagos: cuentas.pagos(),
+      sueldo: cuentas.sueldo(),
       deudas: Object.entries(libro.deudas()).map(([persona, centavos]) => ({ persona, centavos })),
       paso: cuentas.paso(),
       costo,
@@ -71,7 +72,7 @@ export function crearApi({ libro, cuentas }) {
     anotar(o) {
       exigir(['gasto', 'ingreso'].includes(o.tipo), 'Tipo inválido');
       const m = { centavos: dinero(o.centavos), concepto: texto(o.concepto, 'en qué fue'), dia: fecha(o.dia), clave: clave(o.clave) };
-      if (o.tipo === 'ingreso') libro.anotar({ ...m, tipo: 'ingreso', categoria: 'Ingreso' });
+      if (o.tipo === 'ingreso') cuentas.cobrar(m);
       else cuentas.gastar({ ...m, ...(o.categoria && { categoria: categoria(o.categoria) }) });
     },
     ahorro(o) {
@@ -100,6 +101,17 @@ export function crearApi({ libro, cuentas }) {
         categoria: m.tipo === 'gasto' ? categoria(o.categoria) : m.categoria,
         dia: fecha(o.dia),
       });
+    },
+    sueldo(o) {
+      const centavos = dinero(o.centavos, { cero: true });
+      const siguiente = o.siguiente === undefined ? undefined : fecha(o.siguiente);
+      exigir(!siguiente || Math.abs(diasEntre(cuentas.hoy(), siguiente)) <= 31, 'La próxima quincena debe estar cerca de hoy');
+      cuentas.fijarSueldo(centavos, siguiente);
+    },
+    cobrar(o) {
+      const s = libro.sueldo();
+      exigir(s, 'Primero pon cuánto ganas');
+      cuentas.cobrar({ centavos: s.centavos, concepto: 'quincena', dia: cuentas.hoy(), clave: clave(o.clave) });
     },
     borrar: (o) => void cuentas.borrar(Number(o.id)),
     saldo: (o) => void cuentas.fijarSaldo(dinero(o.centavos, { cero: true, negativo: true })),
@@ -130,8 +142,16 @@ export function crearApi({ libro, cuentas }) {
       ordenes[o.orden](o);
     },
     todos: () => libro.entre({ desde: '0000', hasta: '9999' }).map(({ clave: _, pago: __, ...m }) => m),
-    /** Pagos que vencen en dos días o menos, para las notificaciones de la app. */
-    avisos: () =>
-      cuentas.pagos().filter((p) => p.dias <= 2).map(({ nombre, centavos, dias, vence }) => ({ nombre, centavos, dias, vence })),
+    /**
+     * Pagos que vencen en dos días o menos, para las notificaciones de la app. Con
+     * `sueldo`, también la quincena por confirmar (la app 1.0 no la sabe mostrar).
+     */
+    avisos({ sueldo = false } = {}) {
+      const lista = cuentas.pagos().filter((p) => p.dias <= 2)
+        .map(({ nombre, centavos, dias, vence }) => ({ tipo: 'pago', nombre, centavos, dias, vence }));
+      const s = sueldo && cuentas.sueldo();
+      if (s && s.dias <= 0) lista.push({ tipo: 'sueldo', nombre: 'quincena', centavos: s.centavos, dias: s.dias, vence: s.siguiente });
+      return lista;
+    },
   };
 }

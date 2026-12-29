@@ -1,4 +1,4 @@
-import { DIAS, PERIODOS } from './categorias.js';
+import { DIAS, FRECUENCIAS, PERIODOS } from './categorias.js';
 import { normalizar } from './texto.js';
 
 const DIA_MS = 86_400_000;
@@ -25,6 +25,13 @@ export function sumarMeses(dia, n, d = Number(dia.slice(8))) {
   return iso(new Date(Date.UTC(a, m - 1 + n, Math.min(d, ultimo))));
 }
 
+/** La quincena que sigue a `dia`: los 15 y el último de cada mes. */
+export function quincena(dia) {
+  const ultimo = sumarMeses(dia, 0, 31);
+  if (Number(dia.slice(8)) < 15) return `${dia.slice(0, 7)}-15`;
+  return dia < ultimo ? ultimo : sumarMeses(dia, 1, 15);
+}
+
 /** El mes "AAAA-MM" completo. */
 export const periodoMes = (mes) => ({ desde: `${mes}-01`, hasta: sumarMeses(`${mes}-01`, 0, 31) });
 
@@ -40,6 +47,8 @@ function reconocer(tabla, dicho) {
   const q = normalizar(dicho);
   return Object.keys(tabla).find((k) => [k, ...tabla[k]].some((v) => normalizar(v) === q)) ?? null;
 }
+
+export const frecuencia = (dicho) => reconocer(FRECUENCIAS, dicho);
 
 /** "ayer" -> su fecha; cualquier otra cosa es hoy. */
 export function diaDicho(dicho, hoy) {

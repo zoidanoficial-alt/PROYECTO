@@ -47,6 +47,17 @@ skill no tiene relación con Warren Buffett ni lo cita.
 | "Juan me debe 300", "le debo 100 a Gaby" | Solo lo apunta; tu saldo no cambia |
 | "quién me debe" | Lista de cuentas pendientes |
 
+### Quincena
+
+| Dices | Hace |
+|---|---|
+| "gano 5000 a la quincena" (o "gano 10000 al mes") | Guarda tu sueldo: 15 y último de cada mes |
+| "ya me cayó la quincena" | La suma a tu saldo |
+| "cuánto puedo gastar al día" | Saldo menos los pagos fijos que vencen antes, entre los días que faltan |
+
+El día de pago, la app avisa y Alexa pregunta al abrirla; nada se suma sin que lo confirmes. Si te pagan antes
+por fin de semana, cuenta igual desde 5 días antes.
+
 ## Página y app
 
 Alexa, la página y la app usan la misma libreta: lo que cambia en una aparece en las otras al momento.

@@ -18,10 +18,11 @@ import java.text.NumberFormat
 import java.time.LocalDateTime
 import java.util.Locale
 
-data class Pago(val nombre: String, val centavos: Long, val dias: Int, val vence: String) {
+data class Pago(val nombre: String, val centavos: Long, val dias: Int, val vence: String, val sueldo: Boolean = false) {
     val clave get() = "$nombre $vence"
 
     fun titulo(): String {
+        if (sueldo) return "¿Ya te cayó la quincena?"
         val n = nombre.replaceFirstChar { it.uppercase() }
         return when {
             dias < -1 -> "$n: venció hace ${-dias} días"
@@ -34,13 +35,14 @@ data class Pago(val nombre: String, val centavos: Long, val dias: Int, val vence
 
     fun texto(): String {
         val pesos = NumberFormat.getCurrencyInstance(Locale.forLanguageTag("es-MX")).format(centavos / 100.0)
+        if (sueldo) return "$pesos. Toca \"Ya me cayó\" o díselo a Alexa."
         return "$pesos. Cuando lo pagues, toca \"Ya pagué\" o díselo a Alexa."
     }
 
     companion object {
         fun leer(json: String): List<Pago> = JSONArray(json).let { a ->
             (0 until a.length()).map(a::getJSONObject)
-                .map { Pago(it.getString("nombre"), it.getLong("centavos"), it.getInt("dias"), it.getString("vence")) }
+                .map { Pago(it.getString("nombre"), it.getLong("centavos"), it.getInt("dias"), it.getString("vence"), it.optString("tipo") == "sueldo") }
         }
     }
 }
@@ -91,7 +93,7 @@ class RevisarPagos : JobService() {
         }
 
         private fun descargar(v: Vinculo): String {
-            val con = URL("${v.base}/api/avisos").openConnection() as HttpURLConnection
+            val con = URL("${v.base}/api/avisos?sueldo").openConnection() as HttpURLConnection
             try {
                 con.connectTimeout = 15_000
                 con.readTimeout = 15_000

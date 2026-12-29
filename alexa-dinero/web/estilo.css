@@ -75,6 +75,8 @@ button:disabled { opacity: .5; cursor: default; }
 .saldo dd { margin: 0; font-weight: 600; font-size: clamp(1rem, 4.4vw, 1.25rem); overflow-wrap: anywhere; }
 .saldo button { background: #f3d27a; color: #2b2204; font-weight: 600; margin-top: .75rem; }
 
+.cantidad { font-size: 1.7rem; font-weight: 650; }
+
 .pasos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin: .75rem 0; padding: 0; list-style: none; }
 .pasos li { font-size: .8rem; color: var(--tinta-2); padding-top: .5rem; border-top: 4px solid var(--linea); }
 .pasos .hecho { border-color: var(--accion); }

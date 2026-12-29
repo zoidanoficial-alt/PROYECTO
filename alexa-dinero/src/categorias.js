@@ -66,6 +66,11 @@ export const METAS = [
   'mi negocio', 'negocio', 'navidad', 'regalos', 'renta', 'enganche', 'mudanza', 'deudas',
 ];
 
+export const FRECUENCIAS = {
+  quincena: ['a la quincena', 'cada quincena', 'por quincena', 'cada quince días', 'cada 15 días', 'quincenales'],
+  mes: ['al mes', 'cada mes', 'por mes', 'mensuales', 'mensual'],
+};
+
 export const DIAS = { hoy: ['el día de hoy'], ayer: ['el día de ayer'], antier: ['anteayer', 'antes de ayer'] };
 
 export const PERIODOS = {

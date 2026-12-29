@@ -1,7 +1,10 @@
-import { diaLocal, diasEntre, mesesHasta, periodo, sumarMeses } from './fechas.js';
+import { diaLocal, diasEntre, mesesHasta, periodo, quincena, sumarDias, sumarMeses } from './fechas.js';
 import { EMERGENCIA, GASTO_MAX, MESES_EMERGENCIA, nombreMeta, RETIRO, RETIRO_MIN } from './plan.js';
 import { categoriaDe, contiene, raiz, sinArticulo } from './texto.js';
 
+const COBRO = 'quincena ';
+const ES_SUELDO = ['quincena', 'sueldo', 'nómina', 'salario'];
+const ADELANTO = 5; // días antes de la fecha en que un ingreso ya cuenta como esa quincena
 const AVISAR_PAGO = 15; // días antes desde los que un gasto cuenta como ese pago
 
 /** Lo que Alexa y la app calculan igual sobre el mismo libro. */
@@ -57,8 +60,48 @@ export function crearCuentas({ libro, zona, ahora = Date.now }) {
     return m;
   }
 
+  // --- Quincena ---------------------------------------------------------------
+
+  /** La que sigue; si esta cayó antes por ser fin de semana (el 29), no es la del 31. */
+  const siguienteQuincena = (dia) => quincena(sumarDias(dia, ADELANTO));
+
+  /** Anota un ingreso; si es la quincena que toca, la da por cobrada. */
+  function cobrar({ centavos, concepto, dia, clave }) {
+    if (libro.existe(clave)) return null;
+    const s = libro.sueldo();
+    const toca = s && ES_SUELDO.some((x) => contiene(concepto, x)) && diasEntre(hoy(), s.siguiente) <= ADELANTO;
+    const m = libro.anotar({
+      tipo: 'ingreso', centavos, concepto, categoria: 'Ingreso', dia, clave, pago: toca ? COBRO + s.siguiente : null,
+    });
+    if (toca) libro.fijarSueldo(s.centavos, siguienteQuincena(s.siguiente));
+    return m;
+  }
+
+  /** La primera por cobrar es la de hoy, si hoy toca. */
+  const fijarSueldo = (centavos, siguiente = libro.sueldo()?.siguiente ?? quincena(sumarDias(hoy(), -1))) =>
+    libro.fijarSueldo(centavos, siguiente);
+
+  /**
+   * { centavos, siguiente, dias, hasta, faltan, fijos, porDia }. `porDia` es lo que se
+   * puede gastar cada día hasta la próxima quincena, ya apartados los pagos fijos que
+   * vencen antes; null si no se sabe el saldo.
+   */
+  function sueldo() {
+    const s = libro.sueldo();
+    if (!s) return null;
+    let hasta = s.siguiente;
+    while (hasta <= hoy()) hasta = siguienteQuincena(hasta);
+    const faltan = diasEntre(hoy(), hasta);
+    const fijos = pagos().filter((p) => p.vence < hasta).reduce((t, p) => t + p.centavos, 0);
+    const libre = Math.max(0, libro.saldo() - fijos);
+    const porDia = libro.tieneSaldoInicial() ? Math.floor(libre / faltan / 100) * 100 : null;
+    return { ...s, dias: diasEntre(hoy(), s.siguiente), hasta, faltan, fijos, porDia };
+  }
+
   function borrar(id) {
     const m = libro.borrar(id);
+    const s = libro.sueldo();
+    if (s && m?.pago?.startsWith(COBRO)) libro.fijarSueldo(s.centavos, m.pago.slice(COBRO.length));
     const pago = m?.pago && libro.pagos().find((p) => p.nombre === m.pago);
     if (pago) correrPago(pago, -1);
     return m;
@@ -120,7 +163,7 @@ export function crearCuentas({ libro, zona, ahora = Date.now }) {
   }
 
   return {
-    hoy, esteMes, porciento, costoDeVida, pagos, buscarPago, fijarPago, gastar, borrar, fijarSaldo, persona, meta,
+    hoy, esteMes, porciento, costoDeVida, pagos, buscarPago, fijarPago, gastar, cobrar, sueldo, fijarSueldo, borrar, fijarSaldo, persona, meta,
     avance, metas, limites, paso,
   };
 }

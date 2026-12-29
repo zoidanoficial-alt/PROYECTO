@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import test from 'node:test';
 import { CONSEJOS } from '../src/consejos.js';
-import { diaLocal, mesesHasta, periodo, sumarMeses } from '../src/fechas.js';
+import { diaLocal, mesesHasta, periodo, quincena, sumarMeses } from '../src/fechas.js';
 import { Libro } from '../src/libro.js';
 import { aniosParaLibertad, nombreMeta, patrimonioLibre } from '../src/plan.js';
 import { crearCuentas } from '../src/cuentas.js';
@@ -145,6 +145,10 @@ test('fechas en hora de México, y cruces de año', () => {
   assert.deepEqual(rango('el mes pasado', '2027-01-15'), ['2026-12-01', '2026-12-31']);
   assert.deepEqual(rango('la semana pasada', '2027-01-03'), ['2026-12-21', '2026-12-27']); // domingo
   assert.deepEqual(rango('esta semana', '2027-01-03'), ['2026-12-28', '2027-01-03']);
+});
+
+test('quincenas: 15 y último, con febrero y cambio de año', () => {
+  assert.deepEqual(['2027-02-01', '2027-02-15', '2027-02-28', '2026-12-31', '2027-01-29'].map(quincena), ['2027-02-15', '2027-02-28', '2027-03-15', '2027-01-15', '2027-01-31']);
 });
 
 test('dinero hablado y categorías', () => {

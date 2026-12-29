@@ -49,7 +49,7 @@ export class Libreta extends DurableObject {
       const mes = searchParams.get('mes') ?? undefined;
       if (ruta === 'GET /api/estado') return Response.json(this.api.estado(mes));
       if (ruta === 'GET /api/todo') return Response.json(this.api.todos());
-      if (ruta === 'GET /api/avisos') return Response.json(this.api.avisos());
+      if (ruta === 'GET /api/avisos') return Response.json(this.api.avisos({ sueldo: searchParams.has('sueldo') }));
       if (ruta === 'POST /api/orden') {
         const cuerpo = await request.text();
         if (cuerpo.length > MAX_CUERPO) throw new DatoInvalido('Demasiado grande');

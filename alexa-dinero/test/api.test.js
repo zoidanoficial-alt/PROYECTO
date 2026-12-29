@@ -101,3 +101,57 @@ test('deudas: préstamos mueven el saldo, lo que se debe solo se apunta', async 
   assert.match(await di('DeudasIntent'), /Mamá te debe 80 pesos/);
   assert.equal(haz('prestamo', { tipo: 'prestamo', centavos: -8000, persona: 'Mamá' }).deudas.length, 0);
 });
+
+test('quincena: pregunta al tocar, un sí la anota una vez y borrarla la regresa', async () => {
+  const { di, api, haz, enFecha } = montar('2026-12-29T18:00:00Z');
+  haz('saldo', { centavos: 100000 });
+  assert.match(await di('SueldoIntent', { monto: '10000', frecuencia: 'al mes' }), /5000 pesos cada quincena, .* es el 31 de diciembre\. Todavía no lo sumo/);
+  assert.match(await di('SueldoIntent', { monto: '5000', frecuencia: 'cada quince días' }), /5000 pesos cada quincena/);
+  assert.equal(api.estado().saldo, 100000);
+  haz('pago', { nombre: 'luz', centavos: 20000, dia: 30 });
+  haz('pago', { nombre: 'renta', centavos: 300000, dia: 31 }); // el mismo día que cobra: no se aparta
+  assert.match(await di('PorDiaIntent'), /Faltan 2 días para tu quincena del 31 de diciembre: puedes gastar hasta 400 pesos al día, ya apartados 200 pesos/);
+  assert.doesNotMatch(await di('Launch'), /quincena/);
+  assert.equal(api.avisos({ sueldo: true }).some((a) => a.tipo === 'sueldo'), false);
+
+  enFecha('2027-01-01T04:00:00Z'); // 31 de diciembre en México
+  assert.equal(api.avisos({ sueldo: true }).at(-1).tipo, 'sueldo');
+  assert.equal(api.avisos().some((a) => a.tipo === 'sueldo'), false);
+  assert.match(await di('Launch'), /¿Ya te cayó la quincena de 5000 pesos\?/);
+  assert.match(await di('AMAZON.NoIntent'), /luego te pregunto/);
+  await di('Launch');
+  assert.match(await di('AMAZON.YesIntent'), /Anoté 5000 pesos de tu quincena\. Ahora tienes 6000 pesos\. Faltan 15 días para tu quincena del 15 de enero/);
+  assert.equal(api.estado().sueldo.siguiente, '2027-01-15');
+  assert.match(await di('CobreIntent'), /La que sigue es hasta el 15 de enero/);
+  assert.equal(api.estado().saldo, 600000);
+
+  await di('BorrarIntent');
+  await di('AMAZON.YesIntent');
+  assert.equal(api.estado().sueldo.siguiente, '2026-12-31');
+  haz('cobrar', { clave: 'cobro-uno' });
+  haz('cobrar', { clave: 'cobro-uno' });
+  assert.deepEqual([api.estado().saldo, api.estado().sueldo.siguiente], [600000, '2027-01-15']);
+
+  // Si le pagan otra cantidad, o antes por fin de semana, también cuenta.
+  enFecha('2027-01-13T18:00:00Z');
+  assert.match(await di('IngresoIntent', { monto: '4800', origen: 'la quincena' }), /entraron 4800/);
+  assert.equal(api.estado().sueldo.siguiente, '2027-01-31');
+  await di('IngresoIntent', { monto: '300', origen: 'una venta' });
+  assert.equal(api.estado().sueldo.siguiente, '2027-01-31');
+  assert.equal(haz('sueldo', { centavos: 500000, siguiente: '2027-01-29' }).sueldo.siguiente, '2027-01-29');
+  enFecha('2027-01-29T18:00:00Z');
+  assert.equal(haz('cobrar', { clave: 'cobro-dos' }).sueldo.siguiente, '2027-02-15');
+  assert.throws(() => haz('sueldo', { centavos: 1, siguiente: '2030-01-01' }), DatoInvalido);
+  assert.equal(haz('sueldo', { centavos: 0 }).sueldo, null);
+  assert.match(await di('PorDiaIntent'), /dime cuánto ganas/);
+});
+
+test('un sí repetido, ya confirmado desde la app, no duplica', async () => {
+  const { di, haz } = montar('2026-12-31T18:00:00Z');
+  haz('saldo', { centavos: 0 });
+  haz('sueldo', { centavos: 500000 });
+  await di('Launch');
+  haz('cobrar', { clave: 'desde-app' });
+  assert.match(await di('AMAZON.YesIntent'), /ya estaba anotada/);
+  assert.equal(haz('costo', { centavos: 0 }).saldo, 500000);
+});

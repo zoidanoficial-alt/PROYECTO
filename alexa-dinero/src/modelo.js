@@ -1,7 +1,7 @@
 // Genera modelo/es-MX.json (lo que se pega en la consola de Alexa).
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { CATEGORIAS, DIAS, INGRESOS, METAS, OTROS, PAGOS, PERIODOS, PERSONAS } from './categorias.js';
+import { CATEGORIAS, DIAS, FRECUENCIAS, INGRESOS, METAS, OTROS, PAGOS, PERIODOS, PERSONAS } from './categorias.js';
 
 const INVOCACION = 'warren buffett';
 const NUM = 'AMAZON.NUMBER';
@@ -231,7 +231,7 @@ const intents = [
   {
     name: 'LimitesIntent',
     slots: [],
-    samples: ['mis límites', 'cómo van mis límites', 'mis presupuestos', 'cómo van mis presupuestos', 'cuánto me queda de mis límites', 'cuánto puedo gastar'],
+    samples: ['mis límites', 'cómo van mis límites', 'mis presupuestos', 'cómo van mis presupuestos', 'cuánto me queda de mis límites'],
   },
   {
     name: 'QuitarLimiteIntent',
@@ -306,6 +306,32 @@ const intents = [
     ],
   },
   {
+    name: 'SueldoIntent',
+    slots: slots({ monto: NUM, centavos: NUM, frecuencia: 'FRECUENCIA' }),
+    samples: [
+      'mi sueldo', 'cambia mi sueldo', 'quiero poner mi sueldo', 'te digo cuánto gano',
+      ...cruzar(['gano', 'mi sueldo es de', 'mi sueldo es', 'me pagan', 'mi quincena es de', 'mi quincena es'],
+        [...MONTO, ...CON_CENTAVOS, ...cruzar([...MONTO, '{monto} pesos con {centavos} centavos'], ['{frecuencia}'])]),
+    ],
+    pide: { monto: ['¿Cuánto ganas cada quincena?', PREGUNTA_SIMPLE] },
+  },
+  {
+    name: 'CobreIntent',
+    slots: [],
+    samples: [
+      'ya me cayó la quincena', 'me cayó la quincena', 'ya me pagaron', 'ya me pagaron la quincena', 'ya cobré', 'ya cobré la quincena',
+      'ya me depositaron', 'ya me depositaron la quincena', 'me pagaron la quincena',
+    ],
+  },
+  {
+    name: 'PorDiaIntent',
+    slots: [],
+    samples: [
+      'cuánto puedo gastar', 'cuánto puedo gastar al día', 'cuánto puedo gastar hoy', 'cuánto puedo gastar por día', 'cuándo me pagan',
+      'cuándo es mi quincena', 'cuánto falta para la quincena', 'me alcanza para la quincena',
+    ],
+  },
+  {
     name: 'ConsejoIntent',
     slots: [],
     samples: [
@@ -337,6 +363,7 @@ export const MODELO = {
         { name: 'META', values: METAS.map((v) => valor(v)) },
         { name: 'PAGO', values: PAGOS.map((v) => valor(v)) },
         { name: 'PERSONA', values: PERSONAS.map((v) => valor(v)) },
+        { name: 'FRECUENCIA', values: Object.entries(FRECUENCIAS).map(([v, s]) => valor(v, s)) },
         { name: 'DIA', values: Object.entries(DIAS).map(([v, s]) => valor(v, s)) },
         { name: 'PERIODO', values: Object.entries(PERIODOS).map(([v, s]) => valor(v, s)) },
       ],

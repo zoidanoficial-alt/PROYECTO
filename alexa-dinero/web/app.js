@@ -357,6 +357,15 @@ const formaSaldo = () => abrirForma('¿Cuánto tienes ahorita?', {
   enviar: (v) => ({ orden: 'saldo', ...v }),
 }, 'Suma efectivo y cuentas, sin contar lo que ya apartaste.');
 
+const formaSueldo = () => abrirForma('Tu quincena', {
+  quitar: estado.sueldo ? { texto: 'Quitar', orden: { orden: 'sueldo', centavos: 0 } } : null,
+  campos: [
+    { n: 'centavos', rotulo: 'Cuánto te pagan cada quincena', tipo: 'dinero', valor: estado.sueldo ? enPesos(estado.sueldo.centavos) : '' },
+    { n: 'siguiente', rotulo: 'Próximo pago (vacío: el 15 o el último)', tipo: 'fecha', opcional: true, valor: estado.sueldo?.siguiente },
+  ],
+  enviar: ({ siguiente, ...v }) => ({ orden: 'sueldo', ...v, ...(siguiente && { siguiente }) }),
+}, 'No se suma a tu saldo hasta que confirmes que te cayó.');
+
 const formaCosto = () => abrirForma('¿Cuánto te cuesta vivir un mes?', {
   campos: [{ n: 'centavos', rotulo: 'Cantidad al mes', tipo: 'dinero', cero: true, valor: estado.costo ? enPesos(estado.costo) : '' }],
   enviar: (v) => ({ orden: 'costo', ...v }),
@@ -496,6 +505,21 @@ function saldo() {
     ].map(([t, v]) => h('div', {}, h('dt', {}, t), h('dd', {}, $$(v))))));
 }
 
+function quincena() {
+  const s = estado.sueldo;
+  if (!s) {
+    return hoja('Tu quincena', ['Poner', formaSueldo], h('p', { class: 'nota' }, 'Dime cuánto ganas y te digo cuánto puedes gastar al día hasta tu próximo pago.'));
+  }
+  return hoja('Tu quincena', ['Cambiar', formaSueldo],
+    s.porDia === null
+      ? h('p', {}, 'Pon cuánto tienes para saber cuánto puedes gastar al día.')
+      : [h('p', { class: 'cantidad' }, `${$$(s.porDia)} al día`),
+        h('p', { class: 'nota' }, `Es lo que puedes gastar hasta el ${diaCorto(s.hasta)}${s.fijos ? `, ya apartados ${$$(s.fijos)} de pagos fijos` : ''}.`)],
+    s.dias <= 5 && h('div', { class: 'con-boton', style: { marginTop: '.75rem' } },
+      h('span', {}, `${s.dias < 0 ? 'Era' : 'Toca'} el ${diaCorto(s.siguiente)}: ${$$(s.centavos)}`),
+      h('button', { class: 'principal', onclick: (e) => deUnToque(e, { orden: 'cobrar', clave: nuevaClave() }, 'Quincena anotada') }, 'Ya me cayó')));
+}
+
 const PASOS = ['Gastar menos', 'Emergencias', 'Metas', 'Retiro'];
 function textoPaso(p) {
   if (p.falta === 'ingresos') return 'Anota lo que te entra este mes para saber en qué paso vas.';
@@ -545,23 +569,25 @@ function porSubir() {
 const venceEn = (n) =>
   n < -1 ? `Venció hace ${-n} días` : n === -1 ? 'Venció ayer' : n === 0 ? 'Vence hoy' : n === 1 ? 'Vence mañana' : `En ${n} días`;
 
+async function deUnToque(ev, orden, hecho) {
+  const b = ev.currentTarget;
+  b.disabled = true;
+  try {
+    await mandar(orden);
+    avisar(hecho);
+  } catch (e) {
+    b.disabled = false;
+    avisar(e.message);
+  }
+}
+
 function filaPago(p) {
   return h('li', { class: 'con-boton' },
     h('button', { class: 'fila', onclick: () => formaPago(p) },
       h('b', {}, p.nombre), h('span', { class: 'cifra' }, $$(p.centavos)),
       h('small', { class: p.dias < 0 ? 'vencido' : null }, `${venceEn(p.dias)} · ${diaCorto(p.vence)}`)),
     p.dias <= 15 && h('button', {
-      onclick: async (e) => {
-        const b = e.currentTarget;
-        b.disabled = true;
-        try {
-          await mandar({ orden: 'pagar', nombre: p.nombre, clave: nuevaClave() });
-          avisar(`${p.nombre}: pagado y anotado como gasto`);
-        } catch (x) {
-          b.disabled = false;
-          avisar(x.message);
-        }
-      },
+      onclick: (e) => deUnToque(e, { orden: 'pagar', nombre: p.nombre, clave: nuevaClave() }, `${p.nombre}: pagado y anotado como gasto`),
     }, 'Ya pagué'));
 }
 
@@ -574,6 +600,7 @@ const PANTALLAS = {
       saldo(),
       porSubir(),
       pronto.length > 0 && hoja('Pagos cercanos', null, h('ul', { class: 'filas' }, pronto.map(filaPago))),
+      quincena(),
       cuatroPasos(),
       hoja('En qué se va', null, estado.porCategoria.length ? barrasCategoria() : vacio('Aún no hay gastos este mes. Toca + Anotar, o dile a Alexa: gasté 200 en gasolina.')),
       hoja('Últimos 6 meses', null, estado.meses.some((m) => m.entro || m.gasto) ? columnasMeses() : vacio('Aquí verás lo que entra contra lo que gastas.')),
@@ -711,6 +738,7 @@ function ajustes() {
   abrirDialogo(h('h2', {}, 'Ajustes'), h('div', { class: 'lista-ajustes' },
     enAndroid && h('button', { class: 'principal', onclick: pasarALaApp }, 'Pasar esta conexión a la app'),
     h('button', { onclick: formaSaldo }, 'Corregir mi saldo'),
+    h('button', { onclick: formaSueldo }, 'Mi quincena'),
     h('button', { onclick: formaCosto }, 'Mi costo de vida al mes'),
     h('button', { onclick: () => { cerrar(); exportar(); } }, 'Pasar todo a Excel'),
     h('button', { onclick: mostrarQR }, 'Conectar otro aparato'),

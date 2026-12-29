@@ -975,8 +975,7 @@
             "cómo van mis límites",
             "mis presupuestos",
             "cómo van mis presupuestos",
-            "cuánto me queda de mis límites",
-            "cuánto puedo gastar"
+            "cuánto me queda de mis límites"
           ]
         },
         {
@@ -1287,6 +1286,106 @@
             "cuánto le debo a {persona}",
             "cómo voy con {persona}",
             "cómo estoy con {persona}"
+          ]
+        },
+        {
+          "name": "SueldoIntent",
+          "slots": [
+            {
+              "name": "monto",
+              "type": "AMAZON.NUMBER",
+              "samples": [
+                "{monto}",
+                "{monto} pesos",
+                "son {monto}",
+                "son {monto} pesos"
+              ]
+            },
+            {
+              "name": "centavos",
+              "type": "AMAZON.NUMBER"
+            },
+            {
+              "name": "frecuencia",
+              "type": "FRECUENCIA"
+            }
+          ],
+          "samples": [
+            "mi sueldo",
+            "cambia mi sueldo",
+            "quiero poner mi sueldo",
+            "te digo cuánto gano",
+            "gano {monto}",
+            "gano {monto} pesos",
+            "gano {monto} con {centavos}",
+            "gano {monto} pesos con {centavos} centavos",
+            "gano {monto} {frecuencia}",
+            "gano {monto} pesos {frecuencia}",
+            "gano {monto} pesos con {centavos} centavos {frecuencia}",
+            "mi sueldo es de {monto}",
+            "mi sueldo es de {monto} pesos",
+            "mi sueldo es de {monto} con {centavos}",
+            "mi sueldo es de {monto} pesos con {centavos} centavos",
+            "mi sueldo es de {monto} {frecuencia}",
+            "mi sueldo es de {monto} pesos {frecuencia}",
+            "mi sueldo es de {monto} pesos con {centavos} centavos {frecuencia}",
+            "mi sueldo es {monto}",
+            "mi sueldo es {monto} pesos",
+            "mi sueldo es {monto} con {centavos}",
+            "mi sueldo es {monto} pesos con {centavos} centavos",
+            "mi sueldo es {monto} {frecuencia}",
+            "mi sueldo es {monto} pesos {frecuencia}",
+            "mi sueldo es {monto} pesos con {centavos} centavos {frecuencia}",
+            "me pagan {monto}",
+            "me pagan {monto} pesos",
+            "me pagan {monto} con {centavos}",
+            "me pagan {monto} pesos con {centavos} centavos",
+            "me pagan {monto} {frecuencia}",
+            "me pagan {monto} pesos {frecuencia}",
+            "me pagan {monto} pesos con {centavos} centavos {frecuencia}",
+            "mi quincena es de {monto}",
+            "mi quincena es de {monto} pesos",
+            "mi quincena es de {monto} con {centavos}",
+            "mi quincena es de {monto} pesos con {centavos} centavos",
+            "mi quincena es de {monto} {frecuencia}",
+            "mi quincena es de {monto} pesos {frecuencia}",
+            "mi quincena es de {monto} pesos con {centavos} centavos {frecuencia}",
+            "mi quincena es {monto}",
+            "mi quincena es {monto} pesos",
+            "mi quincena es {monto} con {centavos}",
+            "mi quincena es {monto} pesos con {centavos} centavos",
+            "mi quincena es {monto} {frecuencia}",
+            "mi quincena es {monto} pesos {frecuencia}",
+            "mi quincena es {monto} pesos con {centavos} centavos {frecuencia}"
+          ]
+        },
+        {
+          "name": "CobreIntent",
+          "slots": [],
+          "samples": [
+            "ya me cayó la quincena",
+            "me cayó la quincena",
+            "ya me pagaron",
+            "ya me pagaron la quincena",
+            "ya cobré",
+            "ya cobré la quincena",
+            "ya me depositaron",
+            "ya me depositaron la quincena",
+            "me pagaron la quincena"
+          ]
+        },
+        {
+          "name": "PorDiaIntent",
+          "slots": [],
+          "samples": [
+            "cuánto puedo gastar",
+            "cuánto puedo gastar al día",
+            "cuánto puedo gastar hoy",
+            "cuánto puedo gastar por día",
+            "cuándo me pagan",
+            "cuándo es mi quincena",
+            "cuánto falta para la quincena",
+            "me alcanza para la quincena"
           ]
         },
         {
@@ -2832,6 +2931,36 @@
           ]
         },
         {
+          "name": "FRECUENCIA",
+          "values": [
+            {
+              "name": {
+                "value": "quincena",
+                "synonyms": [
+                  "a la quincena",
+                  "cada quincena",
+                  "por quincena",
+                  "cada quince días",
+                  "cada 15 días",
+                  "quincenales"
+                ]
+              }
+            },
+            {
+              "name": {
+                "value": "mes",
+                "synonyms": [
+                  "al mes",
+                  "cada mes",
+                  "por mes",
+                  "mensuales",
+                  "mensual"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "DIA",
           "values": [
             {
@@ -3390,6 +3519,36 @@
               }
             }
           ]
+        },
+        {
+          "name": "SueldoIntent",
+          "confirmationRequired": false,
+          "prompts": {},
+          "slots": [
+            {
+              "name": "monto",
+              "type": "AMAZON.NUMBER",
+              "confirmationRequired": false,
+              "elicitationRequired": true,
+              "prompts": {
+                "elicitation": "Elicit.SueldoIntent.monto"
+              }
+            },
+            {
+              "name": "centavos",
+              "type": "AMAZON.NUMBER",
+              "confirmationRequired": false,
+              "elicitationRequired": false,
+              "prompts": {}
+            },
+            {
+              "name": "frecuencia",
+              "type": "FRECUENCIA",
+              "confirmationRequired": false,
+              "elicitationRequired": false,
+              "prompts": {}
+            }
+          ]
         }
       ]
     },
@@ -3670,6 +3829,15 @@
           {
             "type": "PlainText",
             "value": "¿Con quién?"
+          }
+        ]
+      },
+      {
+        "id": "Elicit.SueldoIntent.monto",
+        "variations": [
+          {
+            "type": "PlainText",
+            "value": "¿Cuánto ganas cada quincena?"
           }
         ]
       }
