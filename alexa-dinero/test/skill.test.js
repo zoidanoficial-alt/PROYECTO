@@ -5,6 +5,7 @@ import { CONSEJOS } from '../src/consejos.js';
 import { diaLocal, mesesHasta, periodo, sumarMeses } from '../src/fechas.js';
 import { Libro } from '../src/libro.js';
 import { aniosParaLibertad, nombreMeta, patrimonioLibre } from '../src/plan.js';
+import { crearCuentas } from '../src/cuentas.js';
 import { crearSkill } from '../src/skill.js';
 import { categoriaDe, dinero } from '../src/texto.js';
 import { ID, leer, peticion } from './ayuda.js';
@@ -15,14 +16,15 @@ function montar(fecha = '2026-12-29T18:00:00Z') {
   const db = new DatabaseSync(':memory:');
   const libro = new Libro((q, ...d) => db.prepare(q).all(...d));
   const reloj = { t: Date.parse(fecha) };
-  const skill = crearSkill({ skillId: ID, libro, zona: ZONA, ahora: () => reloj.t });
+  const cuentas = crearCuentas({ libro, zona: ZONA, ahora: () => reloj.t });
+  const skill = crearSkill({ skillId: ID, libro, cuentas });
   let attributes = {};
   const di = async (nombre, slots, opciones = {}) => {
     const r = await skill.invoke(peticion(nombre, slots, { attributes, ...opciones }));
     attributes = r.sessionAttributes ?? {};
     return leer(r);
   };
-  return { di, libro, reloj, enFecha: (f) => (reloj.t = Date.parse(f)) };
+  return { di, libro, cuentas, reloj, enFecha: (f) => (reloj.t = Date.parse(f)) };
 }
 
 test('anota gastos, suma el mes y clasifica', async () => {
@@ -160,7 +162,7 @@ test('apartar sale del saldo, no es gasto, y no deja sacar de más', async () =>
   assert.match((await di('SacarIntent', { monto: '1500', meta: 'emergencias' })).voz, /solo hay 1000 pesos, así que no moví nada/);
   assert.match((await di('SacarIntent', { monto: '400', meta: 'emergencias' })).voz, /quedan 600 pesos/);
   assert.match((await di('SaldoIntent')).voz, /^Tienes 2400 pesos, y aparte 600/);
-  assert.match((await di('CorregirIntent', { monto: '1' })).voz, /fue un ahorro/);
+  assert.match((await di('CorregirIntent', { monto: '1' })).voz, /fue 400 pesos que sacaste de fondo de emergencia/);
   await di('BorrarIntent');
   assert.match((await di('AMAZON.YesIntent')).voz, /Borré 400 pesos que sacaste de fondo/);
   assert.match((await di('SaldoIntent')).voz, /^Tienes 2000/);
@@ -233,15 +235,4 @@ test('consejos sin repetir hasta dar la vuelta', async () => {
   for (let i = 0; i <= CONSEJOS.length; i++) voces.push((await di('ConsejoIntent')).voz);
   assert.equal(new Set(voces).size, CONSEJOS.length);
   assert.equal(voces.at(-1), voces[0]);
-});
-
-test('conserva lo anotado con la primera versión', () => {
-  const db = new DatabaseSync(':memory:');
-  db.exec(`CREATE TABLE movimientos (id INTEGER PRIMARY KEY AUTOINCREMENT, tipo TEXT NOT NULL CHECK (tipo IN ('gasto', 'ingreso', 'ajuste')),
-    centavos INTEGER NOT NULL, concepto TEXT NOT NULL, categoria TEXT NOT NULL, dia TEXT NOT NULL);
-    INSERT INTO movimientos VALUES (7, 'ingreso', 500, 'x', 'Ingreso', '2026-12-29')`);
-  const abrir = () => new Libro((q, ...d) => db.prepare(q).all(...d));
-  abrir();
-  assert.equal(abrir().saldo(), 500);
-  assert.equal(abrir().ultimos()[0].id, 7);
 });

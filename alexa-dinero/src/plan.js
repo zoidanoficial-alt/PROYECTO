@@ -1,5 +1,5 @@
 // Los números del método de 4 pasos. Son reglas generales del libro, no promesas.
-import { raiz } from './texto.js';
+import { raiz, sinArticulo } from './texto.js';
 
 export const EMERGENCIA = 'fondo de emergencia';
 export const RETIRO = 'retiro';
@@ -23,5 +23,5 @@ export function nombreMeta(dicho) {
   const r = raiz(dicho);
   if (/\bemergencia\b/.test(r)) return EMERGENCIA;
   if (/\b(retiro|jubilacion|jubilarme|retirarme|vejez)\b/.test(r)) return RETIRO;
-  return String(dicho).toLowerCase().trim().replace(/^(mi|mis|el|la|los|las|un|una|unos|unas) (?=.)/, '');
+  return sinArticulo(dicho);
 }

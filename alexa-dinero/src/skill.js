@@ -1,10 +1,8 @@
 import Alexa from 'ask-sdk-core';
 import { CONSEJOS } from './consejos.js';
-import { diaDicho, diaLocal, mesesHasta, periodo, sumarDias, sumarMeses } from './fechas.js';
-import {
-  aniosParaLibertad, EMERGENCIA, GASTO_MAX, MESES_EMERGENCIA, nombreMeta, patrimonioLibre, RETIRO, RETIRO_MIN,
-} from './plan.js';
-import { categoriaDe, categoriaNombrada, dinero, hablable, normalizar, raiz } from './texto.js';
+import { diaDicho, periodo, sumarDias, sumarMeses } from './fechas.js';
+import { aniosParaLibertad, EMERGENCIA, GASTO_MAX, MESES_EMERGENCIA, patrimonioLibre } from './plan.js';
+import { categoriaDe, categoriaNombrada, dinero, hablable, normalizar, sinArticulo } from './texto.js';
 
 const MAX_CENTAVOS = 100_000_000_00;
 const GASTO = 'GastoIntent';
@@ -13,8 +11,8 @@ const SALIR = ['AMAZON.StopIntent', 'AMAZON.CancelIntent', 'AMAZON.NavigateHomeI
 const AYUDA =
   'Puedes decir: gasté 200 en gasolina, me pagaron 5000, cuánto gasté esta semana, cuánto dinero tengo, en qué paso voy, o dame un consejo.';
 
-export function crearSkill({ skillId, libro, zona, ahora = Date.now }) {
-  const hoy = () => diaLocal(ahora(), zona);
+export function crearSkill({ skillId, libro, cuentas }) {
+  const { hoy, esteMes: mes, porciento, costoDeVida } = cuentas;
   const sesion = (h) => h.attributesManager.getSessionAttributes();
   const tipo = (h) => Alexa.getRequestType(h.requestEnvelope);
   const intent = (h) => (tipo(h) === 'IntentRequest' ? Alexa.getIntentName(h.requestEnvelope) : null);
@@ -59,6 +57,8 @@ export function crearSkill({ skillId, libro, zona, ahora = Date.now }) {
   const nombrar = (m) => {
     if (m.tipo === 'ajuste') return `un ajuste de saldo de ${dinero(m.centavos)}`;
     if (m.tipo === 'ahorro') return `${dinero(m.centavos)} ${m.centavos < 0 ? 'que sacaste de' : 'apartados para'} ${hablable(m.concepto)}`;
+    if (m.tipo === 'prestamo') return `${dinero(m.centavos)} que ${m.centavos < 0 ? 'te dio' : 'le diste a'} ${hablable(m.concepto)}`;
+    if (m.tipo === 'deuda') return `${dinero(m.centavos)} que ${m.centavos < 0 ? 'le debes a' : 'te debe'} ${hablable(m.concepto)}`;
     return `${dinero(m.centavos)} ${m.tipo === 'gasto' ? 'de gasto en' : 'de ingreso por'} ${hablable(m.concepto)}`;
   };
   const cuando = (dia) => (dia === hoy() ? '' : dia === diaDicho('ayer', hoy()) ? ' de ayer' : ' de otro día');
@@ -66,23 +66,6 @@ export function crearSkill({ skillId, libro, zona, ahora = Date.now }) {
     const s = libro.saldo();
     return s < 0 ? `vas abajo por ${dinero(s)}` : `tienes ${dinero(s)}`;
   };
-  const mes = () => periodo('este mes', hoy());
-  /** Entero hacia arriba; 0 si no hay con qué comparar. */
-  const porciento = (parte, total) => (total > 0 ? Math.ceil((parte * 100) / total) : 0);
-
-  /** Lo que cuesta vivir un mes: lo que dijo, o el promedio de sus últimos meses completos. */
-  function costoDeVida() {
-    const dicho = libro.ajuste('costo');
-    if (dicho) return dicho;
-    const inicio = libro.primerDia();
-    const totales = [];
-    let p = periodo('el mes pasado', hoy());
-    while (inicio && p.desde >= inicio && totales.length < 3) {
-      totales.push(libro.total('gasto', p));
-      p = periodo('el mes pasado', p.desde);
-    }
-    return totales.length ? Math.round(totales.reduce((a, b) => a + b) / totales.length) : 0;
-  }
   const pedirCosto = (h) =>
     preguntar(h, 'Me falta saber cuánto te cuesta vivir un mes. Dime, por ejemplo: mi costo de vida es 10000 pesos.', '¿Cuánto te cuesta vivir un mes?');
 
@@ -98,12 +81,21 @@ export function crearSkill({ skillId, libro, zona, ahora = Date.now }) {
     }
     const gastado = libro.total('gasto', periodo('hoy', hoy()));
     const llevas = gastado ? `Hoy llevas ${dinero(gastado)} de gasto.` : 'Hoy no has anotado gastos.';
-    return preguntar(h, `${llevas} ¿Qué anoto?`, AYUDA);
+    const toca = cuentas.pagos().find((p) => p.dias <= 3);
+    return preguntar(h, `${llevas}${toca ? ` Recuerda: ${pagoHablado(toca)}.` : ''} ¿Qué anoto?`, AYUDA);
   }
 
+  const enDias = (n) => {
+    if (n < 0) return n === -1 ? 'venció ayer' : `venció hace ${-n} días`;
+    return n === 0 ? 'es hoy' : n === 1 ? 'es mañana' : `es en ${n} días`;
+  };
+  const pagoHablado = (p) => `${hablable(p.nombre)}, ${dinero(p.centavos)}, ${enDias(p.dias)}`;
+
   function anotar(h, clase) {
-    const centavos = monto(h);
     const esGasto = clase === 'gasto';
+    // "Ya pagué la renta": la cantidad sale del pago fijo.
+    const fijo = esGasto && slot(h, 'concepto') && cuentas.buscarPago(slot(h, 'concepto'));
+    const centavos = monto(h) ?? (fijo && !h.requestEnvelope.request.intent.slots.monto?.value ? fijo.centavos : null);
     if (!centavos) return pedirDato(h, 'monto', esGasto ? '¿Cuánto gastaste?' : '¿Cuánto recibiste?');
     let concepto = slot(h, 'concepto');
     if (!concepto) return pedirDato(h, 'concepto', esGasto ? '¿En qué lo gastaste?' : '¿De qué fue?');
@@ -112,9 +104,9 @@ export function crearSkill({ skillId, libro, zona, ahora = Date.now }) {
     const pegado = / (hoy|ayer|antier|anteayer)$/i.exec(concepto);
     if (pegado) concepto = concepto.slice(0, pegado.index);
     const dia = diaDicho(slot(h, 'dia') ?? pegado?.[1], hoy());
-    libro.anotar({
-      tipo: clase, centavos, concepto, dia, categoria: esGasto ? categoriaDe(concepto) : 'Ingreso',
-    });
+    const m = esGasto
+      ? cuentas.gastar({ centavos, concepto, dia })
+      : libro.anotar({ tipo: 'ingreso', centavos, concepto, dia, categoria: 'Ingreso' });
     const que = `${dinero(centavos)} ${esGasto ? 'en' : 'por'} ${hablable(concepto)}${cuando(dia)}`;
     if (!esGasto) {
       return contestar(h, `Anoté que entraron ${que}.${libro.tieneSaldoInicial() ? ` Ahora ${saldoHablado()}.` : ''}`);
@@ -122,7 +114,10 @@ export function crearSkill({ skillId, libro, zona, ahora = Date.now }) {
     const gastado = libro.total('gasto', mes());
     const p = porciento(gastado, libro.total('ingreso', mes()));
     const ojo = p > GASTO_MAX ? ` Ojo: ya es el ${p} por ciento de lo que te entró.` : '';
-    return contestar(h, `Anoté ${que}. Este mes llevas ${dinero(gastado)}.${ojo}`);
+    const pagado = m.pago ? ' Ese pago fijo ya queda pagado.' : '';
+    const l = cuentas.limites().find((x) => x.categoria === m.categoria);
+    const queda = l ? ` ${limiteHablado(l)}.` : '';
+    return contestar(h, `Anoté ${que}.${pagado} Este mes llevas ${dinero(gastado)}.${queda}${ojo}`);
   }
 
   function saldo(h) {
@@ -138,7 +133,7 @@ export function crearSkill({ skillId, libro, zona, ahora = Date.now }) {
     // Aquí sí vale cero: "tengo cero pesos".
     const centavos = monto(h) ?? (slot(h, 'monto') === '0' ? 0 : null);
     if (centavos === null) return pedirDato(h, 'monto', '¿Cuánto dinero tienes ahorita?');
-    libro.anotar({ tipo: 'ajuste', centavos: centavos - libro.saldo(), concepto: 'ajuste de saldo', dia: hoy() });
+    cuentas.fijarSaldo(centavos);
     return contestar(h, `Listo, ${saldoHablado()}. De aquí voy sumando y restando.`);
   }
 
@@ -200,7 +195,9 @@ export function crearSkill({ skillId, libro, zona, ahora = Date.now }) {
   function corregir(h) {
     const [m] = libro.ultimos();
     if (!m) return contestar(h, 'No hay nada que corregir.');
-    if (m.tipo === 'ahorro') return preguntar(h, 'Lo último fue un ahorro. Di: borra el último, y luego dilo otra vez.');
+    if (['ahorro', 'prestamo', 'deuda'].includes(m.tipo)) {
+      return preguntar(h, `Lo último fue ${nombrar(m)}. Di: borra el último, y luego dilo otra vez.`);
+    }
     if (m.tipo === 'ajuste') return preguntar(h, 'Lo último fue tu saldo. Di: tengo, y la cantidad correcta.');
     const centavos = monto(h);
     if (!centavos) return pedirDato(h, 'monto', '¿Cuánto era?');
@@ -209,13 +206,6 @@ export function crearSkill({ skillId, libro, zona, ahora = Date.now }) {
   }
 
   // --- El método de 4 pasos ---------------------------------------------------
-
-  /** Meta ya conocida que se parezca a lo dicho, o un nombre nuevo. */
-  function metaDe(dicho) {
-    const nombre = nombreMeta(dicho);
-    const conocidas = [...libro.metas().map((m) => m.nombre), ...Object.keys(libro.apartado())];
-    return conocidas.find((c) => raiz(c) === raiz(nombre)) ?? nombre;
-  }
 
   function fijarCosto(h) {
     const centavos = monto(h);
@@ -232,7 +222,7 @@ export function crearSkill({ skillId, libro, zona, ahora = Date.now }) {
     if (libro.tieneSaldoInicial() && centavos > libro.saldo()) {
       return preguntar(h, `No lo aparté, porque ${saldoHablado()}. ¿Algo más?`);
     }
-    const meta = metaDe(dicho);
+    const meta = cuentas.meta(dicho);
     libro.anotar({ tipo: 'ahorro', centavos, concepto: meta, dia: hoy() });
     return contestar(h, `Aparté ${dinero(centavos)} para ${hablable(meta)}. ${avance(meta)}`);
   }
@@ -242,7 +232,7 @@ export function crearSkill({ skillId, libro, zona, ahora = Date.now }) {
     if (!centavos) return pedirDato(h, 'monto', '¿Cuánto sacaste?');
     const dicho = slot(h, 'meta');
     if (!dicho) return pedirDato(h, 'meta', '¿De qué ahorro?');
-    const meta = metaDe(dicho);
+    const meta = cuentas.meta(dicho);
     const hay = libro.apartado()[meta] ?? 0;
     if (centavos > hay) return preguntar(h, `En ${hablable(meta)} solo hay ${dinero(hay)}, así que no moví nada. ¿Algo más?`);
     libro.anotar({ tipo: 'ahorro', centavos: -centavos, concepto: meta, dia: hoy() });
@@ -252,19 +242,14 @@ export function crearSkill({ skillId, libro, zona, ahora = Date.now }) {
 
   /** "Llevas 3000 de 20000 pesos..." */
   function avance(nombre) {
-    const lleva = libro.apartado()[nombre] ?? 0;
-    const meta = libro.metas().find((m) => m.nombre === nombre);
-    const objetivo = meta?.centavos ?? (nombre === EMERGENCIA ? costoDeVida() * MESES_EMERGENCIA : 0);
+    const { lleva, objetivo, falta, limite, alMes } = cuentas.avance(nombre);
     if (!objetivo) return `Llevas ${dinero(lleva)}.`;
-    if (lleva >= objetivo) return `Llevas ${dinero(lleva)}. ¡Ya completaste la meta!`;
-    const falta = objetivo - lleva;
+    if (!falta) return `Llevas ${dinero(lleva)}. ¡Ya completaste la meta!`;
     const llevas = `Llevas ${dinero(lleva)} de ${dinero(objetivo)}.`;
-    if (!meta) return llevas;
-    if (meta.limite <= hoy()) return `${llevas} Ya se cumplió la fecha y faltan ${dinero(falta)}.`;
-    return `${llevas} Para llegar a tiempo, aparta ${dinero(porMes(falta, meta.limite))} al mes.`;
+    if (!limite) return llevas;
+    if (!alMes) return `${llevas} Ya se cumplió la fecha y faltan ${dinero(falta)}.`;
+    return `${llevas} Para llegar a tiempo, aparta ${dinero(alMes)} al mes.`;
   }
-  /** Redondeado a pesos hacia arriba, para que sí alcance. */
-  const porMes = (falta, limite) => Math.ceil(falta / mesesHasta(hoy(), limite) / 100) * 100;
 
   function fijarMeta(h) {
     const centavos = monto(h);
@@ -274,23 +259,22 @@ export function crearSkill({ skillId, libro, zona, ahora = Date.now }) {
     const entero = (n) => (/^\d{1,3}$/.test(slot(h, n) ?? '') ? Number(slot(h, n)) : 0);
     const meses = entero('meses') + 12 * entero('anios');
     if (!meses || meses > 1200) return pedirDato(h, 'meses', '¿En cuántos meses lo quieres juntar?');
-    const nombre = metaDe(dicho);
-    const limite = sumarMeses(hoy(), meses);
-    libro.fijarMeta({ nombre, centavos, limite });
-    const falta = Math.max(0, centavos - (libro.apartado()[nombre] ?? 0));
+    const nombre = cuentas.meta(dicho);
+    libro.fijarMeta({ nombre, centavos, limite: sumarMeses(hoy(), meses) });
+    const { alMes } = cuentas.avance(nombre);
     const partes = [`Meta guardada: ${dinero(centavos)} para ${hablable(nombre)} en ${meses} ${meses === 1 ? 'mes' : 'meses'}.`];
-    if (falta) partes.push(`Aparta ${dinero(porMes(falta, limite))} al mes.`);
+    if (alMes) partes.push(`Aparta ${dinero(alMes)} al mes.`);
     if (meses <= 24) partes.push('Como es a corto plazo, no lo arriesgues.');
     if (libro.metas().length > 3) partes.push('Ya tienes más de tres metas; es más fácil ir por pocas a la vez.');
     return contestar(h, partes.join(' '));
   }
 
   function metas(h) {
-    const nombres = [...new Set([...libro.metas().map((m) => m.nombre), ...Object.keys(libro.apartado())])];
+    const nombres = cuentas.metas().map((m) => m.nombre);
     if (!nombres.length) return contestar(h, 'Todavía no tienes metas. Di, por ejemplo: quiero juntar 20000 para un viaje.');
     const dicho = slot(h, 'meta');
     if (dicho) {
-      const meta = metaDe(dicho);
+      const meta = cuentas.meta(dicho);
       return contestar(h, nombres.includes(meta) ? `Para ${hablable(meta)}: ${avance(meta)}` : `No tengo una meta de ${hablable(meta)}.`);
     }
     return contestar(h, nombres.slice(0, 4).map((n) => `Para ${hablable(n)}: ${avance(n)}`).join(' <break time="400ms"/> '));
@@ -299,7 +283,7 @@ export function crearSkill({ skillId, libro, zona, ahora = Date.now }) {
   function borrarMeta(h) {
     const dicho = slot(h, 'meta');
     if (!dicho) return pedirDato(h, 'meta', '¿Qué meta quito?');
-    const meta = metaDe(dicho);
+    const meta = cuentas.meta(dicho);
     if (!libro.borrarMeta(meta)) return contestar(h, `No tengo una meta de ${hablable(meta)}.`);
     const hay = libro.apartado()[meta] ?? 0;
     return contestar(h, `Quité la meta de ${hablable(meta)}.${hay ? ` Lo que apartaste, ${dinero(hay)}, sigue guardado.` : ''}`);
@@ -307,43 +291,26 @@ export function crearSkill({ skillId, libro, zona, ahora = Date.now }) {
 
   /** En qué paso va y qué sigue, con sus números. */
   function paso(h) {
-    // El mes pasado solo cuenta si se anotó completo; si no, lo que va de este.
-    const pasado = periodo('el mes pasado', hoy());
-    const completo = (libro.primerDia() ?? hoy()) <= pasado.desde && libro.total('ingreso', pasado) > 0;
-    const p = completo ? pasado : mes();
-    const entro = libro.total('ingreso', p);
-    const gasto = libro.total('gasto', p);
-    if (!entro) {
+    const p = cuentas.paso();
+    if (p.falta === 'ingresos') {
       return preguntar(h, 'Vas en el paso uno: gastar menos de lo que ganas. Para calcularlo, anota lo que te entra. Di, por ejemplo: me pagaron 5000 de la quincena.');
     }
-    const pct = porciento(gasto, entro);
-    if (pct > GASTO_MAX) {
-      const sobra = gasto - Math.floor((entro * GASTO_MAX) / 100);
-      const [mayor] = libro.porCategoria(p);
-      return contestar(
-        h,
-        `Vas en el paso uno: gastar menos de lo que ganas. ${completo ? 'El mes pasado' : 'En lo que va del mes'} se te fue el ${pct} por ciento de lo que entró, y la meta es máximo ${GASTO_MAX}. ` +
-          `Hay que bajar ${dinero(sobra)}. Donde más gastas es en ${mayor.categoria}, con ${dinero(mayor.total)}.`,
-      );
-    }
-    const bien = `Bien: gastas el ${pct} por ciento de lo que te entra.`;
-    const costo = costoDeVida();
-    if (!costo) return pedirCosto(h);
-    const guardado = libro.apartado();
-    const fondo = guardado[EMERGENCIA] ?? 0;
-    if (fondo < costo * MESES_EMERGENCIA) {
-      return contestar(
-        h,
-        `${bien} Vas en el paso dos: tu fondo de emergencia. Llevas ${dinero(fondo)} de ${dinero(costo * MESES_EMERGENCIA)}, que son ${MESES_EMERGENCIA} meses de tu vida. Di, por ejemplo: aparta 500 para emergencias.`,
-      );
-    }
-    if (!libro.metas().some((m) => ![EMERGENCIA, RETIRO].includes(m.nombre))) {
-      return contestar(h, `${bien} Tu fondo de emergencia está completo. Sigue el paso tres: ponle nombre y fecha a tus planes. Di, por ejemplo: quiero juntar 20000 para un viaje en 10 meses.`);
-    }
-    if (!guardado[RETIRO]) {
-      return contestar(h, `${bien} Ya tienes fondo y metas. Sigue el paso cuatro: tu retiro. Empieza con el ${RETIRO_MIN} por ciento de lo que ganas, que son ${dinero(Math.round((entro * RETIRO_MIN) / 100))} al mes.`);
-    }
-    return contestar(h, `${bien} Ya vas en los cuatro pasos. Mantenlo cada mes, y pregúntame cuánto necesitas para tu libertad financiera.`);
+    if (p.falta === 'costo') return pedirCosto(h);
+    const bien = `Bien: gastas el ${p.pct} por ciento de lo que te entra.`;
+    const textos = {
+      1: () =>
+        `Vas en el paso uno: gastar menos de lo que ganas. ${p.completo ? 'El mes pasado' : 'En lo que va del mes'} se te fue el ${p.pct} por ciento de lo que entró, y la meta es máximo ${p.tope}. ` +
+        `Hay que bajar ${dinero(p.bajar)}. Donde más gastas es en ${p.mayor.categoria}, con ${dinero(p.mayor.total)}.`,
+      2: () =>
+        `${bien} Vas en el paso dos: tu fondo de emergencia. Llevas ${dinero(p.fondo)} de ${dinero(p.objetivo)}, que son ${p.meses} meses de tu vida. Di, por ejemplo: aparta 500 para emergencias.`,
+      3: () =>
+        `${bien} Tu fondo de emergencia está completo. Sigue el paso tres: ponle nombre y fecha a tus planes. Di, por ejemplo: quiero juntar 20000 para un viaje en 10 meses.`,
+      4: () =>
+        `${bien} Ya tienes fondo y metas. Sigue el paso cuatro: tu retiro. Empieza con el ${p.minimo} por ciento de lo que ganas, que son ${dinero(p.alMes)} al mes.`,
+      5: () =>
+        `${bien} Ya vas en los cuatro pasos. Mantenlo cada mes, y pregúntame cuánto necesitas para tu libertad financiera.`,
+    };
+    return contestar(h, textos[p.paso]());
   }
 
   function libertad(h) {
@@ -381,7 +348,103 @@ export function crearSkill({ skillId, libro, zona, ahora = Date.now }) {
     return contestar(h, CONSEJOS[n]);
   }
 
+  // --- Límites, pagos fijos y deudas ------------------------------------------
+
+  const limiteHablado = ({ categoria, centavos, gastado }) =>
+    gastado > centavos
+      ? `Ojo: ya te pasaste ${dinero(gastado - centavos)} de tu límite de ${categoria}`
+      : `Te quedan ${dinero(centavos - gastado)} de tu límite de ${categoria}`;
+
+  function fijarLimite(h) {
+    const dicho = slot(h, 'concepto');
+    if (!dicho) return pedirDato(h, 'concepto', '¿Límite para qué? Por ejemplo: comida.');
+    const categoria = categoriaNombrada(dicho) ?? categoriaDe(dicho);
+    const centavos = monto(h);
+    if (!centavos) return pedirDato(h, 'monto', `¿Cuánto quieres gastar al mes en ${categoria}?`);
+    libro.fijarLimite(categoria, centavos);
+    const l = cuentas.limites().find((x) => x.categoria === categoria);
+    return contestar(h, `Listo, tu límite de ${categoria} es de ${dinero(centavos)} al mes. ${limiteHablado(l)}.`);
+  }
+
+  function limites(h) {
+    const lista = cuentas.limites().sort((a, b) => b.gastado / b.centavos - a.gastado / a.centavos).slice(0, 4);
+    if (!lista.length) return contestar(h, 'No tienes límites. Di, por ejemplo: mi límite de comida es 2000.');
+    return contestar(h, `${lista.map(limiteHablado).join('. ')}.`);
+  }
+
+  function quitarLimite(h) {
+    const dicho = slot(h, 'concepto');
+    if (!dicho) return pedirDato(h, 'concepto', '¿Qué límite quito?');
+    const categoria = categoriaNombrada(dicho) ?? categoriaDe(dicho);
+    if (!libro.limites().some((l) => l.categoria === categoria)) return contestar(h, `No tienes límite de ${categoria}.`);
+    libro.fijarLimite(categoria, 0);
+    return contestar(h, `Quité el límite de ${categoria}.`);
+  }
+
+  function fijarPago(h) {
+    const dicho = slot(h, 'concepto');
+    if (!dicho) return pedirDato(h, 'concepto', '¿Qué pagas cada mes?');
+    const centavos = monto(h);
+    if (!centavos) return pedirDato(h, 'monto', `¿Cuánto pagas de ${hablable(sinArticulo(dicho))}?`);
+    const dia = Number(slot(h, 'numero'));
+    if (!Number.isInteger(dia) || dia < 1 || dia > 31) return pedirDato(h, 'numero', '¿Qué día del mes? Del 1 al 31.');
+    cuentas.fijarPago({ nombre: sinArticulo(dicho), centavos, dia });
+    return contestar(h, `Listo: ${pagoHablado(cuentas.buscarPago(dicho))}. Cuando lo pagues, di: ya pagué ${hablable(dicho)}.`);
+  }
+
+  function pagos(h) {
+    const lista = cuentas.pagos();
+    if (!lista.length) return contestar(h, 'No tienes pagos fijos. Di, por ejemplo: agrega un pago fijo de renta.');
+    const pronto = lista.filter((p) => p.dias <= 31);
+    const total = pronto.reduce((t, p) => t + p.centavos, 0);
+    return contestar(h, `${lista.slice(0, 5).map(pagoHablado).join('; ')}. En los próximos 31 días son ${dinero(total)}.`);
+  }
+
+  function quitarPago(h) {
+    const dicho = slot(h, 'concepto');
+    if (!dicho) return pedirDato(h, 'concepto', '¿Qué pago fijo quito?');
+    const p = cuentas.buscarPago(dicho);
+    if (!p) return contestar(h, `No tengo un pago fijo de ${hablable(sinArticulo(dicho))}.`);
+    libro.borrarPago(p.nombre);
+    return contestar(h, `Quité el pago fijo de ${hablable(p.nombre)}.`);
+  }
+
+  function deudaHablada(persona) {
+    const d = libro.deudas()[persona] ?? 0;
+    if (!d) return `Tú y ${hablable(persona)} están a mano`;
+    return d > 0 ? `${hablable(persona)} te debe ${dinero(d)}` : `Le debes ${dinero(d)} a ${hablable(persona)}`;
+  }
+
+  /** `signo` positivo: a favor mío. Un préstamo mueve el saldo; una deuda solo se apunta. */
+  const conPersona = (tipo, signo) => (h) => {
+    const centavos = monto(h);
+    if (!centavos) return pedirDato(h, 'monto', '¿Cuánto?');
+    const dicho = slot(h, 'persona');
+    if (!dicho) return pedirDato(h, 'persona', '¿Con quién?');
+    const persona = cuentas.persona(dicho);
+    libro.anotar({ tipo, centavos: signo * centavos, concepto: persona, dia: hoy() });
+    return contestar(h, `Anotado. ${deudaHablada(persona)}.`);
+  };
+
+  function deudas(h) {
+    const dicho = slot(h, 'persona');
+    if (dicho) return contestar(h, `${deudaHablada(cuentas.persona(dicho))}.`);
+    const lista = Object.keys(libro.deudas());
+    return contestar(h, lista.length ? `${lista.slice(0, 5).map(deudaHablada).join('. ')}.` : 'Nadie te debe y no le debes a nadie.');
+  }
+
   const acciones = {
+    LimiteIntent: fijarLimite,
+    LimitesIntent: limites,
+    QuitarLimiteIntent: quitarLimite,
+    PagoFijoIntent: fijarPago,
+    PagosIntent: pagos,
+    QuitarPagoIntent: quitarPago,
+    DiIntent: conPersona('prestamo', 1),
+    MeDioIntent: conPersona('prestamo', -1),
+    MeDebeIntent: conPersona('deuda', 1),
+    LeDeboIntent: conPersona('deuda', -1),
+    DeudasIntent: deudas,
     CostoVidaIntent: fijarCosto,
     ApartarIntent: apartar,
     SacarIntent: sacar,
@@ -410,7 +473,7 @@ export function crearSkill({ skillId, libro, zona, ahora = Date.now }) {
     const si = intent(h) === 'AMAZON.YesIntent';
     if (id === undefined) return si ? preguntar(h, 'Dime qué anoto.', AYUDA) : despedir(h, 'Hasta luego.');
     if (!si) return preguntar(h, 'De acuerdo, lo dejo. ¿Algo más?');
-    const m = libro.borrar(id);
+    const m = cuentas.borrar(id);
     return preguntar(h, m ? `Borré ${nombrar(m)}. ¿Algo más?` : 'Ese ya estaba borrado. ¿Algo más?');
   }
 

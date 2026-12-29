@@ -1,0 +1,137 @@
+import { CATEGORIAS, OTROS } from './categorias.js';
+import { CONSEJOS } from './consejos.js';
+import { diasEntre, periodoMes, sumarMeses } from './fechas.js';
+import { patrimonioLibre } from './plan.js';
+
+const MAX_CENTAVOS = 100_000_000_00;
+const TODAS = [...Object.keys(CATEGORIAS), OTROS];
+
+export class DatoInvalido extends Error {}
+const exigir = (ok, motivo) => {
+  if (!ok) throw new DatoInvalido(motivo);
+};
+
+const texto = (v, que = 'el nombre') => {
+  const t = typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f]+/g, ' ').trim() : '';
+  exigir(t && t.length <= 80, `Escribe ${que}`);
+  return t;
+};
+const dinero = (v, { cero = false, negativo = false } = {}) => {
+  exigir(Number.isSafeInteger(v) && Math.abs(v) <= MAX_CENTAVOS, 'Revisa la cantidad');
+  exigir((cero || v !== 0) && (negativo || v >= 0), 'Revisa la cantidad');
+  return v;
+};
+const fecha = (v) => {
+  exigir(/^\d{4}-\d\d-\d\d$/.test(v) && new Date(v).toJSON()?.startsWith(v), 'Revisa la fecha');
+  return v;
+};
+const categoria = (v) => {
+  exigir(TODAS.includes(v), 'Elige una categoría');
+  return v;
+};
+const clave = (v) => {
+  exigir(v === undefined || /^[\w-]{8,64}$/.test(v), 'Clave inválida');
+  return v ?? null;
+};
+
+/** Lo que usan la página y la app: `estado(mes)` para leer y `ejecutar(orden)` para escribir. */
+export function crearApi({ libro, cuentas }) {
+  function estado(mes = cuentas.hoy().slice(0, 7)) {
+    exigir(/^\d{4}-(0[1-9]|1[0-2])$/.test(mes), 'Revisa el mes');
+    const hoy = cuentas.hoy();
+    const p = periodoMes(mes);
+    const costo = cuentas.costoDeVida();
+    return {
+      hoy,
+      mes,
+      categorias: TODAS,
+      saldo: libro.saldo(),
+      conSaldo: libro.tieneSaldoInicial(),
+      entro: libro.total('ingreso', p),
+      gasto: libro.total('gasto', p),
+      porCategoria: libro.porCategoria(p),
+      meses: [-5, -4, -3, -2, -1, 0].map((n) => {
+        const m = sumarMeses(`${mes}-01`, n).slice(0, 7);
+        const r = periodoMes(m);
+        return { mes: m, entro: libro.total('ingreso', r), gasto: libro.total('gasto', r) };
+      }),
+      movimientos: libro.entre(p).map(({ clave: _, ...m }) => m),
+      metas: cuentas.metas(),
+      limites: cuentas.limites(p),
+      pagos: cuentas.pagos(),
+      deudas: Object.entries(libro.deudas()).map(([persona, centavos]) => ({ persona, centavos })),
+      paso: cuentas.paso(),
+      costo,
+      libertad: patrimonioLibre(costo),
+      consejo: CONSEJOS[Math.abs(diasEntre('2026-01-01', hoy)) % CONSEJOS.length],
+    };
+  }
+
+  const ordenes = {
+    anotar(o) {
+      exigir(['gasto', 'ingreso'].includes(o.tipo), 'Tipo inválido');
+      const m = { centavos: dinero(o.centavos), concepto: texto(o.concepto, 'en qué fue'), dia: fecha(o.dia), clave: clave(o.clave) };
+      if (o.tipo === 'ingreso') libro.anotar({ ...m, tipo: 'ingreso', categoria: 'Ingreso' });
+      else cuentas.gastar({ ...m, ...(o.categoria && { categoria: categoria(o.categoria) }) });
+    },
+    ahorro(o) {
+      const centavos = dinero(o.centavos, { negativo: true });
+      const meta = cuentas.meta(texto(o.meta, 'la meta'));
+      if (libro.existe(clave(o.clave))) return;
+      exigir(centavos > 0 || -centavos <= (libro.apartado()[meta] ?? 0), 'Ahí no hay tanto dinero');
+      libro.anotar({ tipo: 'ahorro', centavos, concepto: meta, dia: cuentas.hoy(), clave: clave(o.clave) });
+    },
+    prestamo(o) {
+      exigir(['prestamo', 'deuda'].includes(o.tipo), 'Tipo inválido');
+      libro.anotar({
+        tipo: o.tipo,
+        centavos: dinero(o.centavos, { negativo: true }),
+        concepto: cuentas.persona(texto(o.persona, 'la persona')),
+        dia: cuentas.hoy(),
+        clave: clave(o.clave),
+      });
+    },
+    editar(o) {
+      const m = libro.uno(Number(o.id));
+      exigir(m && ['gasto', 'ingreso'].includes(m.tipo), 'Ese movimiento ya no se puede editar');
+      libro.editar(m.id, {
+        centavos: dinero(o.centavos),
+        concepto: texto(o.concepto, 'en qué fue'),
+        categoria: m.tipo === 'gasto' ? categoria(o.categoria) : m.categoria,
+        dia: fecha(o.dia),
+      });
+    },
+    borrar: (o) => void cuentas.borrar(Number(o.id)),
+    saldo: (o) => void cuentas.fijarSaldo(dinero(o.centavos, { cero: true, negativo: true })),
+    costo: (o) => libro.ajustar('costo', dinero(o.centavos, { cero: true })), // cero: volver al promedio
+    meta(o) {
+      const limite = fecha(o.limite);
+      exigir(limite > cuentas.hoy(), 'La fecha debe ser futura');
+      libro.fijarMeta({ nombre: cuentas.meta(texto(o.nombre, 'la meta')), centavos: dinero(o.centavos), limite });
+    },
+    borrarMeta: (o) => void libro.borrarMeta(texto(o.nombre)),
+    limite: (o) => libro.fijarLimite(categoria(o.categoria), dinero(o.centavos, { cero: true })),
+    pago(o) {
+      exigir(Number.isInteger(o.dia) && o.dia >= 1 && o.dia <= 31, 'El día va del 1 al 31');
+      cuentas.fijarPago({ nombre: texto(o.nombre, 'qué pago es'), centavos: dinero(o.centavos), dia: o.dia });
+    },
+    pagar(o) {
+      const p = cuentas.pagos().find((x) => x.nombre === o.nombre);
+      exigir(p, 'Ese pago ya no existe');
+      cuentas.gastar({ centavos: p.centavos, concepto: p.nombre, dia: cuentas.hoy(), clave: clave(o.clave) });
+    },
+    borrarPago: (o) => void libro.borrarPago(texto(o.nombre)),
+  };
+
+  return {
+    estado,
+    ejecutar(o) {
+      exigir(Object.hasOwn(ordenes, o?.orden ?? ''), 'Orden desconocida');
+      ordenes[o.orden](o);
+    },
+    todos: () => libro.entre({ desde: '0000', hasta: '9999' }).map(({ clave: _, pago: __, ...m }) => m),
+    /** Pagos que vencen en dos días o menos, para las notificaciones de la app. */
+    avisos: () =>
+      cuentas.pagos().filter((p) => p.dias <= 2).map(({ nombre, centavos, dias, vence }) => ({ nombre, centavos, dias, vence })),
+  };
+}

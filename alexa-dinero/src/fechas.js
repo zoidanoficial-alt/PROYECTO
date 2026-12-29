@@ -16,12 +16,17 @@ export function diaLocal(ms, zona) {
 
 export const sumarDias = (dia, n) => iso(new Date(Date.parse(dia) + n * DIA_MS));
 
-/** Mismo día, `n` meses después; el 31 cae en el último día si el mes es corto. */
-export function sumarMeses(dia, n) {
-  const [a, m, d] = dia.split('-').map(Number);
+export const diasEntre = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / DIA_MS);
+
+/** Mismo día (o el `d` pedido) `n` meses después; el 31 cae en el último día si el mes es corto. */
+export function sumarMeses(dia, n, d = Number(dia.slice(8))) {
+  const [a, m] = dia.split('-').map(Number);
   const ultimo = new Date(Date.UTC(a, m + n, 0)).getUTCDate();
   return iso(new Date(Date.UTC(a, m - 1 + n, Math.min(d, ultimo))));
 }
+
+/** El mes "AAAA-MM" completo. */
+export const periodoMes = (mes) => ({ desde: `${mes}-01`, hasta: sumarMeses(`${mes}-01`, 0, 31) });
 
 /** Meses que quedan, contando el empezado; nunca menos de uno. */
 export function mesesHasta(desde, hasta) {

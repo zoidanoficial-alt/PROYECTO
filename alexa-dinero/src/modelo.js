@@ -1,7 +1,7 @@
 // Genera modelo/es-MX.json (lo que se pega en la consola de Alexa).
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { CATEGORIAS, DIAS, INGRESOS, METAS, OTROS, PERIODOS } from './categorias.js';
+import { CATEGORIAS, DIAS, INGRESOS, METAS, OTROS, PAGOS, PERIODOS, PERSONAS } from './categorias.js';
 
 const INVOCACION = 'warren buffett';
 const NUM = 'AMAZON.NUMBER';
@@ -14,6 +14,7 @@ const CON_CENTAVOS = ['{monto} con {centavos}', '{monto} pesos con {centavos} ce
 const PREGUNTA_MONTO = ['{monto}', '{monto} pesos', 'fueron {monto}', 'fueron {monto} pesos', ...CON_CENTAVOS];
 const PREGUNTA_SIMPLE = ['{monto}', '{monto} pesos', 'son {monto}', 'son {monto} pesos'];
 const PREGUNTA_META = (texto) => [texto, ['{meta}', 'para {meta}', 'para mi {meta}', 'de {meta}', 'la de {meta}', 'es para {meta}']];
+const PREGUNTA_PERSONA = ['¿Con quién?', ['{persona}', 'a {persona}', 'con {persona}', 'de {persona}', 'fue {persona}', 'fue a {persona}']];
 
 const intents = [
   {
@@ -21,7 +22,7 @@ const intents = [
     slots: slots({ monto: NUM, centavos: NUM, concepto: 'CONCEPTO', dia: 'DIA' }),
     samples: [
       'gasté', 'anota un gasto', 'agrega un gasto', 'registra un gasto', 'nuevo gasto', 'un gasto',
-      'gasté en {concepto}', 'compré {concepto}', 'pagué {concepto}', 'pagué {concepto} {dia}',
+      'gasté en {concepto}', 'compré {concepto}', 'pagué {concepto}', 'pagué {concepto} {dia}', 'ya pagué {concepto}', 'ya pagué el {concepto}', 'ya pagué la {concepto}', 'que ya pagué {concepto}',
       ...cruzar(['gasté', 'pagué', 'me gasté'], MONTO),
       ...cruzar(['gasté', 'me gasté', 'anota', 'agrega', 'registra', 'anota un gasto de', 'que gasté'],
         cruzar(MONTO, ['en {concepto}'])),
@@ -214,6 +215,97 @@ const intents = [
     pide: { monto: ['¿Cuánto cuesta?', PREGUNTA_SIMPLE] },
   },
   {
+    name: 'LimiteIntent',
+    slots: slots({ concepto: 'CONCEPTO', monto: NUM }),
+    samples: [
+      'pon un límite', 'ponme un límite', 'quiero un límite', 'pon un límite de {concepto}', 'ponme un límite en {concepto}',
+      ...cruzar(['mi límite de {concepto} es', 'mi límite de {concepto} es de', 'mi límite en {concepto} es'], MONTO),
+      ...cruzar(['pon un límite de', 'ponme un límite de', 'mi presupuesto es de'], cruzar(MONTO, ['en {concepto}', 'para {concepto}'])),
+      'no quiero gastar más de {monto} en {concepto}', 'no quiero gastar más de {monto} pesos en {concepto}',
+    ],
+    pide: {
+      concepto: ['¿Límite para qué?', ['{concepto}', 'para {concepto}', 'en {concepto}', 'de {concepto}']],
+      monto: ['¿Cuánto al mes?', PREGUNTA_SIMPLE],
+    },
+  },
+  {
+    name: 'LimitesIntent',
+    slots: [],
+    samples: ['mis límites', 'cómo van mis límites', 'mis presupuestos', 'cómo van mis presupuestos', 'cuánto me queda de mis límites', 'cuánto puedo gastar'],
+  },
+  {
+    name: 'QuitarLimiteIntent',
+    slots: slots({ concepto: 'CONCEPTO' }),
+    samples: ['quita un límite', 'borra un límite', 'quita el límite de {concepto}', 'borra el límite de {concepto}'],
+    pide: { concepto: ['¿Qué límite quito?', ['{concepto}', 'el de {concepto}', 'de {concepto}']] },
+  },
+  {
+    name: 'PagoFijoIntent',
+    slots: slots({ concepto: 'PAGO', monto: NUM, numero: NUM }),
+    samples: [
+      'agrega un pago fijo', 'nuevo pago fijo', 'un pago fijo', 'agrega un pago fijo de {concepto}', 'recuérdame pagar {concepto}',
+      'recuérdame pagar {concepto} el día {numero}', 'recuérdame pagar {concepto} cada día {numero}',
+      ...cruzar(['cada mes pago', 'pago al mes', 'recuérdame pagar'], cruzar(MONTO, ['de {concepto}', 'de {concepto} el día {numero}'])),
+      ...cruzar(['pago {concepto} el día {numero} y son', 'la {concepto} se paga el día {numero} y son'], MONTO),
+    ],
+    pide: {
+      concepto: ['¿Qué pagas cada mes?', ['{concepto}', 'de {concepto}', 'es {concepto}', 'pago {concepto}']],
+      monto: ['¿Cuánto pagas?', PREGUNTA_SIMPLE],
+      numero: ['¿Qué día del mes?', ['{numero}', 'el {numero}', 'el día {numero}', 'día {numero}', 'los días {numero}']],
+    },
+  },
+  {
+    name: 'PagosIntent',
+    slots: [],
+    samples: ['qué pagos tengo', 'qué tengo que pagar', 'qué me falta pagar', 'mis pagos', 'mis pagos fijos', 'próximos pagos', 'qué pagos vienen', 'qué se vence'],
+  },
+  {
+    name: 'QuitarPagoIntent',
+    slots: slots({ concepto: 'PAGO' }),
+    samples: ['quita un pago fijo', 'borra un pago fijo', 'quita el pago fijo de {concepto}', 'borra el pago fijo de {concepto}', 'quita el pago de {concepto}', 'borra el pago de {concepto}'],
+    pide: { concepto: ['¿Qué pago fijo quito?', ['{concepto}', 'el de {concepto}', 'de {concepto}']] },
+  },
+  {
+    name: 'DiIntent',
+    slots: slots({ monto: NUM, persona: 'PERSONA' }),
+    samples: [
+      'presté dinero', 'le presté dinero a {persona}',
+      ...cruzar(['le presté', 'presté', 'le pagué', 'le devolví', 'le aboné', 'que le presté'], cruzar(MONTO, ['a {persona}'])),
+    ],
+    pide: { monto: ['¿Cuánto le diste?', PREGUNTA_SIMPLE], persona: PREGUNTA_PERSONA },
+  },
+  {
+    name: 'MeDioIntent',
+    slots: slots({ monto: NUM, persona: 'PERSONA' }),
+    samples: [
+      'me prestaron dinero', '{persona} me prestó dinero', '{persona} me pagó',
+      ...cruzar(['{persona} me prestó', '{persona} me pagó', '{persona} me devolvió', '{persona} me abonó', 'que {persona} me pagó',
+        'que {persona} me prestó'], MONTO),
+      ...cruzar(['me prestó', 'me devolvió', 'me abonó'], cruzar(MONTO, ['{persona}'])),
+    ],
+    pide: { monto: ['¿Cuánto te dio?', PREGUNTA_SIMPLE], persona: PREGUNTA_PERSONA },
+  },
+  {
+    name: 'MeDebeIntent',
+    slots: slots({ monto: NUM, persona: 'PERSONA' }),
+    samples: ['alguien me debe', '{persona} me debe', ...cruzar(['{persona} me debe', '{persona} me quedó a deber', 'que {persona} me debe'], MONTO), ...cruzar(['me debe'], cruzar(MONTO, ['{persona}']))],
+    pide: { monto: ['¿Cuánto te debe?', PREGUNTA_SIMPLE], persona: PREGUNTA_PERSONA },
+  },
+  {
+    name: 'LeDeboIntent',
+    slots: slots({ monto: NUM, persona: 'PERSONA' }),
+    samples: ['anota una deuda', 'debo dinero', ...cruzar(['le debo', 'debo', 'le quedé a deber', 'que le debo'], cruzar(MONTO, ['a {persona}']))],
+    pide: { monto: ['¿Cuánto le debes?', PREGUNTA_SIMPLE], persona: PREGUNTA_PERSONA },
+  },
+  {
+    name: 'DeudasIntent',
+    slots: slots({ persona: 'PERSONA' }),
+    samples: [
+      'quién me debe', 'quién me debe dinero', 'cuánto me deben', 'a quién le debo', 'cuánto debo', 'mis deudas', 'qué deudas tengo',
+      'cuánto me debe {persona}', 'cuánto le debo a {persona}', 'cómo voy con {persona}', 'cómo estoy con {persona}',
+    ],
+  },
+  {
     name: 'ConsejoIntent',
     slots: [],
     samples: [
@@ -243,6 +335,8 @@ export const MODELO = {
         { name: 'CONCEPTO', values: [...Object.entries(CATEGORIAS).flatMap(([c, t]) => [c.toLowerCase(), ...t]), OTROS.toLowerCase()].filter((v, i, a) => a.indexOf(v) === i).map((v) => valor(v)) },
         { name: 'CONCEPTO_INGRESO', values: INGRESOS.map((v) => valor(v)) },
         { name: 'META', values: METAS.map((v) => valor(v)) },
+        { name: 'PAGO', values: PAGOS.map((v) => valor(v)) },
+        { name: 'PERSONA', values: PERSONAS.map((v) => valor(v)) },
         { name: 'DIA', values: Object.entries(DIAS).map(([v, s]) => valor(v, s)) },
         { name: 'PERIODO', values: Object.entries(PERIODOS).map(([v, s]) => valor(v, s)) },
       ],

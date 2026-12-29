@@ -17,6 +17,10 @@ export const raiz = (t) =>
     .map((p) => (p.length > 3 ? p.replace(/s$/, '') : p))
     .join(' ');
 
+/** "la renta" -> "renta" */
+export const sinArticulo = (t) =>
+  String(t).toLowerCase().trim().replace(/^(mi|mis|el|la|los|las|un|una|unos|unas) (?=.)/, '');
+
 export const contiene = (frase, termino) => ` ${raiz(frase)} `.includes(` ${raiz(termino)} `);
 
 const TERMINOS = Object.entries(CATEGORIAS)

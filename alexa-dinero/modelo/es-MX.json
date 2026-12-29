@@ -85,6 +85,10 @@
             "compré {concepto}",
             "pagué {concepto}",
             "pagué {concepto} {dia}",
+            "ya pagué {concepto}",
+            "ya pagué el {concepto}",
+            "ya pagué la {concepto}",
+            "que ya pagué {concepto}",
             "gasté {monto}",
             "gasté {monto} pesos",
             "pagué {monto}",
@@ -909,6 +913,380 @@
             "si gasto {monto} pesos",
             "cuánto trabajo me cuesta algo de {monto}",
             "cuánto trabajo me cuesta algo de {monto} pesos"
+          ]
+        },
+        {
+          "name": "LimiteIntent",
+          "slots": [
+            {
+              "name": "concepto",
+              "type": "CONCEPTO",
+              "samples": [
+                "{concepto}",
+                "para {concepto}",
+                "en {concepto}",
+                "de {concepto}"
+              ]
+            },
+            {
+              "name": "monto",
+              "type": "AMAZON.NUMBER",
+              "samples": [
+                "{monto}",
+                "{monto} pesos",
+                "son {monto}",
+                "son {monto} pesos"
+              ]
+            }
+          ],
+          "samples": [
+            "pon un límite",
+            "ponme un límite",
+            "quiero un límite",
+            "pon un límite de {concepto}",
+            "ponme un límite en {concepto}",
+            "mi límite de {concepto} es {monto}",
+            "mi límite de {concepto} es {monto} pesos",
+            "mi límite de {concepto} es de {monto}",
+            "mi límite de {concepto} es de {monto} pesos",
+            "mi límite en {concepto} es {monto}",
+            "mi límite en {concepto} es {monto} pesos",
+            "pon un límite de {monto} en {concepto}",
+            "pon un límite de {monto} para {concepto}",
+            "pon un límite de {monto} pesos en {concepto}",
+            "pon un límite de {monto} pesos para {concepto}",
+            "ponme un límite de {monto} en {concepto}",
+            "ponme un límite de {monto} para {concepto}",
+            "ponme un límite de {monto} pesos en {concepto}",
+            "ponme un límite de {monto} pesos para {concepto}",
+            "mi presupuesto es de {monto} en {concepto}",
+            "mi presupuesto es de {monto} para {concepto}",
+            "mi presupuesto es de {monto} pesos en {concepto}",
+            "mi presupuesto es de {monto} pesos para {concepto}",
+            "no quiero gastar más de {monto} en {concepto}",
+            "no quiero gastar más de {monto} pesos en {concepto}"
+          ]
+        },
+        {
+          "name": "LimitesIntent",
+          "slots": [],
+          "samples": [
+            "mis límites",
+            "cómo van mis límites",
+            "mis presupuestos",
+            "cómo van mis presupuestos",
+            "cuánto me queda de mis límites",
+            "cuánto puedo gastar"
+          ]
+        },
+        {
+          "name": "QuitarLimiteIntent",
+          "slots": [
+            {
+              "name": "concepto",
+              "type": "CONCEPTO",
+              "samples": [
+                "{concepto}",
+                "el de {concepto}",
+                "de {concepto}"
+              ]
+            }
+          ],
+          "samples": [
+            "quita un límite",
+            "borra un límite",
+            "quita el límite de {concepto}",
+            "borra el límite de {concepto}"
+          ]
+        },
+        {
+          "name": "PagoFijoIntent",
+          "slots": [
+            {
+              "name": "concepto",
+              "type": "PAGO",
+              "samples": [
+                "{concepto}",
+                "de {concepto}",
+                "es {concepto}",
+                "pago {concepto}"
+              ]
+            },
+            {
+              "name": "monto",
+              "type": "AMAZON.NUMBER",
+              "samples": [
+                "{monto}",
+                "{monto} pesos",
+                "son {monto}",
+                "son {monto} pesos"
+              ]
+            },
+            {
+              "name": "numero",
+              "type": "AMAZON.NUMBER",
+              "samples": [
+                "{numero}",
+                "el {numero}",
+                "el día {numero}",
+                "día {numero}",
+                "los días {numero}"
+              ]
+            }
+          ],
+          "samples": [
+            "agrega un pago fijo",
+            "nuevo pago fijo",
+            "un pago fijo",
+            "agrega un pago fijo de {concepto}",
+            "recuérdame pagar {concepto}",
+            "recuérdame pagar {concepto} el día {numero}",
+            "recuérdame pagar {concepto} cada día {numero}",
+            "cada mes pago {monto} de {concepto}",
+            "cada mes pago {monto} de {concepto} el día {numero}",
+            "cada mes pago {monto} pesos de {concepto}",
+            "cada mes pago {monto} pesos de {concepto} el día {numero}",
+            "pago al mes {monto} de {concepto}",
+            "pago al mes {monto} de {concepto} el día {numero}",
+            "pago al mes {monto} pesos de {concepto}",
+            "pago al mes {monto} pesos de {concepto} el día {numero}",
+            "recuérdame pagar {monto} de {concepto}",
+            "recuérdame pagar {monto} de {concepto} el día {numero}",
+            "recuérdame pagar {monto} pesos de {concepto}",
+            "recuérdame pagar {monto} pesos de {concepto} el día {numero}",
+            "pago {concepto} el día {numero} y son {monto}",
+            "pago {concepto} el día {numero} y son {monto} pesos",
+            "la {concepto} se paga el día {numero} y son {monto}",
+            "la {concepto} se paga el día {numero} y son {monto} pesos"
+          ]
+        },
+        {
+          "name": "PagosIntent",
+          "slots": [],
+          "samples": [
+            "qué pagos tengo",
+            "qué tengo que pagar",
+            "qué me falta pagar",
+            "mis pagos",
+            "mis pagos fijos",
+            "próximos pagos",
+            "qué pagos vienen",
+            "qué se vence"
+          ]
+        },
+        {
+          "name": "QuitarPagoIntent",
+          "slots": [
+            {
+              "name": "concepto",
+              "type": "PAGO",
+              "samples": [
+                "{concepto}",
+                "el de {concepto}",
+                "de {concepto}"
+              ]
+            }
+          ],
+          "samples": [
+            "quita un pago fijo",
+            "borra un pago fijo",
+            "quita el pago fijo de {concepto}",
+            "borra el pago fijo de {concepto}",
+            "quita el pago de {concepto}",
+            "borra el pago de {concepto}"
+          ]
+        },
+        {
+          "name": "DiIntent",
+          "slots": [
+            {
+              "name": "monto",
+              "type": "AMAZON.NUMBER",
+              "samples": [
+                "{monto}",
+                "{monto} pesos",
+                "son {monto}",
+                "son {monto} pesos"
+              ]
+            },
+            {
+              "name": "persona",
+              "type": "PERSONA",
+              "samples": [
+                "{persona}",
+                "a {persona}",
+                "con {persona}",
+                "de {persona}",
+                "fue {persona}",
+                "fue a {persona}"
+              ]
+            }
+          ],
+          "samples": [
+            "presté dinero",
+            "le presté dinero a {persona}",
+            "le presté {monto} a {persona}",
+            "le presté {monto} pesos a {persona}",
+            "presté {monto} a {persona}",
+            "presté {monto} pesos a {persona}",
+            "le pagué {monto} a {persona}",
+            "le pagué {monto} pesos a {persona}",
+            "le devolví {monto} a {persona}",
+            "le devolví {monto} pesos a {persona}",
+            "le aboné {monto} a {persona}",
+            "le aboné {monto} pesos a {persona}",
+            "que le presté {monto} a {persona}",
+            "que le presté {monto} pesos a {persona}"
+          ]
+        },
+        {
+          "name": "MeDioIntent",
+          "slots": [
+            {
+              "name": "monto",
+              "type": "AMAZON.NUMBER",
+              "samples": [
+                "{monto}",
+                "{monto} pesos",
+                "son {monto}",
+                "son {monto} pesos"
+              ]
+            },
+            {
+              "name": "persona",
+              "type": "PERSONA",
+              "samples": [
+                "{persona}",
+                "a {persona}",
+                "con {persona}",
+                "de {persona}",
+                "fue {persona}",
+                "fue a {persona}"
+              ]
+            }
+          ],
+          "samples": [
+            "me prestaron dinero",
+            "{persona} me prestó dinero",
+            "{persona} me pagó",
+            "{persona} me prestó {monto}",
+            "{persona} me prestó {monto} pesos",
+            "{persona} me pagó {monto}",
+            "{persona} me pagó {monto} pesos",
+            "{persona} me devolvió {monto}",
+            "{persona} me devolvió {monto} pesos",
+            "{persona} me abonó {monto}",
+            "{persona} me abonó {monto} pesos",
+            "que {persona} me pagó {monto}",
+            "que {persona} me pagó {monto} pesos",
+            "que {persona} me prestó {monto}",
+            "que {persona} me prestó {monto} pesos",
+            "me prestó {monto} {persona}",
+            "me prestó {monto} pesos {persona}",
+            "me devolvió {monto} {persona}",
+            "me devolvió {monto} pesos {persona}",
+            "me abonó {monto} {persona}",
+            "me abonó {monto} pesos {persona}"
+          ]
+        },
+        {
+          "name": "MeDebeIntent",
+          "slots": [
+            {
+              "name": "monto",
+              "type": "AMAZON.NUMBER",
+              "samples": [
+                "{monto}",
+                "{monto} pesos",
+                "son {monto}",
+                "son {monto} pesos"
+              ]
+            },
+            {
+              "name": "persona",
+              "type": "PERSONA",
+              "samples": [
+                "{persona}",
+                "a {persona}",
+                "con {persona}",
+                "de {persona}",
+                "fue {persona}",
+                "fue a {persona}"
+              ]
+            }
+          ],
+          "samples": [
+            "alguien me debe",
+            "{persona} me debe",
+            "{persona} me debe {monto}",
+            "{persona} me debe {monto} pesos",
+            "{persona} me quedó a deber {monto}",
+            "{persona} me quedó a deber {monto} pesos",
+            "que {persona} me debe {monto}",
+            "que {persona} me debe {monto} pesos",
+            "me debe {monto} {persona}",
+            "me debe {monto} pesos {persona}"
+          ]
+        },
+        {
+          "name": "LeDeboIntent",
+          "slots": [
+            {
+              "name": "monto",
+              "type": "AMAZON.NUMBER",
+              "samples": [
+                "{monto}",
+                "{monto} pesos",
+                "son {monto}",
+                "son {monto} pesos"
+              ]
+            },
+            {
+              "name": "persona",
+              "type": "PERSONA",
+              "samples": [
+                "{persona}",
+                "a {persona}",
+                "con {persona}",
+                "de {persona}",
+                "fue {persona}",
+                "fue a {persona}"
+              ]
+            }
+          ],
+          "samples": [
+            "anota una deuda",
+            "debo dinero",
+            "le debo {monto} a {persona}",
+            "le debo {monto} pesos a {persona}",
+            "debo {monto} a {persona}",
+            "debo {monto} pesos a {persona}",
+            "le quedé a deber {monto} a {persona}",
+            "le quedé a deber {monto} pesos a {persona}",
+            "que le debo {monto} a {persona}",
+            "que le debo {monto} pesos a {persona}"
+          ]
+        },
+        {
+          "name": "DeudasIntent",
+          "slots": [
+            {
+              "name": "persona",
+              "type": "PERSONA"
+            }
+          ],
+          "samples": [
+            "quién me debe",
+            "quién me debe dinero",
+            "cuánto me deben",
+            "a quién le debo",
+            "cuánto debo",
+            "mis deudas",
+            "qué deudas tengo",
+            "cuánto me debe {persona}",
+            "cuánto le debo a {persona}",
+            "cómo voy con {persona}",
+            "cómo estoy con {persona}"
           ]
         },
         {
@@ -1964,6 +2342,496 @@
           ]
         },
         {
+          "name": "PAGO",
+          "values": [
+            {
+              "name": {
+                "value": "renta"
+              }
+            },
+            {
+              "name": {
+                "value": "la renta"
+              }
+            },
+            {
+              "name": {
+                "value": "luz"
+              }
+            },
+            {
+              "name": {
+                "value": "la luz"
+              }
+            },
+            {
+              "name": {
+                "value": "agua"
+              }
+            },
+            {
+              "name": {
+                "value": "el agua"
+              }
+            },
+            {
+              "name": {
+                "value": "gas"
+              }
+            },
+            {
+              "name": {
+                "value": "internet"
+              }
+            },
+            {
+              "name": {
+                "value": "el internet"
+              }
+            },
+            {
+              "name": {
+                "value": "teléfono"
+              }
+            },
+            {
+              "name": {
+                "value": "celular"
+              }
+            },
+            {
+              "name": {
+                "value": "netflix"
+              }
+            },
+            {
+              "name": {
+                "value": "spotify"
+              }
+            },
+            {
+              "name": {
+                "value": "tarjeta"
+              }
+            },
+            {
+              "name": {
+                "value": "la tarjeta"
+              }
+            },
+            {
+              "name": {
+                "value": "gimnasio"
+              }
+            },
+            {
+              "name": {
+                "value": "colegiatura"
+              }
+            },
+            {
+              "name": {
+                "value": "seguro"
+              }
+            },
+            {
+              "name": {
+                "value": "el seguro"
+              }
+            },
+            {
+              "name": {
+                "value": "carro"
+              }
+            },
+            {
+              "name": {
+                "value": "el carro"
+              }
+            },
+            {
+              "name": {
+                "value": "préstamo"
+              }
+            },
+            {
+              "name": {
+                "value": "suscripción"
+              }
+            },
+            {
+              "name": {
+                "value": "nube"
+              }
+            }
+          ]
+        },
+        {
+          "name": "PERSONA",
+          "values": [
+            {
+              "name": {
+                "value": "mi mamá"
+              }
+            },
+            {
+              "name": {
+                "value": "mi papá"
+              }
+            },
+            {
+              "name": {
+                "value": "mi hermano"
+              }
+            },
+            {
+              "name": {
+                "value": "mi hermana"
+              }
+            },
+            {
+              "name": {
+                "value": "mi esposa"
+              }
+            },
+            {
+              "name": {
+                "value": "mi esposo"
+              }
+            },
+            {
+              "name": {
+                "value": "mi novia"
+              }
+            },
+            {
+              "name": {
+                "value": "mi novio"
+              }
+            },
+            {
+              "name": {
+                "value": "mi tía"
+              }
+            },
+            {
+              "name": {
+                "value": "mi tío"
+              }
+            },
+            {
+              "name": {
+                "value": "mi primo"
+              }
+            },
+            {
+              "name": {
+                "value": "mi prima"
+              }
+            },
+            {
+              "name": {
+                "value": "mi jefe"
+              }
+            },
+            {
+              "name": {
+                "value": "mi jefa"
+              }
+            },
+            {
+              "name": {
+                "value": "mi amigo"
+              }
+            },
+            {
+              "name": {
+                "value": "mi amiga"
+              }
+            },
+            {
+              "name": {
+                "value": "mi compadre"
+              }
+            },
+            {
+              "name": {
+                "value": "mi vecino"
+              }
+            },
+            {
+              "name": {
+                "value": "mi vecina"
+              }
+            },
+            {
+              "name": {
+                "value": "mi abuela"
+              }
+            },
+            {
+              "name": {
+                "value": "mi abuelo"
+              }
+            },
+            {
+              "name": {
+                "value": "Juan"
+              }
+            },
+            {
+              "name": {
+                "value": "José"
+              }
+            },
+            {
+              "name": {
+                "value": "Luis"
+              }
+            },
+            {
+              "name": {
+                "value": "Carlos"
+              }
+            },
+            {
+              "name": {
+                "value": "Jorge"
+              }
+            },
+            {
+              "name": {
+                "value": "Miguel"
+              }
+            },
+            {
+              "name": {
+                "value": "Pedro"
+              }
+            },
+            {
+              "name": {
+                "value": "Daniel"
+              }
+            },
+            {
+              "name": {
+                "value": "David"
+              }
+            },
+            {
+              "name": {
+                "value": "Alejandro"
+              }
+            },
+            {
+              "name": {
+                "value": "Fernando"
+              }
+            },
+            {
+              "name": {
+                "value": "Ricardo"
+              }
+            },
+            {
+              "name": {
+                "value": "Roberto"
+              }
+            },
+            {
+              "name": {
+                "value": "Eduardo"
+              }
+            },
+            {
+              "name": {
+                "value": "Javier"
+              }
+            },
+            {
+              "name": {
+                "value": "Manuel"
+              }
+            },
+            {
+              "name": {
+                "value": "Francisco"
+              }
+            },
+            {
+              "name": {
+                "value": "Antonio"
+              }
+            },
+            {
+              "name": {
+                "value": "Raúl"
+              }
+            },
+            {
+              "name": {
+                "value": "Sergio"
+              }
+            },
+            {
+              "name": {
+                "value": "Óscar"
+              }
+            },
+            {
+              "name": {
+                "value": "Iván"
+              }
+            },
+            {
+              "name": {
+                "value": "Diego"
+              }
+            },
+            {
+              "name": {
+                "value": "Andrés"
+              }
+            },
+            {
+              "name": {
+                "value": "Pablo"
+              }
+            },
+            {
+              "name": {
+                "value": "Héctor"
+              }
+            },
+            {
+              "name": {
+                "value": "María"
+              }
+            },
+            {
+              "name": {
+                "value": "Ana"
+              }
+            },
+            {
+              "name": {
+                "value": "Guadalupe"
+              }
+            },
+            {
+              "name": {
+                "value": "Gaby"
+              }
+            },
+            {
+              "name": {
+                "value": "Gabriela"
+              }
+            },
+            {
+              "name": {
+                "value": "Laura"
+              }
+            },
+            {
+              "name": {
+                "value": "Patricia"
+              }
+            },
+            {
+              "name": {
+                "value": "Claudia"
+              }
+            },
+            {
+              "name": {
+                "value": "Karla"
+              }
+            },
+            {
+              "name": {
+                "value": "Fernanda"
+              }
+            },
+            {
+              "name": {
+                "value": "Daniela"
+              }
+            },
+            {
+              "name": {
+                "value": "Alejandra"
+              }
+            },
+            {
+              "name": {
+                "value": "Sofía"
+              }
+            },
+            {
+              "name": {
+                "value": "Lucía"
+              }
+            },
+            {
+              "name": {
+                "value": "Valeria"
+              }
+            },
+            {
+              "name": {
+                "value": "Andrea"
+              }
+            },
+            {
+              "name": {
+                "value": "Mónica"
+              }
+            },
+            {
+              "name": {
+                "value": "Rosa"
+              }
+            },
+            {
+              "name": {
+                "value": "Verónica"
+              }
+            },
+            {
+              "name": {
+                "value": "Brenda"
+              }
+            },
+            {
+              "name": {
+                "value": "Adriana"
+              }
+            },
+            {
+              "name": {
+                "value": "Paola"
+              }
+            },
+            {
+              "name": {
+                "value": "Diana"
+              }
+            },
+            {
+              "name": {
+                "value": "Juan Carlos"
+              }
+            },
+            {
+              "name": {
+                "value": "Luis Ángel"
+              }
+            }
+          ]
+        },
+        {
           "name": "DIA",
           "values": [
             {
@@ -2331,6 +3199,197 @@
               }
             }
           ]
+        },
+        {
+          "name": "LimiteIntent",
+          "confirmationRequired": false,
+          "prompts": {},
+          "slots": [
+            {
+              "name": "concepto",
+              "type": "CONCEPTO",
+              "confirmationRequired": false,
+              "elicitationRequired": true,
+              "prompts": {
+                "elicitation": "Elicit.LimiteIntent.concepto"
+              }
+            },
+            {
+              "name": "monto",
+              "type": "AMAZON.NUMBER",
+              "confirmationRequired": false,
+              "elicitationRequired": true,
+              "prompts": {
+                "elicitation": "Elicit.LimiteIntent.monto"
+              }
+            }
+          ]
+        },
+        {
+          "name": "QuitarLimiteIntent",
+          "confirmationRequired": false,
+          "prompts": {},
+          "slots": [
+            {
+              "name": "concepto",
+              "type": "CONCEPTO",
+              "confirmationRequired": false,
+              "elicitationRequired": true,
+              "prompts": {
+                "elicitation": "Elicit.QuitarLimiteIntent.concepto"
+              }
+            }
+          ]
+        },
+        {
+          "name": "PagoFijoIntent",
+          "confirmationRequired": false,
+          "prompts": {},
+          "slots": [
+            {
+              "name": "concepto",
+              "type": "PAGO",
+              "confirmationRequired": false,
+              "elicitationRequired": true,
+              "prompts": {
+                "elicitation": "Elicit.PagoFijoIntent.concepto"
+              }
+            },
+            {
+              "name": "monto",
+              "type": "AMAZON.NUMBER",
+              "confirmationRequired": false,
+              "elicitationRequired": true,
+              "prompts": {
+                "elicitation": "Elicit.PagoFijoIntent.monto"
+              }
+            },
+            {
+              "name": "numero",
+              "type": "AMAZON.NUMBER",
+              "confirmationRequired": false,
+              "elicitationRequired": true,
+              "prompts": {
+                "elicitation": "Elicit.PagoFijoIntent.numero"
+              }
+            }
+          ]
+        },
+        {
+          "name": "QuitarPagoIntent",
+          "confirmationRequired": false,
+          "prompts": {},
+          "slots": [
+            {
+              "name": "concepto",
+              "type": "PAGO",
+              "confirmationRequired": false,
+              "elicitationRequired": true,
+              "prompts": {
+                "elicitation": "Elicit.QuitarPagoIntent.concepto"
+              }
+            }
+          ]
+        },
+        {
+          "name": "DiIntent",
+          "confirmationRequired": false,
+          "prompts": {},
+          "slots": [
+            {
+              "name": "monto",
+              "type": "AMAZON.NUMBER",
+              "confirmationRequired": false,
+              "elicitationRequired": true,
+              "prompts": {
+                "elicitation": "Elicit.DiIntent.monto"
+              }
+            },
+            {
+              "name": "persona",
+              "type": "PERSONA",
+              "confirmationRequired": false,
+              "elicitationRequired": true,
+              "prompts": {
+                "elicitation": "Elicit.DiIntent.persona"
+              }
+            }
+          ]
+        },
+        {
+          "name": "MeDioIntent",
+          "confirmationRequired": false,
+          "prompts": {},
+          "slots": [
+            {
+              "name": "monto",
+              "type": "AMAZON.NUMBER",
+              "confirmationRequired": false,
+              "elicitationRequired": true,
+              "prompts": {
+                "elicitation": "Elicit.MeDioIntent.monto"
+              }
+            },
+            {
+              "name": "persona",
+              "type": "PERSONA",
+              "confirmationRequired": false,
+              "elicitationRequired": true,
+              "prompts": {
+                "elicitation": "Elicit.MeDioIntent.persona"
+              }
+            }
+          ]
+        },
+        {
+          "name": "MeDebeIntent",
+          "confirmationRequired": false,
+          "prompts": {},
+          "slots": [
+            {
+              "name": "monto",
+              "type": "AMAZON.NUMBER",
+              "confirmationRequired": false,
+              "elicitationRequired": true,
+              "prompts": {
+                "elicitation": "Elicit.MeDebeIntent.monto"
+              }
+            },
+            {
+              "name": "persona",
+              "type": "PERSONA",
+              "confirmationRequired": false,
+              "elicitationRequired": true,
+              "prompts": {
+                "elicitation": "Elicit.MeDebeIntent.persona"
+              }
+            }
+          ]
+        },
+        {
+          "name": "LeDeboIntent",
+          "confirmationRequired": false,
+          "prompts": {},
+          "slots": [
+            {
+              "name": "monto",
+              "type": "AMAZON.NUMBER",
+              "confirmationRequired": false,
+              "elicitationRequired": true,
+              "prompts": {
+                "elicitation": "Elicit.LeDeboIntent.monto"
+              }
+            },
+            {
+              "name": "persona",
+              "type": "PERSONA",
+              "confirmationRequired": false,
+              "elicitationRequired": true,
+              "prompts": {
+                "elicitation": "Elicit.LeDeboIntent.persona"
+              }
+            }
+          ]
         }
       ]
     },
@@ -2476,6 +3535,141 @@
           {
             "type": "PlainText",
             "value": "¿Cuánto cuesta?"
+          }
+        ]
+      },
+      {
+        "id": "Elicit.LimiteIntent.concepto",
+        "variations": [
+          {
+            "type": "PlainText",
+            "value": "¿Límite para qué?"
+          }
+        ]
+      },
+      {
+        "id": "Elicit.LimiteIntent.monto",
+        "variations": [
+          {
+            "type": "PlainText",
+            "value": "¿Cuánto al mes?"
+          }
+        ]
+      },
+      {
+        "id": "Elicit.QuitarLimiteIntent.concepto",
+        "variations": [
+          {
+            "type": "PlainText",
+            "value": "¿Qué límite quito?"
+          }
+        ]
+      },
+      {
+        "id": "Elicit.PagoFijoIntent.concepto",
+        "variations": [
+          {
+            "type": "PlainText",
+            "value": "¿Qué pagas cada mes?"
+          }
+        ]
+      },
+      {
+        "id": "Elicit.PagoFijoIntent.monto",
+        "variations": [
+          {
+            "type": "PlainText",
+            "value": "¿Cuánto pagas?"
+          }
+        ]
+      },
+      {
+        "id": "Elicit.PagoFijoIntent.numero",
+        "variations": [
+          {
+            "type": "PlainText",
+            "value": "¿Qué día del mes?"
+          }
+        ]
+      },
+      {
+        "id": "Elicit.QuitarPagoIntent.concepto",
+        "variations": [
+          {
+            "type": "PlainText",
+            "value": "¿Qué pago fijo quito?"
+          }
+        ]
+      },
+      {
+        "id": "Elicit.DiIntent.monto",
+        "variations": [
+          {
+            "type": "PlainText",
+            "value": "¿Cuánto le diste?"
+          }
+        ]
+      },
+      {
+        "id": "Elicit.DiIntent.persona",
+        "variations": [
+          {
+            "type": "PlainText",
+            "value": "¿Con quién?"
+          }
+        ]
+      },
+      {
+        "id": "Elicit.MeDioIntent.monto",
+        "variations": [
+          {
+            "type": "PlainText",
+            "value": "¿Cuánto te dio?"
+          }
+        ]
+      },
+      {
+        "id": "Elicit.MeDioIntent.persona",
+        "variations": [
+          {
+            "type": "PlainText",
+            "value": "¿Con quién?"
+          }
+        ]
+      },
+      {
+        "id": "Elicit.MeDebeIntent.monto",
+        "variations": [
+          {
+            "type": "PlainText",
+            "value": "¿Cuánto te debe?"
+          }
+        ]
+      },
+      {
+        "id": "Elicit.MeDebeIntent.persona",
+        "variations": [
+          {
+            "type": "PlainText",
+            "value": "¿Con quién?"
+          }
+        ]
+      },
+      {
+        "id": "Elicit.LeDeboIntent.monto",
+        "variations": [
+          {
+            "type": "PlainText",
+            "value": "¿Cuánto le debes?"
+          }
+        ]
+      },
+      {
+        "id": "Elicit.LeDeboIntent.persona",
+        "variations": [
+          {
+            "type": "PlainText",
+            "value": "¿Con quién?"
           }
         ]
       }

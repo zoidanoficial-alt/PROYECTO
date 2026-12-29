@@ -10,13 +10,15 @@
   "scripts": {
     "test": "node --test test/*.test.js",
     "modelo": "node src/modelo.js",
-    "publicar": "node configurar.js"
+    "publicar": "node configurar.js",
+    "abrir": "node configurar.js --abrir"
   },
   "dependencies": {
     "ask-sdk-core": "2.14.0",
     "ask-sdk-model": "1.86.0"
   },
   "devDependencies": {
+    "qrcode-generator": "^2.0.4",
     "wrangler": "4.177.0"
   }
 }

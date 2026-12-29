@@ -35,13 +35,42 @@ Aplica con tus números el método del libro *4 simples pasos para ordenar tus f
 Son reglas generales, no asesoría financiera. Los consejos son ideas del libro con otras palabras; la
 skill no tiene relación con Warren Buffett ni lo cita.
 
+### Límites, pagos fijos y deudas
+
+| Dices | Hace |
+|---|---|
+| "mi límite de comida es 2000" | Desde ahí, cada gasto dice cuánto te queda |
+| "recuérdame pagar 5000 de renta el día 1" | Guarda el pago fijo |
+| "ya pagué la renta" | Lo anota como gasto y lo pasa al próximo mes |
+| "qué pagos tengo" | Lista lo que viene |
+| "le presté 500 a Juan", "Juan me pagó 200" | Mueve tu saldo y lleva la cuenta con Juan |
+| "Juan me debe 300", "le debo 100 a Gaby" | Solo lo apunta; tu saldo no cambia |
+| "quién me debe" | Lista de cuentas pendientes |
+
+## Página y app
+
+Alexa, la página y la app usan la misma libreta: lo que cambia en una aparece en las otras al momento.
+
+- **Página** (`web/`): `npm run abrir` la abre ya conectada. Sirve en cualquier navegador.
+- **App** (`android/`): muestra esa misma página y avisa de los pagos que vencen en dos días o menos.
+  Para conectarla: en la página, *Ajustes → Conectar otro aparato*, y escanea el código con el teléfono.
+- Sin señal, los gastos e ingresos esperan en el aparato y se suben solos, sin duplicarse.
+- *Pasar a Excel* baja un CSV con todo.
+
+El enlace y el código llevan la clave de tu libreta: quien los tenga puede ver y cambiar tus finanzas. Si se
+filtran, `npm run publicar -- --clave-nueva` crea otra y desconecta todos los aparatos. En tu computadora la
+clave vive en `.config.json`, fuera de git.
+
+Compilar la app: `cd android && ./gradlew :app:testDebugUnitTest :app:assembleRelease`.
+
 ## Instalar
 
 1. En <https://developer.amazon.com/alexa/console/ask>, *Create Skill*: nombre **Warren Buffett**,
    idioma **Spanish (MX)**, *Custom*, *Provision your own*, *Start from Scratch*.
 2. *Interaction Model → JSON Editor*: pega `modelo/es-MX.json`, guarda y construye (*Build*).
 3. En *Endpoint → HTTPS* copia *Your Skill ID*.
-4. En esta carpeta: `npm ci` y `npm run publicar`. Pega el Skill ID cuando lo pida.
+4. En esta carpeta: `npm ci` y `npm run publicar`. Pega el Skill ID cuando lo pida; solo lo pide una vez.
+   Al terminar se abre tu página.
 5. Pega en *Endpoint → HTTPS → Default Region* la dirección que muestra, con el certificado
    *My development endpoint is a sub-domain of a domain that has a wildcard certificate…*
 6. En *Test*, elige **Development**. No la publiques: así solo funciona con tu cuenta.

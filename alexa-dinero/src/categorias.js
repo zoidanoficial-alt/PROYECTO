@@ -46,6 +46,20 @@ export const INGRESOS = [
   'mi mamá', 'mi papá',
 ];
 
+export const PAGOS = [
+  'renta', 'la renta', 'luz', 'la luz', 'agua', 'el agua', 'gas', 'internet', 'el internet', 'teléfono', 'celular', 'netflix', 'spotify',
+  'tarjeta', 'la tarjeta', 'gimnasio', 'colegiatura', 'seguro', 'el seguro', 'carro', 'el carro', 'préstamo', 'suscripción', 'nube',
+];
+
+export const PERSONAS = [
+  'mi mamá', 'mi papá', 'mi hermano', 'mi hermana', 'mi esposa', 'mi esposo', 'mi novia', 'mi novio', 'mi tía', 'mi tío', 'mi primo',
+  'mi prima', 'mi jefe', 'mi jefa', 'mi amigo', 'mi amiga', 'mi compadre', 'mi vecino', 'mi vecina', 'mi abuela', 'mi abuelo',
+  'Juan', 'José', 'Luis', 'Carlos', 'Jorge', 'Miguel', 'Pedro', 'Daniel', 'David', 'Alejandro', 'Fernando', 'Ricardo', 'Roberto',
+  'Eduardo', 'Javier', 'Manuel', 'Francisco', 'Antonio', 'Raúl', 'Sergio', 'Óscar', 'Iván', 'Diego', 'Andrés', 'Pablo', 'Héctor',
+  'María', 'Ana', 'Guadalupe', 'Gaby', 'Gabriela', 'Laura', 'Patricia', 'Claudia', 'Karla', 'Fernanda', 'Daniela', 'Alejandra',
+  'Sofía', 'Lucía', 'Valeria', 'Andrea', 'Mónica', 'Rosa', 'Verónica', 'Brenda', 'Adriana', 'Paola', 'Diana', 'Juan Carlos', 'Luis Ángel',
+];
+
 export const METAS = [
   'emergencias', 'emergencia', 'fondo de emergencia', 'retiro', 'jubilación', 'un viaje', 'viaje', 'vacaciones', 'una casa', 'casa',
   'un carro', 'carro', 'una moto', 'moto', 'la boda', 'escuela', 'universidad', 'una cámara', 'cámara', 'computadora', 'celular',
