@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Warren Buffett: mi dinero</title>
-<meta name="theme-color" content="#0c4a3a">
+<meta name="theme-color" content="#07090c">
 <link rel="icon" href="icono.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="estilo.css">
@@ -26,6 +26,7 @@
 </main>
 
 <div id="libreta" hidden>
+  <div id="cinta" class="cinta" aria-hidden="true" hidden></div>
   <header class="barra">
     <div class="mes">
       <button id="mes-antes" aria-label="Mes anterior">‹</button>
@@ -36,8 +37,13 @@
     <button id="ajustes" class="suave">Ajustes</button>
   </header>
   <main id="contenido"></main>
-  <nav class="pestanas" aria-label="Secciones"></nav>
-  <button id="anotar" class="principal flotante">+ Anotar</button>
+  <nav class="pestanas" aria-label="Secciones">
+    <button data-ir="inicio">Inicio</button>
+    <button data-ir="historial">Historial</button>
+    <button id="anotar" class="principal">Anotar</button>
+    <button data-ir="plan">Plan</button>
+    <button data-ir="pagos">Pagos</button>
+  </nav>
 </div>
 
 <dialog id="dialogo"></dialog>

@@ -1,4 +1,6 @@
 // Página y app de "mi dinero". Lee y escribe la misma libreta que Alexa.
+import { cambio, eje, escalon, mosaico, RANGOS, velas } from './graficas.js';
+
 const $ = (id) => document.getElementById(id);
 const CLAVE = /^[A-Za-z0-9_-]{32,64}$/;
 const memoria = {
@@ -118,7 +120,7 @@ async function mandar(orden) {
   } catch (e) {
     if (!(e instanceof SinSenal)) throw e;
     enLinea = false;
-    if (orden.orden !== 'anotar') throw new Error('Sin conexión. Inténtalo cuando vuelva la señal.');
+    if (orden.orden !== 'anotar' || orden.apartado) throw new Error('Sin conexión. Inténtalo cuando vuelva la señal.');
     cola.push(orden);
     memoria.poner('cola', cola);
     pintar();
@@ -277,14 +279,16 @@ const opcionesCategoria = () => estado.categorias.map((c) => [c, c]);
 const conceptosUsados = (tipo) => [...new Set(estado.movimientos.filter((m) => m.tipo === tipo).map((m) => m.concepto))].slice(0, 30);
 
 const TIPOS = {
-  gasto: ['Gasto', () => ({
+  gasto: ['Gasto', (de) => ({
     campos: [
       { n: 'centavos', rotulo: 'Cantidad', tipo: 'dinero' },
       { n: 'concepto', rotulo: 'En qué', tipo: 'texto', ejemplo: 'gasolina, tacos, renta…', sugiere: conceptosUsados('gasto') },
       { n: 'categoria', rotulo: 'Categoría', tipo: 'elige', opcional: true, opciones: [['', 'Automática'], ...opcionesCategoria()] },
+      ...(estado.metas.some((m) => m.lleva > 0) ? [{ n: 'apartado', rotulo: 'Sale de', tipo: 'elige', opcional: true, valor: de,
+        opciones: [['', `Disponible (${$$(estado.saldo)})`], ...estado.metas.filter((m) => m.lleva > 0).map((m) => [m.nombre, `Apartado ${m.nombre} (${$$(m.lleva)})`])] }] : []),
       { n: 'dia', rotulo: 'Fecha', tipo: 'fecha', valor: hoyLocal() },
     ],
-    enviar: ({ categoria, ...v }) => ({ orden: 'anotar', tipo: 'gasto', ...v, ...(categoria && { categoria }) }),
+    enviar: ({ categoria, apartado, ...v }) => ({ orden: 'anotar', tipo: 'gasto', ...v, ...(categoria && { categoria }), ...(apartado && { apartado }) }),
   })],
   ingreso: ['Ingreso', () => ({
     campos: [
@@ -294,13 +298,12 @@ const TIPOS = {
     ],
     enviar: (v) => ({ orden: 'anotar', tipo: 'ingreso', ...v }),
   })],
-  ahorro: ['Ahorro', () => ({
+  ahorro: ['Apartar', () => ({
     campos: [
-      { n: 'signo', rotulo: 'Qué haces', tipo: 'elige', opciones: [['1', 'Aparto dinero'], ['-1', 'Saco dinero']] },
       { n: 'centavos', rotulo: 'Cantidad', tipo: 'dinero' },
-      { n: 'meta', rotulo: 'Para qué', tipo: 'texto', sugiere: [...new Set(['fondo de emergencia', ...estado.metas.map((m) => m.nombre), 'retiro'])], valor: 'fondo de emergencia' },
+      { n: 'meta', rotulo: 'En qué apartado', tipo: 'texto', ejemplo: 'coche, transporte, emergencias…', sugiere: [...new Set([...estado.metas.map((m) => m.nombre), 'fondo de emergencia', 'retiro'])] },
     ],
-    enviar: ({ signo, centavos: c, meta }) => ({ orden: 'ahorro', centavos: c * signo, meta }),
+    enviar: (v) => ({ orden: 'ahorro', ...v }),
   })],
   prestamo: ['Préstamo', () => ({
     campos: [
@@ -323,13 +326,13 @@ const hoyLocal = () => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
 
-function anotar(tipo = 'gasto') {
+function anotar(tipo = 'gasto', de = '') {
   abrirDialogo(
     h('h2', {}, 'Anotar'),
     h('div', { class: 'tipos', role: 'group', 'aria-label': 'Tipo' },
       Object.entries(TIPOS).map(([t, [texto]]) =>
         h('button', { type: 'button', 'aria-pressed': String(t === tipo), onclick: () => anotar(t) }, texto))),
-    forma(TIPOS[tipo][1]()),
+    forma(TIPOS[tipo][1](de)),
   );
   $('dialogo').querySelector('input.dinero').focus();
 }
@@ -414,24 +417,52 @@ function pista(ev, titulo, ...lineas) {
 const sinPista = () => ($('pista').hidden = true);
 const alSenalar = (f) => ({ onpointerenter: f, onfocus: f, onpointerleave: sinPista, onblur: sinPista });
 
-/** Barras de mayor a menor: un solo color, la cifra al final. Tocar una muestra sus gastos. */
+const conSigno = (p) => (p === null ? 'nuevo' : p === 0 ? '= igual' : `${p > 0 ? '▲' : '▼'} ${Math.abs(p)}%`);
+const antesDe = (c) => estado.antes.find((a) => a.categoria === c)?.total ?? 0;
+const verCategoria = (c) => () => {
+  sinPista();
+  filtro = c;
+  irA('historial');
+};
+
+/** Mapa de calor: tamaño, lo gastado; color, contra el mes anterior a estas fechas. */
+function mapa() {
+  const lienzo = h('div', { class: 'lienzo mapa' });
+  lienzo.dibujar = (ancho) => {
+    const alto = ancho < 500 ? 230 : 260;
+    lienzo.style.height = `${alto}px`;
+    lienzo.replaceChildren(...mosaico(estado.porCategoria, ancho, alto).map((c) => {
+      const p = cambio(c.total, antesDe(c.categoria));
+      const tono = p === null || Math.abs(p) < 5 ? 'igual' : `${p > 0 ? 'mas' : 'menos'}${Math.abs(p) >= 25 ? '-2' : ''}`;
+      const cabe = c.w > 62 && c.h > 44;
+      return h('button', {
+        class: `loseta ${tono}`,
+        style: { left: `${c.x}px`, top: `${c.y}px`, width: `${c.w - 2}px`, height: `${c.h - 2}px`, fontSize: `${Math.min(19, Math.max(13, Math.sqrt(c.w * c.h) / 8))}px` },
+        'aria-label': `${c.categoria}: ${$$(c.total)}, ${conSigno(p)}. Ver movimientos`,
+        onclick: verCategoria(c.categoria),
+        ...alSenalar((e) => pista(e, c.categoria, [$$(c.total), `${conSigno(p)}${p === null ? '' : ' contra el mes pasado'}`])),
+      }, cabe && [h('b', {}, c.categoria), h('span', {}, conSigno(p))]);
+    }));
+  };
+  return lienzo;
+}
+
+/** Las mismas categorías en lista, con sus cifras. */
 function barrasCategoria() {
-  const lista = estado.porCategoria;
-  const max = lista[0].total;
-  return h('ul', { class: 'barras' }, lista.map((c) => {
-    const parte = `${Math.round((c.total * 100) / estado.gasto)}% de tus gastos`;
-    return h('li', {}, h('button', {
-      'aria-label': `${c.categoria}: ${$$(c.total)}, ${parte}. Ver movimientos`,
-      onclick: () => { sinPista(); filtro = c.categoria; irA('movimientos'); },
-      ...alSenalar((e) => pista(e, c.categoria, [$$(c.total), parte])),
-    }, h('span', {}, c.categoria),
-    h('div', { class: 'riel' }, h('i', { style: { width: `calc((100% - 6rem) * ${c.total / max})` } }), $$(c.total))));
+  const max = estado.porCategoria[0].total;
+  return h('ul', { class: 'barras' }, estado.porCategoria.map((c) => {
+    const p = cambio(c.total, antesDe(c.categoria));
+    return h('li', {}, h('button', { onclick: verCategoria(c.categoria) },
+      h('span', {}, c.categoria),
+      h('span', { class: 'riel' }, h('i', { style: { width: `${(100 * c.total) / max}%` } })),
+      h('span', { class: 'num' }, $$(c.total)),
+      h('span', { class: `num ${p > 0 ? 'mal' : p < 0 ? 'bien' : 'nota'}` }, conSigno(p))));
   }));
 }
 
 /** Entró contra gastó, seis meses. */
 function columnasMeses() {
-  const An = 340, Al = 170, izq = 38, piso = 146, techo = 10;
+  const An = 340, Al = 180, izq = 38, piso = 156, techo = 10;
   const tope = Math.max(...estado.meses.flatMap((m) => [m.entro, m.gasto]));
   const paso = escalon(tope / 100 / 3) * 100;
   const max = Math.ceil(tope / paso) * paso;
@@ -473,12 +504,6 @@ function columnasMeses() {
   ];
 }
 
-/** 1, 2 o 5 por una potencia de diez. */
-function escalon(v) {
-  const base = 10 ** Math.floor(Math.log10(Math.max(v, 1)));
-  return [1, 2, 5, 10].find((k) => k * base >= v) * base;
-}
-
 const medidor = (parte, total, pasado) =>
   h('span', { class: `medidor${pasado ? ' pasado' : ''}` }, h('i', { style: { width: `${Math.min(100, total ? (parte * 100) / total : 0)}%` } }));
 
@@ -486,23 +511,190 @@ const medidor = (parte, total, pasado) =>
 
 const hoja = (titulo, boton, ...hijos) =>
   h('section', { class: 'hoja' },
-    boton ? h('div', { class: 'titulo' }, h('h2', {}, titulo), h('button', { onclick: boton[1] }, boton[0])) : h('h2', {}, titulo), ...hijos);
+    h('div', { class: 'titulo' }, h('h2', {}, titulo), boton && h('button', { onclick: boton[1] }, boton[0])),
+    h('div', { class: 'cuerpo' }, ...hijos));
 const vacio = (t) => h('p', { class: 'vacio' }, t);
 
+let rango = memoria.leer('rango');
+let forma_ = memoria.leer('forma') ?? 'linea';
+const apartadoTotal = () => estado.metas.reduce((t, m) => t + m.lleva, 0);
+
 function saldo() {
-  const aparte = estado.metas.reduce((t, m) => t + m.lleva, 0);
+  if (!estado.conSaldo) {
+    return hoja('Tu saldo', null,
+      h('p', { class: 'grande' }, '¿Cuánto tienes?'),
+      h('p', { class: 'nota' }, 'Con eso arranca tu gráfica. Puedes decírselo a Alexa: "tengo 3000 pesos".'),
+      h('button', { class: 'principal', style: { marginTop: '1rem' }, onclick: formaSaldo }, 'Poner con cuánto empiezo'));
+  }
+  // Recién empezado, la vista de hoy ya tiene algo que contar.
+  const r = rango ?? (diasEntre(estado.curva.inicio, estado.hoy) < 3 ? 'hoy' : 'mes');
+  const elegir = (k, v) => () => {
+    if (k === 'rango') rango = v;
+    else forma_ = v;
+    memoria.poner(k, v);
+    pintar();
+  };
+  const opcion = (k, v, actual, texto) => h('button', { 'aria-pressed': String(v === actual), onclick: elegir(k, v) }, texto);
+  const cifra_ = h('p', { class: 'grande' });
+  const delta = h('p', { class: 'delta' });
+  const lienzo = h('div', { class: 'lienzo curva' });
+  const datos = velas(estado.curva, estado.hoy, r, forma_ === 'velas');
+  lienzo.dibujar = (ancho) => curva(lienzo, ancho, datos, r, cifra_, delta);
   const actual = estado.mes === estado.hoy.slice(0, 7);
-  return h('section', { class: 'hoja saldo ancha' },
-    h('p', { class: 'rotulo' }, !estado.conSaldo ? 'Para empezar' : estado.saldo < 0 ? 'Vas abajo por' : 'Tienes disponible'),
-    h('p', { class: 'grande' }, estado.conSaldo ? $$(Math.abs(estado.saldo)) : '¿Cuánto tienes?'),
-    estado.conSaldo
-      ? aparte > 0 && h('p', { class: 'rotulo' }, `y ${$$(aparte)} apartados`)
-      : h('button', { onclick: formaSaldo }, 'Poner con cuánto empiezo'),
-    h('dl', {}, [
-      ['Entró', estado.entro],
-      ['Gastaste', estado.gasto],
-      [actual ? 'Te queda' : 'Quedó', estado.entro - estado.gasto],
-    ].map(([t, v]) => h('div', {}, h('dt', {}, t), h('dd', {}, $$(v))))));
+  return h('section', { class: 'hoja' },
+    h('div', { class: 'titulo' }, h('h2', {}, 'Disponible'),
+      h('div', { class: 'grupo', role: 'group', 'aria-label': 'Tipo de gráfica' }, opcion('forma', 'linea', forma_, 'Línea'), opcion('forma', 'velas', forma_, 'Velas'))),
+    h('div', { class: 'cuerpo' },
+      cifra_, delta, lienzo,
+      h('div', { class: 'grupo rangos', role: 'group', 'aria-label': 'Periodo' }, Object.entries(RANGOS).map(([k, { rotulo }]) => opcion('rango', k, r, rotulo))),
+      forma_ === 'velas' && h('div', { class: 'leyenda' }, h('span', { class: 'v1' }, 'Subió'), h('span', { class: 'l2' }, 'Bajó')),
+      h('dl', { class: 'datos' }, [
+        ['Apartado', apartadoTotal()],
+        ['Total', estado.saldo + apartadoTotal()],
+        ['Entró', estado.entro],
+        ['Gastaste', estado.gasto],
+        [actual ? 'Te queda' : 'Quedó', estado.entro - estado.gasto],
+      ].map(([t, v]) => h('div', {}, h('dt', {}, t), h('dd', {}, $$(v)))))));
+}
+
+/** Gráfica del saldo. Al recorrerla, la cifra grande muestra el punto señalado. */
+function curva(lienzo, ancho, datos, r, cifraGrande, delta) {
+  const alto = ancho < 500 ? 220 : 300;
+  const der = 58;
+  const piso = alto - 22;
+  const W = ancho - der;
+  const enVelas = forma_ === 'velas';
+  // En línea, el primer punto es con cuánto abrió.
+  const pts = enVelas ? datos : [{ dia: datos[0].dia, cierra: datos[0].abre, apertura: true }, ...datos];
+  const valores = enVelas ? datos.flatMap((v) => [v.alto, v.bajo]) : pts.map((v) => v.cierra);
+  const e = eje(Math.min(...valores), Math.max(...valores));
+  const y = (v) => piso - ((piso - 8) * (v - e.desde)) / (e.hasta - e.desde);
+  const x = enVelas ? (i) => ((i + 0.5) * W) / pts.length : (i) => (i * W) / (pts.length - 1);
+  const ultimo = datos.at(-1).cierra;
+  const abrio = datos[0].abre;
+
+  const cuando = (p, i) => {
+    if (p.apertura) return r === 'hoy' ? 'Al empezar hoy' : `Al empezar el ${diaCorto(p.dia)}`;
+    if (r === 'hoy') return `Movimiento ${enVelas ? i + 1 : i} de hoy`;
+    const v = enVelas ? RANGOS[r].vela : 'dia';
+    return v === 'semana' ? `Semana del ${diaCorto(p.dia)}` : v === 'mes' ? nombreMes(p.dia.slice(0, 7)) : diaCorto(p.dia);
+  };
+  const leer = (i) => {
+    if (i === null) {
+      const d = ultimo - abrio;
+      const pct = abrio > 0 ? ` (${Math.abs((d * 100) / abrio).toFixed(1)}%)` : '';
+      const que = { hoy: 'hoy', semana: 'en 7 días', mes: 'en 30 días', trimestre: 'en 3 meses', anio: 'en 1 año' }[r];
+      const desde = r !== 'hoy' && estado.curva.inicio > new Date(Date.parse(estado.hoy) - RANGOS[r].dias * 864e5).toISOString().slice(0, 10);
+      cifraGrande.textContent = `${ultimo < 0 ? '−' : ''}${$$(Math.abs(ultimo))}`;
+      delta.className = `delta ${d > 0 ? 'bien' : d < 0 ? 'mal' : ''}`;
+      delta.textContent = `${d > 0 ? '▲ +' : d < 0 ? '▼ −' : '= '}${$$(Math.abs(d))}${pct} ${desde ? `desde el ${diaCorto(estado.curva.inicio)}` : que}`;
+      return;
+    }
+    const p = pts[i];
+    cifraGrande.textContent = `${p.cierra < 0 ? '−' : ''}${$$(Math.abs(p.cierra))}`;
+    delta.className = 'delta';
+    delta.textContent = enVelas ? `${cuando(p, i)} · abrió ${$$(p.abre)} · máx ${$$(p.alto)} · mín ${$$(p.bajo)}` : cuando(p, i);
+  };
+
+  const cruz = h('svg:g', { class: 'cruz', visibility: 'hidden' }, h('svg:line', { y1: 0, y2: piso }), h('svg:circle', { r: 5 }));
+  let elegido = null;
+  const senalar = (i) => {
+    elegido = i;
+    leer(i);
+    if (i === null) return cruz.setAttribute('visibility', 'hidden');
+    cruz.setAttribute('visibility', 'visible');
+    cruz.firstChild.setAttribute('x1', x(i));
+    cruz.firstChild.setAttribute('x2', x(i));
+    cruz.lastChild.setAttribute('cx', x(i));
+    return cruz.lastChild.setAttribute('cy', y(pts[i].cierra));
+  };
+  const alMover = (ev) => {
+    const px = ev.clientX - svg.getBoundingClientRect().left;
+    const i = Math.round(enVelas ? (px * pts.length) / W - 0.5 : (px * (pts.length - 1)) / W);
+    senalar(Math.min(pts.length - 1, Math.max(0, i)));
+  };
+
+  const cuerpo = enVelas
+    ? pts.map((v, i) => {
+      const w = Math.max(2, Math.min(16, (W / pts.length) * 0.62));
+      const [a, b] = [y(Math.max(v.abre, v.cierra)), y(Math.min(v.abre, v.cierra))];
+      const clase = v.cierra > v.abre ? 'sube' : v.cierra < v.abre ? 'baja' : 'quieta';
+      return h('svg:g', { class: `vela ${clase}` },
+        h('svg:line', { x1: x(i), x2: x(i), y1: y(v.alto), y2: a }), h('svg:line', { x1: x(i), x2: x(i), y1: b, y2: y(v.bajo) }),
+        h('svg:rect', { x: x(i) - w / 2, y: a, width: w, height: Math.max(1.5, b - a) }));
+    })
+    : [
+      h('svg:path', { class: 'area', d: `M0 ${piso}${pts.map((p, i) => `L${x(i)} ${y(p.cierra)}`).join('')}V${piso}z` }),
+      h('svg:path', { class: 'linea', d: `M${pts.map((p, i) => `${x(i)} ${y(p.cierra)}`).join('L')}` }),
+      h('svg:circle', { class: 'punta', cx: x(pts.length - 1), cy: y(ultimo), r: 4 }),
+    ];
+
+  // Fechas al pie: primera, media y última, si son distintas.
+  const pies = r === 'hoy' ? [] : [...new Set([0, Math.floor((pts.length - 1) / 2), pts.length - 1])]
+    .filter((i, n, l) => n === 0 || pts[i].dia !== pts[l[n - 1]].dia);
+  const yUltimo = Math.min(piso - 10, Math.max(12, y(ultimo)));
+  const svg = h('svg:svg', {
+    viewBox: `0 0 ${ancho} ${alto}`, width: ancho, height: alto, tabindex: 0, role: 'img',
+    'aria-label': `Tu saldo: abrió en ${$$(abrio)} y va en ${$$(ultimo)}. Usa las flechas para recorrerlo.`,
+    onpointermove: alMover, onpointerdown: alMover, onpointerleave: () => senalar(null), onpointercancel: () => senalar(null),
+    onblur: () => senalar(null),
+    onkeydown: (ev) => {
+      const paso = { ArrowLeft: -1, ArrowRight: 1 }[ev.key];
+      if (!paso) return;
+      ev.preventDefault();
+      senalar(Math.min(pts.length - 1, Math.max(0, (elegido ?? pts.length) + paso)));
+    },
+  },
+  h('svg:defs', {}, h('svg:linearGradient', { id: 'brillo', x1: 0, x2: 0, y1: 0, y2: 1 },
+    h('svg:stop', { offset: 0, class: 'brillo-a' }), h('svg:stop', { offset: 1, class: 'brillo-b' }))),
+  e.marcas.map((v) => [
+    h('svg:line', { class: 'reja', x1: 0, x2: W, y1: y(v), y2: y(v) }),
+    Math.abs(y(v) - yUltimo) > 16 && y(v) > 6 && h('svg:text', { x: W + 8, y: y(v) + 4 }, compacto.format(v / 100)),
+  ]),
+  cuerpo,
+  h('svg:line', { class: 'precio', x1: 0, x2: W, y1: y(ultimo), y2: y(ultimo) }),
+  h('svg:rect', { class: 'etiqueta', x: W + 2, y: yUltimo - 10, width: der - 2, height: 20 }),
+  h('svg:text', { class: 'en-etiqueta', x: W + 8, y: yUltimo + 4 }, compacto.format(ultimo / 100)),
+  pies.map((i, n) => h('svg:text', { x: x(i), y: alto - 5, 'text-anchor': n === 0 && !enVelas ? 'start' : i === pts.length - 1 ? 'end' : 'middle' },
+    r === 'anio' ? fecha(pts[i].dia, { month: 'short', year: '2-digit' }) : fecha(pts[i].dia, { day: 'numeric', month: 'short' }))),
+  cruz);
+  lienzo.replaceChildren(svg);
+  leer(null);
+}
+
+// --- Apartados -------------------------------------------------------------------
+
+function filaApartado(m) {
+  const nota = !m.objetivo ? null
+    : !m.falta ? 'Meta completa'
+    : m.alMes ? `Meta: ${$$(m.objetivo)}. Aparta ${$$(m.alMes)} al mes para el ${diaCorto(m.limite)}`
+    : m.limite ? `Se cumplió la fecha; faltan ${$$(m.falta)}` : `Meta: ${$$(m.objetivo)}. Faltan ${$$(m.falta)}`;
+  return h('li', {}, h('button', { class: 'medida', onclick: () => verApartado(m) },
+    h('b', {}, m.nombre), h('span', { class: 'num' }, $$(m.lleva)),
+    m.objetivo > 0 && medidor(m.lleva, m.objetivo), nota && h('small', {}, nota)));
+}
+
+function apartados() {
+  const total = apartadoTotal();
+  return hoja('Apartados', ['Apartar', () => anotar('ahorro')],
+    estado.metas.length
+      ? [h('p', { class: 'cantidad' }, $$(total)), h('p', { class: 'nota' }, 'Ya no cuentan en tu disponible.'),
+        h('ul', { class: 'filas' }, [...estado.metas].sort((a, b) => b.lleva - a.lleva).map(filaApartado))]
+      : vacio('Separa dinero que no quieres contar. Dile a Alexa: "quita 500 y ponlo en el apartado coche".'));
+}
+
+function verApartado(m) {
+  const mover = (titulo, boton, signo) => () => abrirForma(titulo, {
+    boton, campos: [{ n: 'centavos', rotulo: 'Cantidad', tipo: 'dinero' }],
+    enviar: (v) => ({ orden: 'ahorro', meta: m.nombre, centavos: signo * v.centavos }),
+  }, signo > 0 ? `Sale de tu disponible: ${$$(estado.saldo)}.` : `Vuelve a tu disponible. Aquí hay ${$$(m.lleva)}.`);
+  abrirDialogo(h('h2', {}, `Apartado: ${m.nombre}`), h('p', { class: 'cantidad' }, $$(m.lleva)),
+    h('div', { class: 'lista-ajustes', style: { marginTop: '1rem' } },
+      h('button', { class: 'principal', onclick: mover(`Meter a ${m.nombre}`, 'Meter', 1) }, 'Meter dinero'),
+      m.lleva > 0 && h('button', { onclick: () => anotar('gasto', m.nombre) }, 'Gastar de aquí'),
+      m.lleva > 0 && h('button', { onclick: mover(`Regresar de ${m.nombre}`, 'Regresar', -1) }, 'Regresar a mi disponible'),
+      h('button', { onclick: () => formaMeta(m) }, m.limite ? 'Cambiar la meta' : 'Ponerle meta y fecha'),
+      h('div', { class: 'botones' }, h('button', { class: 'suave', onclick: cerrar }, 'Cerrar'))));
 }
 
 function quincena() {
@@ -536,7 +728,7 @@ function textoPaso(p) {
 
 function cuatroPasos() {
   const p = estado.paso;
-  return h('section', { class: 'hoja' }, h('h2', {}, 'Tu plan de 4 pasos'),
+  return hoja('Tu plan de 4 pasos', null,
     h('ol', { class: 'pasos' }, PASOS.map((t, i) =>
       h('li', { class: i + 1 < p.paso ? 'hecho' : i + 1 === p.paso ? 'actual' : null, 'aria-current': i + 1 === p.paso ? 'step' : null }, t))),
     h('p', {}, textoPaso(p)),
@@ -545,7 +737,7 @@ function cuatroPasos() {
 
 function describir(m) {
   if (m.tipo === 'ajuste') return 'Ajuste de saldo';
-  if (m.tipo === 'ahorro') return m.centavos < 0 ? `Sacado de ${m.concepto}` : `Apartado para ${m.concepto}`;
+  if (m.tipo === 'ahorro') return m.centavos < 0 ? `Del apartado ${m.concepto}` : `Al apartado ${m.concepto}`;
   if (m.tipo === 'prestamo') return m.centavos < 0 ? `${m.concepto} te dio` : `Le diste a ${m.concepto}`;
   if (m.tipo === 'deuda') return m.centavos < 0 ? `Le debes a ${m.concepto}` : `${m.concepto} te debe`;
   return m.concepto;
@@ -553,15 +745,15 @@ function describir(m) {
 /** Lo que le hizo al saldo; las deudas sin dinero de por medio no llevan signo. */
 function cifra(m) {
   const sale = ['gasto', 'ahorro', 'prestamo'].includes(m.tipo) ? -m.centavos : m.centavos;
-  if (m.tipo === 'deuda') return h('span', { class: 'cifra' }, $$(Math.abs(m.centavos)));
-  return h('span', { class: `cifra${sale > 0 ? ' entra' : ''}` }, `${sale > 0 ? '+' : '−'}${$$(Math.abs(m.centavos))}`);
+  if (m.tipo === 'deuda') return h('span', { class: 'num' }, $$(Math.abs(m.centavos)));
+  return h('span', { class: `num${sale > 0 ? ' bien' : ''}` }, `${sale > 0 ? '+' : '−'}${$$(Math.abs(m.centavos))}`);
 }
 const fila = (m) => h('li', {}, h('button', { class: 'fila', onclick: () => editar(m) },
-  h('b', {}, describir(m)), cifra(m), m.tipo === 'gasto' && h('small', {}, m.categoria)));
+  h('b', {}, describir(m)), cifra(m), m.tipo === 'gasto' && h('small', {}, m.pago?.startsWith('apartado') ? `${m.categoria} · de un apartado` : m.categoria)));
 
 function porSubir() {
   if (!cola.length) return null;
-  return h('section', { class: 'hoja ancha' }, h('h2', {}, 'Por subir'),
+  return hoja('Por subir', null,
     h('p', { class: 'nota' }, 'Lo anotaste sin señal. Se sube solo al volver la conexión.'),
     h('ul', { class: 'filas' }, cola.map((o) => h('li', {}, h('div', { class: 'fila' }, h('b', {}, o.concepto), cifra(o))))));
 }
@@ -584,7 +776,7 @@ async function deUnToque(ev, orden, hecho) {
 function filaPago(p) {
   return h('li', { class: 'con-boton' },
     h('button', { class: 'fila', onclick: () => formaPago(p) },
-      h('b', {}, p.nombre), h('span', { class: 'cifra' }, $$(p.centavos)),
+      h('b', {}, p.nombre), h('span', { class: 'num' }, $$(p.centavos)),
       h('small', { class: p.dias < 0 ? 'vencido' : null }, `${venceEn(p.dias)} · ${diaCorto(p.vence)}`)),
     p.dias <= 15 && h('button', {
       onclick: (e) => deUnToque(e, { orden: 'pagar', nombre: p.nombre, clave: nuevaClave() }, `${p.nombre}: pagado y anotado como gasto`),
@@ -593,75 +785,98 @@ function filaPago(p) {
 
 let filtro = null;
 
+/** Dos columnas en pantalla grande; en el teléfono, una sola en el orden `orden`. */
+const columnas = (grande, chica) => [
+  h('div', { class: 'col' }, grande.map(([orden, x]) => x && (x.style.order = orden, x))),
+  h('div', { class: 'col' }, chica.map(([orden, x]) => x && (x.style.order = orden, x))),
+];
+
 const PANTALLAS = {
   inicio: ['Inicio', () => {
     const pronto = estado.pagos.filter((p) => p.dias <= 7);
-    return [
-      saldo(),
-      porSubir(),
-      pronto.length > 0 && hoja('Pagos cercanos', null, h('ul', { class: 'filas' }, pronto.map(filaPago))),
-      quincena(),
-      cuatroPasos(),
-      hoja('En qué se va', null, estado.porCategoria.length ? barrasCategoria() : vacio('Aún no hay gastos este mes. Toca + Anotar, o dile a Alexa: gasté 200 en gasolina.')),
-      hoja('Últimos 6 meses', null, estado.meses.some((m) => m.entro || m.gasto) ? columnasMeses() : vacio('Aquí verás lo que entra contra lo que gastas.')),
-      h('section', { class: 'hoja ancha' }, h('h2', {}, 'Consejo de hoy'), h('p', { style: { marginTop: '.5rem' } }, estado.consejo)),
-    ];
+    const hayGastos = estado.porCategoria.length > 0;
+    return columnas([
+      [1, saldo()],
+      [5, hoja('Mapa de gastos', null, hayGastos
+        ? [mapa(), h('div', { class: 'leyenda' }, h('span', { class: 'l-menos' }, 'Menos que el mes pasado'), h('span', { class: 'l-mas' }, 'Más')), barrasCategoria()]
+        : vacio('Aún no hay gastos este mes. Toca Anotar, o dile a Alexa: gasté 200 en gasolina.'))],
+      [6, hoja('Últimos 6 meses', null, estado.meses.some((m) => m.entro || m.gasto) ? columnasMeses() : vacio('Aquí verás lo que entra contra lo que gastas.'))],
+    ], [
+      [0, porSubir()],
+      [2, apartados()],
+      [3, pronto.length > 0 && hoja('Pagos cercanos', null, h('ul', { class: 'filas' }, pronto.map(filaPago)))],
+      [4, quincena()],
+      [7, cuatroPasos()],
+      [8, hoja('Consejo de hoy', null, h('p', {}, estado.consejo))],
+    ]);
   }],
-  movimientos: ['Movimientos', () => {
+  historial: ['Historial', () => {
     const lista = estado.movimientos.filter((m) => !filtro || (m.tipo === 'gasto' && m.categoria === filtro));
-    const dias = Map.groupBy ? [...Map.groupBy(lista, (m) => m.dia)] : agrupar(lista);
     const nombre = (d) => ({ 0: 'Hoy', 1: 'Ayer' })[diasEntre(d, estado.hoy)] ?? fecha(d, { weekday: 'long', day: 'numeric', month: 'long' });
-    return [
-      porSubir(),
-      h('section', { class: 'hoja ancha' },
-        h('div', { class: 'titulo' }, h('h2', {}, filtro ? `Gastos de ${filtro}` : 'Movimientos'),
-          filtro ? h('button', { onclick: () => { filtro = null; pintar(); } }, 'Ver todo') : h('button', { onclick: exportar }, 'Pasar a Excel')),
+    return [h('div', { class: 'col ancha' }, porSubir(),
+      hoja(filtro ? `Gastos de ${filtro}` : 'Movimientos', filtro ? ['Ver todo', () => { filtro = null; pintar(); }] : ['Pasar a Excel', exportar],
         !lista.length && vacio('No hay nada anotado en este mes.'),
-        dias.map(([d, ms]) => [h('p', { class: 'dia' }, nombre(d)), h('ul', { class: 'filas' }, ms.map(fila))])),
-    ];
+        agrupar(lista).map(([d, ms]) => [h('p', { class: 'dia' }, nombre(d)), h('ul', { class: 'filas' }, ms.map(fila))])))];
   }],
-  plan: ['Plan', () => [
-    cuatroPasos(),
-    hoja('Metas y ahorros', ['Nueva', () => formaMeta()],
-      !estado.metas.length && vacio('Ponle nombre, cantidad y fecha a lo que quieres. Te digo cuánto apartar al mes.'),
-      h('ul', { class: 'filas' }, estado.metas.map((m) => h('li', {}, h('button', { class: 'medida', onclick: () => formaMeta(m) },
-        h('b', {}, m.nombre), h('span', { class: 'cifra' }, m.objetivo ? `${$$(m.lleva)} de ${$$(m.objetivo)}` : $$(m.lleva)),
-        m.objetivo > 0 && medidor(m.lleva, m.objetivo),
-        h('small', {}, !m.objetivo ? 'Toca para ponerle meta y fecha'
-          : !m.falta ? 'Meta completa'
-          : m.alMes ? `Aparta ${$$(m.alMes)} al mes para el ${diaCorto(m.limite)}`
-          : m.limite ? `Se cumplió la fecha; faltan ${$$(m.falta)}` : `Faltan ${$$(m.falta)}`)))))),
-    hoja('Límites por categoría', ['Nuevo', () => formaLimite()],
+  plan: ['Plan', () => columnas([
+    [1, apartados()],
+    [2, hoja('Límites por categoría', ['Nuevo', () => formaLimite()],
       !estado.limites.length && vacio('Pon un máximo al mes, por ejemplo para comida. Alexa te avisa cuánto te queda.'),
       h('ul', { class: 'filas' }, estado.limites.map((l) => {
         const pasado = l.gastado > l.centavos;
         return h('li', {}, h('button', { class: 'medida', onclick: () => formaLimite(l) },
-          h('b', {}, l.categoria), h('span', { class: 'cifra' }, `${$$(l.gastado)} de ${$$(l.centavos)}`),
+          h('b', {}, l.categoria), h('span', { class: 'num' }, `${$$(l.gastado)} de ${$$(l.centavos)}`),
           medidor(l.gastado, l.centavos, pasado),
           h('small', { class: pasado ? 'vencido' : null }, pasado ? `⚠ Te pasaste ${$$(l.gastado - l.centavos)}` : `Te quedan ${$$(l.centavos - l.gastado)}`)));
-      }))),
-    hoja('Libertad financiera', ['Costo de vida', formaCosto],
+      })))],
+  ], [
+    [3, cuatroPasos()],
+    [4, hoja('Libertad financiera', ['Costo de vida', formaCosto],
       estado.costo
-        ? h('p', {}, 'Vivir te cuesta ', h('b', {}, $$(estado.costo)), ' al mes. Para vivir solo de tus inversiones necesitarías juntar unos ', h('b', {}, sinCentavos.format(Math.round(estado.libertad / 1e5) * 1000)), '.')
+        ? [h('p', { class: 'cantidad' }, sinCentavos.format(Math.round(estado.libertad / 1e5) * 1000)),
+          h('p', {}, `Es lo que necesitarías juntar para vivir de tus inversiones con ${$$(estado.costo)} al mes.`)]
         : vacio('Pon cuánto te cuesta vivir un mes para hacer la cuenta.'),
-      h('p', { class: 'nota', style: { marginTop: '.5rem' } }, 'Es 29 veces tu costo anual, la regla del libro. Es una guía, no una garantía.')),
-  ]],
+      h('p', { class: 'nota', style: { marginTop: '.5rem' } }, 'Es 29 veces tu costo anual, la regla del libro. Es una guía, no una garantía.'))],
+  ])],
   pagos: ['Pagos', () => {
     const mio = estado.deudas.filter((d) => d.centavos > 0);
     const ajeno = estado.deudas.filter((d) => d.centavos < 0);
     const suma = (l) => $$(Math.abs(l.reduce((t, d) => t + d.centavos, 0)));
-    const lista = (l) => h('ul', { class: 'filas' }, l.map((d) => h('li', {}, h('div', { class: 'fila' }, h('b', {}, d.persona), h('span', { class: 'cifra' }, $$(Math.abs(d.centavos)))))));
-    return [
-      hoja('Pagos fijos', ['Nuevo', () => formaPago()],
+    const lista = (l) => h('ul', { class: 'filas' }, l.map((d) => h('li', {}, h('div', { class: 'fila' }, h('b', {}, d.persona), h('span', { class: 'num' }, $$(Math.abs(d.centavos)))))));
+    return columnas([
+      [2, hoja('Pagos fijos', ['Nuevo', () => formaPago()],
         !estado.pagos.length && vacio('Agrega renta, luz o suscripciones. La app te avisa antes de que venzan.'),
-        h('ul', { class: 'filas' }, estado.pagos.map(filaPago))),
-      hoja('Deudas y préstamos', ['Anotar', () => anotar('prestamo')],
+        h('ul', { class: 'filas' }, estado.pagos.map(filaPago)))],
+    ], [
+      [1, quincena()],
+      [3, hoja('Deudas y préstamos', ['Anotar', () => anotar('prestamo')],
         !estado.deudas.length && vacio('Nadie te debe y no le debes a nadie.'),
         mio.length > 0 && [h('p', { class: 'dia' }, `Te deben ${suma(mio)}`), lista(mio)],
-        ajeno.length > 0 && [h('p', { class: 'dia' }, `Debes ${suma(ajeno)}`), lista(ajeno)]),
-    ];
+        ajeno.length > 0 && [h('p', { class: 'dia' }, `Debes ${suma(ajeno)}`), lista(ajeno)])],
+    ]);
   }],
 };
+
+/** Cinta de cotizaciones: lo mismo que está abajo, solo ambiente; por eso no se lee en voz alta. */
+let cintaPrevia = '';
+function pintarCinta() {
+  const piezas = [
+    estado.conSaldo && ['Disponible', $$(estado.saldo), ''],
+    ...estado.porCategoria.map((c) => {
+      const p = cambio(c.total, antesDe(c.categoria));
+      return [c.categoria, $$(c.total), conSigno(p), p > 0 ? 'mal' : p < 0 ? 'bien' : ''];
+    }),
+    ...estado.metas.filter((m) => m.lleva).map((m) => [m.nombre, $$(m.lleva), 'apartado']),
+    estado.sueldo?.porDia && ['Al día', $$(estado.sueldo.porDia), ''],
+  ].filter(Boolean);
+  const texto = JSON.stringify(piezas);
+  if (texto === cintaPrevia) return; // no reinicia el movimiento sin motivo
+  cintaPrevia = texto;
+  const tira = () => h('div', { class: 'tira' }, piezas.map(([n, v, x, c]) => h('span', {}, h('b', {}, n), ` ${v} `, x && h('i', { class: c }, x))));
+  $('cinta').hidden = !piezas.length;
+  const pista_ = h('div', { class: 'corre', style: { animationDuration: `${12 + piezas.length * 5}s` } }, tira(), tira(), tira(), tira());
+  $('cinta').replaceChildren(pista_);
+}
 
 const agrupar = (lista) => {
   const m = new Map();
@@ -676,20 +891,38 @@ function irA(p) {
 }
 
 function pintarConexion() {
-  $('conexion').textContent = enLinea ? '' : cola.length ? `Sin señal · ${cola.length} por subir` : 'Sin señal';
+  $('conexion').textContent = enLinea ? 'En vivo' : cola.length ? `Sin señal · ${cola.length} por subir` : 'Sin señal';
+  $('conexion').classList.toggle('viva', enLinea);
 }
 
+let saldoPrevio = null;
 function pintar() {
   if (!estado || !clave) return;
   const actual = estado.hoy.slice(0, 7);
   $('mes-nombre').textContent = nombreMes(estado.mes);
   $('mes-despues').disabled = estado.mes >= actual;
   pintarConexion();
+  pintarCinta();
   $('contenido').style.opacity = '';
   $('contenido').replaceChildren(...PANTALLAS[pestana][1]().flat(9).filter(Boolean));
-  document.querySelector('.pestanas').replaceChildren(...Object.entries(PANTALLAS).map(([k, [t]]) =>
-    h('button', { 'aria-current': k === pestana ? 'page' : null, onclick: () => { filtro = null; irA(k); } }, t)));
+  dibujar();
+  for (const b of document.querySelectorAll('.pestanas [data-ir]')) {
+    if (b.dataset.ir === pestana) b.setAttribute('aria-current', 'page');
+    else b.removeAttribute('aria-current');
+  }
+  // La cifra parpadea al cambiar, como un precio.
+  const grande = $('contenido').querySelector('.grande');
+  if (grande && saldoPrevio !== null && estado.saldo !== saldoPrevio) grande.classList.add(estado.saldo > saldoPrevio ? 'subio' : 'bajo');
+  saldoPrevio = estado.saldo;
 }
+
+/** Las gráficas se dibujan al ancho real, para que el texto no se estire. */
+let anchoPrevio = 0;
+function dibujar() {
+  anchoPrevio = $('contenido').clientWidth;
+  for (const l of document.querySelectorAll('.lienzo')) if (l.clientWidth) l.dibujar(l.clientWidth);
+}
+new ResizeObserver(() => $('contenido').clientWidth !== anchoPrevio && estado && dibujar()).observe($('contenido'));
 
 // --- Ajustes ----------------------------------------------------------------------------
 
@@ -762,6 +995,13 @@ $('mes-despues').onclick = () => {
 };
 $('ajustes').onclick = () => estado && ajustes();
 $('anotar').onclick = () => estado && anotar();
+for (const b of document.querySelectorAll('.pestanas [data-ir]')) {
+  b.onclick = () => {
+    if (!estado) return;
+    filtro = null;
+    irA(b.dataset.ir);
+  };
+}
 $('dialogo').addEventListener('click', (e) => e.target === $('dialogo') && cerrar()); // tocar afuera
 $('conectar-forma').onsubmit = (e) => {
   e.preventDefault();

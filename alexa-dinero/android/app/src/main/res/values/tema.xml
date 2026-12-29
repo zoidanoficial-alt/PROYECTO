@@ -1,1 +1,1 @@
-<resources><style name="Tema" parent="android:Theme.Material.Light"/><color name="verde">#0C4A3A</color><color name="plano">#F6F5F1</color></resources>
+<resources><style name="Tema" parent="android:Theme.DeviceDefault.NoActionBar"><item name="android:windowBackground">@color/fondo</item></style><color name="fondo">#07090C</color><color name="ambar">#FFB72B</color></resources>

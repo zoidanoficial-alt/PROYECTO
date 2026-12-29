@@ -63,7 +63,8 @@ export const PERSONAS = [
 export const METAS = [
   'emergencias', 'emergencia', 'fondo de emergencia', 'retiro', 'jubilación', 'un viaje', 'viaje', 'vacaciones', 'una casa', 'casa',
   'un carro', 'carro', 'una moto', 'moto', 'la boda', 'escuela', 'universidad', 'una cámara', 'cámara', 'computadora', 'celular',
-  'mi negocio', 'negocio', 'navidad', 'regalos', 'renta', 'enganche', 'mudanza', 'deudas',
+  'mi negocio', 'negocio', 'navidad', 'transporte', 'coche', 'el coche', 'gasolina', 'comida', 'despensa', 'luz', 'internet', 'salud',
+  'ropa', 'iglesia', 'diezmo', 'impuestos', 'mercancía', 'mi mamá', 'cumpleaños', 'seguro', 'ahorro', 'regalos', 'renta', 'enganche', 'mudanza', 'deudas',
 ];
 
 export const FRECUENCIAS = {

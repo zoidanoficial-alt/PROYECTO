@@ -155,3 +155,44 @@ test('un sí repetido, ya confirmado desde la app, no duplica', async () => {
   assert.match(await di('AMAZON.YesIntent'), /ya estaba anotada/);
   assert.equal(haz('costo', { centavos: 0 }).saldo, 500000);
 });
+
+test('apartados: salen del total, y gastar de uno no toca el saldo', async () => {
+  const { di, api, haz } = montar();
+  haz('saldo', { centavos: 1000000 });
+  assert.match(await di('ApartarIntent', { monto: '5000', meta: 'el coche' }), /Aparté 5000 pesos para coche\. Llevas 5000 pesos\. Ya no cuentan en tu total: ahora tienes 5000/);
+  assert.match(await di('GastoApartadoIntent', { monto: '300', concepto: 'llantas', meta: 'coche' }), /300 pesos en llantas, del apartado de coche\. Ahí quedan 4700 pesos, y tu saldo no cambió/);
+  let e = api.estado();
+  assert.deepEqual([e.saldo, e.metas[0].lleva, e.gasto, e.porCategoria[0].categoria], [500000, 470000, 30000, 'Transporte']);
+  assert.match(await di('CorregirIntent', { monto: '700' }), /Corregido/);
+  e = api.estado();
+  assert.deepEqual([e.saldo, e.metas[0].lleva, e.gasto], [500000, 430000, 70000]);
+  assert.match(await di('CorregirIntent', { monto: '9000' }), /no hay tanto dinero/);
+  assert.match(await di('GastoApartadoIntent', { monto: '9000', meta: 'coche' }), /solo hay 4300 pesos, así que no anoté nada/);
+  await di('BorrarIntent');
+  await di('AMAZON.YesIntent');
+  e = api.estado();
+  assert.deepEqual([e.saldo, e.metas[0].lleva, e.gasto], [500000, 500000, 0]);
+  haz('anotar', { ...gasto, centavos: 10000, apartado: 'coche', clave: 'de-coche' });
+  e = haz('anotar', { ...gasto, centavos: 10000, apartado: 'coche', clave: 'de-coche' });
+  assert.deepEqual([e.saldo, e.metas[0].lleva, e.gasto], [500000, 490000, 10000]);
+  assert.throws(() => haz('anotar', { ...gasto, apartado: 'nada' }), DatoInvalido);
+});
+
+test('la curva termina en el saldo real y empieza con el saldo inicial', async () => {
+  const { api, haz, enFecha } = montar('2026-10-01T18:00:00Z');
+  haz('anotar', { ...gasto, centavos: 777, dia: '2026-09-01' }); // antes del saldo inicial: ya va contado
+  assert.deepEqual(api.estado().curva, { inicio: null, base: 0, puntos: [] });
+  haz('saldo', { centavos: 100000 });
+  haz('anotar', { ...gasto, centavos: 5000, dia: '2026-09-15' }); // atrasado: no puede ir antes del inicio
+  enFecha('2026-12-29T18:00:00Z');
+  haz('prestamo', { tipo: 'deuda', centavos: 999, persona: 'Juan' });
+  haz('ahorro', { centavos: 20000, meta: 'coche' });
+  const fin = ({ curva }) => curva.puntos.reduce((t, [, c]) => t + c, curva.base);
+  let e = api.estado();
+  assert.deepEqual(e.curva, { inicio: '2026-10-01', base: 100000, puntos: [['2026-10-01', -5000], ['2026-12-29', -20000]] });
+  assert.equal(fin(e), e.saldo);
+  enFecha('2027-11-01T18:00:00Z');
+  e = api.estado();
+  assert.deepEqual(e.curva, { inicio: '2026-10-01', base: 95000, puntos: [['2026-12-29', -20000]] });
+  assert.equal(fin(e), e.saldo);
+});

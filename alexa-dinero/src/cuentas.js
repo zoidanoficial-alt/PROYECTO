@@ -3,6 +3,7 @@ import { EMERGENCIA, GASTO_MAX, MESES_EMERGENCIA, nombreMeta, RETIRO, RETIRO_MIN
 import { categoriaDe, contiene, raiz, sinArticulo } from './texto.js';
 
 const COBRO = 'quincena ';
+const APARTADO = 'apartado ';
 const ES_SUELDO = ['quincena', 'sueldo', 'nómina', 'salario'];
 const ADELANTO = 5; // días antes de la fecha en que un ingreso ya cuenta como esa quincena
 const AVISAR_PAGO = 15; // días antes desde los que un gasto cuenta como ese pago
@@ -98,7 +99,33 @@ export function crearCuentas({ libro, zona, ahora = Date.now }) {
     return { ...s, dias: diasEntre(hoy(), s.siguiente), hasta, faltan, fijos, porDia };
   }
 
+  // --- Apartados ----------------------------------------------------------------
+
+  /**
+   * Gasta dinero que ya estaba apartado: sale de ahí y el saldo no cambia. Son dos
+   * movimientos enlazados, para que borrar o corregir el gasto también mueva el apartado.
+   */
+  function gastarDe(apartado, { centavos, concepto, dia, categoria = categoriaDe(concepto), clave }) {
+    if (libro.existe(clave)) return null;
+    const saca = libro.anotar({ tipo: 'ahorro', centavos: -centavos, concepto: apartado, dia });
+    return libro.anotar({ tipo: 'gasto', centavos, concepto, categoria, dia, clave, pago: APARTADO + saca.id });
+  }
+  const apartadoDe = (m) => (m?.pago?.startsWith(APARTADO) ? libro.uno(Number(m.pago.slice(APARTADO.length))) : null);
+
+  /** false si el apartado no alcanza para la nueva cantidad. */
+  function corregir(m, centavos) {
+    const saca = apartadoDe(m);
+    if (saca) {
+      if (centavos + saca.centavos > (libro.apartado()[saca.concepto] ?? 0)) return false;
+      libro.corregir(saca.id, -centavos);
+    }
+    libro.corregir(m.id, centavos);
+    return true;
+  }
+
   function borrar(id) {
+    const saca = apartadoDe(libro.uno(id));
+    if (saca) libro.borrar(saca.id);
     const m = libro.borrar(id);
     const s = libro.sueldo();
     if (s && m?.pago?.startsWith(COBRO)) libro.fijarSueldo(s.centavos, m.pago.slice(COBRO.length));
@@ -163,7 +190,7 @@ export function crearCuentas({ libro, zona, ahora = Date.now }) {
   }
 
   return {
-    hoy, esteMes, porciento, costoDeVida, pagos, buscarPago, fijarPago, gastar, cobrar, sueldo, fijarSueldo, borrar, fijarSaldo, persona, meta,
+    hoy, esteMes, porciento, costoDeVida, pagos, buscarPago, fijarPago, gastar, gastarDe, corregir, cobrar, sueldo, fijarSueldo, borrar, fijarSaldo, persona, meta,
     avance, metas, limites, paso,
   };
 }

@@ -88,6 +88,26 @@ export class Libro {
     );
   }
 
+  /**
+   * Para graficar el saldo: cuánto había antes de `desde` y cada movimiento que lo
+   * cambió, en orden. Antes de poner el saldo inicial no hay nada que graficar.
+   */
+  curva(desde) {
+    const inicio = this.sql("SELECT MIN(id) AS id FROM registro WHERE tipo = 'ajuste'")[0].id;
+    if (inicio === null) return { inicio: null, base: 0, puntos: [] };
+    const filas = this.sql(
+      `SELECT id, dia, CASE WHEN tipo IN ('gasto', 'ahorro', 'prestamo') THEN -centavos ELSE centavos END AS cambio
+       FROM registro WHERE tipo <> 'deuda' ORDER BY id`,
+    );
+    // Lo anotado antes del saldo inicial ya está contado en él.
+    let base = filas.filter((f) => f.id <= inicio).reduce((t, f) => t + f.cambio, 0);
+    const primero = filas.find((f) => f.id === inicio).dia;
+    const puntos = filas.filter((f) => f.id > inicio).map((f) => [f.dia < primero ? primero : f.dia, f.cambio]);
+    puntos.sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0)); // estable: respeta el orden dentro del día
+    while (puntos.length && puntos[0][0] < desde) base += puntos.shift()[1];
+    return { inicio: primero, base, puntos };
+  }
+
   saldo() {
     return this.sql(
       `SELECT COALESCE(SUM(CASE WHEN tipo IN ('gasto', 'ahorro', 'prestamo') THEN -centavos

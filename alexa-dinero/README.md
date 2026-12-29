@@ -25,7 +25,10 @@ Aplica con tus números el método del libro *4 simples pasos para ordenar tus f
 |---|---|
 | "en qué paso voy" | Revisa tus números y dice qué sigue |
 | "mi costo de vida es 10000 pesos" | Base para el fondo de emergencia (6 meses) |
-| "aparta 500 para emergencias", "saqué 200 de emergencias" | Mueve dinero entre tu saldo y tus ahorros |
+| "pon apartados 100 para el transporte", "quita 5000 y ponlo en el apartado coche" | Lo separa: deja de contar en tu disponible |
+| "gasté 300 de llantas del apartado coche" | Gasta de ahí; tu disponible no cambia |
+| "regresa 200 del apartado coche" | Lo devuelve a tu disponible |
+| "mis apartados" | Cuánto hay en cada uno |
 | "quiero juntar 20000 para un viaje en 10 meses" | Crea la meta y dice cuánto apartar al mes |
 | "cómo van mis metas" | Avance de cada una |
 | "puedo comprar algo de 3000" | Si te alcanza y cuántos días de ingreso cuesta |
@@ -65,6 +68,8 @@ Alexa, la página y la app usan la misma libreta: lo que cambia en una aparece e
 - **Página** (`web/`): `npm run abrir` la abre ya conectada. Sirve en cualquier navegador.
 - **App** (`android/`): muestra esa misma página y avisa de los pagos que vencen en dos días o menos.
   Para conectarla: en la página, *Ajustes → Conectar otro aparato*, y escanea el código con el teléfono.
+- *Disponible* grafica tu saldo por movimiento o por día, en línea o en velas; el mapa de gastos compara con
+  el mes pasado hasta el mismo día.
 - Sin señal, los gastos e ingresos esperan en el aparato y se suben solos, sin duplicarse.
 - *Pasar a Excel* baja un CSV con todo.
 

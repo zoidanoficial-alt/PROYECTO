@@ -254,7 +254,7 @@ export function crearSkill({ skillId, libro, cuentas }) {
     if (m.tipo === 'ajuste') return preguntar(h, 'Lo último fue tu saldo. Di: tengo, y la cantidad correcta.');
     const centavos = monto(h);
     if (!centavos) return pedirDato(h, 'monto', '¿Cuánto era?');
-    libro.corregir(m.id, centavos);
+    if (!cuentas.corregir(m, centavos)) return preguntar(h, 'En ese apartado no hay tanto dinero, así que lo dejé igual. ¿Algo más?');
     return contestar(h, `Corregido: ${nombrar({ ...m, centavos })}. Antes decía ${dinero(m.centavos)}.`);
   }
 
@@ -271,26 +271,40 @@ export function crearSkill({ skillId, libro, cuentas }) {
     const centavos = monto(h);
     if (!centavos) return pedirDato(h, 'monto', '¿Cuánto apartas?');
     const dicho = slot(h, 'meta');
-    if (!dicho) return pedirDato(h, 'meta', '¿Para qué? Por ejemplo: para emergencias.');
+    if (!dicho) return pedirDato(h, 'meta', '¿En qué apartado? Por ejemplo: emergencias, o coche.');
     if (libro.tieneSaldoInicial() && centavos > libro.saldo()) {
       return preguntar(h, `No lo aparté, porque ${saldoHablado()}. ¿Algo más?`);
     }
     const meta = cuentas.meta(dicho);
     libro.anotar({ tipo: 'ahorro', centavos, concepto: meta, dia: hoy() });
-    return contestar(h, `Aparté ${dinero(centavos)} para ${hablable(meta)}. ${avance(meta)}`);
+    const queda = libro.tieneSaldoInicial() ? ` Ya no cuentan en tu total: ahora ${saldoHablado()}.` : '';
+    return contestar(h, `Aparté ${dinero(centavos)} para ${hablable(meta)}. ${avance(meta)}${queda}`);
   }
 
   function sacar(h) {
     const centavos = monto(h);
     if (!centavos) return pedirDato(h, 'monto', '¿Cuánto sacaste?');
     const dicho = slot(h, 'meta');
-    if (!dicho) return pedirDato(h, 'meta', '¿De qué ahorro?');
+    if (!dicho) return pedirDato(h, 'meta', '¿De qué apartado?');
     const meta = cuentas.meta(dicho);
     const hay = libro.apartado()[meta] ?? 0;
     if (centavos > hay) return preguntar(h, `En ${hablable(meta)} solo hay ${dinero(hay)}, así que no moví nada. ¿Algo más?`);
     libro.anotar({ tipo: 'ahorro', centavos: -centavos, concepto: meta, dia: hoy() });
     const nota = meta === EMERGENCIA ? ' Recuerda reponerlo: es para cuando falte tu ingreso.' : '';
-    return contestar(h, `Saqué ${dinero(centavos)} de ${hablable(meta)}. Ahí quedan ${dinero(hay - centavos)}.${nota}`);
+    return contestar(h, `Regresé a tu saldo ${dinero(centavos)} de ${hablable(meta)}. Ahí quedan ${dinero(hay - centavos)}.${nota}`);
+  }
+
+  function gastarApartado(h) {
+    const centavos = monto(h);
+    if (!centavos) return pedirDato(h, 'monto', '¿Cuánto gastaste?');
+    const dicho = slot(h, 'meta');
+    if (!dicho) return pedirDato(h, 'meta', '¿De qué apartado?');
+    const meta = cuentas.meta(dicho);
+    const hay = libro.apartado()[meta] ?? 0;
+    if (centavos > hay) return preguntar(h, `En el apartado de ${hablable(meta)} solo hay ${dinero(hay)}, así que no anoté nada. ¿Algo más?`);
+    const concepto = slot(h, 'concepto') ?? meta;
+    cuentas.gastarDe(meta, { centavos, concepto, dia: hoy() });
+    return contestar(h, `Anoté ${dinero(centavos)} en ${hablable(concepto)}, del apartado de ${hablable(meta)}. Ahí quedan ${dinero(hay - centavos)}, y tu saldo no cambió.`);
   }
 
   /** "Llevas 3000 de 20000 pesos..." */
@@ -324,7 +338,7 @@ export function crearSkill({ skillId, libro, cuentas }) {
 
   function metas(h) {
     const nombres = cuentas.metas().map((m) => m.nombre);
-    if (!nombres.length) return contestar(h, 'Todavía no tienes metas. Di, por ejemplo: quiero juntar 20000 para un viaje.');
+    if (!nombres.length) return contestar(h, 'Todavía no tienes apartados ni metas. Di, por ejemplo: aparta 100 para transporte.');
     const dicho = slot(h, 'meta');
     if (dicho) {
       const meta = cuentas.meta(dicho);
@@ -504,6 +518,7 @@ export function crearSkill({ skillId, libro, cuentas }) {
     CostoVidaIntent: fijarCosto,
     ApartarIntent: apartar,
     SacarIntent: sacar,
+    GastoApartadoIntent: gastarApartado,
     MetaIntent: fijarMeta,
     MetasIntent: metas,
     BorrarMetaIntent: borrarMeta,

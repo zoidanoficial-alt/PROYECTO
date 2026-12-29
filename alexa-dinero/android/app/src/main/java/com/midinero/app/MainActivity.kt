@@ -36,7 +36,7 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         marco = FrameLayout(this).apply {
             fitsSystemWindows = true
-            setBackgroundColor(getColor(R.color.plano))
+            setBackgroundColor(getColor(R.color.fondo))
         }
         setContentView(marco)
         mostrar()
@@ -76,7 +76,7 @@ class MainActivity : Activity() {
     @SuppressLint("SetJavaScriptEnabled")
     private fun pagina(v: Vinculo) {
         web = WebView(this).apply {
-            setBackgroundColor(getColor(R.color.plano))
+            setBackgroundColor(getColor(R.color.fondo))
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
             settings.allowFileAccess = false

@@ -588,67 +588,229 @@
             "aparta {monto}",
             "aparta {monto} pesos",
             "aparta {monto} para {meta}",
+            "aparta {monto} para el {meta}",
+            "aparta {monto} para la {meta}",
             "aparta {monto} para mi {meta}",
             "aparta {monto} en {meta}",
             "aparta {monto} pesos para {meta}",
+            "aparta {monto} pesos para el {meta}",
+            "aparta {monto} pesos para la {meta}",
             "aparta {monto} pesos para mi {meta}",
             "aparta {monto} pesos en {meta}",
             "aparté {monto}",
             "aparté {monto} pesos",
             "aparté {monto} para {meta}",
+            "aparté {monto} para el {meta}",
+            "aparté {monto} para la {meta}",
             "aparté {monto} para mi {meta}",
             "aparté {monto} en {meta}",
             "aparté {monto} pesos para {meta}",
+            "aparté {monto} pesos para el {meta}",
+            "aparté {monto} pesos para la {meta}",
             "aparté {monto} pesos para mi {meta}",
             "aparté {monto} pesos en {meta}",
             "ahorré {monto}",
             "ahorré {monto} pesos",
             "ahorré {monto} para {meta}",
+            "ahorré {monto} para el {meta}",
+            "ahorré {monto} para la {meta}",
             "ahorré {monto} para mi {meta}",
             "ahorré {monto} en {meta}",
             "ahorré {monto} pesos para {meta}",
+            "ahorré {monto} pesos para el {meta}",
+            "ahorré {monto} pesos para la {meta}",
             "ahorré {monto} pesos para mi {meta}",
             "ahorré {monto} pesos en {meta}",
             "ahorra {monto}",
             "ahorra {monto} pesos",
             "ahorra {monto} para {meta}",
+            "ahorra {monto} para el {meta}",
+            "ahorra {monto} para la {meta}",
             "ahorra {monto} para mi {meta}",
             "ahorra {monto} en {meta}",
             "ahorra {monto} pesos para {meta}",
+            "ahorra {monto} pesos para el {meta}",
+            "ahorra {monto} pesos para la {meta}",
             "ahorra {monto} pesos para mi {meta}",
             "ahorra {monto} pesos en {meta}",
             "guardé {monto}",
             "guardé {monto} pesos",
             "guardé {monto} para {meta}",
+            "guardé {monto} para el {meta}",
+            "guardé {monto} para la {meta}",
             "guardé {monto} para mi {meta}",
             "guardé {monto} en {meta}",
             "guardé {monto} pesos para {meta}",
+            "guardé {monto} pesos para el {meta}",
+            "guardé {monto} pesos para la {meta}",
             "guardé {monto} pesos para mi {meta}",
             "guardé {monto} pesos en {meta}",
             "guarda {monto}",
             "guarda {monto} pesos",
             "guarda {monto} para {meta}",
+            "guarda {monto} para el {meta}",
+            "guarda {monto} para la {meta}",
             "guarda {monto} para mi {meta}",
             "guarda {monto} en {meta}",
             "guarda {monto} pesos para {meta}",
+            "guarda {monto} pesos para el {meta}",
+            "guarda {monto} pesos para la {meta}",
             "guarda {monto} pesos para mi {meta}",
             "guarda {monto} pesos en {meta}",
             "quiero apartar {monto}",
             "quiero apartar {monto} pesos",
             "quiero apartar {monto} para {meta}",
+            "quiero apartar {monto} para el {meta}",
+            "quiero apartar {monto} para la {meta}",
             "quiero apartar {monto} para mi {meta}",
             "quiero apartar {monto} en {meta}",
             "quiero apartar {monto} pesos para {meta}",
+            "quiero apartar {monto} pesos para el {meta}",
+            "quiero apartar {monto} pesos para la {meta}",
             "quiero apartar {monto} pesos para mi {meta}",
             "quiero apartar {monto} pesos en {meta}",
             "que aparté {monto}",
             "que aparté {monto} pesos",
             "que aparté {monto} para {meta}",
+            "que aparté {monto} para el {meta}",
+            "que aparté {monto} para la {meta}",
             "que aparté {monto} para mi {meta}",
             "que aparté {monto} en {meta}",
             "que aparté {monto} pesos para {meta}",
+            "que aparté {monto} pesos para el {meta}",
+            "que aparté {monto} pesos para la {meta}",
             "que aparté {monto} pesos para mi {meta}",
-            "que aparté {monto} pesos en {meta}"
+            "que aparté {monto} pesos en {meta}",
+            "pon {monto} en el apartado {meta}",
+            "pon {monto} en el apartado de {meta}",
+            "pon {monto} al apartado {meta}",
+            "pon {monto} al apartado de {meta}",
+            "pon {monto} pesos en el apartado {meta}",
+            "pon {monto} pesos en el apartado de {meta}",
+            "pon {monto} pesos al apartado {meta}",
+            "pon {monto} pesos al apartado de {meta}",
+            "mete {monto} en el apartado {meta}",
+            "mete {monto} en el apartado de {meta}",
+            "mete {monto} al apartado {meta}",
+            "mete {monto} al apartado de {meta}",
+            "mete {monto} pesos en el apartado {meta}",
+            "mete {monto} pesos en el apartado de {meta}",
+            "mete {monto} pesos al apartado {meta}",
+            "mete {monto} pesos al apartado de {meta}",
+            "pasa {monto} en el apartado {meta}",
+            "pasa {monto} en el apartado de {meta}",
+            "pasa {monto} al apartado {meta}",
+            "pasa {monto} al apartado de {meta}",
+            "pasa {monto} pesos en el apartado {meta}",
+            "pasa {monto} pesos en el apartado de {meta}",
+            "pasa {monto} pesos al apartado {meta}",
+            "pasa {monto} pesos al apartado de {meta}",
+            "separa {monto} en el apartado {meta}",
+            "separa {monto} en el apartado de {meta}",
+            "separa {monto} al apartado {meta}",
+            "separa {monto} al apartado de {meta}",
+            "separa {monto} pesos en el apartado {meta}",
+            "separa {monto} pesos en el apartado de {meta}",
+            "separa {monto} pesos al apartado {meta}",
+            "separa {monto} pesos al apartado de {meta}",
+            "manda {monto} en el apartado {meta}",
+            "manda {monto} en el apartado de {meta}",
+            "manda {monto} al apartado {meta}",
+            "manda {monto} al apartado de {meta}",
+            "manda {monto} pesos en el apartado {meta}",
+            "manda {monto} pesos en el apartado de {meta}",
+            "manda {monto} pesos al apartado {meta}",
+            "manda {monto} pesos al apartado de {meta}",
+            "pon apartados {monto} para {meta}",
+            "pon apartados {monto} para el {meta}",
+            "pon apartados {monto} para la {meta}",
+            "pon apartados {monto} pesos para {meta}",
+            "pon apartados {monto} pesos para el {meta}",
+            "pon apartados {monto} pesos para la {meta}",
+            "pon apartado {monto} para {meta}",
+            "pon apartado {monto} para el {meta}",
+            "pon apartado {monto} para la {meta}",
+            "pon apartado {monto} pesos para {meta}",
+            "pon apartado {monto} pesos para el {meta}",
+            "pon apartado {monto} pesos para la {meta}",
+            "separa {monto} para {meta}",
+            "separa {monto} para el {meta}",
+            "separa {monto} para la {meta}",
+            "separa {monto} pesos para {meta}",
+            "separa {monto} pesos para el {meta}",
+            "separa {monto} pesos para la {meta}",
+            "deja apartados {monto} para {meta}",
+            "deja apartados {monto} para el {meta}",
+            "deja apartados {monto} para la {meta}",
+            "deja apartados {monto} pesos para {meta}",
+            "deja apartados {monto} pesos para el {meta}",
+            "deja apartados {monto} pesos para la {meta}",
+            "ten apartados {monto} para {meta}",
+            "ten apartados {monto} para el {meta}",
+            "ten apartados {monto} para la {meta}",
+            "ten apartados {monto} pesos para {meta}",
+            "ten apartados {monto} pesos para el {meta}",
+            "ten apartados {monto} pesos para la {meta}",
+            "quita {monto} y ponlo en el apartado {meta}",
+            "quita {monto} y ponlos en el apartado {meta}",
+            "quita {monto} y ponlo en el apartado de {meta}",
+            "quita {monto} y ponlos en el apartado de {meta}",
+            "quita {monto} y ponlo en {meta}",
+            "quita {monto} y ponlos en {meta}",
+            "quita {monto} y apártalos para {meta}",
+            "quita {monto} para el apartado {meta}",
+            "quita {monto} para el apartado de {meta}",
+            "quita {monto} pesos y ponlo en el apartado {meta}",
+            "quita {monto} pesos y ponlos en el apartado {meta}",
+            "quita {monto} pesos y ponlo en el apartado de {meta}",
+            "quita {monto} pesos y ponlos en el apartado de {meta}",
+            "quita {monto} pesos y ponlo en {meta}",
+            "quita {monto} pesos y ponlos en {meta}",
+            "quita {monto} pesos y apártalos para {meta}",
+            "quita {monto} pesos para el apartado {meta}",
+            "quita {monto} pesos para el apartado de {meta}",
+            "quítame {monto} y ponlo en el apartado {meta}",
+            "quítame {monto} y ponlos en el apartado {meta}",
+            "quítame {monto} y ponlo en el apartado de {meta}",
+            "quítame {monto} y ponlos en el apartado de {meta}",
+            "quítame {monto} y ponlo en {meta}",
+            "quítame {monto} y ponlos en {meta}",
+            "quítame {monto} y apártalos para {meta}",
+            "quítame {monto} para el apartado {meta}",
+            "quítame {monto} para el apartado de {meta}",
+            "quítame {monto} pesos y ponlo en el apartado {meta}",
+            "quítame {monto} pesos y ponlos en el apartado {meta}",
+            "quítame {monto} pesos y ponlo en el apartado de {meta}",
+            "quítame {monto} pesos y ponlos en el apartado de {meta}",
+            "quítame {monto} pesos y ponlo en {meta}",
+            "quítame {monto} pesos y ponlos en {meta}",
+            "quítame {monto} pesos y apártalos para {meta}",
+            "quítame {monto} pesos para el apartado {meta}",
+            "quítame {monto} pesos para el apartado de {meta}",
+            "agarra {monto} y ponlo en el apartado {meta}",
+            "agarra {monto} y ponlos en el apartado {meta}",
+            "agarra {monto} y ponlo en el apartado de {meta}",
+            "agarra {monto} y ponlos en el apartado de {meta}",
+            "agarra {monto} y ponlo en {meta}",
+            "agarra {monto} y ponlos en {meta}",
+            "agarra {monto} y apártalos para {meta}",
+            "agarra {monto} para el apartado {meta}",
+            "agarra {monto} para el apartado de {meta}",
+            "agarra {monto} pesos y ponlo en el apartado {meta}",
+            "agarra {monto} pesos y ponlos en el apartado {meta}",
+            "agarra {monto} pesos y ponlo en el apartado de {meta}",
+            "agarra {monto} pesos y ponlos en el apartado de {meta}",
+            "agarra {monto} pesos y ponlo en {meta}",
+            "agarra {monto} pesos y ponlos en {meta}",
+            "agarra {monto} pesos y apártalos para {meta}",
+            "agarra {monto} pesos para el apartado {meta}",
+            "agarra {monto} pesos para el apartado de {meta}",
+            "nuevo apartado",
+            "haz un apartado",
+            "haz un apartado de {meta}",
+            "crea un apartado",
+            "crea un apartado de {meta}",
+            "crea un apartado para {meta}"
           ]
         },
         {
@@ -684,34 +846,125 @@
             "saca {monto} del {meta}",
             "saca {monto} del ahorro de {meta}",
             "saca {monto} del ahorro",
+            "saca {monto} del apartado {meta}",
+            "saca {monto} del apartado de {meta}",
             "saca {monto} pesos de {meta}",
             "saca {monto} pesos del {meta}",
             "saca {monto} pesos del ahorro de {meta}",
             "saca {monto} pesos del ahorro",
+            "saca {monto} pesos del apartado {meta}",
+            "saca {monto} pesos del apartado de {meta}",
             "saqué {monto} de {meta}",
             "saqué {monto} del {meta}",
             "saqué {monto} del ahorro de {meta}",
             "saqué {monto} del ahorro",
+            "saqué {monto} del apartado {meta}",
+            "saqué {monto} del apartado de {meta}",
             "saqué {monto} pesos de {meta}",
             "saqué {monto} pesos del {meta}",
             "saqué {monto} pesos del ahorro de {meta}",
             "saqué {monto} pesos del ahorro",
+            "saqué {monto} pesos del apartado {meta}",
+            "saqué {monto} pesos del apartado de {meta}",
             "retira {monto} de {meta}",
             "retira {monto} del {meta}",
             "retira {monto} del ahorro de {meta}",
             "retira {monto} del ahorro",
+            "retira {monto} del apartado {meta}",
+            "retira {monto} del apartado de {meta}",
             "retira {monto} pesos de {meta}",
             "retira {monto} pesos del {meta}",
             "retira {monto} pesos del ahorro de {meta}",
             "retira {monto} pesos del ahorro",
+            "retira {monto} pesos del apartado {meta}",
+            "retira {monto} pesos del apartado de {meta}",
             "retiré {monto} de {meta}",
             "retiré {monto} del {meta}",
             "retiré {monto} del ahorro de {meta}",
             "retiré {monto} del ahorro",
+            "retiré {monto} del apartado {meta}",
+            "retiré {monto} del apartado de {meta}",
             "retiré {monto} pesos de {meta}",
             "retiré {monto} pesos del {meta}",
             "retiré {monto} pesos del ahorro de {meta}",
-            "retiré {monto} pesos del ahorro"
+            "retiré {monto} pesos del ahorro",
+            "retiré {monto} pesos del apartado {meta}",
+            "retiré {monto} pesos del apartado de {meta}",
+            "regresa {monto} del apartado {meta}",
+            "regresa {monto} del apartado de {meta}",
+            "regresa {monto} de {meta}",
+            "regresa {monto} pesos del apartado {meta}",
+            "regresa {monto} pesos del apartado de {meta}",
+            "regresa {monto} pesos de {meta}",
+            "devuelve {monto} del apartado {meta}",
+            "devuelve {monto} del apartado de {meta}",
+            "devuelve {monto} de {meta}",
+            "devuelve {monto} pesos del apartado {meta}",
+            "devuelve {monto} pesos del apartado de {meta}",
+            "devuelve {monto} pesos de {meta}"
+          ]
+        },
+        {
+          "name": "GastoApartadoIntent",
+          "slots": [
+            {
+              "name": "monto",
+              "type": "AMAZON.NUMBER",
+              "samples": [
+                "{monto}",
+                "{monto} pesos",
+                "son {monto}",
+                "son {monto} pesos"
+              ]
+            },
+            {
+              "name": "concepto",
+              "type": "CONCEPTO"
+            },
+            {
+              "name": "meta",
+              "type": "META",
+              "samples": [
+                "{meta}",
+                "para {meta}",
+                "para mi {meta}",
+                "de {meta}",
+                "la de {meta}",
+                "es para {meta}"
+              ]
+            }
+          ],
+          "samples": [
+            "gasté del apartado",
+            "gasté del apartado de {meta}",
+            "gasté {monto} del apartado {meta}",
+            "gasté {monto} del apartado de {meta}",
+            "gasté {monto} en {concepto} del apartado {meta}",
+            "gasté {monto} en {concepto} del apartado de {meta}",
+            "gasté {monto} pesos del apartado {meta}",
+            "gasté {monto} pesos del apartado de {meta}",
+            "gasté {monto} pesos en {concepto} del apartado {meta}",
+            "gasté {monto} pesos en {concepto} del apartado de {meta}",
+            "pagué {monto} del apartado {meta}",
+            "pagué {monto} del apartado de {meta}",
+            "pagué {monto} en {concepto} del apartado {meta}",
+            "pagué {monto} en {concepto} del apartado de {meta}",
+            "pagué {monto} pesos del apartado {meta}",
+            "pagué {monto} pesos del apartado de {meta}",
+            "pagué {monto} pesos en {concepto} del apartado {meta}",
+            "pagué {monto} pesos en {concepto} del apartado de {meta}",
+            "usé {monto} del apartado {meta}",
+            "usé {monto} del apartado de {meta}",
+            "usé {monto} en {concepto} del apartado {meta}",
+            "usé {monto} en {concepto} del apartado de {meta}",
+            "usé {monto} pesos del apartado {meta}",
+            "usé {monto} pesos del apartado de {meta}",
+            "usé {monto} pesos en {concepto} del apartado {meta}",
+            "usé {monto} pesos en {concepto} del apartado de {meta}",
+            "pagué {monto} de {concepto} del apartado {meta}",
+            "pagué {monto} de {concepto} del apartado de {meta}",
+            "pagué {monto} pesos de {concepto} del apartado {meta}",
+            "pagué {monto} pesos de {concepto} del apartado de {meta}"
           ]
         },
         {
@@ -803,6 +1056,14 @@
           "samples": [
             "mis metas",
             "mis ahorros",
+            "mis apartados",
+            "cómo van mis apartados",
+            "cuánto tengo apartado",
+            "qué apartados tengo",
+            "cuánto hay en el apartado {meta}",
+            "cuánto hay en el apartado de {meta}",
+            "cuánto tengo en {meta}",
+            "cuánto tengo en el apartado de {meta}",
             "cómo van mis metas",
             "cómo van mis ahorros",
             "cuánto he ahorrado",
@@ -2415,6 +2676,96 @@
             },
             {
               "name": {
+                "value": "transporte"
+              }
+            },
+            {
+              "name": {
+                "value": "coche"
+              }
+            },
+            {
+              "name": {
+                "value": "el coche"
+              }
+            },
+            {
+              "name": {
+                "value": "gasolina"
+              }
+            },
+            {
+              "name": {
+                "value": "comida"
+              }
+            },
+            {
+              "name": {
+                "value": "despensa"
+              }
+            },
+            {
+              "name": {
+                "value": "luz"
+              }
+            },
+            {
+              "name": {
+                "value": "internet"
+              }
+            },
+            {
+              "name": {
+                "value": "salud"
+              }
+            },
+            {
+              "name": {
+                "value": "ropa"
+              }
+            },
+            {
+              "name": {
+                "value": "iglesia"
+              }
+            },
+            {
+              "name": {
+                "value": "diezmo"
+              }
+            },
+            {
+              "name": {
+                "value": "impuestos"
+              }
+            },
+            {
+              "name": {
+                "value": "mercancía"
+              }
+            },
+            {
+              "name": {
+                "value": "mi mamá"
+              }
+            },
+            {
+              "name": {
+                "value": "cumpleaños"
+              }
+            },
+            {
+              "name": {
+                "value": "seguro"
+              }
+            },
+            {
+              "name": {
+                "value": "ahorro"
+              }
+            },
+            {
+              "name": {
                 "value": "regalos"
               }
             },
@@ -3257,6 +3608,38 @@
           ]
         },
         {
+          "name": "GastoApartadoIntent",
+          "confirmationRequired": false,
+          "prompts": {},
+          "slots": [
+            {
+              "name": "monto",
+              "type": "AMAZON.NUMBER",
+              "confirmationRequired": false,
+              "elicitationRequired": true,
+              "prompts": {
+                "elicitation": "Elicit.GastoApartadoIntent.monto"
+              }
+            },
+            {
+              "name": "concepto",
+              "type": "CONCEPTO",
+              "confirmationRequired": false,
+              "elicitationRequired": false,
+              "prompts": {}
+            },
+            {
+              "name": "meta",
+              "type": "META",
+              "confirmationRequired": false,
+              "elicitationRequired": true,
+              "prompts": {
+                "elicitation": "Elicit.GastoApartadoIntent.meta"
+              }
+            }
+          ]
+        },
+        {
           "name": "MetaIntent",
           "confirmationRequired": false,
           "prompts": {},
@@ -3649,6 +4032,24 @@
           {
             "type": "PlainText",
             "value": "¿De qué ahorro?"
+          }
+        ]
+      },
+      {
+        "id": "Elicit.GastoApartadoIntent.monto",
+        "variations": [
+          {
+            "type": "PlainText",
+            "value": "¿Cuánto gastaste?"
+          }
+        ]
+      },
+      {
+        "id": "Elicit.GastoApartadoIntent.meta",
+        "variations": [
+          {
+            "type": "PlainText",
+            "value": "¿De qué apartado?"
           }
         ]
       },

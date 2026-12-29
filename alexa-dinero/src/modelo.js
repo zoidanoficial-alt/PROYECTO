@@ -144,7 +144,12 @@ const intents = [
     samples: [
       'quiero ahorrar', 'aparta dinero', 'aparta para {meta}', 'ahorra para {meta}',
       ...cruzar(['aparta', 'aparté', 'ahorré', 'ahorra', 'guardé', 'guarda', 'quiero apartar', 'que aparté'],
-        [...MONTO, ...cruzar(MONTO, ['para {meta}', 'para mi {meta}', 'en {meta}'])]),
+        [...MONTO, ...cruzar(MONTO, ['para {meta}', 'para el {meta}', 'para la {meta}', 'para mi {meta}', 'en {meta}'])]),
+      ...cruzar(['pon', 'mete', 'pasa', 'separa', 'manda'], cruzar(MONTO, ['en el apartado {meta}', 'en el apartado de {meta}', 'al apartado {meta}', 'al apartado de {meta}'])),
+      ...cruzar(['pon apartados', 'pon apartado', 'separa', 'deja apartados', 'ten apartados'], cruzar(MONTO, ['para {meta}', 'para el {meta}', 'para la {meta}'])),
+      ...cruzar(['quita', 'quítame', 'agarra'], cruzar(MONTO, ['y ponlo en el apartado {meta}', 'y ponlos en el apartado {meta}', 'y ponlo en el apartado de {meta}',
+        'y ponlos en el apartado de {meta}', 'y ponlo en {meta}', 'y ponlos en {meta}', 'y apártalos para {meta}', 'para el apartado {meta}', 'para el apartado de {meta}'])),
+      'nuevo apartado', 'haz un apartado', 'haz un apartado de {meta}', 'crea un apartado', 'crea un apartado de {meta}', 'crea un apartado para {meta}',
     ],
     pide: { monto: ['¿Cuánto apartas?', PREGUNTA_SIMPLE], meta: PREGUNTA_META('¿Para qué?') },
   },
@@ -153,9 +158,20 @@ const intents = [
     slots: slots({ monto: NUM, meta: 'META' }),
     samples: [
       'saca dinero del ahorro', 'saqué dinero del ahorro',
-      ...cruzar(['saca', 'saqué', 'retira', 'retiré'], cruzar(MONTO, ['de {meta}', 'del {meta}', 'del ahorro de {meta}', 'del ahorro'])),
+      ...cruzar(['saca', 'saqué', 'retira', 'retiré'], cruzar(MONTO, ['de {meta}', 'del {meta}', 'del ahorro de {meta}', 'del ahorro', 'del apartado {meta}', 'del apartado de {meta}'])),
+      ...cruzar(['regresa', 'devuelve'], cruzar(MONTO, ['del apartado {meta}', 'del apartado de {meta}', 'de {meta}'])),
     ],
     pide: { monto: ['¿Cuánto sacaste?', PREGUNTA_SIMPLE], meta: PREGUNTA_META('¿De qué ahorro?') },
+  },
+  {
+    name: 'GastoApartadoIntent',
+    slots: slots({ monto: NUM, concepto: 'CONCEPTO', meta: 'META' }),
+    samples: [
+      'gasté del apartado', 'gasté del apartado de {meta}',
+      ...cruzar(['gasté', 'pagué', 'usé'], cruzar(MONTO, ['del apartado {meta}', 'del apartado de {meta}', 'en {concepto} del apartado {meta}', 'en {concepto} del apartado de {meta}'])),
+      ...cruzar(['pagué'], cruzar(MONTO, ['de {concepto} del apartado {meta}', 'de {concepto} del apartado de {meta}'])),
+    ],
+    pide: { monto: ['¿Cuánto gastaste?', PREGUNTA_SIMPLE], meta: PREGUNTA_META('¿De qué apartado?') },
   },
   {
     name: 'MetaIntent',
@@ -175,7 +191,8 @@ const intents = [
     name: 'MetasIntent',
     slots: slots({ meta: 'META' }),
     samples: [
-      'mis metas', 'mis ahorros', 'cómo van mis metas', 'cómo van mis ahorros', 'cuánto he ahorrado', 'cuánto tengo ahorrado',
+      'mis metas', 'mis ahorros', 'mis apartados', 'cómo van mis apartados', 'cuánto tengo apartado', 'qué apartados tengo', 'cuánto hay en el apartado {meta}',
+      'cuánto hay en el apartado de {meta}', 'cuánto tengo en {meta}', 'cuánto tengo en el apartado de {meta}', 'cómo van mis metas', 'cómo van mis ahorros', 'cuánto he ahorrado', 'cuánto tengo ahorrado',
       'cuánto llevo ahorrado', 'cuánto llevo para {meta}', 'cuánto tengo para {meta}', 'cuánto me falta para {meta}',
       'cómo va la meta de {meta}', 'cómo va mi {meta}', 'cómo va el {meta}',
     ],

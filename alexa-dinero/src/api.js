@@ -35,6 +35,12 @@ const clave = (v) => {
 };
 
 /** Lo que usan la página y la app: `estado(mes)` para leer y `ejecutar(orden)` para escribir. */
+/** El mes anterior, hasta el mismo día si el mes no ha terminado: así se compara parejo. */
+function mismosDias(mes, hoy) {
+  const previo = periodoMes(sumarMeses(`${mes}-01`, -1).slice(0, 7));
+  return hoy.startsWith(mes) ? { ...previo, hasta: sumarMeses(hoy, -1) } : previo;
+}
+
 export function crearApi({ libro, cuentas }) {
   function estado(mes = cuentas.hoy().slice(0, 7)) {
     exigir(/^\d{4}-(0[1-9]|1[0-2])$/.test(mes), 'Revisa el mes');
@@ -60,6 +66,8 @@ export function crearApi({ libro, cuentas }) {
       limites: cuentas.limites(p),
       pagos: cuentas.pagos(),
       sueldo: cuentas.sueldo(),
+      curva: libro.curva(sumarMeses(hoy, -12)),
+      antes: libro.porCategoria(mismosDias(mes, hoy)),
       deudas: Object.entries(libro.deudas()).map(([persona, centavos]) => ({ persona, centavos })),
       paso: cuentas.paso(),
       costo,
@@ -73,7 +81,14 @@ export function crearApi({ libro, cuentas }) {
       exigir(['gasto', 'ingreso'].includes(o.tipo), 'Tipo inválido');
       const m = { centavos: dinero(o.centavos), concepto: texto(o.concepto, 'en qué fue'), dia: fecha(o.dia), clave: clave(o.clave) };
       if (o.tipo === 'ingreso') cuentas.cobrar(m);
-      else cuentas.gastar({ ...m, ...(o.categoria && { categoria: categoria(o.categoria) }) });
+      else {
+        if (o.categoria) m.categoria = categoria(o.categoria);
+        if (!o.apartado) return void cuentas.gastar(m);
+        if (libro.existe(m.clave)) return;
+        const apartado = texto(o.apartado, 'el apartado');
+        exigir(m.centavos <= (libro.apartado()[apartado] ?? 0), 'En ese apartado no hay tanto dinero');
+        cuentas.gastarDe(apartado, m);
+      }
     },
     ahorro(o) {
       const centavos = dinero(o.centavos, { negativo: true });
@@ -95,12 +110,14 @@ export function crearApi({ libro, cuentas }) {
     editar(o) {
       const m = libro.uno(Number(o.id));
       exigir(m && ['gasto', 'ingreso'].includes(m.tipo), 'Ese movimiento ya no se puede editar');
-      libro.editar(m.id, {
+      const datos = {
         centavos: dinero(o.centavos),
         concepto: texto(o.concepto, 'en qué fue'),
         categoria: m.tipo === 'gasto' ? categoria(o.categoria) : m.categoria,
         dia: fecha(o.dia),
-      });
+      };
+      exigir(cuentas.corregir(m, datos.centavos), 'En ese apartado no hay tanto dinero');
+      libro.editar(m.id, datos);
     },
     sueldo(o) {
       const centavos = dinero(o.centavos, { cero: true });

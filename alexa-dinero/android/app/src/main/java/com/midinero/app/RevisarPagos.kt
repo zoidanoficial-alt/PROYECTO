@@ -116,7 +116,7 @@ class RevisarPagos : JobService() {
                 p.nombre, TAREA,
                 Notification.Builder(c, CANAL)
                     .setSmallIcon(R.drawable.aviso)
-                    .setColor(c.getColor(R.color.verde))
+                    .setColor(c.getColor(R.color.ambar))
                     .setContentTitle(p.titulo())
                     .setContentText(p.texto())
                     .setStyle(Notification.BigTextStyle().bigText(p.texto()))
