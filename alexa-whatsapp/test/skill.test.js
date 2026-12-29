@@ -244,3 +244,19 @@ test('el modelo de voz cumple las reglas de Alexa', () => {
     assert.deepEqual(d.slots.map((s) => s.name), i.slots.map((s) => s.name));
   }
 });
+
+test('dicta por partes hasta 500 letras', async () => {
+  const { di, enviados } = montar();
+  assert.match((await di('AgregarMensajeIntent', { mensaje: 'x' })).voz, /No hay ningún mensaje/);
+  await di('DecirleIntent', { contacto: 'Ana', recado: 'ya voy' });
+  assert.match((await di('AgregarMensajeIntent', { mensaje: 'compra pan' })).voz, /Agregué: compra pan\. ¿Lo envío\?/);
+  assert.match((await di('AgregarMensajeIntent')).voz, /Qué le agrego/);
+  await di('EnviarMensajeIntent', { contacto: 'Ana', mensaje: 'a'.repeat(400) });
+  assert.match((await di('AgregarMensajeIntent', { mensaje: 'b'.repeat(90) })).voz, /Ya no cabe/);
+  await di('AMAZON.YesIntent');
+  assert.deepEqual(enviados, [['Ana', `Ya voy. Compra pan. A${'a'.repeat(399)}`]]);
+
+  const largo = 'c'.repeat(500);
+  assert.ok((await di('DecirleIntent', { contacto: 'Ana', recado: largo })).voz.includes(largo.slice(1)));
+  assert.match((await di('DecirleIntent', { contacto: 'Ana', recado: `${largo}c` })).voz, /Es muy largo/);
+});

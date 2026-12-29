@@ -124,6 +124,37 @@
           ]
         },
         {
+          "name": "AgregarMensajeIntent",
+          "slots": [
+            {
+              "name": "mensaje",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "agrega",
+            "agrégale",
+            "añade",
+            "añádele",
+            "ponle también",
+            "agrega algo más",
+            "quiero agregar algo",
+            "falta algo",
+            "agrega {mensaje}",
+            "agrégale {mensaje}",
+            "añade {mensaje}",
+            "añádele {mensaje}",
+            "ponle también {mensaje}",
+            "agrega que {mensaje}",
+            "agrégale que {mensaje}",
+            "añade que {mensaje}",
+            "añádele que {mensaje}",
+            "también dile que {mensaje}",
+            "y también dile que {mensaje}",
+            "y dile que {mensaje}"
+          ]
+        },
+        {
           "name": "CambiarMensajeIntent",
           "slots": [],
           "samples": [

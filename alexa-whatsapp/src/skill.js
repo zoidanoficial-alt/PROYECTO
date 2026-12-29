@@ -2,22 +2,27 @@ import Alexa from 'ask-sdk-core';
 import { normalizar } from './contactos.js';
 
 const LOTE = 3;
-const MAX_TEXTO = 400;
+const MAX_TEXTO = 400; // al leer mensajes ajenos
+const MAX_ENVIO = 500;
 const MAX_FALLOS_PIN = 5;
 const BLOQUEO_MS = 10 * 60_000;
 const ESPERA_ENVIO_MS = 6000; // Alexa corta a los 8 s
 const ENVIAR = 'EnviarMensajeIntent';
 
 /** Prepara texto ajeno para SSML: sin enlaces largos ni etiquetas inyectadas. */
-export function hablable(texto) {
+export function hablable(texto, max = MAX_TEXTO) {
   let t = String(texto)
     .replace(/https?:\/\/\S+/gi, 'un enlace')
     .replace(/[\u0000-\u001f\u007f]+/g, ' ')
     .trim();
   const letras = [...t];
-  if (letras.length > MAX_TEXTO) t = `${letras.slice(0, MAX_TEXTO).join('')}... y sigue`;
+  if (letras.length > max) t = `${letras.slice(0, max).join('')}... y sigue`;
   return Alexa.escapeXmlCharacters(t);
 }
+
+const mayuscula = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+const unir = (a, b) => `${a}${/[.!?…]$/.test(a) ? '' : '.'} ${mayuscula(b)}`;
+const cabe = (t) => [...t].length <= MAX_ENVIO;
 
 const plural = (n) => (n === 1 ? 'un mensaje nuevo' : `${n} mensajes nuevos`);
 
@@ -161,6 +166,8 @@ export function crearSkill({
   }
 
   async function redactar(h, { dicho = null, mensaje = null } = {}) {
+    const { previo } = sesion(h);
+    delete sesion(h).previo;
     // Lo ya dictado se conserva mientras se aclara a quién va.
     if (!dicho) return pedirDato(h, 'contacto', '¿A quién se lo envío?', { mensaje });
     const { contacto, error } = await resolverContacto(h, dicho);
@@ -171,11 +178,38 @@ export function crearSkill({
       return pedirDato(h, 'mensaje', `¿Qué le digo a ${nombre}?`, { contacto: contacto.nombre });
     }
 
-    const texto = mensaje.charAt(0).toUpperCase() + mensaje.slice(1);
     const { telefono, nuevo = false } = contacto;
-    sesion(h).espera = { tipo: 'enviar', telefono, texto, ...(nuevo && { nuevo: contacto.nombre }) };
-    const pregunta = nuevo ? '¿Lo dejo listo en tu teléfono?' : '¿Lo envío?';
-    return preguntar(h, `Para ${nombre}: ${hablable(texto)}. ${pregunta}`, `${pregunta} Di sí, no, o cámbialo.`);
+    const espera = { tipo: 'enviar', telefono, texto: mayuscula(mensaje), ...(nuevo && { nuevo: contacto.nombre }) };
+    if (previo?.destino === contacto.nombre) {
+      return agregar(h, { mensaje, espera: { ...espera, texto: previo.texto } });
+    }
+    if (!cabe(mensaje)) {
+      return pedirDato(h, 'mensaje', `Es muy largo: caben ${MAX_ENVIO} letras. Díctalo más corto.`, {
+        contacto: contacto.nombre,
+      });
+    }
+    return confirmar(h, espera, `Para ${nombre}: ${hablable(espera.texto, MAX_ENVIO)}.`);
+  }
+
+  function confirmar(h, espera, texto) {
+    sesion(h).espera = espera;
+    const pregunta = espera.nuevo ? '¿Lo dejo listo en tu teléfono?' : '¿Lo envío?';
+    return preguntar(h, `${texto} ${pregunta}`, `${pregunta} Di sí, no, agrega, o cámbialo.`);
+  }
+
+  /** "Agrega...": Alexa corta en cada pausa, así que lo largo se dicta por partes. */
+  function agregar(h, { mensaje = null, espera = null } = {}) {
+    const s = sesion(h);
+    if (espera?.tipo !== 'enviar') return preguntar(h, 'No hay ningún mensaje al que agregarle.');
+    if (!mensaje) {
+      s.previo = { destino: s.destino, texto: espera.texto };
+      return pedirDato(h, 'mensaje', '¿Qué le agrego?', { contacto: s.destino });
+    }
+    const texto = unir(espera.texto, mensaje);
+    if (!cabe(texto)) {
+      return confirmar(h, espera, `Ya no cabe: el límite son ${MAX_ENVIO} letras. Se queda sin lo último.`);
+    }
+    return confirmar(h, { ...espera, texto }, `Agregué: ${hablable(mensaje, MAX_ENVIO)}.`);
   }
 
   /** "Cámbialo": vuelve a dictar para la misma persona. */
@@ -232,7 +266,7 @@ export function crearSkill({
     return preguntar(h, `No pude enviar el mensaje a ${nombre}. ¿Algo más?`);
   }
 
-  const acciones = { inicio, leer, redactar, responder, corregir };
+  const acciones = { inicio, leer, redactar, responder, corregir, agregar };
 
   // --- PIN ----------------------------------------------------------------
 
@@ -298,6 +332,11 @@ export function crearSkill({
         }
         return { accion: 'responder', datos: { mensaje } };
       }
+      case 'AgregarMensajeIntent':
+        return {
+          accion: 'agregar',
+          datos: { mensaje: slot(h, 'mensaje'), espera: sesion(h).espera ?? null },
+        };
       case 'CambiarMensajeIntent':
         return { accion: 'corregir' };
       default:
@@ -359,7 +398,7 @@ export function crearSkill({
     handle: (h) => {
       const texto =
         sesion(h).espera?.tipo === 'enviar'
-          ? 'No te entendí. Di sí para enviarlo, no, o cámbialo.'
+          ? 'No te entendí. Di sí para enviarlo, no, agrega, o cámbialo.'
           : 'Puedes decir: qué mensajes tengo, dile a Ana que ya voy, o responde.';
       return preguntar(h, texto);
     },
