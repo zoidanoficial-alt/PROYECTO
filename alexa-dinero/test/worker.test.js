@@ -65,6 +65,7 @@ test('en workerd: anota, sobrevive un reinicio, sincroniza y rechaza a extraños
   let base = await arrancar();
   const di = async (...a) =>
     leer(await (await fetch(`${base}/prueba`, { method: 'POST', body: JSON.stringify(peticion(...a)) })).json());
+  assert.match((await di('Launch', {}, { nueva: true })).voz, /Aquí llevamos tu dinero/);
   assert.match((await di('GastoIntent', { monto: '200', concepto: 'gasolina' })).voz, /Anoté 200 pesos/);
   await di('BorrarIntent');
   const borrado = await di('AMAZON.YesIntent', {}, { attributes: { borrar: 1 } });
