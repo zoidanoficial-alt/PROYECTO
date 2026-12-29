@@ -1,0 +1,1698 @@
+{
+  "interactionModel": {
+    "languageModel": {
+      "invocationName": "mi dinero",
+      "intents": [
+        {
+          "name": "AMAZON.CancelIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.HelpIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.StopIntent",
+          "samples": [
+            "salir",
+            "eso es todo"
+          ]
+        },
+        {
+          "name": "AMAZON.NavigateHomeIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.FallbackIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.YesIntent",
+          "samples": [
+            "sí bórralo"
+          ]
+        },
+        {
+          "name": "AMAZON.NoIntent",
+          "samples": [
+            "no lo borres",
+            "nada más"
+          ]
+        },
+        {
+          "name": "GastoIntent",
+          "slots": [
+            {
+              "name": "monto",
+              "type": "AMAZON.NUMBER",
+              "samples": [
+                "{monto}",
+                "{monto} pesos",
+                "fueron {monto}",
+                "fueron {monto} pesos",
+                "{monto} con {centavos}",
+                "{monto} pesos con {centavos} centavos"
+              ]
+            },
+            {
+              "name": "centavos",
+              "type": "AMAZON.NUMBER"
+            },
+            {
+              "name": "concepto",
+              "type": "CONCEPTO",
+              "samples": [
+                "{concepto}",
+                "en {concepto}",
+                "de {concepto}",
+                "fue en {concepto}",
+                "para {concepto}"
+              ]
+            },
+            {
+              "name": "dia",
+              "type": "DIA"
+            }
+          ],
+          "samples": [
+            "gasté",
+            "anota un gasto",
+            "agrega un gasto",
+            "registra un gasto",
+            "nuevo gasto",
+            "un gasto",
+            "gasté en {concepto}",
+            "compré {concepto}",
+            "pagué {concepto}",
+            "pagué {concepto} {dia}",
+            "gasté {monto}",
+            "gasté {monto} pesos",
+            "pagué {monto}",
+            "pagué {monto} pesos",
+            "me gasté {monto}",
+            "me gasté {monto} pesos",
+            "gasté {monto} en {concepto}",
+            "gasté {monto} pesos en {concepto}",
+            "me gasté {monto} en {concepto}",
+            "me gasté {monto} pesos en {concepto}",
+            "anota {monto} en {concepto}",
+            "anota {monto} pesos en {concepto}",
+            "agrega {monto} en {concepto}",
+            "agrega {monto} pesos en {concepto}",
+            "registra {monto} en {concepto}",
+            "registra {monto} pesos en {concepto}",
+            "anota un gasto de {monto} en {concepto}",
+            "anota un gasto de {monto} pesos en {concepto}",
+            "que gasté {monto} en {concepto}",
+            "que gasté {monto} pesos en {concepto}",
+            "pagué {monto} de {concepto}",
+            "pagué {monto} en {concepto}",
+            "pagué {monto} por {concepto}",
+            "pagué {monto} pesos de {concepto}",
+            "pagué {monto} pesos en {concepto}",
+            "pagué {monto} pesos por {concepto}",
+            "anota {monto} de {concepto}",
+            "anota {monto} pesos de {concepto}",
+            "agrega un gasto de {monto} de {concepto}",
+            "agrega un gasto de {monto} pesos de {concepto}",
+            "anota un gasto de {monto} de {concepto}",
+            "anota un gasto de {monto} pesos de {concepto}",
+            "gasté {monto} en {concepto} {dia}",
+            "gasté {monto} de {concepto} {dia}",
+            "gasté {monto} pesos en {concepto} {dia}",
+            "gasté {monto} pesos de {concepto} {dia}",
+            "pagué {monto} en {concepto} {dia}",
+            "pagué {monto} de {concepto} {dia}",
+            "pagué {monto} pesos en {concepto} {dia}",
+            "pagué {monto} pesos de {concepto} {dia}",
+            "{dia} gasté {monto} en {concepto}",
+            "{dia} gasté {monto} pesos en {concepto}",
+            "{dia} pagué {monto} de {concepto}",
+            "{dia} pagué {monto} pesos de {concepto}",
+            "gasté {monto} con {centavos} en {concepto}",
+            "gasté {monto} con {centavos} de {concepto}",
+            "gasté {monto} pesos con {centavos} centavos en {concepto}",
+            "gasté {monto} pesos con {centavos} centavos de {concepto}",
+            "pagué {monto} con {centavos} en {concepto}",
+            "pagué {monto} con {centavos} de {concepto}",
+            "pagué {monto} pesos con {centavos} centavos en {concepto}",
+            "pagué {monto} pesos con {centavos} centavos de {concepto}",
+            "compré {concepto} por {monto}",
+            "compré {concepto} por {monto} pesos",
+            "compré {concepto} de {monto}",
+            "compré {concepto} de {monto} pesos",
+            "{concepto} me costó {monto}",
+            "{concepto} me costó {monto} pesos",
+            "me costó {monto} pesos {concepto}"
+          ]
+        },
+        {
+          "name": "IngresoIntent",
+          "slots": [
+            {
+              "name": "monto",
+              "type": "AMAZON.NUMBER",
+              "samples": [
+                "{monto}",
+                "{monto} pesos",
+                "fueron {monto}",
+                "fueron {monto} pesos",
+                "{monto} con {centavos}",
+                "{monto} pesos con {centavos} centavos"
+              ]
+            },
+            {
+              "name": "centavos",
+              "type": "AMAZON.NUMBER"
+            },
+            {
+              "name": "concepto",
+              "type": "CONCEPTO_INGRESO",
+              "samples": [
+                "{concepto}",
+                "de {concepto}",
+                "por {concepto}",
+                "fue de {concepto}",
+                "fue por {concepto}"
+              ]
+            },
+            {
+              "name": "dia",
+              "type": "DIA"
+            }
+          ],
+          "samples": [
+            "anota un ingreso",
+            "agrega un ingreso",
+            "nuevo ingreso",
+            "un ingreso",
+            "me pagaron",
+            "me depositaron",
+            "me pagaron {monto}",
+            "me pagaron {monto} pesos",
+            "me depositaron {monto}",
+            "me depositaron {monto} pesos",
+            "gané {monto}",
+            "gané {monto} pesos",
+            "recibí {monto}",
+            "recibí {monto} pesos",
+            "cobré {monto}",
+            "cobré {monto} pesos",
+            "me cayeron {monto}",
+            "me cayeron {monto} pesos",
+            "me entraron {monto}",
+            "me entraron {monto} pesos",
+            "me dieron {monto}",
+            "me dieron {monto} pesos",
+            "anota un ingreso de {monto}",
+            "anota un ingreso de {monto} pesos",
+            "agrega un ingreso de {monto}",
+            "agrega un ingreso de {monto} pesos",
+            "que me pagaron {monto}",
+            "que me pagaron {monto} pesos",
+            "me pagaron {monto} de {concepto}",
+            "me pagaron {monto} por {concepto}",
+            "me pagaron {monto} pesos de {concepto}",
+            "me pagaron {monto} pesos por {concepto}",
+            "me depositaron {monto} de {concepto}",
+            "me depositaron {monto} por {concepto}",
+            "me depositaron {monto} pesos de {concepto}",
+            "me depositaron {monto} pesos por {concepto}",
+            "gané {monto} de {concepto}",
+            "gané {monto} por {concepto}",
+            "gané {monto} pesos de {concepto}",
+            "gané {monto} pesos por {concepto}",
+            "recibí {monto} de {concepto}",
+            "recibí {monto} por {concepto}",
+            "recibí {monto} pesos de {concepto}",
+            "recibí {monto} pesos por {concepto}",
+            "cobré {monto} de {concepto}",
+            "cobré {monto} por {concepto}",
+            "cobré {monto} pesos de {concepto}",
+            "cobré {monto} pesos por {concepto}",
+            "me cayeron {monto} de {concepto}",
+            "me cayeron {monto} por {concepto}",
+            "me cayeron {monto} pesos de {concepto}",
+            "me cayeron {monto} pesos por {concepto}",
+            "me entraron {monto} de {concepto}",
+            "me entraron {monto} por {concepto}",
+            "me entraron {monto} pesos de {concepto}",
+            "me entraron {monto} pesos por {concepto}",
+            "me dieron {monto} de {concepto}",
+            "me dieron {monto} por {concepto}",
+            "me dieron {monto} pesos de {concepto}",
+            "me dieron {monto} pesos por {concepto}",
+            "anota un ingreso de {monto} de {concepto}",
+            "anota un ingreso de {monto} por {concepto}",
+            "anota un ingreso de {monto} pesos de {concepto}",
+            "anota un ingreso de {monto} pesos por {concepto}",
+            "{dia} me pagaron {monto} de {concepto}",
+            "{dia} me pagaron {monto} pesos de {concepto}",
+            "{dia} gané {monto} de {concepto}",
+            "{dia} gané {monto} pesos de {concepto}",
+            "{dia} recibí {monto} de {concepto}",
+            "{dia} recibí {monto} pesos de {concepto}",
+            "me pagaron {monto} con {centavos} de {concepto}",
+            "me pagaron {monto} pesos con {centavos} centavos de {concepto}",
+            "gané {monto} con {centavos} de {concepto}",
+            "gané {monto} pesos con {centavos} centavos de {concepto}",
+            "recibí {monto} con {centavos} de {concepto}",
+            "recibí {monto} pesos con {centavos} centavos de {concepto}"
+          ]
+        },
+        {
+          "name": "SaldoIntent",
+          "slots": [],
+          "samples": [
+            "cuánto dinero tengo",
+            "cuánto tengo",
+            "cuánto me queda",
+            "cuánto dinero me queda",
+            "cuál es mi saldo",
+            "mi saldo",
+            "saldo",
+            "cuánto traigo",
+            "dime mi saldo",
+            "cuánto dinero hay"
+          ]
+        },
+        {
+          "name": "FijarSaldoIntent",
+          "slots": [
+            {
+              "name": "monto",
+              "type": "AMAZON.NUMBER",
+              "samples": [
+                "{monto}",
+                "{monto} pesos",
+                "fueron {monto}",
+                "fueron {monto} pesos",
+                "{monto} con {centavos}",
+                "{monto} pesos con {centavos} centavos",
+                "tengo {monto}",
+                "tengo {monto} pesos"
+              ]
+            },
+            {
+              "name": "centavos",
+              "type": "AMAZON.NUMBER"
+            }
+          ],
+          "samples": [
+            "ajusta mi saldo",
+            "cambia mi saldo",
+            "corrige mi saldo",
+            "tengo {monto}",
+            "tengo {monto} pesos",
+            "tengo {monto} con {centavos}",
+            "tengo {monto} pesos con {centavos} centavos",
+            "ahorita tengo {monto}",
+            "ahorita tengo {monto} pesos",
+            "ahorita tengo {monto} con {centavos}",
+            "ahorita tengo {monto} pesos con {centavos} centavos",
+            "empiezo con {monto}",
+            "empiezo con {monto} pesos",
+            "empiezo con {monto} con {centavos}",
+            "empiezo con {monto} pesos con {centavos} centavos",
+            "mi saldo es {monto}",
+            "mi saldo es {monto} pesos",
+            "mi saldo es {monto} con {centavos}",
+            "mi saldo es {monto} pesos con {centavos} centavos",
+            "mi saldo es de {monto}",
+            "mi saldo es de {monto} pesos",
+            "mi saldo es de {monto} con {centavos}",
+            "mi saldo es de {monto} pesos con {centavos} centavos",
+            "ajusta mi saldo a {monto}",
+            "ajusta mi saldo a {monto} pesos",
+            "ajusta mi saldo a {monto} con {centavos}",
+            "ajusta mi saldo a {monto} pesos con {centavos} centavos",
+            "traigo {monto}",
+            "traigo {monto} pesos",
+            "traigo {monto} con {centavos}",
+            "traigo {monto} pesos con {centavos} centavos",
+            "en total tengo {monto}",
+            "en total tengo {monto} pesos",
+            "en total tengo {monto} con {centavos}",
+            "en total tengo {monto} pesos con {centavos} centavos",
+            "que tengo {monto}",
+            "que tengo {monto} pesos",
+            "que tengo {monto} con {centavos}",
+            "que tengo {monto} pesos con {centavos} centavos"
+          ]
+        },
+        {
+          "name": "CuantoGasteIntent",
+          "slots": [
+            {
+              "name": "concepto",
+              "type": "CONCEPTO"
+            },
+            {
+              "name": "periodo",
+              "type": "PERIODO"
+            }
+          ],
+          "samples": [
+            "cuánto gasté {periodo}",
+            "cuánto gasté en {concepto}",
+            "cuánto gasté en {concepto} {periodo}",
+            "cuánto gasté {periodo} en {concepto}",
+            "cuánto he gastado {periodo}",
+            "cuánto he gastado en {concepto}",
+            "cuánto he gastado en {concepto} {periodo}",
+            "cuánto he gastado {periodo} en {concepto}",
+            "cuánto llevo gastado {periodo}",
+            "cuánto llevo gastado en {concepto}",
+            "cuánto llevo gastado en {concepto} {periodo}",
+            "cuánto llevo gastado {periodo} en {concepto}",
+            "cuánto llevo {periodo}",
+            "cuánto llevo en {concepto}",
+            "cuánto llevo en {concepto} {periodo}",
+            "cuánto llevo {periodo} en {concepto}",
+            "cuánto gasté",
+            "cuánto he gastado",
+            "cuánto llevo",
+            "cuánto llevo gastado",
+            "mis gastos",
+            "gastos de {periodo}",
+            "mis gastos de {periodo}",
+            "cuánto se me fue en {concepto}",
+            "cuánto se me fue en {concepto} {periodo}"
+          ]
+        },
+        {
+          "name": "CuantoGaneIntent",
+          "slots": [
+            {
+              "name": "periodo",
+              "type": "PERIODO"
+            }
+          ],
+          "samples": [
+            "cuánto gané",
+            "cuánto he ganado",
+            "cuánto me ha entrado",
+            "mis ingresos",
+            "cuánto gané {periodo}",
+            "cuánto he ganado {periodo}",
+            "cuánto me entró {periodo}",
+            "cuánto me ha entrado {periodo}",
+            "ingresos de {periodo}"
+          ]
+        },
+        {
+          "name": "ResumenIntent",
+          "slots": [
+            {
+              "name": "periodo",
+              "type": "PERIODO"
+            }
+          ],
+          "samples": [
+            "resumen",
+            "dame el resumen",
+            "mi resumen",
+            "resumen de {periodo}",
+            "dame el resumen de {periodo}",
+            "el resumen de {periodo}",
+            "cómo voy",
+            "cómo voy {periodo}",
+            "cómo van mis finanzas",
+            "en qué gasto más",
+            "en qué gasté más",
+            "en qué gasté más {periodo}",
+            "en qué se me va el dinero",
+            "en qué se me fue el dinero {periodo}"
+          ]
+        },
+        {
+          "name": "UltimosIntent",
+          "slots": [],
+          "samples": [
+            "qué fue lo último",
+            "lo último",
+            "últimos movimientos",
+            "mis últimos movimientos",
+            "qué anoté",
+            "qué fue lo último que anoté",
+            "mis últimos gastos",
+            "últimos gastos"
+          ]
+        },
+        {
+          "name": "BorrarIntent",
+          "slots": [],
+          "samples": [
+            "borra el último",
+            "borra lo último",
+            "bórralo",
+            "quita el último",
+            "quítalo",
+            "elimina el último",
+            "elimínalo",
+            "borra ese gasto",
+            "borra el último gasto",
+            "cancela el último",
+            "deshacer",
+            "está mal bórralo"
+          ]
+        },
+        {
+          "name": "CorregirIntent",
+          "slots": [
+            {
+              "name": "monto",
+              "type": "AMAZON.NUMBER",
+              "samples": [
+                "{monto}",
+                "{monto} pesos",
+                "{monto} con {centavos}",
+                "{monto} pesos con {centavos} centavos"
+              ]
+            },
+            {
+              "name": "centavos",
+              "type": "AMAZON.NUMBER"
+            }
+          ],
+          "samples": [
+            "corrígelo",
+            "corrige el último",
+            "está mal",
+            "esa no es la cantidad",
+            "cambia la cantidad",
+            "no fueron {monto}",
+            "no fueron {monto} pesos",
+            "no fueron {monto} con {centavos}",
+            "no fueron {monto} pesos con {centavos} centavos",
+            "no eran {monto}",
+            "no eran {monto} pesos",
+            "no eran {monto} con {centavos}",
+            "no eran {monto} pesos con {centavos} centavos",
+            "fueron {monto}",
+            "fueron {monto} pesos",
+            "fueron {monto} con {centavos}",
+            "fueron {monto} pesos con {centavos} centavos",
+            "eran {monto}",
+            "eran {monto} pesos",
+            "eran {monto} con {centavos}",
+            "eran {monto} pesos con {centavos} centavos",
+            "corrige a {monto}",
+            "corrige a {monto} pesos",
+            "corrige a {monto} con {centavos}",
+            "corrige a {monto} pesos con {centavos} centavos",
+            "cámbialo a {monto}",
+            "cámbialo a {monto} pesos",
+            "cámbialo a {monto} con {centavos}",
+            "cámbialo a {monto} pesos con {centavos} centavos",
+            "corrígelo a {monto}",
+            "corrígelo a {monto} pesos",
+            "corrígelo a {monto} con {centavos}",
+            "corrígelo a {monto} pesos con {centavos} centavos",
+            "está mal fueron {monto}",
+            "está mal fueron {monto} pesos",
+            "está mal fueron {monto} con {centavos}",
+            "está mal fueron {monto} pesos con {centavos} centavos",
+            "está mal eran {monto}",
+            "está mal eran {monto} pesos",
+            "está mal eran {monto} con {centavos}",
+            "está mal eran {monto} pesos con {centavos} centavos"
+          ]
+        }
+      ],
+      "types": [
+        {
+          "name": "CONCEPTO",
+          "values": [
+            {
+              "name": {
+                "value": "comida"
+              }
+            },
+            {
+              "name": {
+                "value": "comer"
+              }
+            },
+            {
+              "name": {
+                "value": "desayuno"
+              }
+            },
+            {
+              "name": {
+                "value": "almuerzo"
+              }
+            },
+            {
+              "name": {
+                "value": "cena"
+              }
+            },
+            {
+              "name": {
+                "value": "tacos"
+              }
+            },
+            {
+              "name": {
+                "value": "tortas"
+              }
+            },
+            {
+              "name": {
+                "value": "pizza"
+              }
+            },
+            {
+              "name": {
+                "value": "hamburguesa"
+              }
+            },
+            {
+              "name": {
+                "value": "hamburguesas"
+              }
+            },
+            {
+              "name": {
+                "value": "sushi"
+              }
+            },
+            {
+              "name": {
+                "value": "pollo"
+              }
+            },
+            {
+              "name": {
+                "value": "mariscos"
+              }
+            },
+            {
+              "name": {
+                "value": "restaurante"
+              }
+            },
+            {
+              "name": {
+                "value": "café"
+              }
+            },
+            {
+              "name": {
+                "value": "antojitos"
+              }
+            },
+            {
+              "name": {
+                "value": "botana"
+              }
+            },
+            {
+              "name": {
+                "value": "dulces"
+              }
+            },
+            {
+              "name": {
+                "value": "pan"
+              }
+            },
+            {
+              "name": {
+                "value": "helado"
+              }
+            },
+            {
+              "name": {
+                "value": "refresco"
+              }
+            },
+            {
+              "name": {
+                "value": "agua"
+              }
+            },
+            {
+              "name": {
+                "value": "cerveza"
+              }
+            },
+            {
+              "name": {
+                "value": "uber eats"
+              }
+            },
+            {
+              "name": {
+                "value": "didi food"
+              }
+            },
+            {
+              "name": {
+                "value": "rappi"
+              }
+            },
+            {
+              "name": {
+                "value": "súper"
+              }
+            },
+            {
+              "name": {
+                "value": "supermercado"
+              }
+            },
+            {
+              "name": {
+                "value": "mandado"
+              }
+            },
+            {
+              "name": {
+                "value": "despensa"
+              }
+            },
+            {
+              "name": {
+                "value": "mercado"
+              }
+            },
+            {
+              "name": {
+                "value": "tortillas"
+              }
+            },
+            {
+              "name": {
+                "value": "leche"
+              }
+            },
+            {
+              "name": {
+                "value": "huevos"
+              }
+            },
+            {
+              "name": {
+                "value": "carne"
+              }
+            },
+            {
+              "name": {
+                "value": "fruta"
+              }
+            },
+            {
+              "name": {
+                "value": "verdura"
+              }
+            },
+            {
+              "name": {
+                "value": "walmart"
+              }
+            },
+            {
+              "name": {
+                "value": "soriana"
+              }
+            },
+            {
+              "name": {
+                "value": "chedraui"
+              }
+            },
+            {
+              "name": {
+                "value": "aurrerá"
+              }
+            },
+            {
+              "name": {
+                "value": "costco"
+              }
+            },
+            {
+              "name": {
+                "value": "oxxo"
+              }
+            },
+            {
+              "name": {
+                "value": "tienda"
+              }
+            },
+            {
+              "name": {
+                "value": "abarrotes"
+              }
+            },
+            {
+              "name": {
+                "value": "transporte"
+              }
+            },
+            {
+              "name": {
+                "value": "gasolina"
+              }
+            },
+            {
+              "name": {
+                "value": "uber"
+              }
+            },
+            {
+              "name": {
+                "value": "didi"
+              }
+            },
+            {
+              "name": {
+                "value": "taxi"
+              }
+            },
+            {
+              "name": {
+                "value": "camión"
+              }
+            },
+            {
+              "name": {
+                "value": "metro"
+              }
+            },
+            {
+              "name": {
+                "value": "pasaje"
+              }
+            },
+            {
+              "name": {
+                "value": "pasajes"
+              }
+            },
+            {
+              "name": {
+                "value": "caseta"
+              }
+            },
+            {
+              "name": {
+                "value": "casetas"
+              }
+            },
+            {
+              "name": {
+                "value": "estacionamiento"
+              }
+            },
+            {
+              "name": {
+                "value": "carro"
+              }
+            },
+            {
+              "name": {
+                "value": "coche"
+              }
+            },
+            {
+              "name": {
+                "value": "moto"
+              }
+            },
+            {
+              "name": {
+                "value": "mecánico"
+              }
+            },
+            {
+              "name": {
+                "value": "llantas"
+              }
+            },
+            {
+              "name": {
+                "value": "refacciones"
+              }
+            },
+            {
+              "name": {
+                "value": "verificación"
+              }
+            },
+            {
+              "name": {
+                "value": "casa"
+              }
+            },
+            {
+              "name": {
+                "value": "renta"
+              }
+            },
+            {
+              "name": {
+                "value": "luz"
+              }
+            },
+            {
+              "name": {
+                "value": "agua de la casa"
+              }
+            },
+            {
+              "name": {
+                "value": "recibo del agua"
+              }
+            },
+            {
+              "name": {
+                "value": "gas"
+              }
+            },
+            {
+              "name": {
+                "value": "internet"
+              }
+            },
+            {
+              "name": {
+                "value": "teléfono"
+              }
+            },
+            {
+              "name": {
+                "value": "celular"
+              }
+            },
+            {
+              "name": {
+                "value": "recarga"
+              }
+            },
+            {
+              "name": {
+                "value": "muebles"
+              }
+            },
+            {
+              "name": {
+                "value": "limpieza"
+              }
+            },
+            {
+              "name": {
+                "value": "focos"
+              }
+            },
+            {
+              "name": {
+                "value": "reparación"
+              }
+            },
+            {
+              "name": {
+                "value": "predial"
+              }
+            },
+            {
+              "name": {
+                "value": "salud"
+              }
+            },
+            {
+              "name": {
+                "value": "doctor"
+              }
+            },
+            {
+              "name": {
+                "value": "médico"
+              }
+            },
+            {
+              "name": {
+                "value": "medicina"
+              }
+            },
+            {
+              "name": {
+                "value": "medicinas"
+              }
+            },
+            {
+              "name": {
+                "value": "farmacia"
+              }
+            },
+            {
+              "name": {
+                "value": "dentista"
+              }
+            },
+            {
+              "name": {
+                "value": "lentes"
+              }
+            },
+            {
+              "name": {
+                "value": "hospital"
+              }
+            },
+            {
+              "name": {
+                "value": "análisis"
+              }
+            },
+            {
+              "name": {
+                "value": "gimnasio"
+              }
+            },
+            {
+              "name": {
+                "value": "vitaminas"
+              }
+            },
+            {
+              "name": {
+                "value": "diversión"
+              }
+            },
+            {
+              "name": {
+                "value": "cine"
+              }
+            },
+            {
+              "name": {
+                "value": "netflix"
+              }
+            },
+            {
+              "name": {
+                "value": "spotify"
+              }
+            },
+            {
+              "name": {
+                "value": "juegos"
+              }
+            },
+            {
+              "name": {
+                "value": "videojuegos"
+              }
+            },
+            {
+              "name": {
+                "value": "fiesta"
+              }
+            },
+            {
+              "name": {
+                "value": "concierto"
+              }
+            },
+            {
+              "name": {
+                "value": "viaje"
+              }
+            },
+            {
+              "name": {
+                "value": "hotel"
+              }
+            },
+            {
+              "name": {
+                "value": "salida"
+              }
+            },
+            {
+              "name": {
+                "value": "paseo"
+              }
+            },
+            {
+              "name": {
+                "value": "suscripción"
+              }
+            },
+            {
+              "name": {
+                "value": "ropa"
+              }
+            },
+            {
+              "name": {
+                "value": "zapatos"
+              }
+            },
+            {
+              "name": {
+                "value": "tenis"
+              }
+            },
+            {
+              "name": {
+                "value": "playera"
+              }
+            },
+            {
+              "name": {
+                "value": "pantalón"
+              }
+            },
+            {
+              "name": {
+                "value": "corte de pelo"
+              }
+            },
+            {
+              "name": {
+                "value": "peluquería"
+              }
+            },
+            {
+              "name": {
+                "value": "barbero"
+              }
+            },
+            {
+              "name": {
+                "value": "perfume"
+              }
+            },
+            {
+              "name": {
+                "value": "familia"
+              }
+            },
+            {
+              "name": {
+                "value": "escuela"
+              }
+            },
+            {
+              "name": {
+                "value": "colegiatura"
+              }
+            },
+            {
+              "name": {
+                "value": "útiles"
+              }
+            },
+            {
+              "name": {
+                "value": "regalo"
+              }
+            },
+            {
+              "name": {
+                "value": "regalos"
+              }
+            },
+            {
+              "name": {
+                "value": "cumpleaños"
+              }
+            },
+            {
+              "name": {
+                "value": "mi mamá"
+              }
+            },
+            {
+              "name": {
+                "value": "niños"
+              }
+            },
+            {
+              "name": {
+                "value": "perro"
+              }
+            },
+            {
+              "name": {
+                "value": "veterinario"
+              }
+            },
+            {
+              "name": {
+                "value": "deudas"
+              }
+            },
+            {
+              "name": {
+                "value": "deuda"
+              }
+            },
+            {
+              "name": {
+                "value": "tarjeta"
+              }
+            },
+            {
+              "name": {
+                "value": "tarjeta de crédito"
+              }
+            },
+            {
+              "name": {
+                "value": "préstamo"
+              }
+            },
+            {
+              "name": {
+                "value": "banco"
+              }
+            },
+            {
+              "name": {
+                "value": "intereses"
+              }
+            },
+            {
+              "name": {
+                "value": "mensualidad"
+              }
+            },
+            {
+              "name": {
+                "value": "abono"
+              }
+            },
+            {
+              "name": {
+                "value": "negocio"
+              }
+            },
+            {
+              "name": {
+                "value": "mercancía"
+              }
+            },
+            {
+              "name": {
+                "value": "inventario"
+              }
+            },
+            {
+              "name": {
+                "value": "proveedor"
+              }
+            },
+            {
+              "name": {
+                "value": "publicidad"
+              }
+            },
+            {
+              "name": {
+                "value": "anuncios"
+              }
+            },
+            {
+              "name": {
+                "value": "envío"
+              }
+            },
+            {
+              "name": {
+                "value": "envíos"
+              }
+            },
+            {
+              "name": {
+                "value": "paquetería"
+              }
+            },
+            {
+              "name": {
+                "value": "empaque"
+              }
+            },
+            {
+              "name": {
+                "value": "cajas"
+              }
+            },
+            {
+              "name": {
+                "value": "bolsas"
+              }
+            },
+            {
+              "name": {
+                "value": "etiquetas"
+              }
+            },
+            {
+              "name": {
+                "value": "comisiones"
+              }
+            },
+            {
+              "name": {
+                "value": "equipo"
+              }
+            },
+            {
+              "name": {
+                "value": "cámara"
+              }
+            },
+            {
+              "name": {
+                "value": "impuestos"
+              }
+            },
+            {
+              "name": {
+                "value": "iglesia"
+              }
+            },
+            {
+              "name": {
+                "value": "diezmo"
+              }
+            },
+            {
+              "name": {
+                "value": "ofrenda"
+              }
+            },
+            {
+              "name": {
+                "value": "donativo"
+              }
+            },
+            {
+              "name": {
+                "value": "otros"
+              }
+            }
+          ]
+        },
+        {
+          "name": "CONCEPTO_INGRESO",
+          "values": [
+            {
+              "name": {
+                "value": "sueldo"
+              }
+            },
+            {
+              "name": {
+                "value": "quincena"
+              }
+            },
+            {
+              "name": {
+                "value": "nómina"
+              }
+            },
+            {
+              "name": {
+                "value": "trabajo"
+              }
+            },
+            {
+              "name": {
+                "value": "una venta"
+              }
+            },
+            {
+              "name": {
+                "value": "ventas"
+              }
+            },
+            {
+              "name": {
+                "value": "tiktok"
+              }
+            },
+            {
+              "name": {
+                "value": "tiktok shop"
+              }
+            },
+            {
+              "name": {
+                "value": "un cliente"
+              }
+            },
+            {
+              "name": {
+                "value": "comisiones"
+              }
+            },
+            {
+              "name": {
+                "value": "propinas"
+              }
+            },
+            {
+              "name": {
+                "value": "un video"
+              }
+            },
+            {
+              "name": {
+                "value": "fotos"
+              }
+            },
+            {
+              "name": {
+                "value": "un préstamo"
+              }
+            },
+            {
+              "name": {
+                "value": "un regalo"
+              }
+            },
+            {
+              "name": {
+                "value": "renta"
+              }
+            },
+            {
+              "name": {
+                "value": "aguinaldo"
+              }
+            },
+            {
+              "name": {
+                "value": "un reembolso"
+              }
+            },
+            {
+              "name": {
+                "value": "mi mamá"
+              }
+            },
+            {
+              "name": {
+                "value": "mi papá"
+              }
+            }
+          ]
+        },
+        {
+          "name": "DIA",
+          "values": [
+            {
+              "name": {
+                "value": "hoy",
+                "synonyms": [
+                  "el día de hoy"
+                ]
+              }
+            },
+            {
+              "name": {
+                "value": "ayer",
+                "synonyms": [
+                  "el día de ayer"
+                ]
+              }
+            },
+            {
+              "name": {
+                "value": "antier",
+                "synonyms": [
+                  "anteayer",
+                  "antes de ayer"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PERIODO",
+          "values": [
+            {
+              "name": {
+                "value": "hoy",
+                "synonyms": [
+                  "el día de hoy",
+                  "en el día"
+                ]
+              }
+            },
+            {
+              "name": {
+                "value": "ayer",
+                "synonyms": [
+                  "el día de ayer"
+                ]
+              }
+            },
+            {
+              "name": {
+                "value": "esta semana",
+                "synonyms": [
+                  "la semana",
+                  "en la semana",
+                  "en esta semana"
+                ]
+              }
+            },
+            {
+              "name": {
+                "value": "la semana pasada",
+                "synonyms": [
+                  "la semana anterior",
+                  "semana pasada"
+                ]
+              }
+            },
+            {
+              "name": {
+                "value": "este mes",
+                "synonyms": [
+                  "el mes",
+                  "en el mes",
+                  "en este mes",
+                  "al mes"
+                ]
+              }
+            },
+            {
+              "name": {
+                "value": "el mes pasado",
+                "synonyms": [
+                  "el mes anterior",
+                  "mes pasado"
+                ]
+              }
+            },
+            {
+              "name": {
+                "value": "este año",
+                "synonyms": [
+                  "el año",
+                  "en el año",
+                  "en este año"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "dialog": {
+      "delegationStrategy": "SKILL_RESPONSE",
+      "intents": [
+        {
+          "name": "GastoIntent",
+          "confirmationRequired": false,
+          "prompts": {},
+          "slots": [
+            {
+              "name": "monto",
+              "type": "AMAZON.NUMBER",
+              "confirmationRequired": false,
+              "elicitationRequired": true,
+              "prompts": {
+                "elicitation": "Elicit.GastoIntent.monto"
+              }
+            },
+            {
+              "name": "centavos",
+              "type": "AMAZON.NUMBER",
+              "confirmationRequired": false,
+              "elicitationRequired": false,
+              "prompts": {}
+            },
+            {
+              "name": "concepto",
+              "type": "CONCEPTO",
+              "confirmationRequired": false,
+              "elicitationRequired": true,
+              "prompts": {
+                "elicitation": "Elicit.GastoIntent.concepto"
+              }
+            },
+            {
+              "name": "dia",
+              "type": "DIA",
+              "confirmationRequired": false,
+              "elicitationRequired": false,
+              "prompts": {}
+            }
+          ]
+        },
+        {
+          "name": "IngresoIntent",
+          "confirmationRequired": false,
+          "prompts": {},
+          "slots": [
+            {
+              "name": "monto",
+              "type": "AMAZON.NUMBER",
+              "confirmationRequired": false,
+              "elicitationRequired": true,
+              "prompts": {
+                "elicitation": "Elicit.IngresoIntent.monto"
+              }
+            },
+            {
+              "name": "centavos",
+              "type": "AMAZON.NUMBER",
+              "confirmationRequired": false,
+              "elicitationRequired": false,
+              "prompts": {}
+            },
+            {
+              "name": "concepto",
+              "type": "CONCEPTO_INGRESO",
+              "confirmationRequired": false,
+              "elicitationRequired": true,
+              "prompts": {
+                "elicitation": "Elicit.IngresoIntent.concepto"
+              }
+            },
+            {
+              "name": "dia",
+              "type": "DIA",
+              "confirmationRequired": false,
+              "elicitationRequired": false,
+              "prompts": {}
+            }
+          ]
+        },
+        {
+          "name": "FijarSaldoIntent",
+          "confirmationRequired": false,
+          "prompts": {},
+          "slots": [
+            {
+              "name": "monto",
+              "type": "AMAZON.NUMBER",
+              "confirmationRequired": false,
+              "elicitationRequired": true,
+              "prompts": {
+                "elicitation": "Elicit.FijarSaldoIntent.monto"
+              }
+            },
+            {
+              "name": "centavos",
+              "type": "AMAZON.NUMBER",
+              "confirmationRequired": false,
+              "elicitationRequired": false,
+              "prompts": {}
+            }
+          ]
+        },
+        {
+          "name": "CorregirIntent",
+          "confirmationRequired": false,
+          "prompts": {},
+          "slots": [
+            {
+              "name": "monto",
+              "type": "AMAZON.NUMBER",
+              "confirmationRequired": false,
+              "elicitationRequired": true,
+              "prompts": {
+                "elicitation": "Elicit.CorregirIntent.monto"
+              }
+            },
+            {
+              "name": "centavos",
+              "type": "AMAZON.NUMBER",
+              "confirmationRequired": false,
+              "elicitationRequired": false,
+              "prompts": {}
+            }
+          ]
+        }
+      ]
+    },
+    "prompts": [
+      {
+        "id": "Elicit.GastoIntent.monto",
+        "variations": [
+          {
+            "type": "PlainText",
+            "value": "¿Cuánto gastaste?"
+          }
+        ]
+      },
+      {
+        "id": "Elicit.GastoIntent.concepto",
+        "variations": [
+          {
+            "type": "PlainText",
+            "value": "¿En qué lo gastaste?"
+          }
+        ]
+      },
+      {
+        "id": "Elicit.IngresoIntent.monto",
+        "variations": [
+          {
+            "type": "PlainText",
+            "value": "¿Cuánto recibiste?"
+          }
+        ]
+      },
+      {
+        "id": "Elicit.IngresoIntent.concepto",
+        "variations": [
+          {
+            "type": "PlainText",
+            "value": "¿De qué fue?"
+          }
+        ]
+      },
+      {
+        "id": "Elicit.FijarSaldoIntent.monto",
+        "variations": [
+          {
+            "type": "PlainText",
+            "value": "¿Cuánto dinero tienes ahorita?"
+          }
+        ]
+      },
+      {
+        "id": "Elicit.CorregirIntent.monto",
+        "variations": [
+          {
+            "type": "PlainText",
+            "value": "¿Cuánto era?"
+          }
+        ]
+      }
+    ]
+  }
+}

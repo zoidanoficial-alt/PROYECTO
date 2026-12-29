@@ -1,0 +1,22 @@
+{
+  "name": "alexa-dinero",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Skill privada de Alexa para anotar gastos e ingresos por voz",
+  "engines": {
+    "node": ">=20.12"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "modelo": "node src/modelo.js",
+    "publicar": "node configurar.js"
+  },
+  "dependencies": {
+    "ask-sdk-core": "2.14.0",
+    "ask-sdk-model": "1.86.0"
+  },
+  "devDependencies": {
+    "wrangler": "4.177.0"
+  }
+}
