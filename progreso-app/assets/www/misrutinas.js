@@ -73,9 +73,10 @@ function openMyRoutines() {
       <h3 style="margin:0">Mis rutinas</h3>
       <p class="small muted" style="margin:4px 0 10px">Cambia lo que quieras: se guarda solo. Si borras algo por error, toca <b>Deshacer</b>.</p>
       ${custom ? `<div class="mr-sec"><div class="mr-h">Tu semana</div>
-          <p class="small muted" style="margin:0 0 8px">Toca un día y elige: libre, CBUM, Tom Holland, Aaron o Arnold.</p>
+          <p class="small muted" style="margin:0 0 8px">Toca un día y elige: libre o entrenar como CBUM, Zac Efron, Arnold y más.</p>
           <label class="mr-name">Nombre<input id="mr-name" value="${esc(mrName())}" maxlength="40"></label>
           ${week}
+          <button class="secondary block" id="mr-full" style="margin:6px 0 8px">${ico('calendar', 16, 'lead')}Poner la semana completa de alguien</button>
           <div class="mr-acts"><button class="secondary" id="mr-save">${ico('download', 16, 'lead')}Guardar esta semana</button><button class="secondary" id="mr-clear">Vaciar semana</button></div>
           ${saving ? `<div class="mr-saving"><input id="mr-sname" placeholder="Nombre: Volumen, Verano, 4 días…" maxlength="40" value="${esc(mrName())}"><button id="mr-sok">Guardar</button></div>` : ''}</div>`
       : `<div class="mr-sec mr-app"><div class="mr-h">Ahora usas</div><b>${esc(routineMeta(DB.profile.routine).r.name)}</b>
@@ -117,6 +118,7 @@ function openMyRoutines() {
       }, re);
     });
     const cl = $('#mr-clean', m); if (cl) cl.onclick = () => { const ids = unused.map(w => w.id); mrDo(`Borraste ${ids.length} entreno${ids.length > 1 ? 's' : ''} sin usar`, () => { DB.workouts = DB.workouts.filter(x => !ids.includes(x.id)); }, re); };
+    const fw = $('#mr-full', m); if (fw) fw.onclick = () => openWeekPick(openMyRoutines);
     $('#mr-new', m).onclick = () => { MR_NEXT = openMyRoutines; openWorkoutEditor(null); };
     const sv = $('#mr-save', m); if (sv) sv.onclick = () => { saving = !saving; re(); const i = $('#mr-sname', m); if (i) { i.focus(); i.select(); } };
     const sok = $('#mr-sok', m); if (sok) sok.onclick = () => {

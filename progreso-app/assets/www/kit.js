@@ -349,7 +349,7 @@ function openShowDay(back) {
 function openCompete() {
   const ph = compPhase(), c = DB.profile.comp;
   const items = [
-    ['programs', 'trophy', 'Programas completos', 'Arnold, CBUM, Tom Holland y Aaron Taylor-Johnson'],
+    ['programs', 'trophy', 'Programas completos', 'Arnold, CBUM, Tom Holland, Aaron Taylor-Johnson y Zac Efron'],
     ['cbum', 'zap', 'Entrena como CBUM hoy', CBUM_SESSIONS.length + ' sesiones reales de sus videos'],
     ['show', 'calendar', 'Mi show', c && c.date ? `${COMP_CATS[c.cat] || ''} · ${ph.name}${ph.weeks != null && ph.k !== 'post' ? ' · ' + ph.weeks + ' sem' : ''}` : 'Fecha, categoría y fase'],
     ['poses', 'person-standing', 'Poses obligatorias', 'Guía por categoría y práctica cronometrada'],
@@ -363,7 +363,7 @@ function openCompete() {
   const back = openCompete;
   openModal(`<h3>Kit del competidor</h3><p class="small muted" style="margin-top:0">Todo para empezar en el fisicoculturismo, del primer entreno a la tarima.</p>
     <div class="kit-list">${items.map(([k, i, t, s]) => `<button class="kit-item" data-kit="${k}">${ico(i, 22)}<span class="grow"><b>${t}</b><small>${esc(s)}</small></span>${ico('chevron-right', 16)}</button>`).join('')}</div>
-    <p class="small muted" style="margin-top:10px">Inspirado en lo publicado sobre Arnold Schwarzenegger, Chris Bumstead, Tom Holland y Aaron Taylor-Johnson; sin afiliación con ellos ni con sus marcas.</p>
+    <p class="small muted" style="margin-top:10px">Inspirado en lo publicado sobre Arnold Schwarzenegger, Chris Bumstead, Tom Holland, Aaron Taylor-Johnson y Zac Efron; sin afiliación con ellos ni con sus marcas.</p>
     <button class="ghost block" id="kit-x">Cerrar</button>`, m => {
     $$('[data-kit]', m).forEach(b => b.onclick = () => ({
       programs: () => openCompPrograms(back), cbum: () => openCbumSessions(back), show: () => openCompSetup(() => { render(currentTab); openCompete(); }),
@@ -374,7 +374,7 @@ function openCompete() {
 }
 /** Lista de programas completos (la de 21.0, más Tom Holland). */
 function openCompPrograms(back) {
-  const pf = isPF(), keys = COMP_KEYS.concat(['heroe', 'kraven']);
+  const pf = isPF(), keys = COMP_KEYS.concat(['heroe', 'kraven', 'efron']);
   openModal(`<h3>Programas completos</h3>
     <p class="small muted" style="margin-top:0">Elige uno y empieza hoy. ${pf ? 'Ya vienen adaptados a tu Planet Fitness.' : 'Lo que no tengas se cambia por el sustituto más parecido.'}</p>
     ${keys.map(k => { const c = COMP_ROUTINES[k], r = ROUTINES[k], n = r.days.filter(d => !d.rest).length, a = routineAdaptCount(k);

@@ -47,7 +47,7 @@ function snack(msg, action, fn, ms) {
   snack._t = setTimeout(hide, ms || 6000);
 }
 
-const APP_VERSION = '64.0';
+const APP_VERSION = '65.0';
 const bridge = window.AndroidBridge || null;
 function vibrate(ms) {
   try {
@@ -399,7 +399,8 @@ function repRange(text) {
   const n = String(text || '').match(/\d+/g);
   if (!n) return [8, 12];
   const v = n.map(Number).filter(x => x > 0 && x <= 50);
-  return v.length ? [Math.min(...v), Math.max(...v)] : [8, 12];
+  const big = v.length || /\d\s*(s|seg|min)\b/i.test(text) ? [] : n.map(Number).filter(x => x > 50 && x <= 300);   // 65.0: "60" escaladores, "150 saltos"
+  return v.length ? [Math.min(...v), Math.max(...v)] : big.length ? [Math.min(...big), Math.max(...big)] : [8, 12];
 }
 
 /**

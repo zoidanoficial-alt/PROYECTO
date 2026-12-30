@@ -2399,3 +2399,15 @@ Prueba: `tests/e2e/v101.mjs`.
 - Chris Hemsworth, Brad Pitt y Zac Efron no salen: solo tenemos investigada su alimentación, no su entrenamiento.
 
 Prueba: `tests/e2e/v102.mjs`.
+
+## 65.0 · Zac Efron tal cual, y personalizar siempre
+
+- **Pedido:** meter la investigación de Baywatch **sin cambiarle nada**, poder hacer solo una parte un día (p. ej. torso), poner la semana completa de quien sea y que siempre se pueda personalizar.
+- **Rutina (`efron.js`):** los 3 días publicados por Men's Fitness/Coach con sus parejas, series, repeticiones y 60 s (24, 30 y 30 series, igual que el conteo del PDF). Además, la sesión de cuerpo completo que mostró Murphy, el circuito del elenco y su versión para casa. Lo que la fuente no dice se avisa: cantidad en dos ejercicios del circuito y descanso entre vueltas de la sesión completa.
+- **32 ejercicios nuevos** con explicación. 15 fotos nuevas de Free Exercise DB (dominio público) y 1 armada con un cuadro de esas; los que no tienen foto fiel usan icono.
+- **Primera rutina de la app con superseries.** Los saltos se cambian solos si cuidas la rodilla o marcas "Sin impacto"; TRX, Bosu, pelota y bandas, solo si marcas que tu club no los tiene.
+- **Historia completa** en 8 temas, incluido lo que le costó. Diuréticos: solo como daño, sin dosis ni como opción. Dieta corregida: lo contó en 2022, no en 2021.
+- **Personalizar (todos los atletas):** filtro Torso / Pierna / Cuerpo completo, palomita para quitar ejercicios antes de ponerlos, y semana completa eligiendo el día de cada entreno, repitiéndolo o dejándolo fuera. Lo que quitas se guarda como entreno tuyo.
+- **Corregido:** si editabas un entreno de atleta y lo volvías a elegir, salía tu versión editada en vez de la original. Las repeticiones mayores de 50 (60 escaladores, 150 saltos) ya se respetan.
+
+Prueba: `tests/e2e/v103.mjs`.

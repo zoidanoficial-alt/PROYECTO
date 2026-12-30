@@ -252,7 +252,7 @@ function rgLog(s, i, p, quiet) {
   const exs = sessionExercises(s), e = exs[i], ex = e[0], u = unitFor(ex), sec = rgIsSec(e[2]), v = rgPending(s, e, i)[p]; if (!v) return false;
   const w = num(v.w), r = num(v.r);
   if (w == null || w < 0) { toast(['corporal', 'fija'].includes(exInfo(ex).e) ? 'Pon 0 si no usaste peso extra' : 'Escribe el peso'); const el = $(`#rgw-${i}-${p}`); if (el) el.focus(); return false; }
-  if (r == null || r < 1 || r > (sec ? 900 : 100)) { toast(sec ? 'Revisa los segundos' : 'Revisa las repeticiones'); const el = $(`#rgr-${i}-${p}`); if (el) el.focus(); return false; }
+  if (r == null || r < 1 || r > (sec ? 900 : Math.max(100, repRange(e[2])[1] * 2))) { toast(sec ? 'Revisa los segundos' : 'Revisa las repeticiones'); const el = $(`#rgr-${i}-${p}`); if (el) el.focus(); return false; }
   const D = SESS_UI.draft[i]; if (D) D.splice(p, 1);
   SESS_UI.rirOpen = null;
   if (v.ty === 'calent') {

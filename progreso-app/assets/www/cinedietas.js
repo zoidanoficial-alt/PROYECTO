@@ -64,10 +64,10 @@ const CD = [
       cen: { n: 'Pescado a la plancha con ensalada', src: 'rep', i: [['tilapia', 200], ['brocoli', 100], ['lechuga', 80], ['jitomate', 80], ['aceite', 8]], pasos: ['Pescado blanco a la plancha con limón.', 'Verduras al vapor y ensalada con aceite de oliva.'], why: 'Cena ligera de proteína y verduras.' }
     } },
   { id: 'efron', n: 'Zac Efron', rol: 'Baywatch', ico: '🏖️',
-    meta: 'Entrenador: Patrick Murphy. Unas 12 semanas de comida entera orgánica, casi sin carbohidratos, cambiando calorías y macros cada 2 semanas.',
-    kcal: 'Cambiaba cada 2 semanas',
-    reglas: ['Todo orgánico y sin procesar (Murphy).', 'Proteína whey sin sabor, sin azúcar ni aditivos (Murphy).', 'Al menos 3 litros de agua al día.', 'Casi sin carbohidratos por meses; Efron contó después que comía pescado o carne con camote.', '⚠️ Efron dijo que ese físico "no era sostenible" y que le provocó insomnio y depresión. Úsalo como idea de menú, no como meta. La app nunca recomienda diuréticos.'],
-    fuente: 'Patrick Murphy en Men\'s Health y Men\'s Fitness; Zac Efron en Men\'s Health (2021), reportado por Fox News. El menú diario nunca se publicó.',
+    meta: 'Entrenador: Patrick Murphy. Comida orgánica sin procesar; calorías y macros cambiaban cada 2 semanas. Una revista dice 12 semanas y otra, de 4 a 6 meses.',
+    kcal: 'Murphy no quiso revelar calorías ni gramos',
+    reglas: ['Proteína magra: pechuga de pollo o pavo, lomo de cerdo, claras, pescado y bistec magro.', 'Granos enteros: quinoa, arroz integral y avena.', 'Grasas: semillas, nueces y aguacate.', 'Fruta con fibra: manzana, pera y frutos rojos. Verduras, todas.', 'Proteína de suero sin sabor y sin ningún otro ingrediente.', 'Mínimo 100 onzas de agua al día, unos 3 litros.', '¿Carbohidratos? Las fuentes no coinciden: unas dicen casi nada por meses; otras, avena, arroz y camote. En 2016 publicó 9 días sin nada y después contó que le afectó el ánimo.', '⚠️ En 2022 contó que usó diuréticos y que tuvo insomnio y depresión, y en 2026 dijo que aquel cuerpo no era sostenible. Úsalo como idea de menú, no como meta. La app nunca recomienda diuréticos.'],
+    fuente: 'Patrick Murphy en Men\'s Health y Men\'s Fitness; Zac Efron en Men\'s Health (2022), reportado por Variety, People y Fox News. El menú diario nunca se publicó: este lo arma FIERRO con sus alimentos.',
     menu: {
       des: { n: 'Claras con espinaca y aguacate', src: 'rec', i: [['clara', 200], ['huevo', 50], ['espinaca', 60], ['aguacate', 50]], pasos: ['Revuelve claras y un huevo con espinaca.', 'Sirve con aguacate.'], why: 'Desayuno bajo en carbohidratos con comida entera, como pedía Murphy.' },
       ent: { n: 'Huevos duros, almendras y pepino', src: 'rec', i: [['huevo', 150, '3 piezas'], ['almendra', 15], ['pepino', 120]], pasos: ['Cuece 3 huevos 10 min.', 'Acompaña con pepino y unas almendras.'], why: 'La prensa menciona huevos duros como colación en su plan.' },
