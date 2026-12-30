@@ -390,18 +390,18 @@ function pzResult(back) {
 const PZ_IN = 4, PZ_OUT = 6;   // 6 respiraciones por minuto, con la salida más larga
 let PZ_BR = null;
 function pzBrStop() { if (PZ_BR) { clearInterval(PZ_BR); PZ_BR = null; keepScreenOn(false); } }
-function openBreath(back) {
-  let min = (DB.profile.pz && DB.profile.pz.brMin) || 5;
+function openBreath(back, m0) {   // m0: antes de entrenar, un minuto basta (58.0)
+  let min = m0 || (DB.profile.pz && DB.profile.pz.brMin) || 5;
   const intro = () => { pzBrStop(); openModal(`<div class="pz"><h3 style="margin:0 44px 4px 0">Respiración guiada</h3>
     <p class="small muted" style="margin-top:0">Entra aire por la nariz ${PZ_IN} segundos y sale por la boca ${PZ_OUT}. Pon una mano en la panza: esa es la que se mueve, no el pecho.</p>
-    <div class="seg" style="margin:6px 0 12px">${[3, 5, 10].map(v => `<button data-brm="${v}" class="${v === min ? 'on' : ''}">${v} min</button>`).join('')}</div>
+    <div class="seg" style="margin:6px 0 12px">${(m0 ? [1, 3, 5] : [3, 5, 10]).map(v => `<button data-brm="${v}" class="${v === min ? 'on' : ''}">${v} min</button>`).join('')}</div>
     <button class="block" id="br-go">Empezar</button><p class="small muted">Baja el estrés del momento y relaja el abdomen. No quema grasa. Si te mareas, para y respira normal.</p><button class="ghost block" id="br-x">← Volver</button></div>`, m => {
-      $$('[data-brm]', m).forEach(b => b.onclick = () => { min = Number(b.dataset.brm); pzSt().brMin = min; saveData(); intro(); }); $('#br-go', m).onclick = run; $('#br-x', m).onclick = () => pzExit(back);
+      $$('[data-brm]', m).forEach(b => b.onclick = () => { min = Number(b.dataset.brm); if (!m0) { pzSt().brMin = min; saveData(); } intro(); }); $('#br-go', m).onclick = run; $('#br-x', m).onclick = () => pzExit(back);
     }); };
   const run = () => openModal(`<div class="pz pz-br"><div class="pz-circ" id="br-c"><span><b id="br-w">Prepárate</b><small id="br-n"></small></span></div><p id="br-t" class="small muted"></p><button class="secondary block" id="br-end">← Terminar</button></div>`, m => {
     const t0 = Date.now() + 3000, tot = min * 60, cyc = PZ_IN + PZ_OUT; let ph = null; keepScreenOn(true); pzBrStop(); keepScreenOn(true);
     const save = s => { const n = Math.round(s / 60); if (n < 1) return false; const e = day(todayStr()); e.breath = (e.breath || 0) + n; saveData(); return n; };
-    const fin = () => { const s = Math.min(tot, (Date.now() - t0) / 1000), n = save(s); pzBrStop(); if (s >= tot - 1) { vibrate(200); openModal(`<div class="pz"><h3 style="margin-right:44px">Listo</h3><p>${n} minutos de respiración. ¿Notas la panza más suelta?</p><button class="block" id="br-ok">← Cerrar</button></div>`, x => { $('#br-ok', x).onclick = () => pzExit(back); }); } else { if (n) toast(`${n} min guardados`); pzExit(back); } };
+    const fin = () => { const s = Math.min(tot, (Date.now() - t0) / 1000), n = save(s); pzBrStop(); if (s >= tot - 1) { vibrate(200); openModal(`<div class="pz"><h3 style="margin-right:44px">Listo</h3><p>${n === 1 ? '1 minuto' : n + ' minutos'} de respiración. ${m0 ? 'Cabeza fría. A entrenar.' : '¿Notas la panza más suelta?'}</p><button class="block" id="br-ok">← Cerrar</button></div>`, x => { $('#br-ok', x).onclick = () => pzExit(back); }); } else { if (n) toast(`${n} min guardados`); pzExit(back); } };
     const tick = () => {
       const c = $('#br-c'); if (!c || !c.isConnected) { const s = (Date.now() - t0) / 1000; save(Math.min(tot, s)); return pzBrStop(); }   // cerraste la hoja: se guarda lo que hiciste
       const s = (Date.now() - t0) / 1000; if (s >= tot) return fin(); if (s < 0) { $('#br-n').textContent = Math.ceil(-s); return; }

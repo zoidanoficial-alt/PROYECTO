@@ -265,7 +265,7 @@ function openWeekEditor(focusDay) {
         <div class="we-fcards">${fam.map(k => { const { n, ico: ri } = routineMeta(k); return `<button class="we-fc" data-wef="${k}"><span class="we-fi">${ri}</span><b>${esc(FAMOUS_SHORT[k] || ROUTINES[k].name)}</b><small>${n} entrenos${ROUTINES[k].days.length !== 7 && ROUTINES[k].days.length > n ? ' · ciclo de ' + ROUTINES[k].days.length + ' días' : ' por semana'} · ${esc(ROUTINE_LEVEL[k] || '')}</small></button>`; }).join('')}</div>
         <p class="small muted" style="margin:6px 0 0">Vienen con sus ejercicios, series y orden. Tócala para verla y empezar hoy.</p></div>` : ''}
       <div class="we-fh" style="margin-top:14px">O arma tu semana</div>
-      <p class="small muted" style="margin:0 0 4px">En cada día elige: tu propio entreno, entrenar como CBUM, Tom Holland o Arnold, Centro HYROX o descanso. El lápiz cambia sus ejercicios.</p>
+      <p class="small muted" style="margin:0 0 4px">En cada día elige: tu propio entreno, entrenar como CBUM, Tom Holland, Aaron Taylor-Johnson o Arnold, Centro HYROX o descanso. El lápiz cambia sus ejercicios.</p>
       ${WEEKDAYS.map((n, k) => { const w = workoutById(DB.plan[k]); return `<div class="we-row ${focusDay === k ? 'focus' : ''}"><b title="${n}">${short(n)}</b>
         <select data-wep="${k}" aria-label="Entreno del ${n}"><option value="">Descanso</option><option value="__new">＋ Crear mi propio entreno…</option>
           ${DB.workouts.some(x => !x.fam) ? `<optgroup label="Mis entrenos">${DB.workouts.filter(x => !x.fam).map(x => `<option value="${x.id}" ${w && w.id === x.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</optgroup>` : ''}

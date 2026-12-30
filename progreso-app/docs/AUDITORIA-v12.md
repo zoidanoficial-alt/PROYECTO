@@ -2296,3 +2296,16 @@ Prueba: `tests/e2e/v93.mjs`. Sin probar en teléfono real.
 - **Pendiente antes de Play Store:** permiso para usar nombres de famosos.
 
 Prueba: `tests/e2e/v94.mjs`. Sin probar en teléfono real.
+
+## 58.0 · Entrena con intención y rutina de Aaron Taylor-Johnson
+
+- **Idea:** entrenar con una meta, no solo cumplir. Viene del método de trabajo que describe un libro de Kobe Bryant; aquí se adaptan ideas con palabras propias. No se usa su nombre, "Mamba" ni textos o fotos del libro.
+- **Misión del día:** una sola línea en el entreno, sacada de `coachFor` (lo que FIERRO ya recomendaba). Orden: punto débil, lo pendiente de la vez pasada, compuestos. No abre ventanas al empezar.
+- **Modo Zeus:** una repetición más que la mejor serie de los últimos 120 días. No se ofrece a principiantes, con cansancio, en descarga ni con dolor.
+- **Cierre:** si salió la misión y qué mejorar; se recuerda la siguiente vez que toque ese entreno.
+- **Punto débil:** el músculo con menos series contra su meta (`frSets` / `frGoal`) en 4 semanas, con al menos 6 días de entreno. Reto de 28 días: una serie más, o un ejercicio si la semana no trae ese músculo; con Temporada activa se usan sus prioridades. Al final compara fuerza y series. Solo cuenta como vencido si la fuerza subió 2 % o una repetición.
+- **Medallas:** misiones (Primera misión → Zeus → Olimpo), Modo Zeus y puntos débiles vencidos.
+- **Aaron Taylor-Johnson (Kraven):** torso/pierna, 2–3 × 6–10. Los días de torso son los publicados (Men's Health, Generation Iron); el de pierna no se encontró publicado y lo arma FIERRO, y así lo dice la app. No se copian keto extrema ni 500 kcal.
+- **Fuera de esta versión:** estudiar tu video. **Pendiente antes de Play Store:** permiso para usar nombres de famosos.
+
+Prueba: `tests/e2e/v95.mjs`. Sin probar en teléfono real.
