@@ -2321,3 +2321,23 @@ Prueba: `tests/e2e/v95.mjs`. Sin probar en teléfono real.
 - **Límites:** misma red, FIERRO abierto en el teléfono; hay redes que no dejan que los aparatos se vean entre sí. Lo que depende de Android (cámara, reloj, avisos) no funciona en la computadora. Las fotos nuevas del teléfono salen al recargar.
 
 Pruebas: `tests/unit/enlace.test.mjs` y `tests/e2e/v96.mjs` (corre el `WebLink.java` real). **Sin probar en un teléfono ni en una red Wi-Fi reales.**
+
+## 59.1 · Nada se pierde al armar un entreno (primer comentario de la versión de computadora)
+
+- **Causa:** la ✕ de la ficha del ejercicio cerraba toda la hoja (en computadora no hay "atrás" de Android); seleccionar texto y soltar fuera contaba como tocar fuera; crear un ejercicio nuevo borraba los ya elegidos. Pasaba también en el teléfono.
+- **Ahora (`seguro.js`):** mientras armas algo, ✕, Esc y atrás regresan un paso; tocar fuera no cierra si hay cambios; al cerrar o cancelar hay "Seguir" / "Deshacer"; el borrador sobrevive a recargar (`fierro.borrador`, 2 días, solo si el original no cambió).
+- **Con mouse:** músculo, equipo y demás filtros se acomodan en varias filas; las tiras de tarjetas se arrastran; barras de desplazamiento discretas; el selector es más ancho (4 columnas).
+
+Prueba: `tests/e2e/v97.mjs`.
+
+## 60.0 · La página funciona sin el teléfono, y al revés
+
+- **Pedido:** que la página responda aunque FIERRO no esté abierto, que lo hecho en un lado llegue al otro al encontrarse.
+- **Copia propia en la computadora:** la página recordada y la versión HTML guardan sus datos y siguen normales sin teléfono. La HTML abre siempre (es un archivo); la dirección `192.168…` solo abre si el teléfono contesta.
+- **Versión HTML:** Perfil → Conectar con mi teléfono (también en la bienvenida). Si ya tenía datos, pregunta si juntarlos. Si el teléfono cambia de dirección, lo busca en la misma red.
+- **Teléfono en segundo plano:** `LinkService` (servicio en primer plano, tipo `connectedDevice`) mientras hay una computadora activa; termina tras una hora sin señal. El procesador se despierta 2 min por señal. "Atrás" minimiza en vez de cerrar. Al abrir la app se conecta sola si hay computadoras recordadas.
+- **Base de comparación:** cada copia guarda contra qué base se comparó (`wl.sv` + IndexedDB, últimas 3). Si falta, se junta sin borrar nada y gana el teléfono en los empates. Si de golpe falta más de la mitad en un lado, pregunta.
+- **Seguridad:** el código solo existe con la pantalla de conectar abierta (máx. 10 min) y se cierra tras 20 errores. Las computadoras recordadas entran con un token; el teléfono guarda solo su huella. CORS solo para `Origin: null` (archivo), nunca para otras páginas. Sigue sin cifrar: solo redes de confianza.
+- **Límites:** los dos deben coincidir alguna vez en el mismo Wi-Fi. Si Android o la persona cierra FIERRO por completo, el teléfono no contesta hasta abrirlo. Si los dos cambian el mismo dato por separado, queda el de la computadora.
+
+Pruebas: `tests/e2e/v98.mjs html` y `web`, `v96.mjs`. **Sin probar en teléfono real:** el servicio en segundo plano compila, pero cómo lo trata cada marca (Xiaomi, Samsung) solo se ve en el aparato.

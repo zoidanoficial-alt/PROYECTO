@@ -35,13 +35,17 @@ import java.util.concurrent.atomic.AtomicLong;
  * errores el código cambia. La sesión es un token aleatorio en una cookie HttpOnly y SameSite=Strict. Se revisa el
  * encabezado Host (rebinding) y se exige uno propio en los POST (otra página no puede mandarlos). Va sin cifrar
  * (HTTP): la app avisa que no se use en redes públicas.
+ *
+ * 60.0 · El código solo existe con la pantalla de conectar abierta. Una computadora recordada entra después con su
+ * token (aquí se guarda solo su huella SHA-256). La versión HTML, abierta como archivo (Origin: null), usa el token en
+ * un encabezado; ninguna otra página web tiene permiso de leer las respuestas.
  */
 public class WebLink {
     /** Lo que pone el teléfono: los archivos de la página y dónde correr JS. */
-    public interface Host { InputStream open(String path) throws IOException; void js(String code); }
+    public interface Host { InputStream open(String path) throws IOException; void js(String code); String load(); void save(String s); void busy(); }
 
     static final int MAX_BODY = 60 * 1024 * 1024, MAX_HEAD = 32 * 1024, FAILS = 5;
-    static final long RPC_MS = 12000, WAIT_MS = 20000;
+    static final long RPC_MS = 9000, WAIT_MS = 20000;
     private static final class Rpc { final String body; volatile String out; final CountDownLatch done = new CountDownLatch(1); Rpc(String b) { body = b; } }
     private static final class Req { String method, path, query = "", body = ""; final Map<String, String> h = new HashMap<>(); }
 
@@ -52,14 +56,28 @@ public class WebLink {
     private final Set<String> tokens = Collections.newSetFromMap(new ConcurrentHashMap<String, Boolean>());
     private final AtomicLong ids = new AtomicLong();
     private final Object revLock = new Object();
+    private final Map<String, String> known = new java.util.LinkedHashMap<>();   // huella del token → navegador
+    private String id = "";
     private long rev = 0;
-    private int fails = 0;
+    private int fails = 0, badTotal = 0;
     private volatile ServerSocket server;
     private volatile String ip, code, agent = "";
-    private volatile long seen = 0;
+    private volatile long seen = 0, pairAt = 0;
     private ExecutorService pool;
 
-    public WebLink(Host host, String forceIp) { this.host = host; this.forceIp = forceIp; }
+    public WebLink(Host host, String forceIp) {
+        this.host = host; this.forceIp = forceIp;
+        String s = host.load(); if (s != null) for (String l : s.split("\n")) { if (l.startsWith("id=")) id = l.substring(3); else { int i = l.indexOf('|'); if (i == 64) known.put(l.substring(0, 64), l.substring(65)); } }
+        if (id.isEmpty()) { id = newToken().substring(0, 16); store(); }
+    }
+    private synchronized void store() { StringBuilder b = new StringBuilder("id=" + id); for (Map.Entry<String, String> e : known.entrySet()) b.append('\n').append(e.getKey()).append('|').append(e.getValue()); host.save(b.toString()); }
+    private static String sha(String t) { try { StringBuilder s = new StringBuilder(); for (byte x : MessageDigest.getInstance("SHA-256").digest(t.getBytes(StandardCharsets.UTF_8))) s.append(String.format("%02x", x)); return s.toString(); } catch (Exception e) { throw new IllegalStateException(e); } }
+    /** Abre o cierra la ventana para conectar una computadora nueva: sin ella no hay código que adivinar. */
+    public synchronized String pair(boolean on) { if (server != null) { if (!on) code = null; else { pairAt = System.currentTimeMillis(); if (code == null) { code = newCode(); fails = 0; badTotal = 0; } } } return info(); }
+    public synchronized boolean remembers() { return !known.isEmpty(); }
+    public synchronized void forget() { known.clear(); tokens.clear(); store(); }
+    public long seenAt() { return seen; }
+    public boolean running() { return server != null; }
 
     public synchronized String start() {
         if (server != null) return info();
@@ -70,7 +88,7 @@ public class WebLink {
             try { ServerSocket t = new ServerSocket(); t.setReuseAddress(true); t.bind(new InetSocketAddress(InetAddress.getByName(a), p), 50); s = t; break; } catch (IOException ignored) { }
         }
         if (s == null) return "{\"on\":false,\"err\":\"puerto\"}";
-        ip = a; code = newCode(); fails = 0; tokens.clear(); seen = 0; agent = "";
+        ip = a; code = null; fails = 0; tokens.clear(); seen = 0; agent = "";
         pool = new ThreadPoolExecutor(2, 32, 20, TimeUnit.SECONDS, new SynchronousQueue<Runnable>());
         server = s;
         final ServerSocket me = s; final ExecutorService pl = pool;
@@ -96,8 +114,8 @@ public class WebLink {
 
     /** seen: segundos desde la última señal de una computadora con sesión (-1 = nunca). */
     public String info() {
-        ServerSocket s = server; if (s == null) return "{\"on\":false}";
-        return "{\"on\":true,\"ip\":\"" + ip + "\",\"port\":" + s.getLocalPort() + ",\"code\":\"" + code + "\",\"pcs\":" + tokens.size()
+        ServerSocket s = server; if (s == null) return "{\"on\":false,\"known\":" + known.size() + "}";
+        return "{\"on\":true,\"ip\":\"" + ip + "\",\"port\":" + s.getLocalPort() + ",\"code\":\"" + (code == null ? "" : code) + "\",\"known\":" + known.size() + ",\"id\":\"" + id + "\",\"pcs\":" + (tokens.size() + (seen > 0 ? known.size() : 0))
                 + ",\"seen\":" + (seen == 0 ? -1 : (System.currentTimeMillis() - seen) / 1000) + ",\"agent\":\"" + agent + "\"}";
     }
     public String take(String id) { Rpc r = calls.get(id); return r == null ? "" : r.body; }
@@ -130,6 +148,7 @@ public class WebLink {
             c.setSoTimeout(15000); c.setTcpNoDelay(true);
             Req q = read(new BufferedInputStream(c.getInputStream())); OutputStream o = c.getOutputStream();
             if (q == null) { send(o, 400, "text/plain", "", null, false); return; }
+            origin.set("null".equals(q.h.get("origin")) && q.path.startsWith("/api/"));
             handle(q, o);
         } catch (Exception ignored) {
         } finally { quiet(c); }
@@ -156,15 +175,22 @@ public class WebLink {
         return q;
     }
 
+    private static final ThreadLocal<Boolean> origin = new ThreadLocal<>();   // ¿responde a la versión HTML abierta como archivo?
+    private synchronized boolean good(String t) { return t.length() == 48 && (tokens.contains(t) || known.containsKey(sha(t))); }
     private boolean authed(Req q) {
+        String x = q.h.get("x-token"); if (x != null) return good(x);
         String c = q.h.get("cookie"); if (c == null) return false;
-        for (String p : c.split(";")) { String t = p.trim(); if (t.startsWith("fierro=") && tokens.contains(t.substring(7))) return true; }
+        for (String p : c.split(";")) { String t = p.trim(); if (t.startsWith("fierro=") && good(t.substring(7))) return true; }
         return false;
     }
 
     private void handle(Req q, OutputStream o) throws IOException {
         ServerSocket s = server; if (s == null) return;
         if (!(ip + ":" + s.getLocalPort()).equals(q.h.get("host"))) { send(o, 403, "text/plain", "", null, false); return; }
+        String og = q.h.get("origin"); boolean api = q.path.startsWith("/api/");
+        if (og != null && !og.equals("null") && !og.equals("http://" + q.h.get("host"))) { send(o, 403, "text/plain", "", null, false); return; }
+        if (api && "OPTIONS".equals(q.method)) { send(o, 200, "text/plain", "", null, false); return; }
+        if (q.path.equals("/api/ping")) { send(o, 200, "application/json", "{\"app\":\"fierro\",\"id\":\"" + id + "\"}", null, false); return; }
         boolean in = authed(q), post = "POST".equals(q.method);
         if (post && !"1".equals(q.h.get("x-fierro"))) { send(o, 403, "text/plain", "", null, false); return; }
         if (!post && !"GET".equals(q.method)) { send(o, 405, "text/plain", "", null, false); return; }
@@ -173,10 +199,11 @@ public class WebLink {
             if (q.path.equals("/")) { file(o, "enlace.html"); return; }
             send(o, 401, "application/json", "{\"err\":\"login\"}", null, false); return;
         }
-        seen = System.currentTimeMillis();
+        seen = System.currentTimeMillis(); host.busy();
         if (post && q.path.equals("/api/rpc")) { rpc(q, o); return; }
         if (post && q.path.equals("/api/logout")) {
-            for (String p : q.h.get("cookie").split(";")) if (p.trim().startsWith("fierro=")) tokens.remove(p.trim().substring(7));
+            String t = q.h.get("x-token"), ck = q.h.get("cookie"); if (t == null && ck != null) for (String p : ck.split(";")) if (p.trim().startsWith("fierro=")) t = p.trim().substring(7);
+            synchronized (this) { if (t != null) { tokens.remove(t); if (known.remove(sha(t)) != null) store(); } }
             send(o, 200, "application/json", "{}", "fierro=; Max-Age=0; Path=/", false); host.js("window.wlSeen && wlSeen()"); return;
         }
         if (post) { send(o, 404, "text/plain", "", null, false); return; }
@@ -190,17 +217,20 @@ public class WebLink {
     }
 
     private synchronized void login(Req q, OutputStream o) throws IOException {
-        String c = code, b = q.body.replaceAll("\\D", ""); if (c == null) return;
+        String c = code, b = q.body.replaceAll("\\D", ""); if (c == null || System.currentTimeMillis() - pairAt > 600000) { send(o, 403, "application/json", "{\"closed\":true}", null, false); return; }
         if (!MessageDigest.isEqual(c.getBytes(StandardCharsets.UTF_8), b.getBytes(StandardCharsets.UTF_8))) {
-            boolean fresh = ++fails >= FAILS; if (fresh) { fails = 0; code = newCode(); host.js("window.wlSeen && wlSeen('code')"); }
+            boolean fresh = ++fails >= FAILS; if (++badTotal >= FAILS * 4) { code = null; host.js("window.wlSeen && wlSeen('lock')"); send(o, 403, "application/json", "{\"closed\":true}", null, false); return; }
+            if (fresh) { fails = 0; code = newCode(); host.js("window.wlSeen && wlSeen('code')"); }
             send(o, 401, "application/json", "{\"fresh\":" + fresh + "}", null, false); return;
         }
         fails = 0; code = newCode();   // cada código sirve una vez
-        String t = newToken(); tokens.add(t); seen = System.currentTimeMillis();
+        String t = newToken(); boolean keep = "1".equals(q.h.get("x-remember")); seen = System.currentTimeMillis(); host.busy();
         String u = String.valueOf(q.h.get("user-agent"));
         agent = (u.contains("Edg/") ? "Edge" : u.contains("Firefox/") ? "Firefox" : u.contains("Chrome/") ? "Chrome" : u.contains("Safari/") ? "Safari" : "Navegador")
                 + (u.contains("Windows") ? " en Windows" : u.contains("iPad") ? " en iPad" : u.contains("Mac OS") ? " en Mac" : u.contains("Android") ? " en Android" : u.contains("Linux") ? " en Linux" : "");
-        send(o, 200, "application/json", "{\"ok\":true}", "fierro=" + t + "; HttpOnly; SameSite=Strict; Path=/", false);
+        if (keep) { known.put(sha(t), agent); while (known.size() > 6) known.remove(known.keySet().iterator().next()); store(); } else tokens.add(t);
+        boolean file = Boolean.TRUE.equals(origin.get());
+        send(o, 200, "application/json", "{\"ok\":true,\"id\":\"" + id + "\"" + (file ? ",\"token\":\"" + t + "\"" : "") + "}", file ? null : "fierro=" + t + "; HttpOnly; SameSite=Strict; Path=/" + (keep ? "; Max-Age=31536000" : ""), false);
         host.js("window.wlSeen && wlSeen('in')");
     }
 
@@ -235,7 +265,7 @@ public class WebLink {
     private static void send(OutputStream o, int st, String type, String body, String cookie, boolean cache) throws IOException { raw(o, st, type, body.getBytes(StandardCharsets.UTF_8), cookie, cache); }
     private static void raw(OutputStream o, int st, String type, byte[] b, String cookie, boolean cache) throws IOException {
         String h = "HTTP/1.1 " + st + (st == 200 ? " OK" : " Error") + "\r\nContent-Type: " + type + "\r\nContent-Length: " + b.length + "\r\nConnection: close\r\nCache-Control: " + (cache ? "private, max-age=86400" : "no-store")
-                + "\r\nX-Content-Type-Options: nosniff\r\nX-Frame-Options: DENY\r\nReferrer-Policy: no-referrer" + (cookie == null ? "" : "\r\nSet-Cookie: " + cookie) + "\r\n\r\n";
+                + "\r\nX-Content-Type-Options: nosniff\r\nX-Frame-Options: DENY\r\nReferrer-Policy: no-referrer" + (Boolean.TRUE.equals(origin.get()) ? "\r\nAccess-Control-Allow-Origin: null\r\nVary: Origin\r\nAccess-Control-Allow-Headers: x-fierro, x-token, x-remember\r\nAccess-Control-Allow-Private-Network: true\r\nAccess-Control-Max-Age: 600" : "") + (cookie == null ? "" : "\r\nSet-Cookie: " + cookie) + "\r\n\r\n";
         o.write(h.getBytes(StandardCharsets.ISO_8859_1)); o.write(b); o.flush();
     }
 }

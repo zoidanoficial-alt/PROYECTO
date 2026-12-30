@@ -60,6 +60,11 @@ function p2Card(n, on, browse) {
 }
 function openExercisePicker2(opts) {
   opts = opts || {};
+  const done1 = names => { lvClear(); opts.onDone(names); };
+  const quit = () => {   // cerrar sin añadir: lo elegido se puede recuperar
+    const n = sel.slice(); if (!opts.onCancel) return closeModal(); lvClear(); opts.onCancel();
+    if (n.length) snack(`No añadiste ${n.length === 1 ? 'el ejercicio que elegiste' : 'los ' + n.length + ' que elegiste'}`, 'Añadir', () => { if (LV.cur && LV.cur.sync) LV.cur.sync(); done1(n); }, 8000);
+  };
   const sel = opts.pre || (opts.pre = []), browse = !!opts.browse;   // 51.0: la selección sobrevive a la foto del aparato y a la ficha
   const draw = (m, q) => {
     const ql = (q || '').toLowerCase().trim();
@@ -73,13 +78,13 @@ function openExercisePicker2(opts) {
     $$('[data-p2]', m).forEach(b => b.onclick = () => {
       const n = b.dataset.p2;
       if (browse) { openExerciseInfo(n); return; }
-      if (!opts.multi) { opts.onDone([n]); return; }
+      if (!opts.multi) { done1([n]); return; }
       const i = sel.indexOf(n); if (i >= 0) sel.splice(i, 1); else sel.push(n);
       const on = sel.includes(n), card = b.closest('.p2c');
       card.classList.toggle('on', on); b.setAttribute('aria-pressed', on); const c = $('.p2c-check', card); if (c) c.textContent = on ? '✓' : '＋';
       upd(m);
     });
-    $$('[data-p2i]', m).forEach(b => b.onclick = () => techniqueSheet(b.dataset.p2i, () => openExercisePicker2(opts)));
+    $$('[data-p2i]', m).forEach(b => b.onclick = () => { opts.y = m.scrollTop; techniqueSheet(b.dataset.p2i, () => openExercisePicker2(opts)); });
     upd(m);
   };
   const upd = m => { const d = $('#p2-done', m); if (d) { d.textContent = sel.length ? `Añadir ${sel.length} ejercicio${sel.length > 1 ? 's' : ''}` : 'Toca los ejercicios que quieras'; d.disabled = !sel.length; } };
@@ -96,14 +101,15 @@ function openExercisePicker2(opts) {
     <div id="p2-list" class="p2-grid"></div>
     ${opts.multi ? '<div class="p2-foot"><button class="block" id="p2-done" disabled>Toca los ejercicios que quieras</button></div>' : ''}
     <button class="ghost block" id="p2-new">＋ Crear un ejercicio que no está</button></div>`, m => {
-    $('#p2-x', m).onclick = () => opts.onCancel ? opts.onCancel() : closeModal();
-    $('#p2-q', m).oninput = e => draw(m, e.target.value);
+    if (!browse) LV.cur = { again: () => openExercisePicker2(opts), dirty: () => sel.length > 0, txt: 'Tus ejercicios elegidos siguen aquí', back: quit };
+    $('#p2-x', m).onclick = quit;
+    $('#p2-q', m).value = opts.q || ''; $('#p2-q', m).oninput = e => { opts.q = e.target.value; draw(m, e.target.value); };
     $$('[data-p2g]', m).forEach(b => b.onclick = () => { PK2.g = b.dataset.p2g; $$('[data-p2g]', m).forEach(x => x.classList.toggle('on', x === b)); draw(m, $('#p2-q', m).value); });
     $$('[data-p2e]', m).forEach(b => b.onclick = () => { PK2E = b.dataset.p2e; $$('[data-p2e]', m).forEach(x => x.classList.toggle('on', x === b)); draw(m, $('#p2-q', m).value); });
     $('#p2-mine', m).onclick = e => { PK2.mine = !PK2.mine; e.currentTarget.classList.toggle('on', PK2.mine); draw(m, $('#p2-q', m).value); };
-    const done = $('#p2-done', m); if (done) done.onclick = () => opts.onDone(sel.slice());
-    $('#p2-new', m).onclick = () => openCustomExercise(n => browse ? openExerciseInfo(n) : opts.onDone([n]), $('#p2-q', m).value);
-    draw(m, '');
+    const done = $('#p2-done', m); if (done) done.onclick = () => done1(sel.slice());
+    $('#p2-new', m).onclick = () => openCustomExercise(n => { if (browse) return openExerciseInfo(n); if (!opts.multi) return done1([n]); sel.push(n); opts.q = ''; openExercisePicker2(opts); }, $('#p2-q', m).value, () => openExercisePicker2(opts));
+    draw(m, opts.q || ''); if (opts.y) { m.scrollTop = opts.y; opts.y = 0; }
   });
 }
 // La biblioteca ("Ejercicios") y los cambios de un solo ejercicio usan el mismo selector grande.
@@ -142,7 +148,8 @@ const _openWorkoutEditor = openWorkoutEditor;
 openWorkoutEditor = function (id, draft) {
   if (id || draft) return _openWorkoutEditor.apply(this, arguments);
   if (typeof MR_NEXT !== 'undefined' && MR_NEXT) { WO_BACK = MR_NEXT; MR_NEXT = null; }
-  const d = { id: uid(), isNew: true, name: '', ex: [], days: WEEKDAYS.map(() => false) };
+  const kept = lvKept(null); if (kept) return _openWorkoutEditor(null, kept);
+  const d = { id: uid(), isNew: true, name: '', ex: [], days: WEEKDAYS.map(() => false) }; lvBase(d);
   openExercisePicker2({ multi: true, title: 'Nuevo entreno: elige tus ejercicios',
     onCancel: () => _openWorkoutEditor(null, d),
     onDone: names => { d.ex = names.map(n => exDefaults(n)); d.name = exAutoName(d.ex); _openWorkoutEditor(null, d); } });

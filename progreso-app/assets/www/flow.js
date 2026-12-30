@@ -47,5 +47,5 @@ new MutationObserver(() => {
   const m = document.getElementById('modal'); if (!m || !m.firstElementChild || m.querySelector(':scope > .modal-x')) return;
   if (m.querySelector('.hxt')) return;   // el temporizador tiene sus propios controles
   const x = document.createElement('button'); x.className = 'modal-x'; x.setAttribute('aria-label', 'Cerrar'); x.textContent = '✕';
-  x.onclick = () => closeModal(); m.prepend(x);
+  x.onclick = () => lvBack(); m.prepend(x);   // 59.1: un paso atrás si estás armando algo; si no, cierra
 }).observe(document.getElementById('modal') || document.body, { childList: true });

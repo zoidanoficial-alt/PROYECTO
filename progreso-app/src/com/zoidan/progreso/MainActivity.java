@@ -210,7 +210,8 @@ public class MainActivity extends Activity {
                     @Override
                     public void onReceiveValue(String handled) {
                         if (!"\"true\"".equals(handled)) {
-                            MainActivity.super.onBackPressed();
+                            if (LinkService.running) moveTaskToBack(true);   // cerrar la pantalla cortaría a la computadora
+                            else MainActivity.super.onBackPressed();
                         }
                     }
                 });
@@ -456,13 +457,17 @@ public class MainActivity extends Activity {
         if (webLink == null) webLink = new WebLink(new WebLink.Host() {
             @Override public InputStream open(String path) throws IOException { return getAssets().open("www/" + path); }
             @Override public void js(String code) { MainActivity.this.js(code); }
+            @Override public String load() { return getSharedPreferences("enlace", MODE_PRIVATE).getString("pcs", null); }
+            @Override public void save(String s) { getSharedPreferences("enlace", MODE_PRIVATE).edit().putString("pcs", s).apply(); }
+            @Override public void busy() { LinkService.busy(MainActivity.this, visible); }
         }, null);
+        LinkService.link = webLink;
         return webLink;
     }
 
     @Override
     protected void onDestroy() {
-        if (webLink != null) webLink.stop();
+        if (webLink != null) { webLink.stop(); if (LinkService.link == webLink) LinkService.link = null; LinkService.end(this); }
         if (tts != null) tts.shutdown();
         WatchService.listener = null;
         if (hr != null) hr.disconnect();
@@ -472,7 +477,9 @@ public class MainActivity extends Activity {
     public class Bridge {
         /* 59.0 · Enlace con la computadora: el servidor vive en WebLink; los datos, en el WebView. */
         @JavascriptInterface public String wlStart() { return webLink().start(); }
-        @JavascriptInterface public void wlStop() { webLink().stop(); }
+        @JavascriptInterface public void wlStop() { webLink().stop(); LinkService.end(MainActivity.this); }
+        @JavascriptInterface public String wlPair(boolean on) { return webLink().pair(on); }
+        @JavascriptInterface public void wlForget() { webLink().forget(); }
         @JavascriptInterface public String wlInfo() { return webLink().info(); }
         @JavascriptInterface public String wlTake(String id) { return webLink().take(id); }
         @JavascriptInterface public void wlReply(String id, String json) { webLink().reply(id, json); }

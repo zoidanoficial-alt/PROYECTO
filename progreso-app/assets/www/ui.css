@@ -580,5 +580,16 @@ body.in-session .hype { bottom: auto; top: calc(10px + env(safe-area-inset-top, 
 
 /* 59.0 · En tu computadora */
 .wl-steps{margin:12px 0;padding-left:22px;line-height:1.5}.wl-steps li{margin:0 0 14px;padding-left:4px}.wl-big{display:block;margin-top:6px;padding:12px;border-radius:14px;background:var(--surface-2);font-size:22px;font-weight:800;text-align:center;overflow-wrap:anywhere;user-select:text}.wl-code{font-size:30px;letter-spacing:.08em;color:var(--accent)}
-.wl-pill{position:fixed;left:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:60;display:flex;gap:8px;align-items:center;max-width:min(420px,calc(100vw - 32px));padding:10px 14px;border-radius:14px;background:var(--surface-2);color:var(--text);border:1px solid var(--line);font-size:13.5px;line-height:1.35;transition:opacity .3s}.wl-pill.hide{opacity:0;pointer-events:none}.wl-pill svg{color:var(--accent);flex:none}.wl-pill button{min-height:36px;padding:6px 12px;font-size:13.5px;white-space:nowrap}
-@media (max-width:900px){.wl-pill{bottom:calc(104px + env(safe-area-inset-bottom,0px))}}
+.wl-pill{position:fixed;left:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:60;display:flex;gap:8px;align-items:center;max-width:min(360px,calc(100vw - 32px));padding:10px 14px;border-radius:14px;background:var(--surface-2);color:var(--text);border:1px solid var(--line);font-size:13.5px;line-height:1.35;transition:opacity .3s}.wl-pill.hide{opacity:0;pointer-events:none}.wl-pill svg{color:var(--accent);flex:none}.wl-pill button{min-height:36px;padding:6px 12px;font-size:13.5px;white-space:nowrap}
+@media (max-width:1340px){.wl-pill{bottom:calc(104px + env(safe-area-inset-bottom,0px))}}
+
+/* 59.1 · Con mouse (computadora): todo a la vista y barras discretas */
+@media (hover:hover) and (pointer:fine){
+.p2-chips,.ev-chips,.hh-chips,.wz-focus,.cbk-fases,.fl-chains,.fl-lists{flex-wrap:wrap;overflow-x:visible}
+.cp-strip,.we-fcards,.rd-strip,.md-row,.seg.wrap.scroll{cursor:grab}.lv-drag{cursor:grabbing!important;user-select:none;scroll-snap-type:none!important}.lv-drag *{cursor:grabbing!important}
+*{scrollbar-width:thin;scrollbar-color:var(--surface-3) transparent}
+}
+@media (min-width:900px){#modal:has(.p2g){max-width:880px}.p2-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+/* 59.1 · La ✕ no le quita ancho a la lista de ejercicios */
+#modal:has(.p2g)>.modal-x{margin-left:-32px}.p2g>.row:first-child{padding-right:48px}

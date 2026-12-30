@@ -1,6 +1,6 @@
 // Fusión de datos entre teléfono y computadora (59.0). Uso: node tests/unit/enlace.test.mjs
 import fs from 'node:fs'; import vm from 'node:vm'; import assert from 'node:assert/strict';
-const ctx = { window: { addEventListener() {} }, console, ICONS_L: {}, JSON, Math, Object, Array, Map, Set, Date };
+const ctx = { bridge: null, window: { addEventListener() {} }, console, ICONS_L: {}, JSON, Math, Object, Array, Map, Set, Date };
 vm.createContext(ctx); vm.runInContext(fs.readFileSync(new URL('../../assets/www/enlace.js', import.meta.url), 'utf8').replace(/^'use strict';/, ''), ctx);
 const run = c => vm.runInContext(c, ctx), P = x => JSON.parse(JSON.stringify(x));
 const merge = (b, m, t) => P(run(`wlMerge(${JSON.stringify(b)}, ${JSON.stringify(m)}, ${JSON.stringify(t)})`)); let n = 0; const test = (name, fn) => { fn(); n++; console.log('ok  ' + name); };

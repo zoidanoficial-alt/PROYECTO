@@ -47,7 +47,7 @@ function snack(msg, action, fn, ms) {
   snack._t = setTimeout(hide, ms || 6000);
 }
 
-const APP_VERSION = '59.0';
+const APP_VERSION = '60.0';
 const bridge = window.AndroidBridge || null;
 function vibrate(ms) {
   try {
@@ -1840,7 +1840,7 @@ function openExercisePicker(onPick) {
 }
 
 /** Crear un ejercicio propio (gratis, sin límite). Queda en el catálogo, en las rutinas y en las exportaciones. */
-function openCustomExercise(onPick, preset) {
+function openCustomExercise(onPick, preset, onCancel) {
   openModal(`
     <h3>Nuevo ejercicio</h3>
     <label>Nombre<input id="ce-name" value="${esc(preset || '')}" placeholder="Ej. Remo en máquina Hammer"></label>
@@ -1850,7 +1850,7 @@ function openCustomExercise(onPick, preset) {
     </div>
     <label>Tipo<select id="ce-t"><option value="c">Compuesto (varias articulaciones)</option><option value="a">Aislamiento (una articulación)</option></select></label>
     <div class="row"><button class="secondary" id="ce-cancel" style="flex:1">Cancelar</button><button id="ce-save" style="flex:1">Crear</button></div>`, m => {
-    $('#ce-cancel', m).onclick = () => openExercisePicker(onPick);
+    $('#ce-cancel', m).onclick = () => onCancel ? onCancel() : openExercisePicker(onPick);
     $('#ce-save', m).onclick = () => {
       const name = $('#ce-name', m).value.trim();
       if (name.length < 3) { toast('Escribe un nombre'); return; }
@@ -2037,7 +2037,8 @@ function woDone() {
   if (back) back(); else closeModal();
 }
 function openWorkoutEditor(id, draft) {
-  if (!draft && typeof MR_NEXT !== 'undefined') { WO_BACK = MR_NEXT; MR_NEXT = null; }
+  const fresh = !draft; if (fresh) draft = lvKept(id);
+  if (fresh && typeof MR_NEXT !== 'undefined') { WO_BACK = MR_NEXT; MR_NEXT = null; }
   const orig = workoutById(id);
   const d = draft || {
     id: orig ? orig.id : uid(), isNew: !orig, name: orig ? orig.name : '',
@@ -2079,6 +2080,7 @@ function openWorkoutEditor(id, draft) {
         </div>${k < d.ex.length - 1 ? `<button class="wo-link ${e[4] && e[4] === d.ex[k + 1][4] ? 'on' : ''}" data-wolink="${k}">${ico('link', 14)}${e[4] && e[4] === d.ex[k + 1][4] ? 'En superserie · tocar para separar' : 'Unir en superserie'}</button>` : ''}`).join('') : '<div class="empty">Añade los ejercicios de este entreno.</div>'}
       <button class="secondary block" id="wo-add" style="margin:4px 0 14px">+ Añadir ejercicio</button>
       <div class="row">${d.isNew ? '' : `<button class="danger" id="wo-del" aria-label="Borrar este entreno" style="flex:none;padding:0 14px">${ico('trash-2', 18)}</button>`}<button class="secondary" id="wo-cancel" style="flex:1">Cancelar</button><button id="wo-save" style="flex:1">Guardar</button></div>`;
+    lvEditor(d, m, sync);
     $$('[data-wday]', m).forEach(b => b.onclick = () => { sync(m); const k = Number(b.dataset.wday); d.days[k] = !d.days[k]; draw(m); });
     $$('[data-womove]', m).forEach(b => b.onclick = () => {
       sync(m); const [k, dir] = b.dataset.womove.split('|').map(Number);
@@ -2102,7 +2104,7 @@ function openWorkoutEditor(id, draft) {
       } });
     };
     $$('[data-wos]', m).forEach(b => b.onclick = () => { sync(m); const [k, dd] = b.dataset.wos.split('|').map(Number); d.ex[k][1] = Math.max(1, Math.min(12, d.ex[k][1] + dd)); const y = m.scrollTop; draw(m); m.scrollTop = y; });
-    $('#wo-cancel', m).onclick = woDone;
+    $('#wo-cancel', m).onclick = () => { sync(m); const ch = LV.cur && LV.cur.dirty(), back = typeof WO_BACK === 'function' ? WO_BACK : null; lvDrop(); woDone(); if (ch) snack('Descartaste los cambios', 'Deshacer', () => { WO_BACK = back; openWorkoutEditor(d.isNew ? null : d.id, d); }, 8000); };
     const del = $('#wo-del', m);
     if (del) del.onclick = () => {
       const s0 = typeof mrSnap === 'function' ? mrSnap() : null, nm = d.name;
@@ -2110,7 +2112,7 @@ function openWorkoutEditor(id, draft) {
       DB.plan = DB.plan.map(x => x === d.id ? null : x);
       if (DB.profile.myRoutines) DB.profile.myRoutines.forEach(r => { r.plan = r.plan.map(x => x === d.id ? null : x); });
       if (typeof mrSyncDays === 'function') mrSyncDays();
-      saveData(); woDone(); if (currentTab === 'train') renderTrain();
+      lvDrop(); saveData(); woDone(); if (currentTab === 'train') renderTrain();
       if (s0) snack('Borraste "' + nm + '" (tus series registradas siguen)', 'Deshacer', () => { mrRestore(s0); if (currentTab === 'train') renderTrain(); toast('Listo, como estaba'); });
       else toast('Entreno borrado');
     };
@@ -2124,7 +2126,7 @@ function openWorkoutEditor(id, draft) {
       if (w) { w.name = name; w.ex = d.ex; } else DB.workouts.push({ id: d.id, name, ex: d.ex });
       DB.plan = DB.plan.map((x, k) => d.days[k] ? d.id : x === d.id ? null : x);
       if (typeof mrSyncDays === 'function' && DB.profile.routine === 'custom') mrSyncDays();
-      saveData(); woDone();
+      lvDrop(); saveData(); woDone();
       if (currentTab === 'train') renderTrain();
       const days = WEEKDAYS.filter((_, k) => d.days[k]);
       toast('✓ "' + name + '" guardado' + (days.length ? ' para ' + days.join(', ').toLowerCase() : ''));
@@ -3213,7 +3215,9 @@ function openOnboarding() {
 /* ------------------------------------------------------------------ *
  *  Arranque
  * ------------------------------------------------------------------ */
-$('#modal-bg').addEventListener('click', e => { if (e.target.id === 'modal-bg') closeModal(); });
+let bgDown = false;   // 59.1: seleccionar texto y soltar fuera no es tocar fuera
+$('#modal-bg').addEventListener('pointerdown', e => { bgDown = e.target.id === 'modal-bg'; });
+$('#modal-bg').addEventListener('click', e => { if (e.target.id !== 'modal-bg' || !bgDown) return; if (LV.cur && LV.cur.sync) LV.cur.sync(); if (!(LV.cur && LV.cur.dirty())) closeModal(); });
 $('#tabs').addEventListener('click', e => { const b = e.target.closest('button[data-tab]'); if (b) showTab(b.dataset.tab); });
 $('#tb-minus').onclick = () => { REST.end -= 15000; tickRest(); };
 $('#tb-plus').onclick = () => { REST.end += 15000; REST.fired = false; $('#timer-bar').classList.remove('done'); tickRest(); };
