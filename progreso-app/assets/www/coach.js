@@ -236,8 +236,8 @@ function coachPlanCard() {
   const rows = nd.ex.map(e => {
     const c = coachFor(e[0], e[2]), sets = adjSets(e[1], plan);
     const target = c.sug ? (plan === 'modificar' ? `${roundTo(c.sug.a.w * 0.9, stepFor(e[0], c.u))} ${c.u} × ${Math.min(c.sug.a.r, c.hi)}` : c.sug.a.w ? `${c.sug.a.w} ${c.u} × ${c.sug.a.r}` : `${c.sug.a.r} reps`) : e[2] + (/^[\d\s–\-,/]+$/.test(e[2]) ? ' reps' : '');
-    const ph = EX_PHOTO[e[0]];   // 23.0: tarjeta para la tira desplazable
-    return `<div class="cp-item">${ph ? `<img src="img/ex/${ph}-0.jpg" alt="" loading="lazy">` : `<div class="cp-ph">${exIcon(e[0], 48)}</div>`}<div class="cp-body"><b>${esc(e[0])}</b><small class="muted">${sets} × ${esc(target)}</small><span class="coach-tag ${c.kind}" data-coach="${esc(e[0])}|${esc(e[2])}">${c.label}</span></div></div>`;
+    const ph = EX_PHOTO[e[0]], mq = pfmEx(e[0]);   // 23.0: tarjeta para la tira desplazable · 62.0: la foto de la máquina
+    return `<div class="cp-item">${mq ? `<img class="pfm" src="${pfmUrl(mq)}" alt="" loading="lazy">` : ph ? `<img src="img/ex/${ph}-0.jpg" alt="" loading="lazy">` : `<div class="cp-ph">${exIcon(e[0], 48)}</div>`}<div class="cp-body"><b>${esc(e[0])}</b><small class="muted">${sets} × ${esc(target)}</small><span class="coach-tag ${c.kind}" data-coach="${esc(e[0])}|${esc(e[2])}">${c.label}</span></div></div>`;
   });
   return `<div class="card keep plan-card">
     <div class="row spread"><div><div class="small muted">${typeof dayCoach === 'function' && dayCoach(nd) ? COACHES[dayCoach(nd)].ico + ' ' + COACHES[dayCoach(nd)].tag : 'Tu plan de hoy'}</div><h2 style="margin:0">${esc(nd.name.split('·').pop().trim())}</h2></div>${r ? `<span class="pill">${PLAN_INFO[plan].icon} ${PLAN_INFO[plan].name}</span>` : ''}</div>

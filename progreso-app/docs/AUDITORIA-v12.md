@@ -2358,3 +2358,14 @@ Base: PDF "FIERRO: qué dice la evidencia" (30 dic 2026), que revisó el código
 - **Sin cambiar:** las metas semanales del mapa muscular (12–18 series) siguen arriba de las ~10 de la guía. Bajarlas cambia rutinas y avisos: queda a decisión de Daniel.
 
 Prueba: `tests/e2e/v99.mjs`. Sin probar en teléfono real.
+
+## 62.0 · Las máquinas con su foto
+
+- **Pedido:** cambiar las fotos de las máquinas por las 48 del paquete "Maquinas Planet Fitness.zip" (30 dic 2026).
+- **Derechos:** son de los fabricantes; el PDF del paquete dice que para una app hace falta permiso por escrito. Mismo criterio que las ilustraciones de la 47.6: **solo en la copia del dueño**. Van en `personal/ex/pf/` (en .gitignore) y las arma `tools/fotos_maquinas.py`. Se compilan dos versiones: `FIERRO-62.0-TUYA` (fuera del repositorio) y `FIERRO-62.0` (testers, fotos de dominio público).
+- **Dónde salen:** selector, plan de hoy, entreno, ficha de técnica (la máquina primero; el movimiento sigue en las otras dos miniaturas), "¿Qué es?" y Tu Planet Fitness, que pasó de lista a cuadrícula con ficha por equipo.
+- **Lo que no cambió:** ejercicios con barra, mancuerna, Smith o polea conservan su foto, porque ahí importa el movimiento. Una foto propia del usuario siempre gana.
+- **Catálogo:** 9 equipos nuevos (8 que no estaban y las pesas rusas, que estaban dentro de la zona funcional). Entran como "varía por club": no cambian ninguna rutina.
+- **Reconocimiento:** "¿Qué es?" acertó 29 de 40 fotos del paquete a la primera y 34 de 40 entre sus tres opciones.
+
+Prueba: `tests/e2e/v100.mjs` (con y sin fotos).

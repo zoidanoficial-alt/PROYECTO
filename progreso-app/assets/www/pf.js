@@ -100,10 +100,11 @@ function openPfSheet(after) {
       <div class="seg"><button data-pfm="classic" class="${p.pfMember !== 'black' ? 'on' : ''}">Classic</button><button data-pfm="black" class="${p.pfMember === 'black' ? 'on' : ''}">Black Card</button></div>
       <p class="small muted" style="margin:-6px 0 4px">El piso de cardio y fuerza es el mismo; la Black Card suma el spa (varía por club).</p>
       ${Object.keys(PF_SECS).filter(s => s !== 'spa' || p.pfMember === 'black').map(sec => `<div class="pf-sec">${PF_SECS[sec]}</div>` +
-        PF_MACHINES.filter(x => x.sec === sec).map(x => `<div class="pf-item"><div class="grow"><b>${esc(x.name)}</b><small><span class="pf-conf ${x.conf}">${PF_CONF[x.conf]}</span>${x.info ? esc(x.info) : ''}</small></div>
-          <div class="pf-yn" role="group" aria-label="¿Hay ${esc(x.name)} en tu club?"><button data-pf="${x.id}" data-v="si" class="${mk[x.id] === 'si' ? 'on' : ''}" aria-label="Sí hay">Sí</button><button data-pf="${x.id}" data-v="no" class="${mk[x.id] === 'no' ? 'on' : ''}" aria-label="No hay">No</button></div></div>`).join('')).join('')}
+        (sec === 'spa' ? PF_MACHINES.filter(x => x.sec === sec).map(x => `<div class="pf-item"><div class="grow"><b>${esc(x.name)}</b><small><span class="pf-conf ${x.conf}">${PF_CONF[x.conf]}</span>${x.info ? esc(x.info) : ''}</small></div>
+          <div class="pf-yn" role="group" aria-label="¿Hay ${esc(x.name)} en tu club?"><button data-pf="${x.id}" data-v="si" class="${mk[x.id] === 'si' ? 'on' : ''}" aria-label="Sí hay">Sí</button><button data-pf="${x.id}" data-v="no" class="${mk[x.id] === 'no' ? 'on' : ''}" aria-label="No hay">No</button></div></div>`).join('') : `<div class="pfm-g">${PF_MACHINES.filter(x => x.sec === sec).map(x => pfmTile(x, mk[x.id])).join('')}</div>`)).join('')}
       <p class="small muted" style="margin:12px 0">Fuentes: informe "Planet Fitness México: caminadoras y catálogo completo de máquinas", comunicado de PF México 2026 sobre equipo nuevo en 7 clubes y comunicado de PF de enero 2025 (Matrix Magnum). El modelo exacto de las caminadoras no está confirmado; la marca (Matrix) sí. Para confirmarlo, revisa la placa en la base frontal.</p>
       <button class="block" id="pf-ok">Listo</button>`;
+    $$('[data-pfm-see]', m).forEach(b => b.onclick = () => { const y = m.scrollTop; p.pfClub = $('#pf-club', m).value.trim(); saveData(); openPfMachine(b.dataset.pfmSee, () => { openPfSheet(after); $('#modal').scrollTop = y; }); });
     $$('[data-pf]', m).forEach(b => b.onclick = () => {
       const id = b.dataset.pf, v = b.dataset.v, x = PF_MACHINES.find(q => q.id === id);
       p.pfMachines = Object.assign({}, pfMarks());

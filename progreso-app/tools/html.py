@@ -6,6 +6,7 @@ Uso:  python3 tools/html.py      ->  dist/FIERRO-<versión>.html
 Un HTML abierto como archivo no puede leer otros archivos, así que todo va adentro: CSS y JS en línea,
 y lo demás (fotos, fuente, lectores, modelo de comida) en base64, que __A() convierte en una URL al usarse.
 Lleva la carpeta personal/ igual que el APK: es para el dueño, no para publicarla.
+Con --tuya agrega las fotos de máquinas (personal/ex/pf, sin licencia para repartir) -> dist/FIERRO-<versión>-TUYA.html
 """
 import base64, gzip, json, mimetypes, re, sys
 from pathlib import Path
@@ -15,6 +16,7 @@ WWW = ROOT / 'assets/www'
 VER = re.search(r"const APP_VERSION = '([^']+)'", (WWW / 'app.js').read_text('utf-8')).group(1)
 MIME = {'.mjs': 'text/javascript', '.js': 'text/javascript', '.wasm': 'application/wasm', '.woff2': 'font/woff2', '.tflite': 'application/octet-stream', '.mp3': 'audio/mpeg'}
 GZ = {'.mjs', '.js', '.wasm', '.tflite', '.json', '.mp3'}          # las fotos ya vienen comprimidas
+TUYA = '--tuya' in sys.argv and (WWW / 'personal/ex/fotos.js').exists()
 used = set()
 
 
@@ -49,6 +51,8 @@ def js(path):
     if path == 'foto.js':
         s = s.replace("import('./vendor/mp/vision_bundle.mjs')", "import(await __Z('vendor/mp/vision_bundle.mjs'))")
         s = re.sub(r"(wasmLoaderPath|wasmBinaryPath|modelAssetPath): '([^']+)'", r"\1: await __Z('\2')", s)
+    if path == 'personal/ex/fotos.js':
+        return s   # arma sus rutas al vuelo, con __A
     if path == 'aparatos.js':
         return s   # aquí no se activa: su modelo no va en el HTML (pesaría el triple)
     left = re.findall(r"""["'`(](?:\./)?(?:img|vendor|personal)/[\w./${}-]+""", re.sub(r"__[AZ]\((?:girly\(\))?[^)]*\)+", '', s))
@@ -80,14 +84,15 @@ function __Z(k) { return __F[k] || (__F[k] = __blob(k).then(b => URL.createObjec
 """
 
 html = (WWW / 'index.html').read_text('utf-8')
-html = re.sub(r'<script src="personal/ex/fotos\.js"></script>\n', '', html)   # ilustraciones sin licencia: nunca aquí
+if not TUYA:
+    html = re.sub(r'<script src="personal/ex/fotos\.js"></script>\n', '', html)   # ilustraciones sin licencia: nunca aquí
 html = re.sub(r'<link rel="stylesheet" href="([^"]+)">', lambda m: f'<style>\n{css(m.group(1))}\n</style>', html)
 html = re.sub(r'<script src="([^"]+)"></script>', lambda m: f'<script>\n{js(m.group(1))}\n</script>', html)
 html = html.replace('src="img/logo.png"', f'src="data:image/png;base64,{b64(WWW / "img/logo.png")}"', 1)
 
 files = sorted(p for d in ('img', 'data', 'personal', 'vendor') for p in (WWW / d).rglob('*')
-               if p.is_file() and p.suffix in {'.jpg', '.png', '.json', '.js', '.mjs', '.wasm', '.tflite', '.mp3'}
-               and p.name != 'personal.js' and 'personal/ex' not in p.as_posix() and 'vendor/mac' not in p.as_posix())
+               if p.is_file() and p.suffix in {'.jpg', '.png', '.json', '.js', '.mjs', '.wasm', '.tflite', '.mp3', '.webp'}
+               and p.name != 'personal.js' and p.name != 'fotos.js' and (TUYA or 'personal/ex' not in p.as_posix()) and 'vendor/mac' not in p.as_posix())
 tags = []
 for p in files:
     raw = p.read_bytes()
@@ -97,6 +102,6 @@ for p in files:
 first = html.index('<script>\n', html.index('id="toast"'))
 html = html[:first] + '\n'.join(tags) + f'\n<script>{SHIM}</script>\n' + html[first:]
 
-out = ROOT / f'dist/FIERRO-{VER}.html'
+out = ROOT / f'dist/FIERRO-{VER}{"-TUYA" if TUYA else ""}.html'
 out.write_text(html, 'utf-8')
 print(f'{out.relative_to(ROOT)} · {out.stat().st_size / 1e6:.1f} MB · {len(files)} archivos adentro')

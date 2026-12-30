@@ -8,5 +8,8 @@ dist/*-codigo.zip
 # Ilustraciones sin licencia confirmada: solo en la copia local del dueño
 assets/www/personal/ex/
 
+# Copia del dueño (lleva fotos que no se pueden repartir)
+dist/*TUYA*
+
 # Versión HTML (se rehace con tools/html.py)
 dist/FIERRO-*.html

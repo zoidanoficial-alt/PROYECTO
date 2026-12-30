@@ -145,13 +145,14 @@ function techniqueSheet(name, back, tab0) {
   const sets = DB.lifts.filter(l => l.ex === name), u = unitFor(name);
   const top = sets.length ? sets.reduce((a, b) => e1rm(b.w, b.r) > e1rm(a.w, a.r) ? b : a) : null;
   const speeds = [1, 0.5, 2];
-  let tab = tab0 || 'ins', spd = 0, frame = null;
+  const mq = pfmEx(name);   // 62.0: la máquina primero; el movimiento, en las otras dos
+  let tab = tab0 || 'ins', spd = 0, frame = mq ? 2 : null;
   const parts = (MUSCLES[x.p] || GROUPS[x.g] || '').split(' · también ');
   const groupsHit = {}; groupsHit[x.g] = WEEKLY_TARGET[x.g] || 10;
   const draw = m => {
     const media = id ? `<div class="tq-media ${frame != null ? 'paused f' + frame : ''}" style="--spd:${2.4 / speeds[spd]}s">
-        <img src="img/ex/${id}-0.jpg" alt="Inicio"><img src="img/ex/${id}-1.jpg" alt="Final" class="b">
-        <div class="tq-thumbs"><button data-frame="0" class="${frame === 0 ? 'on' : ''}"><img src="img/ex/${id}-0.jpg" alt=""></button><button data-frame="1" class="${frame === 1 ? 'on' : ''}"><img src="img/ex/${id}-1.jpg" alt=""></button></div>
+        <img src="img/ex/${id}-0.jpg" alt="Inicio"><img src="img/ex/${id}-1.jpg" alt="Final" class="b">${mq ? `<img src="${pfmUrl(mq)}" alt="La máquina" class="c">` : ''}
+        <div class="tq-thumbs">${mq ? `<button data-frame="2" class="${frame === 2 ? 'on' : ''}" aria-label="Ver la máquina"><img src="${pfmUrl(mq)}" alt=""></button>` : ''}<button data-frame="0" class="${frame === 0 ? 'on' : ''}"><img src="img/ex/${id}-0.jpg" alt=""></button><button data-frame="1" class="${frame === 1 ? 'on' : ''}"><img src="img/ex/${id}-1.jpg" alt=""></button></div>
         <button class="tq-speed" id="tq-spd">${speeds[spd].toFixed(1)}×</button>
         <button class="tq-back" id="tq-back">←</button></div>`
       : `<div class="ex-hero">${exIcon(name, 140)}<button class="tq-back" id="tq-back">←</button></div>`;
