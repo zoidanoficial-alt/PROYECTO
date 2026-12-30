@@ -2369,3 +2369,9 @@ Prueba: `tests/e2e/v99.mjs`. Sin probar en teléfono real.
 - **Reconocimiento:** "¿Qué es?" acertó 29 de 40 fotos del paquete a la primera y 34 de 40 entre sus tres opciones.
 
 Prueba: `tests/e2e/v100.mjs` (con y sin fotos).
+
+## 62.1 · Zona funcional completa
+
+- Segundo paquete de fotos: las mismas 48 (archivos idénticos) y 4 nuevas: **TRX, cuerdas de batalla, bandas de fuerza y Bosu**. Mismo trato: solo en la copia del dueño.
+- Las cuatro entran al catálogo como "varía por club" y con para qué sirven. Sus ejercicios van en `ver`, que solo se muestra: no quita ni mete nada en las rutinas (el Remo en TRX de calistenia sigue igual).
+- La tarjeta "Zona funcional PF 360" ya no menciona TRX ni pesas rusas, porque cada uno tiene la suya.

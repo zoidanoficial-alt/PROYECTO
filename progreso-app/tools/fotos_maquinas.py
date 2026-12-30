@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Prepara las 48 fotos de máquinas para la copia del dueño, desde "Maquinas Planet Fitness.zip".
+"""Prepara las 52 fotos de máquinas para la copia del dueño, desde "Maquinas Planet Fitness.zip".
 
 Uso:  python3 tools/fotos_maquinas.py ruta/al.zip      (requiere Pillow)
 Escribe assets/www/personal/ex/pf/*.webp y personal/ex/fotos.js. Esa carpeta está en .gitignore: las fotos son de los
-fabricantes (Matrix, Life Fitness, SciFit, FitBench) y no hay permiso para repartirlas. Bórrala antes de compilar la
+fabricantes (Matrix, Life Fitness, SciFit, FitBench, TRX, BOSU) y no hay permiso para repartirlas. Bórrala antes de compilar la
 versión de testers:  rm -rf assets/www/personal/ex
 """
 import io, json, re, sys, zipfile
@@ -15,7 +15,7 @@ ID = {'101': 'cinta', '102': 'eliptica', '103': 'remoerg', '104': 'bici', '105':
       '210': 'hombro', '211': 'lateral', '212': 'jalon', '213': 'remo', '214': 'lumbar', '215': 'bic', '216': 'tri', '217': 'curlfem', '218': 'curltumb',
       '219': 'abductor', '220': 'aductor', '221': 'gluteo', '222': 'seatcalf', '223': 'crunch', '301': 'smith', '302': 'torre', '303': 'polea2', '304': 'rack',
       '305': 'bplano', '306': 'bajust', '307': 'bancoabs', '308': 'manc', '309': 'beauty', '310': 'fitbench', '401': 'rig', '402': 'kettle', '403': 'balones',
-      '404': 'pelotas', '405': 'estira', '406': 'trineo'}
+      '404': 'pelotas', '405': 'estira', '406': 'trineo', '407': 'trx', '408': 'cuerdas', '409': 'bandas', '410': 'bosu'}
 BG, N = (238, 240, 235), 480
 out = Path(__file__).resolve().parent.parent / 'assets/www/personal/ex'
 (out / 'pf').mkdir(parents=True, exist_ok=True)
