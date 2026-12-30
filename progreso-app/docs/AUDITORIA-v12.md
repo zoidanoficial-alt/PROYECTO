@@ -2309,3 +2309,15 @@ Prueba: `tests/e2e/v94.mjs`. Sin probar en teléfono real.
 - **Fuera de esta versión:** estudiar tu video. **Pendiente antes de Play Store:** permiso para usar nombres de famosos.
 
 Prueba: `tests/e2e/v95.mjs`. Sin probar en teléfono real.
+
+## 59.0 · FIERRO en tu computadora por Wi-Fi
+
+- **Qué es:** Perfil → En tu computadora. El teléfono da una dirección y un código; la computadora abre la misma app con los mismos datos. Decisión del usuario: Wi-Fi, no Google Drive ni servidor propio.
+- **Piezas:** `WebLink.java` (servidor HTTP sin dependencias de Android, solo mientras está encendido), `enlace.js` (fusión y sincronización), `enlace-web.js` (arranque en la computadora) y `enlace.html` (código).
+- **Datos:** viven en el teléfono. En la computadora se usa `sessionStorage`: al cerrar la pestaña no queda nada. Si se recarga con cambios sin enviar, se conservan en esa pestaña.
+- **Fusión de tres vías** contra la última copia igual: altas, cambios y borrados de los dos lados. Si ambos cambian el mismo dato, gana el lado que está sincronizando (la computadora). Los objetos se actualizan en su lugar para no romper un entreno abierto, y no se repinta encima de una ventana o un campo en uso.
+- **Protecciones:** copia previa y "Deshacer los cambios de la computadora"; el teléfono rechaza de golpe perder más de la mitad de las series o los días.
+- **Seguridad:** código de 6 dígitos de un solo uso, cambia tras 5 errores; cookie HttpOnly + SameSite=Strict; revisión de Host y encabezado propio en POST; sin sesión solo se ve la pantalla del código. **Va por HTTP sin cifrar:** la app avisa que no se use en redes públicas. Se cierra sola tras 30 min sin uso.
+- **Límites:** misma red, FIERRO abierto en el teléfono; hay redes que no dejan que los aparatos se vean entre sí. Lo que depende de Android (cámara, reloj, avisos) no funciona en la computadora. Las fotos nuevas del teléfono salen al recargar.
+
+Pruebas: `tests/unit/enlace.test.mjs` y `tests/e2e/v96.mjs` (corre el `WebLink.java` real). **Sin probar en un teléfono ni en una red Wi-Fi reales.**

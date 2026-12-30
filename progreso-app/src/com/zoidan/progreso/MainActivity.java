@@ -450,8 +450,19 @@ public class MainActivity extends Activity {
     }
 
     /** Puente expuesto a JavaScript como window.AndroidBridge. */
+    /* ---------- 59.0 · FIERRO en la computadora por Wi-Fi ---------- */
+    private WebLink webLink;
+    private synchronized WebLink webLink() {
+        if (webLink == null) webLink = new WebLink(new WebLink.Host() {
+            @Override public InputStream open(String path) throws IOException { return getAssets().open("www/" + path); }
+            @Override public void js(String code) { MainActivity.this.js(code); }
+        }, null);
+        return webLink;
+    }
+
     @Override
     protected void onDestroy() {
+        if (webLink != null) webLink.stop();
         if (tts != null) tts.shutdown();
         WatchService.listener = null;
         if (hr != null) hr.disconnect();
@@ -459,6 +470,14 @@ public class MainActivity extends Activity {
     }
 
     public class Bridge {
+        /* 59.0 · Enlace con la computadora: el servidor vive en WebLink; los datos, en el WebView. */
+        @JavascriptInterface public String wlStart() { return webLink().start(); }
+        @JavascriptInterface public void wlStop() { webLink().stop(); }
+        @JavascriptInterface public String wlInfo() { return webLink().info(); }
+        @JavascriptInterface public String wlTake(String id) { return webLink().take(id); }
+        @JavascriptInterface public void wlReply(String id, String json) { webLink().reply(id, json); }
+        @JavascriptInterface public void wlRev(double rev) { webLink().setRev((long) rev); }
+
         /* ---------- 28.0 · Temporizador HYROX controlado desde el reloj ---------- */
         @JavascriptInterface
         public void watchStart(String title, String sub) {
