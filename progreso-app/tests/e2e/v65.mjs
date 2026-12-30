@@ -28,7 +28,7 @@ await page.evaluate(() => { planWz = null; renderTrain(); });
 // día de descanso: poner un entreno abre el editor con ese día marcado
 const rest = await page.evaluate(() => DB.plan.findIndex(x => !x));
 await page.click(`.mr-card [data-rday="${rest}"]`); await page.waitForTimeout(200);
-await page.click('#rdy-add'); await page.waitForTimeout(200);
+await page.click('#dp-free'); await page.click('[data-dpg="completo"]'); await page.waitForTimeout(200); await page.click('[data-p2]'); await page.click('#p2-done'); await page.waitForTimeout(200);
 const ed = await page.evaluate(k => !!document.querySelector('#wo-name') && document.querySelectorAll('.wo-days .on').length === 1 && document.querySelectorAll('.wo-days button')[k].classList.contains('on'), rest);
 if (!ed) fail('descanso → editor del día');
 await page.evaluate(() => closeModal(true));

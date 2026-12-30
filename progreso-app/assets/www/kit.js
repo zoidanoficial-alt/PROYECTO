@@ -398,7 +398,7 @@ const FAM_GROUPS = [
 function uniqDays(key, prefix) {
   const seen = {}, r = ROUTINES[key];
   return r ? r.days.filter(d => !d.rest && d.ex.length).filter(d => { const n = d.name.split('·').pop().trim(); if (seen[n]) return false; seen[n] = 1; return true; })
-    .map(d => ({ v: 'rd:' + key + ':' + d.id, n: (prefix || (key === 'golden6' ? 'Golden Six · ' : key === 'heroe' ? '' : '')) + d.name.split('·').pop().trim(), ex: d.ex })) : [];
+    .map(d => ({ v: 'rd:' + key + ':' + d.id, n: (prefix || '') + d.name.split('·').pop().trim(), ex: d.ex })) : [];
 }
 const COACH_NAMES = { cbum: 'CBUM', tom: 'Tom Holland', arnold: 'Arnold' };
 /** Opciones del selector de cada día (optgroups) y cuál está elegida. */

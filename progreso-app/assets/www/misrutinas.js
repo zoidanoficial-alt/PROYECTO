@@ -65,11 +65,7 @@ function openMyRoutines() {
     const week = WEEKDAYS.map((n, k) => {
       const w = workoutById(DB.plan[k]);
       return `<div class="mr-day ${w ? 'work' : 'rest'}"><b>${n.slice(0, 3)}</b>
-        <select data-mrp="${k}" aria-label="Entreno del ${n}"><option value="">😴 Descanso</option>
-          ${mine.map(x => `<option value="${x.id}" ${w && w.id === x.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}
-          <option value="__new">＋ Entreno nuevo…</option>
-          ${typeof famousDayOptions === 'function' ? famousDayOptions(DB.plan[k]) : ''}
-          ${typeof assignHyroxDay === 'function' ? `<optgroup label="Centro HYROX"><option value="__hyrox" ${w && w.hyrox ? 'selected' : ''}>Centro HYROX · la sesión del día</option></optgroup>` : ''}</select>
+        <button class="mr-pick" data-mrp="${k}" aria-label="Elegir el entreno del ${n}"><span>${w ? esc(w.name) : 'Descanso'}</span>${ico('chevron-right', 16)}</button>
         ${w && !w.hyrox ? `<button class="icon-btn" data-mre="${w.id}" aria-label="Editar ${esc(w.name)}">${ico('pencil', 17)}</button>` : '<span class="icon-btn-sp"></span>'}
         ${w ? `<button class="icon-btn" data-mrx="${k}" aria-label="Quitar el entreno del ${n}">✕</button>` : '<span class="icon-btn-sp"></span>'}</div>`;
     }).join('');
@@ -77,6 +73,7 @@ function openMyRoutines() {
       <h3 style="margin:0">Mis rutinas</h3>
       <p class="small muted" style="margin:4px 0 10px">Cambia lo que quieras: se guarda solo. Si borras algo por error, toca <b>Deshacer</b>.</p>
       ${custom ? `<div class="mr-sec"><div class="mr-h">Tu semana</div>
+          <p class="small muted" style="margin:0 0 8px">Toca un día y elige: libre, CBUM, Tom Holland, Aaron o Arnold.</p>
           <label class="mr-name">Nombre<input id="mr-name" value="${esc(mrName())}" maxlength="40"></label>
           ${week}
           <div class="mr-acts"><button class="secondary" id="mr-save">${ico('download', 16, 'lead')}Guardar esta semana</button><button class="secondary" id="mr-clear">Vaciar semana</button></div>
@@ -103,13 +100,7 @@ function openMyRoutines() {
     const re = () => { const y = m.scrollTop; draw(m); m.scrollTop = y; };
     $('#mr-ok', m).onclick = () => { closeModal(); mrRefresh(); };
     const nm = $('#mr-name', m); if (nm) nm.onchange = () => { DB.profile.customName = nm.value.trim() || undefined; const c = mrCur(); if (c && DB.profile.customName) c.name = DB.profile.customName; saveData(); mrRefresh(); toast('✓ Nombre guardado'); };
-    $$('[data-mrp]', m).forEach(s => s.onchange = () => {
-      const k = Number(s.dataset.mrp);
-      if (s.value === '__new') { MR_NEXT = openMyRoutines; openWorkoutEditor(null, { id: uid(), isNew: true, name: '', ex: [], days: WEEKDAYS.map((_, j) => j === k) }); return; }
-      if (s.value.startsWith('fam|')) { assignFamousDay(k, s.value.slice(4)); mrSyncDays(); saveData(); mrRefresh(); re(); return; }
-      if (s.value === '__hyrox') { assignHyroxDay(k); mrSyncDays(); saveData(); mrRefresh(); re(); if (!hxOn()) openHxSetup(() => { closeModal(); render(currentTab); }); return; }
-      DB.plan[k] = s.value || null; mrSyncDays(); saveData(); mrRefresh(); re();
-    });
+    $$('[data-mrp]', m).forEach(b => b.onclick = () => openDayPick(Number(b.dataset.mrp), openMyRoutines));   // 64.0: libre, atletas, mis entrenos, HYROX
     $$('[data-mrx]', m).forEach(b => b.onclick = () => { const k = Number(b.dataset.mrx); mrDo(WEEKDAYS[k] + ': descanso', () => { DB.plan[k] = null; mrSyncDays(); }, re); });
     $$('[data-mre]', m).forEach(b => b.onclick = () => { MR_NEXT = openMyRoutines; openWorkoutEditor(b.dataset.mre); });
     $$('[data-mrd]', m).forEach(b => b.onclick = () => {

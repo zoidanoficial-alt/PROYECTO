@@ -43,7 +43,7 @@ await page.click('#snack-act'); await page.waitForTimeout(150);
 if (await page.evaluate(() => JSON.stringify(DB.plan)) !== plan0) fail('deshacer día');
 // cambiar un día con el selector
 const firstW = await page.evaluate(() => DB.workouts[0].id);
-await page.selectOption('[data-mrp="6"]', firstW); await page.waitForTimeout(100);
+await page.click('[data-mrp="6"]'); await page.waitForTimeout(200); await page.click(`[data-dpm="${firstW}"]`); await page.waitForTimeout(200);
 if (await page.evaluate(() => DB.plan[6]) !== firstW) fail('selector día');
 if (!(await page.evaluate(() => DB.profile.trainDays)).includes(6)) fail('trainDays no se actualizó');
 // editar un entreno desde el gestor: cancelar regresa al gestor; existe ⇄ cambiar

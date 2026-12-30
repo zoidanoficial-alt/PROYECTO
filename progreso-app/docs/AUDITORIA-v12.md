@@ -2387,3 +2387,15 @@ Prueba: `tests/e2e/v100.mjs` (con y sin fotos).
 - **Verificado:** los 1,179 contra el Excel al registrar una porción; 6 rollos de Sushi Roll contra su menú oficial; la Teriyaki de Carl's contra su ficha. **No verificado:** McDonald's y Dairy Queen (sus sitios rechazan la consulta automática). La Fanta aparece con 0 kcal en McDonald's: se dejó con aviso.
 
 Prueba: `tests/e2e/v101.mjs`.
+
+## 64.0 · ¿Qué hago el jueves?
+
+- **Pedido:** al editar la semana y tocar un día, ver "Libre" o las rutinas de CBUM, Tom Holland, Arnold…, adaptadas a Planet Fitness, y preguntar en qué gimnasio se entrena.
+- **Qué pasaba:** ya se podía, pero dentro de un menú desplegable que nadie veía, y la semana mostraba los ejercicios originales hasta empezar la sesión.
+- **Ahora (`dia.js`):** cada día abre una hoja con Libre, los cuatro atletas, tus entrenos y HYROX. Antes de poner un entreno se ven sus ejercicios, con "En vez de…" en los adaptados. Se deshace con un toque.
+- **Gimnasio:** se pregunta una vez y queda a la vista con "Cambiar". Si cambias de gimnasio, máquinas o molestias, los entrenos de atletas se readaptan solos; los que editaste no se tocan.
+- **33 entrenos** (20 de CBUM con su versión natural, 2 de Tom Holland, 4 de Aaron Taylor-Johnson, 7 de Arnold) comprobados en Planet Fitness y en gimnasio completo: ninguno pide equipo que no hay ni repite ejercicio.
+- **Corregido:** el día de femoral del CBum natural repetía "Curl femoral sentado" en Planet Fitness.
+- Chris Hemsworth, Brad Pitt y Zac Efron no salen: solo tenemos investigada su alimentación, no su entrenamiento.
+
+Prueba: `tests/e2e/v102.mjs`.

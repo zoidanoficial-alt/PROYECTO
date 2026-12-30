@@ -68,7 +68,14 @@ function cnReps(slot, st) {
   if (slot.k === 'f') return `${slot.rp} · FST-7`;
   return st === 'pico' ? `${slot.k === 'c' ? '8–10' : slot.rp} · sin fallo` : slot.rp;
 }
-function cnEx(i, st) { return CN_DAYS[i].ex.map(s => [cnPick(s), cnSets(s, st), cnReps(s, st), s.r]); }
+function cnEx(i, st) {
+  const used = [];
+  return CN_DAYS[i].ex.map(s => {
+    let n = cnPick(s);
+    if (used.includes(n) || !okForMe(n)) { const a = s.c.find(x => EX[x] && okForMe(x) && !used.includes(x)) || (adaptFor(s.c.find(x => !okForMe(x)) || n, used) || {}).alt; if (a && !used.includes(a)) n = a; }   // 64.0: en Planet Fitness repetía máquina
+    used.push(n); return [n, cnSets(s, st), cnReps(s, st), s.r];
+  });
+}
 /** Recomienda la etapa con tu temporada, tu fase de comida o tu show. */
 function cnRecommend() {
   const comp = typeof compPhase === 'function' ? compPhase() : null;
