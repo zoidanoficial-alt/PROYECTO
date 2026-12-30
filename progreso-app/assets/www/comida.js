@@ -36,7 +36,7 @@ function cmFrequent(slot) {
     .map(x => ({ name: x.items.map(m => m.name).join(' + '), items: x.items, n: x.n }));
   const saved = (nState().saved || []).map(sv => ({
     name: sv.name, saved: true,
-    items: sv.items.map(it => { const f = NF_BY[it.id]; if (!f) return null; const m = nfMacros(f, it.g); return { name: nfName(f) + ' · ' + Math.round(it.g) + ' g', p: m.p, c: m.c, f: m.f, s: 0, kcal: m.kcal, fid: it.id, g: it.g }; }).filter(Boolean)
+    items: sv.items.map(it => { const f = NF_BY[it.id]; if (!f) return null; const m = nfMacros(f, it.g); return { name: nfName(f) + ' · ' + nuQty(...rsUnit(f, 'g', it.g), Math.round(it.g)), p: m.p, c: m.c, f: m.f, s: 0, kcal: m.kcal, fid: it.id, g: it.g }; }).filter(Boolean)
   })).filter(x => x.items.length);
   return saved.concat(auto.filter(a => !saved.some(s => s.items.map(m => m.fid).sort().join('|') === a.items.map(m => m.fid).sort().join('|'))));
 }

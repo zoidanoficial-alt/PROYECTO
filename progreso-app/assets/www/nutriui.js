@@ -59,44 +59,50 @@ function nuBindTop(v) {
 
 /* ---------- Registro rápido ---------- */
 let FL = null;
-function nuRecent() { return nState().recents.map(r => ({ ...r, f: NF_BY[r.id] })).filter(r => r.f); }
+function nuRecent() { return nState().recents.map(r => { const f = NF_BY[r.id], [u, n] = rsUnit(f, r.u, r.n); return { ...r, u, n, f }; }).filter(r => r.f); }
 function openFoodLog(date, slot) {
   FL = { date, slot: slot || slotNow(), q: '', list: nState().recents.length ? 'rec' : 'all', basket: [], sel: null };
   openModal('<div id="fl-root"></div>', flRender);
 }
-function flUnits(f) { return Object.assign({ 'g': 1 }, Object.fromEntries(Object.entries(f[8] || {}).map(([k, g]) => [k, g]))); }
+function flUnits(f) { return Object.assign(rsNoG(f) ? {} : { [rsMl(f) ? 'ml' : 'g']: 1 }, Object.fromEntries(Object.entries(f[8] || {}).map(([k, g]) => [k, g]))); }
 function flRender() {
   const root = $('#fl-root'); if (!root) return;
   if (typeof bcSync === 'function') bcSync();
   const s = nState();
-  let rows;
-  if (FL.q) rows = nfSearch(FL.q).map(f => ({ f }));
+  let rows, scope = '';
+  if (FL.q) {
+    let L = nfSearch(FL.q);
+    if (rsIn()) { const H = L.filter(f => f[9] && f[9].ch === FL.chain); if (H.length) L = H; else scope = `<div class="small muted rx-n">No está en ${esc(FL.chain)}.${L.length ? ' Esto es de toda la app:' : ''}</div>`; }
+    rows = L.slice(0, 60).map(f => ({ f })); if (L.length > 60) scope += `<div class="small muted rx-n">Hay ${L.length} resultados: escribe una palabra más para afinar.</div>`;
+  }
   else if (FL.list === 'rec') rows = nuRecent().slice(0, 15);
   else if (FL.list === 'fav') rows = s.favs.map(id => ({ f: NF_BY[id] })).filter(r => r.f);
   else if (FL.list === 'saved') rows = null;
   else if (FL.list === 'emp') rows = Object.entries(s.prods || {}).sort((a, b) => (b[1].t || 0) - (a[1].t || 0)).map(([c]) => ({ f: NF_BY['bc_' + c] })).filter(r => r.f);
-  else if (FL.list === 'rest') rows = NF.filter(f => f[6] === 'rest' && f[9] && f[9].ch === (FL.chain || RST_CHAINS[0])).map(f => ({ f }));
+  else if (FL.list === 'rest') rows = FL.chain ? rsOf(FL.chain).filter(f => f[9].sec === rsSec()).map(f => ({ f })) : [];
   else rows = NF.filter(f => f[6] !== 'rest').map(f => ({ f }));
   const btot = FL.basket.reduce((a, b) => ({ kcal: a.kcal + b.m.kcal, p: a.p + b.m.p, c: a.c + b.m.c, f: a.f + b.m.f }), { kcal: 0, p: 0, c: 0, f: 0 });
-  const row = r => { const rp = !r.g && r.f[6] === 'rest' ? Object.entries(r.f[8])[0] : null; if (rp) { const m2 = nfMacros(r.f, rp[1]); return `<div class="fl-row"><button class="fl-pick" data-fid="${r.f[0]}"><b>${esc(nfName(r.f))}</b><small>${esc(rp[0])} (${rp[1]} g) · ${m2.kcal} kcal · P ${m2.p} · C ${m2.c} · G ${m2.f}</small></button></div>`; } const m = r.g ? nfMacros(r.f, r.g) : null; return `<div class="fl-row"><button class="fl-pick" data-fid="${r.f[0]}"><b>${esc(nfName(r.f))}</b><small>${m ? `${r.u && r.u !== 'g' ? r.n + ' ' + r.u : r.g + ' g'} · ${m.kcal} kcal · P ${m.p}` : `100 g · ${r.f[2]} kcal · P ${r.f[3]} · C ${r.f[4]} · G ${r.f[5]}`}</small></button>${r.g ? `<button class="fl-quick" data-qadd="${r.f[0]}" aria-label="Agregar igual">＋</button>` : ''}</div>`; };
+  const row = r => { const rp = !r.g && r.f[6] === 'rest' ? Object.entries(r.f[8])[0] : null; if (rp) { const m2 = nfMacros(r.f, rp[1]); return `<div class="fl-row"><button class="fl-pick" data-fid="${r.f[0]}"><b>${esc(rsName(r.f))}</b><small>${esc(rp[0])}${rsNoG(r.f) || /\d (g|ml)$/.test(rp[0]) ? '' : ` (${rsW(r.f, rp[1])})`} · ${r.f[9].k === 2 ? '≈ ' : ''}${m2.kcal} kcal · P ${m2.p} · C ${m2.c} · G ${m2.f}</small>${rsKind(r.f)}</button></div>`; } const m = r.g ? nfMacros(r.f, r.g) : null; return `<div class="fl-row"><button class="fl-pick" data-fid="${r.f[0]}"><b>${esc(nfName(r.f))}</b><small>${m ? `${r.u && r.u !== 'g' ? nuQty(r.u, r.n, r.g) : r.g + ' g'} · ${m.kcal} kcal · P ${m.p}` : `100 g · ${r.f[2]} kcal · P ${r.f[3]} · C ${r.f[4]} · G ${r.f[5]}`}</small></button>${r.g ? `<button class="fl-quick" data-qadd="${r.f[0]}" aria-label="Agregar igual">＋</button>` : ''}</div>`; };
   root.innerHTML = `<h3 style="margin:0 0 8px">Registrar comida</h3>
     <div class="seg nu-slotseg">${Object.keys(SLOTS).map(k => `<button data-fls="${k}" class="${FL.slot === k ? 'on' : ''}">${SLOTS[k]}</button>`).join('')}</div>
-    <div class="fl-qrow"><input id="fl-q" class="fl-q" placeholder="Busca: pollo, tortilla, arroz cocido…" value="${esc(FL.q)}" autocomplete="off"><button class="fl-scan" id="fl-scan" aria-label="Escanear código de barras">${ico('scan-barcode', 22)}</button></div>
-    ${FL.q ? '' : `<div class="chips fl-lists">${[['rec', 'Recientes'], ['fav', 'Favoritos'], ['emp', 'Mis productos'], ['saved', 'Comidas guardadas'], ['rest', 'Restaurantes'], ['all', 'Todos']].map(([k, n]) => `<button class="chip-btn ${FL.list === k ? 'on' : ''}" data-fll="${k}">${n}</button>`).join('')}</div>`}
-    ${!FL.q && FL.list === 'rest' ? `<div class="chips fl-chains" data-hscroll>${RST_CHAINS.map(c => `<button class="chip-btn ${(FL.chain || RST_CHAINS[0]) === c ? 'on' : ''}" data-flc="${esc(c)}">${esc(c)}</button>`).join('')}</div>` : ''}
+    <div class="fl-qrow"><input id="fl-q" class="fl-q" placeholder="${rsIn() ? 'Busca en ' + esc(FL.chain) + '…' : 'Busca: pollo, tortilla, arroz cocido…'}" value="${esc(FL.q)}" autocomplete="off"><button class="fl-scan" id="fl-scan" aria-label="Escanear código de barras">${ico('scan-barcode', 22)}</button></div>
+    ${FL.q || rsIn() ? '' : `<div class="chips fl-lists">${[['rec', 'Recientes'], ['fav', 'Favoritos'], ['emp', 'Mis productos'], ['saved', 'Comidas guardadas'], ['rest', 'Restaurantes'], ['all', 'Todos']].map(([k, n]) => `<button class="chip-btn ${FL.list === k ? 'on' : ''}" data-fll="${k}">${n}</button>`).join('')}</div>`}
+    ${rsIn() ? rsHead() : ''}
     ${FL.sel ? flEditor() : ''}
-    <div class="fl-list">${rows === null ? (s.saved.length ? s.saved.map((sv, i) => `<div class="fl-row"><button class="fl-pick" data-saved="${i}"><b>${esc(sv.name)}</b><small>${sv.items.length} ingredientes · ${nKcal(sv.items.reduce((a, it) => a + nfMacros(it.id, it.g).kcal, 0))} kcal</small></button><button class="fl-quick" data-savedel="${i}" aria-label="Borrar">✕</button></div>`).join('') : '<p class="small muted">Arma un plato con varios ingredientes y toca "Guardar como comida frecuente".</p>')
+    <div class="fl-list">${scope}${!FL.q && FL.list === 'rest' && !FL.chain ? rsGrid() : rows === null ? (s.saved.length ? s.saved.map((sv, i) => `<div class="fl-row"><button class="fl-pick" data-saved="${i}"><b>${esc(sv.name)}</b><small>${sv.items.length} ingredientes · ${nKcal(sv.items.reduce((a, it) => a + nfMacros(it.id, it.g).kcal, 0))} kcal</small></button><button class="fl-quick" data-savedel="${i}" aria-label="Borrar">✕</button></div>`).join('') : '<p class="small muted">Arma un plato con varios ingredientes y toca "Guardar como comida frecuente".</p>')
       : rows.length ? rows.map(row).join('') : FL.list === 'emp' && !FL.q ? '<p class="small muted">Aún no tienes productos. Toca el botón del código de barras junto al buscador y escanea un empaque.</p>' : '<p class="small muted">Sin resultados. Puedes escribir los macros a mano abajo.</p>'}</div>
     ${FL.basket.length ? `<div class="fl-basket"><div class="row spread"><b>Tu plato · ${SLOTS[FL.slot]}</b><span>${nKcal(btot.kcal)} kcal · P ${Math.round(btot.p)} · C ${Math.round(btot.c)} · G ${Math.round(btot.f)}</span></div>
       ${FL.basket.map((b, i) => `<div class="fl-bi"><span>${esc(b.label)}</span><small>${b.m.kcal} kcal</small><button data-bdel="${i}" aria-label="Quitar">✕</button></div>`).join('')}
       <button class="block" id="fl-save">Guardar en ${SLOTS[FL.slot].toLowerCase()}</button>
       ${FL.basket.length > 1 ? '<button class="ghost block" id="fl-keep">Guardar como comida frecuente</button>' : ''}</div>` : ''}
-    <p class="small muted" style="margin:10px 0 4px">${!FL.q && FL.list === 'rest' ? 'Fuente: ' + esc(RST_SRC[FL.chain || RST_CHAINS[0]]) + ' Si no está tu restaurante, usa el botón de abajo.' : !FL.q && FL.list === 'emp' ? 'Productos escaneados: de Open Food Facts (licencia ODbL) o capturados por ti. Se guardan solo en tu teléfono.' : 'Valores USDA/SMAE por 100 g: si tienes la etiqueta, úsala.'}</p>
+    <p class="small muted" style="margin:10px 0 4px">${rsIn() ? 'Fuente: ' + esc(RST_SRC[FL.chain]) : !FL.q && FL.list === 'rest' ? 'Si no está tu restaurante, agrega tu alimento o escribe los macros a mano.' : !FL.q && FL.list === 'emp' ? 'Productos escaneados: de Open Food Facts (licencia ODbL) o capturados por ti. Se guardan solo en tu teléfono.' : 'Valores USDA/SMAE por 100 g: si tienes la etiqueta, úsala.'}</p>
     <button class="ghost block" id="fl-manual">Escribir macros a mano o restaurante</button>`;
   const q = $('#fl-q', root); q.oninput = () => { FL.q = q.value; const pos = q.selectionStart; flRender(); const n = $('#fl-q'); n.focus(); n.setSelectionRange(pos, pos); };
   $$('[data-fls]', root).forEach(b => b.onclick = () => { FL.slot = b.dataset.fls; flRender(); });
-  $$('[data-fll]', root).forEach(b => b.onclick = () => { FL.list = b.dataset.fll; flRender(); });
-  $$('[data-flc]', root).forEach(b => b.onclick = () => { FL.chain = b.dataset.flc; FL.sel = null; flRender(); });
+  $$('[data-fll]', root).forEach(b => b.onclick = () => { FL.list = b.dataset.fll; FL.chain = FL.sec = null; flRender(); });
+  $$('[data-flc]', root).forEach(b => b.onclick = () => { FL.chain = b.dataset.flc; FL.sec = FL.sel = null; flRender(); });
+  $$('[data-rss]', root).forEach(b => b.onclick = () => { FL.sec = b.dataset.rss; FL.sel = null; flRender(); });
+  const rb = $('#rs-back', root); if (rb) rb.onclick = () => { FL.chain = FL.sec = FL.sel = null; FL.q = ''; flRender(); };
   const fch = $('.fl-chains', root), fon = fch && $('.on', fch); if (fon) fch.scrollLeft = Math.max(0, fon.offsetLeft - fch.offsetLeft - 24);
   $$('[data-fid]', root).forEach(b => b.onclick = () => { const r = nuRecent().find(x => x.id === b.dataset.fid); const fx = NF_BY[b.dataset.fid], ru = fx && fx[6] === 'rest' ? Object.keys(fx[8])[0] : null; FL.sel = { id: b.dataset.fid, u: r ? r.u : ru || 'g', n: r ? r.n : ru ? 1 : 100 }; flRender(); });
   $$('[data-qadd]', root).forEach(b => b.onclick = () => { const r = nuRecent().find(x => x.id === b.dataset.qadd); flAdd(r.id, r.u, r.n); flRender(); });
@@ -113,30 +119,30 @@ function flEditor() {
   const f = NF_BY[FL.sel.id], U = flUnits(f), g = (U[FL.sel.u] || 1) * FL.sel.n, m = nfMacros(f, g), fav = nState().favs.includes(f[0]);
   return `<div class="fl-ed"><div class="row spread"><b>${esc(nfName(f))}</b><button class="ghost fl-fav ${fav ? 'on' : ''}" id="fl-fav" aria-label="Favorito">${fav ? '★' : '☆'}</button></div>
     <div class="fl-qty"><button id="fl-m">−</button><input id="fl-n" inputmode="decimal" value="${FL.sel.n}"><button id="fl-p">+</button>
-      <select id="fl-u">${Object.keys(U).map(u => `<option value="${esc(u)}" ${u === FL.sel.u ? 'selected' : ''}>${esc(u)}${u !== 'g' ? ` (${U[u]} g)` : ''}</option>`).join('')}</select></div>
-    <div class="fl-prev">${Math.round(g)} g · <b>${m.kcal} kcal</b> · P ${m.p} · C ${m.c} · G ${m.f}${f[6] === 'rest' && f[9] ? ` · Sodio ${Math.round(f[9].na * g / Object.values(f[8])[0])} mg` : ''}</div>
-    ${f[6] === 'rest' && f[9] ? `<p class="small muted" style="margin:4px 0 8px">${esc(RST_SRC[f[9].ch])}</p>` : ''}
+      <select id="fl-u">${Object.keys(U).map(u => `<option value="${esc(u)}" ${u === FL.sel.u ? 'selected' : ''}>${esc(u)}${/^(g|ml)$/.test(u) || rsNoG(f) || /\d (g|ml)$/.test(u) ? '' : ` (${rsMl(f) ? U[u] + ' ml' : Math.round(U[u] * 10) / 10 + ' g'})`}</option>`).join('')}</select></div>
+    <div class="fl-prev">${rsNoG(f) ? '' : rsW(f, g) + ' · '}<b>${f[9] && f[9].k === 2 ? '≈ ' : ''}${m.kcal} kcal</b> · P ${m.p} · C ${m.c} · G ${m.f}${f[6] === 'rest' && f[9] && f[9].na != null ? ` · Sodio ${Math.round(f[9].na * g / Object.values(f[8])[0])} mg` : ''}</div>
+    ${f[6] === 'rest' && f[9] ? `<p class="small muted" style="margin:4px 0 8px">${rsKind(f)} ${esc((f[9].nt >= 0 ? RSX_NOTES[f[9].nt] : RST_SRC[f[9].ch]).replace(/^Aproximado: (.)/, (_, c) => c.toUpperCase()))}</p>` : ''}
     ${f[6] === 'emp' && f[9] ? `<p class="small muted fl-src">${f[9].na != null ? `Sodio ${Math.round(f[9].na * g / 100)} mg · ` : ''}${esc(BC_SRC[f[9].src] || '')} <button class="linkish" id="bc-fix">Corregir datos</button></p>` : ''}
     <button class="block" id="fl-add">Agregar al plato</button></div>`;
 }
 function flBindEditor(root) {
   if (!FL.sel) return;
-  const step = () => FL.sel.u === 'g' ? 10 : /pieza|rebanada|scoop|lata|cuadro|filete|bistec|vaso|botella|cucharad/.test(FL.sel.u) ? 1 : 0.5;
+  const step = () => /^(g|ml)$/.test(FL.sel.u) ? 10 : /pieza|rebanada|scoop|lata|cuadro|filete|bistec|vaso|botella|cucharad/.test(FL.sel.u) ? 1 : 0.5;
   $('#fl-m', root).onclick = () => { FL.sel.n = Math.max(step(), Math.round((FL.sel.n - step()) * 10) / 10); flRender(); };
   $('#fl-p', root).onclick = () => { FL.sel.n = Math.round((FL.sel.n + step()) * 10) / 10; flRender(); };
   $('#fl-n', root).onchange = e => { const v = num(e.target.value); if (v > 0 && v < 5000) FL.sel.n = v; flRender(); };
-  $('#fl-u', root).onchange = e => { FL.sel.u = e.target.value; FL.sel.n = FL.sel.u === 'g' ? 100 : 1; flRender(); };
+  $('#fl-u', root).onchange = e => { FL.sel.u = e.target.value; FL.sel.n = /^(g|ml)$/.test(FL.sel.u) ? 100 : 1; flRender(); };
   $('#fl-fav', root).onclick = () => { const s = nState(), i = s.favs.indexOf(FL.sel.id); if (i >= 0) s.favs.splice(i, 1); else s.favs.unshift(FL.sel.id); saveData(); flRender(); };
   const bfx = $('#bc-fix', root); if (bfx) bfx.onclick = () => { const c = NF_BY[FL.sel.id][9].code; bcForm(c, bcProds()[c], 'Corrige con lo que dice tu etiqueta.'); };
   $('#fl-add', root).onclick = () => { flAdd(FL.sel.id, FL.sel.u, FL.sel.n); FL.sel = null; FL.q = ''; flRender(); };
 }
 function flAdd(id, u, n) {
-  const f = NF_BY[id]; if (!f) return; const U = flUnits(f), g = Math.round((U[u] || 1) * n);
+  const f = NF_BY[id]; if (!f) return; [u, n] = rsUnit(f, u, n); const U = flUnits(f), g = Math.round((U[u] || 1) * n);
   FL.basket.push({ id, g, u, n, m: nfMacros(f, g), label: `${nfName(f)} · ${nuQty(u, n, g)}` });
 }
 /** "2 piezas", "1 taza", "1.5 × ½ taza", "150 g". */
 function nuQty(u, n, g) {
-  if (u === 'g') return g + ' g';
+  if (u === 'g' || u === 'ml') return g + ' ' + u;
   if (/^[½⅓¼]/.test(u)) return n === 1 ? u : `${n} × ${u}`;
   if (n === 1) return '1 ' + u;
   const pl = u.split(' ').map((w, i) => i === 0 && !/[a-z]s$/.test(w) && /[a-záéíóú]$/.test(w) ? w + (/[aeiouáéíóú]$/.test(w) ? 's' : 'es') : w).join(' ');

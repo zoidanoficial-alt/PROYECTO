@@ -2375,3 +2375,15 @@ Prueba: `tests/e2e/v100.mjs` (con y sin fotos).
 - Segundo paquete de fotos: las mismas 48 (archivos idénticos) y 4 nuevas: **TRX, cuerdas de batalla, bandas de fuerza y Bosu**. Mismo trato: solo en la copia del dueño.
 - Las cuatro entran al catálogo como "varía por club" y con para qué sirven. Sus ejercicios van en `ver`, que solo se muestra: no quita ni mete nada en las rutinas (el Remo en TRX de calistenia sigue igual).
 - La tarjeta "Zona funcional PF 360" ya no menciona TRX ni pesas rusas, porque cada uno tiene la suya.
+
+## 63.0 · 1,179 productos de restaurante
+
+- **Origen:** investigación del equipo (`docs/Restaurantes-Cuadro-nutrimental.xlsx`, 30 dic 2026): 1,596 filas de 14 restaurantes. `tools/restaurantes_xlsx.py` la convierte en `restmx.js`.
+- **Entran 1,179:** 291 oficiales de México (Domino's 218, McDonald's 73), 133 oficiales de EE. UU. o Canadá y 755 estimados. Cada uno lleva su etiqueta y los estimados llevan "≈".
+- **No entran:** 174 sin datos, 32 marcados "A revisar", 51 de Burger King que solo traen calorías (contarían 0 g de proteína) y 159 de Subway, Panda y Carl's Jr. que ya teníamos y coinciden.
+- **McDonald's y Domino's** pasan de EE. UU. a México. Quedan 6 productos de EE. UU. en McDonald's porque el dato mexicano tiene errores o no existe. Los demás salen de las listas, pero siguen vivos para registros y favoritos viejos.
+- **Sin gramos, sin invento:** si el restaurante no publica peso, se registra por porción y no se muestran gramos. Las bebidas van en ml y las órdenes se pueden contar por pieza, salvo las que traen guarnición.
+- **Pantalla:** primero la lista de restaurantes y dentro sus secciones; el buscador busca en ese restaurante y, si no está, en toda la app.
+- **Verificado:** los 1,179 contra el Excel al registrar una porción; 6 rollos de Sushi Roll contra su menú oficial; la Teriyaki de Carl's contra su ficha. **No verificado:** McDonald's y Dairy Queen (sus sitios rechazan la consulta automática). La Fanta aparece con 0 kcal en McDonald's: se dejó con aviso.
+
+Prueba: `tests/e2e/v101.mjs`.

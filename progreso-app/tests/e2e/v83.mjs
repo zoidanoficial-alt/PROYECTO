@@ -20,7 +20,7 @@ const S = await page.evaluate(() => {
   const top = q => (nfSearch(q)[0] || [])[0], has = (q, id) => nfSearch(q).slice(0, 5).some(f => f[0] === id);
   return { dup: NF.length - new Set(NF.map(f => f[0])).size, n: NF.length, t: Object.fromEntries(['tenders', '9 tenders', 'salsa bbq', 'barbecue', 'papas a la francesa', '50 g de papas a la francesa', 'huevo', 'huevos', 'pollo', 'arroz', 'platano', 'plátano', 'pistaches', 'tendrs', 'bacon', 'queso crema', 'agua mineral', 'leche', 'tortilla', 'nueces', 'cerveza', 'xqzw', 'media naranja', 'cafe', 'tacos al pastor', 'atun', 'coca', 'pan'].map(q => [q, top(q) || null])),
     q: ['9 tenders', '50g papas', '1/2', '4 cucharadas de bbq', 'media taza de arroz', '2 huevos', '300 ml leche', '3 granola', '2 gorditas'].map(q => nfQty(q)),
-    alb: NF.every(f => f[2] >= 0 && f[2] <= 905 && f[3] + f[4] + f[5] <= 101 || console.log(f[0])) };
+    alb: NF.every(f => (f[9] && f[9].w === 0) || f[2] >= 0 && f[2] <= 905 && f[3] + f[4] + f[5] <= 101 || console.log(f[0])) };
 });
 console.log(JSON.stringify(S.t)); console.log(JSON.stringify(S.q));
 const exp = { tenders: 'tenders', '9 tenders': 'tenders', 'salsa bbq': 'bbq', barbecue: 'bbq', 'papas a la francesa': 'pl_papas', '50 g de papas a la francesa': 'pl_papas', huevo: 'huevo', huevos: 'huevo', tendrs: 'tenders', bacon: 'tocino', 'queso crema': 'queso_cr', pistaches: 'pistache', xqzw: null, pollo: 'pollo', atun: 'atun', arroz: 'arroz', leche: 'leche', pan: 'pan', cafe: 'cafe' };

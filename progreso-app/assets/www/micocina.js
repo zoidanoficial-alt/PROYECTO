@@ -30,6 +30,7 @@ function nfQty(q) {
 }
 /** Cantidad escrita → unidad del alimento. */
 function nfSel(f, Q) {
+  if (f[9] && f[9].nu) return rsSel(f, Q);
   const U = Object.keys(f[8] || {}), has = re => U.find(k => re.test(nfNorm(k)));
   let u = null;
   if (Q.u === 'g') u = 'g';
@@ -81,7 +82,7 @@ function nfLine(q) {
 
 /* ---------- Etiquetas del alimento ---------- */
 function nfTags(f) {
-  const x = NF_X[f[0]], out = [], na = x ? x[1] : f[9] && f[6] === 'emp' ? f[9].na : f[9] && f[6] === 'rest' ? f[9].na * 100 / (Object.values(f[8])[0] || 100) : null;
+  const x = NF_X[f[0]], out = [], na = x ? x[1] : f[9] && f[6] === 'emp' ? f[9].na : f[9] && f[6] === 'rest' ? f[9].na == null || rsNoG(f) ? null : f[9].na * 100 / (Object.values(f[8])[0] || 100) : null;
   if (f[2] > 0 && f[3] * 4 / f[2] >= 0.2 && f[3] >= 5) out.push(['ok', 'Alto en proteína']);
   if (x && x[0] >= 6) out.push(['ok', 'Alto en fibra']);
   if (na != null && na >= 300) out.push(['warn', 'Alto en sodio']);
@@ -304,7 +305,7 @@ window.addEventListener('load', () => {
       man.insertAdjacentHTML('beforebegin', `<button class="secondary block" id="fl-new">${ico('plus', 18, 'lead')}Crear alimento</button>`);
       $('#fl-new', root).onclick = () => { const q = FL.q && !L ? (Q ? Q.q : FL.q) : ''; FL.q = ''; bcForm('mio_' + uid(), { n: q ? q[0].toUpperCase() + q.slice(1) : '' }, 'Copia los datos de la etiqueta. Queda en Mis productos y sale en el buscador.'); };
     }
-    const q = $('#fl-q', root); if (q) q.placeholder = 'Ej. 9 tenders, 50 g papas, bbq';
+    const q = $('#fl-q', root); if (q && !rsIn()) q.placeholder = 'Ej. 9 tenders, 50 g papas, bbq';
     const e = $('.fl-list > p', root); if (e && FL.q) e.textContent = 'Sin resultados. Prueba otra palabra, escanéalo o créalo aquí abajo.';
     if (FL.basket.some(b => !b.id)) { const k = $('#fl-keep', root); if (k) k.remove(); }
     return r;

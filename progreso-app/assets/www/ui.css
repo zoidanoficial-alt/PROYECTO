@@ -603,3 +603,13 @@ body.in-session .hype { bottom: auto; top: calc(10px + env(safe-area-inset-top, 
 .pfm-t .pf-yn{padding:0 10px 10px}.pfm-t .pf-yn button{flex:1;background:var(--surface-3)}.pfm-t .pf-yn button.on[data-v="si"]{background:var(--good-soft)}.pfm-t .pf-yn button.on[data-v="no"]{background:var(--bad-soft)}
 .pfm>.pfm-pic{border-radius:20px;margin-bottom:12px;max-height:340px}
 @media (min-width:700px){.pfm-g{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* 63.0 · Restaurantes */
+.rx-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.rx-g button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:84px;padding:12px;border-radius:16px;background:var(--surface-2);color:var(--text);text-align:left;box-shadow:none;font-weight:500;min-width:0}.rx-g b{font-size:15px;line-height:1.25;overflow-wrap:anywhere}.rx-g small{font-size:12px;color:var(--muted)}.rx-g .rx-k{margin-top:auto}
+.rx-k{display:inline-block;font-style:normal;font-size:11px;font-weight:700;line-height:1.4;padding:1px 8px;border-radius:99px;background:var(--surface-3);color:var(--muted)}.rx-k.mx{background:var(--good-soft);color:var(--good)}.rx-k.ext{background:var(--blue-soft);color:var(--blue)}.rx-k.est{background:rgba(245,158,11,.14);color:var(--warn)}
+.rx-h{display:flex;align-items:center;gap:8px;margin:0 0 8px}.rx-h .ghost{width:44px;min-height:44px;padding:0;flex:none}.rx-h b{font-size:17px}
+.fl-chains.rs-secs{flex-wrap:nowrap;overflow-x:auto}
+@media (min-width:700px){.rx-g{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (hover:hover) and (pointer:fine) and (min-width:700px){.fl-chains.rs-secs{flex-wrap:wrap;overflow-x:visible}}
+.rx-n{padding:6px 0 10px}
+.fl-qty{grid-template-columns:44px minmax(52px,.6fr) 44px minmax(0,2fr)}

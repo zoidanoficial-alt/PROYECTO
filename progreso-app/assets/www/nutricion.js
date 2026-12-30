@@ -125,7 +125,7 @@ function openSimilar(name) {
   openModal('<div id="ns-root"></div>', () => { draw(); });
   function draw() {
     const root = $('#ns-root'); if (!root) return; const f = st.id && NF_BY[st.id];
-    const L = f ? [] : nfSearch(st.q).filter(x => !/^bc_/.test(x[0])).slice(0, 6), m = f && st.g > 0 ? nfMacros(f, st.g) : null, b = f ? base(f) : 0;
+    const L = f ? [] : nfSearch(st.q).filter(x => !/^bc_/.test(x[0]) && !rsNoG(x)).slice(0, 6), m = f && st.g > 0 ? nfMacros(f, st.g) : null, b = f ? base(f) : 0;
     root.innerHTML = `<h3 style="margin:0 44px 4px 0">${esc(name)}</h3>
       ${f ? `<p class="small" style="margin:0 0 10px">Se parece a <b>${esc(nfName(f))}</b> <button class="linkish" id="si-ch">Cambiar</button></p>
         <small class="mq-lbl">¿Qué tan grande es tu porción?</small><div class="seg">${[[0.75, 'Chica'], [1, 'Normal'], [1.35, 'Grande']].map(([x, t]) => `<button data-sg="${Math.round(b * x)}" class="${st.g === Math.round(b * x) ? 'on' : ''}">${t}</button>`).join('')}</div>
@@ -166,7 +166,7 @@ window.addEventListener('load', () => {
     const raw = String(FL.q || '').trim(), one = raw && !/,/.test(raw) ? raw.replace(/^[\d.½¼¾/]+\s*(g|gr|gramos|ml|pzas?|piezas?)?\s+/i, '') : '', none = !$('.fl-row', list) && !!one;
     b.className = none ? 'block nn-add' : 'nn-add slim'; b.innerHTML = `${ico('plus', 18, 'lead')}${none ? `Agregar «${esc(one.slice(0, 24))}»` : '¿No está? Agrega tu alimento'}`;
     b.onclick = () => { FL.q = ''; openNewFood(one); };
-    if (FL.sel) b.remove(); else if (none) list.after(b); else list.before(b);
+    if (FL.sel) b.remove(); else if (none || (FL.list === 'rest' && !FL.q) || rsIn()) list.after(b); else list.before(b);
     const e = $('.fl-list > p', root); if (e && none) e.textContent = 'No lo tengo. Agrégalo y ya te sale siempre.';
     return r;
   };
