@@ -33,7 +33,7 @@ function exHistory(ex) {
 }
 /** Tendencia de fuerza en las últimas 8 semanas: mejora real, bajada real o fluctuación normal. */
 function strengthTrend(ex) {
-  const from = addDays(todayStr(), -56), h = exHistory(ex).filter(x => x.date >= from);
+  const from = addDays(todayStr(), -56), light = lightTest(), h = exHistory(ex).filter(x => x.date >= from && !x.sets.every(light));
   if (h.length < 4 || daysBetween(h[0].date, h[h.length - 1].date) < 14) return { ex, kind: 'pocos', n: h.length };
   const r = linreg(h.map(x => ({ x: daysBetween(h[0].date, x.date), y: x.best })));
   if (!r) return { ex, kind: 'pocos', n: h.length };

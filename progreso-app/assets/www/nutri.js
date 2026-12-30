@@ -77,6 +77,7 @@ function nCalc(inp) {
   const floor = Math.max(bmr, inp.sex === 'f' ? 1200 : 1500);
   let floored = false; if (kcal < floor) { kcal = floor; floored = true; notes.push('Ajusté al mínimo seguro: nunca por debajo de tu metabolismo basal estimado.'); }
   kcal = Math.round(kcal / 10) * 10;
+  if (mode === 'definicion' && tdee - kcal > 505) notes.push('Tu déficit pasa de 500 kcal al día. Arriba de eso ya no se gana masa magra, aunque la fuerza sí puede subir. Si tu fuerza baja, elige 0.5 % por semana en Ajustes.');   // Murphy y Koehler 2022
   const protein = Math.round(pG);
   let fat = Math.max(Math.round(kcal * fatPct / 9), Math.round(0.6 * kg));
   if (carbs == null) carbs = Math.max(0, Math.round((kcal - protein * 4 - fat * 9) / 4));
@@ -216,7 +217,7 @@ function nApply(delta, why) {
 const N_PHASE = {
   volumen: { weeks: [12, 24], goal: 'Construir músculo con un superávit pequeño.', ind: 'Peso +0.25–0.5 %/sem (menos si eres avanzado) · fuerza subiendo · cintura estable o +1–2 cm.', adv: 'Pasa a mantenimiento si cumpliste las semanas, si la cintura subió más de 4 cm o si quieres definir.', stop: 'Detente o ajusta si el peso sube más del doble del objetivo 3 semanas o si la fuerza no acompaña.' },
   mantener: { weeks: [4, 8], goal: 'Estabilizar el peso y evaluar resultados.', ind: 'Peso promedio dentro de ±1 % · rendimiento estable.', adv: 'Avanza cuando tu peso lleve 3–4 semanas estable.', stop: 'Ajusta ±100 kcal si el peso se desvía más de 1 %.' },
-  definicion: { weeks: [8, 16], goal: 'Reducir grasa preservando músculo y rendimiento.', ind: 'Peso −0.5–1 %/sem · cintura bajando · fuerza estable.', adv: 'Pasa a mantenimiento al llegar a tu meta, al cumplir 16 semanas o si la fuerza o el sueño caen de forma sostenida.', stop: 'Detente si bajas >1 %/sem varias semanas, si hay mareos, pérdida del periodo, lesiones o ánimo muy bajo: busca un profesional.' },
+  definicion: { weeks: [8, 16], goal: 'Reducir grasa preservando músculo y rendimiento.', ind: 'Peso −0.5–0.7 %/sem · cintura bajando · fuerza estable.', adv: 'Pasa a mantenimiento al llegar a tu meta, al cumplir 16 semanas o si la fuerza o el sueño caen de forma sostenida.', stop: 'Detente si bajas >1 %/sem varias semanas, si hay mareos, pérdida del periodo, lesiones o ánimo muy bajo: busca un profesional.' },
   recomp: { weeks: [8, 16], goal: 'Cambiar grasa por músculo con calorías cerca del mantenimiento.', ind: 'Cintura bajando · fuerza subiendo · peso ±0.3 %/sem.', adv: 'Evalúa cada 4 semanas con cintura y fuerza.', stop: 'Si la cintura sube 2 medidas seguidas, baja un poco las calorías.' },
   rend: { weeks: [4, 20], goal: 'Alimentar el entrenamiento y la competencia.', ind: 'Peso estable · recuperación normal · rendimiento subiendo.', adv: 'Termina al pasar tu competencia: 1–2 semanas de mantenimiento.', stop: 'Si pierdes peso sin buscarlo o te recuperas mal, sube carbohidratos.' }
 };
@@ -285,7 +286,7 @@ const NUTRI_KB = [
   { t: 'prot', ty: 'ciencia', h: 'Proteína en definición', x: 'En déficit, atletas delgados conservan mejor el músculo con 2.3–3.1 g/kg de masa magra.', s: 'Helms, Aragon y Fitschen, 2014 · JISSN 11:20 · Helms y col., 2014 · IJSNEM 24:127' },
   { t: 'vol', ty: 'ciencia', h: 'Superávit en volumen', x: 'Superávit de ≈10–20 % sobre mantenimiento y ganancia de ≈0.25–0.5 % del peso por semana; los avanzados, más lento. Más rápido suma sobre todo grasa.', s: 'Iraki, Fitschen, Espinar y Helms, 2019 · Sports 7:154' },
   { t: 'vol', ty: 'practica', h: 'Off-season paciente (Chris Bumstead)', x: 'Lo que el atleta ha contado públicamente: temporadas largas de crecimiento, comidas estructuradas y seguimiento constante. Sus cantidades y suplementos no aplican a todos.', s: 'Entrevistas públicas del atleta · no es evidencia científica' },
-  { t: 'def', ty: 'ciencia', h: 'Ritmo de pérdida', x: 'Perder 0.5–1 % del peso por semana conserva mejor la masa magra; atletas que bajaron 0.7 %/sem mantuvieron más músculo y fuerza que con 1.4 %/sem.', s: 'Helms y col., 2014 · Garthe y col., 2011 · IJSNEM 21:97' },
+  { t: 'def', ty: 'ciencia', h: 'Ritmo de pérdida', x: 'Perder 0.5–0.7 % del peso por semana conserva mejor la masa magra; hasta 1 % es rápido; atletas que bajaron 0.7 %/sem mantuvieron más músculo y fuerza que con 1.4 %/sem.', s: 'Helms y col., 2014 · Garthe y col., 2011 · IJSNEM 21:97' },
   { t: 'def', ty: 'ciencia', h: 'Adaptación metabólica', x: 'Al bajar de peso el gasto cae más de lo que predice la pérdida de masa. Por eso el motor recalibra con tus datos en lugar de recortar sin fin.', s: 'Trexler, Smith-Ryan y Norton, 2014 · JISSN 11:7' },
   { t: 'def', ty: 'practica', h: 'Disciplina de campamento (Paddy Pimblett)', x: 'Lo que reporta públicamente: un equipo de nutrición y seguimiento estricto durante el campamento. Excluimos por completo sus cortes de peso y la manipulación de agua.', s: 'Entrevistas públicas del atleta · no es evidencia científica' },
   { t: 'def', ty: 'ciencia', h: 'Los cortes de peso son peligrosos', x: 'Deshidratación, sauna y restricción de agua dañan rendimiento y salud; no son pérdida de grasa. La app no los implementa.', s: 'Reale, Slater y Burke, 2017 · IJSPP 12:142' },

@@ -47,7 +47,7 @@ function snack(msg, action, fn, ms) {
   snack._t = setTimeout(hide, ms || 6000);
 }
 
-const APP_VERSION = '60.0';
+const APP_VERSION = '61.0';
 const bridge = window.AndroidBridge || null;
 function vibrate(ms) {
   try {
@@ -250,7 +250,7 @@ function projection() {
 function targets() {
   const p = DB.profile;
   const lb = currentWeight() * KG_TO_LB;
-  const factor = KCAL_FACTOR[p.phase] || 12;
+  const factor = KCAL_FACTOR[p.phase === 'definicion' && typeof svHard === 'function' && svHard() ? 'mantener' : p.phase] || 12;
   const s = SOMATOTYPES[p.somatotype] || SOMATOTYPES.meso;
   // 38.0: con una estrategia activa, el motor nutricional es la única fuente de objetivos
   if (p.autoMacros && typeof nOn === 'function' && nOn()) { const n = nTargets(); return { kcal: n.kcal, protein: n.protein, carbs: n.carbs, fat: n.fat, lb, factor: null, soma: s, water: p.waterGoal, sugar: p.sugarMax, n }; }
@@ -374,13 +374,20 @@ function nextDay(routineKey) {
 }
 
 /** Series de la sesión anterior (otro día) para ese ejercicio. */
+/** 61.0 · ¿La serie se hizo descargando? Esos pesos son más ligeros a propósito: no sirven de referencia. */
+function lightTest() {
+  const W = (DB.profile.dlwHist || []).concat(DB.profile.dlw || []), E = new Set(DB.sessions.filter(s => s.adjust === 'modificar').map(s => s.id));
+  return l => E.has(l.sid) || W.some(w => l.date >= w.start && l.date <= w.end) || !!(DB.days[l.date] && DB.days[l.date].deload);
+}
+/** Tu última vez en un ejercicio. Salta las descargas (back = vienes de una) salvo que no haya otra cosa. */
 function lastTime(ex, excludeSid) {
-  const prev = DB.lifts.filter(l => l.ex === ex && l.sid !== excludeSid).sort((a, b) => (b.t || 0) - (a.t || 0));
-  if (!prev.length) return null;
+  const all = DB.lifts.filter(l => l.ex === ex && l.sid !== excludeSid).sort((a, b) => (b.t || 0) - (a.t || 0));
+  if (!all.length) return null;
+  const light = lightTest(), norm = all.filter(l => !light(l)), prev = norm.length ? norm : all, back = norm.length > 0 && light(all[0]);
   const date = prev[0].date;
   const sets = prev.filter(l => l.date === date).sort((a, b) => (a.t || 0) - (b.t || 0));
   const top = sets.reduce((a, b) => e1rm(b.w, b.r) > e1rm(a.w, a.r) ? b : a);
-  return { date, sets, top, best: e1rm(top.w, top.r) };
+  return { date, sets, top, best: e1rm(top.w, top.r), back };
 }
 function bestBefore(ex, t) {
   const prev = DB.lifts.filter(l => l.ex === ex && (l.t || 0) < t);
@@ -407,11 +414,19 @@ function suggestion(ex, repsText, sid) {
   const [lo, hi] = repRange(repsText);
   const w = fromKg(last.top.w, u), r = last.top.r, rir = last.top.rir == null ? 2 : last.top.rir;
   const opt = (wt, reps) => ({ w: Math.max(step, roundTo(wt, step)), r: Math.max(1, reps) });
+  // 61.0 · Si el siguiente peso es más de 10 % arriba, primero se suman repeticiones (hasta 15; el tope es criterio propio)
+  const jump = w > 0 ? step / w : 0, big = jump > 0.1001, cap = Math.max(15, hi + 3), easyAt = typeof b6On === 'function' && b6On() ? 4 : 3;
   let a, b, why;
-  if (isDeload()) {
+  if (last.back && !isDeload()) {
+    a = opt(w, r); b = null;
+    why = 'Vienes de la descarga: iguala lo de tu última semana normal.';
+  } else if (isDeload()) {
     a = opt(w * 0.9, Math.min(r, hi)); b = null;
     why = 'Día de descarga: menos peso, deja 3–4 reps en reserva.';
-  } else if (rir >= 3) {
+  } else if (big && r < cap && (rir >= easyAt || r >= hi)) {
+    a = opt(w, Math.min(cap, r + (rir >= easyAt ? 2 : 1))); b = opt(w + step, lo);
+    why = `El siguiente peso es ${Math.round(jump * 100)} % más. Primero llega a ${cap} reps con este.`;
+  } else if (rir >= easyAt) {
     a = opt(w * 1.05 + step / 2, r); b = opt(w, r + 2);
     why = `La última vez te sobraron ${rir}+ reps: sube peso.`;
   } else if (rir === 0 && r < lo) {
@@ -424,17 +439,17 @@ function suggestion(ex, repsText, sid) {
     a = opt(w, hi); b = opt(w + step, lo);
     why = `Llegaste a ${hi} en tu mejor serie, pero no en todas: mismo peso hasta completar ${hi} en cada serie.`;
   } else {
-    a = opt(w, r + 1); b = opt(w + step, Math.max(lo, r - 1));
-    why = 'Una rep más con el mismo peso, o un escalón más de peso.';
+    a = opt(w, r + 1); b = big ? null : opt(w + step, Math.max(lo, r - 1));
+    why = big ? 'Una rep más con el mismo peso.' : 'Una rep más con el mismo peso, o un escalón más de peso.';
   }
   return { u, a, b, why, last };
 }
 
 function weeklyBest(ex, weeksBack) {
-  const t = todayStr(), out = [];
+  const t = todayStr(), out = [], light = lightTest();
   for (let i = 0; i < weeksBack; i++) {
     const end = addDays(t, -7 * i), start = addDays(end, -6);
-    const sets = DB.lifts.filter(l => l.ex === ex && l.date >= start && l.date <= end);
+    const sets = DB.lifts.filter(l => l.ex === ex && l.date >= start && l.date <= end && !light(l));
     out.push(sets.length ? Math.max(...sets.map(l => e1rm(l.w, l.r))) : null);
   }
   return out;

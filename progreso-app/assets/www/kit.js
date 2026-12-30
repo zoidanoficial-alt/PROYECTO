@@ -242,15 +242,15 @@ function posePractice(list, cat, done) {
 function compNutrition() {
   const p = DB.profile, w = currentWeight() || p.startWeight, bf = (p.bodyFat || (p.sex === 'f' ? 22 : 15)) / 100, lbm = w * (1 - bf);
   const ph = compPhase().k, base = Math.round(w * KG_TO_LB * 15 / 10) * 10;   // mantenimiento aproximado de la app (peso en lb × 15)
-  if (ph === 'prep' || ph === 'show') {
-    const lossKg = w * 0.0075, kcal = Math.round((base - lossKg * 7700 / 7) / 10) * 10;
+  if ((ph === 'prep' || ph === 'show') && !svHard()) {
+    const lossKg = w * 0.007, kcal = Math.round((base - lossKg * 7700 / 7) / 10) * 10;
     const protein = Math.round(lbm * 2.7), fat = Math.round(kcal * 0.22 / 9), carbs = Math.max(0, Math.round((kcal - protein * 4 - fat * 9) / 4));
-    return { ph, kcal, protein, fat, carbs, w, lbm, bf, rate: `Bajar ${fmt(w * 0.005)}–${fmt(w * 0.01)} kg por semana (0.5–1 % de tu peso)`,
+    return { ph, kcal, protein, fat, carbs, w, lbm, bf, rate: `Bajar ${fmt(w * 0.005)}–${fmt(w * 0.007)} kg por semana (0.5–0.7 % de tu peso)`,
       why: ['Proteína 2.3–3.1 g por kg de masa magra (aquí 2.7 g/kg de ' + fmt(lbm) + ' kg)', 'Grasa 15–30 % de las calorías (aquí 22 %)', 'Carbohidratos: el resto, más cerca del entreno', 'Si la pérdida se estanca 2 semanas, baja 100–150 kcal o suma cardio suave'], src: 'Helms, Aragon y Fitschen 2014 (JISSN)' };
   }
-  const kcal = Math.round(base * 1.1 / 10) * 10, protein = Math.round(w * 2), fat = Math.round(w * 1), carbs = Math.max(0, Math.round((kcal - protein * 4 - fat * 9) / 4));
-  return { ph, kcal, protein, fat, carbs, w, lbm, bf, rate: `Subir ${fmt(w * 0.0025)}–${fmt(w * 0.005)} kg por semana (0.25–0.5 % de tu peso)`,
-    why: ['Superávit de 10–20 % (aquí 10 %)', 'Proteína 1.6–2.2 g/kg (aquí 2 g/kg)', 'Grasa 0.5–1.5 g/kg (aquí 1 g/kg)', 'Carbohidratos: el resto, al menos 3–5 g/kg'], src: 'Iraki, Fitschen, Espinar y Helms 2019 (Sports)' };
+  const safe = (ph === 'prep' || ph === 'show') && svHard(), kcal = Math.round(base * (safe ? 1 : 1.1) / 10) * 10, protein = Math.round(w * 2), fat = Math.round(w * 1), carbs = Math.max(0, Math.round((kcal - protein * 4 - fat * 9) / 4));
+  return { ph, kcal, protein, fat, carbs, w, lbm, bf, rate: safe ? (pzAdult() ? 'Con tu peso de hoy no te conviene un déficit: come para mantenerte y consúltalo' : 'A tu edad no toca hacer déficit para competir: come para mantenerte y consúltalo con un profesional') : `Subir ${fmt(w * 0.0025)}–${fmt(w * 0.005)} kg por semana (0.25–0.5 % de tu peso)`,
+    why: [safe ? 'Calorías de mantenimiento' : 'Superávit de 10–20 % (aquí 10 %)', 'Proteína 1.6–2.2 g/kg (aquí 2 g/kg)', 'Grasa 0.5–1.5 g/kg (aquí 1 g/kg)', 'Carbohidratos: el resto, al menos 3–5 g/kg'], src: 'Iraki, Fitschen, Espinar y Helms 2019 (Sports)' };
 }
 function openCompNutrition(back) {
   const draw = m => {

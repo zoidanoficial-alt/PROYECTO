@@ -22,6 +22,7 @@ test('Proteína al 92 %: "prácticamente cumplida"', () => assert.equal(txt(A({ 
 test('Bajar > 1 %/semana: alerta y primer objetivo subir calorías', () => { const r = A({ pct: -1.3, prot: 100 }); assert.equal(st(r, 'rate'), 'bad'); assert.equal(r.next.k, 'rate'); assert.match(r.plan[0], /Sube calorías/); });
 test('Proteína baja va antes que los pasos', () => { const r = A({ prot: 110 }); assert.equal(st(r, 'prot'), 'bad'); assert.equal(r.next.k, 'prot'); assert.match(r.next.t, /165 g/); });
 test('Sueño < 6.5 h: prioridad sobre pasos', () => { const r = A({ sleep: 5.8 }); assert.equal(st(r, 'sleep'), 'bad'); assert.equal(r.next.k, 'sleep'); assert.ok(r.plan.includes('Mejorar la regularidad del sueño.')); });
+test('61.0 · 0.5–0.7 % ideal, 0.7–1 % rápido, más de 1 % demasiado', () => { assert.equal(txt(A({ pct: -0.6 }), 'rate'), 'Ritmo de pérdida adecuado.'); assert.equal(txt(A({ pct: -0.9 }), 'rate'), 'Ritmo rápido: vigila tu fuerza.'); assert.equal(st(A({ pct: -1.1 }), 'rate'), 'bad'); });
 test('Peso subiendo en definición: aviso', () => assert.equal(st(A({ pct: 0.3 }), 'rate'), 'bad'));
 test('Sin datos: pide pesarse y registrar comidas', () => { const r = A({ pct: null, prot: null, steps: null, sleep: null }); assert.equal(st(r, 'rate'), 'none'); assert.equal(st(r, 'prot'), 'none'); assert.equal(r.next.k, 'data'); });
 test('Pausa a mantenimiento: a las 10 semanas en déficit', () => { assert.equal(A({ weeks: 9 }).brk, null); assert.match(A({ weeks: 10 }).brk.why, /10 semanas/); });

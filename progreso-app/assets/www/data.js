@@ -629,7 +629,7 @@ const FOOD_FACTS = [
 const SUPPLEMENTS = [
   { id: 'multi', name: 'Multivitamínico y minerales', what: 'Cubre deficiencias y ayuda contra radicales libres.', when: '1 dosis con el desayuno.' },
   { id: 'protein', name: 'Proteína de suero / vegetal', what: 'Aminoácidos esenciales de absorción rápida.', when: 'Después de entrenar y/o en ayunas.' },
-  { id: 'creatine', name: 'Creatina', what: 'Recarga ATP: más fuerza y volumen celular.', when: '5 g diarios, con ~75 g de carbohidratos simples.' },
+  { id: 'creatine', name: 'Creatina', what: 'Recarga ATP: más fuerza y volumen celular.', when: '3–5 g diarios, con cualquier comida.' },
   { id: 'no', name: 'Precursor de óxido nítrico', what: 'Vasodilatación: más bombeo y transporte de nutrientes.', when: '30–60 min antes de entrenar.', caution: true },
   { id: 'glycerin', name: 'Glicerina farmacéutica', what: 'Hiperhidratación celular y tensión muscular.', when: '50 ml diluidos en mucha agua, 1 h antes de entrenar.', caution: true },
   { id: 'mag', name: 'Magnesio / ZMA', what: 'Rendimiento, relajación muscular y descanso.', when: 'Tópico u oral antes de dormir.' }
@@ -681,7 +681,7 @@ const PWO_MINUTES = 45;
 const PWO_ITEMS = [
   ['pwo_protein', 'Proteína rápida (whey o vegetal)', '5–15 min después de entrenar'],
   ['pwo_carbs', 'Carbohidratos de alto índice glucémico', 'Dextrosa, fruta, miel o jugo'],
-  ['pwo_creatine', 'Creatina 5 g', 'Junto con los carbohidratos']
+  ['pwo_creatine', 'Creatina 3–5 g', 'Con esta comida o con otra: el momento no importa']
 ];
 
 /* ------------------------------------------------------------------ *

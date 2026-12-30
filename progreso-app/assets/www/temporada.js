@@ -203,11 +203,12 @@ function tpDecisions() {
         if (sp != null && sp < goal) out.push({ ico: 'footprints', t: 'Estancado: primero más pasos', d: `Promedias ${sp.toLocaleString('es-MX')} pasos. Llega a ${goal.toLocaleString('es-MX')} antes de comer menos (así lo hacía CBum).`, tone: 'warn' });
         else if (!t.cardio) out.push({ ico: 'heart-pulse', t: 'Estancado: agrega cardio suave', d: 'Ya cumples tus pasos: suma 20 min de caminata inclinada o bici, 5 días. Bici o caminar interfieren menos con el músculo que correr.', btn: ['tp-cardio', 'Ya lo agregué'], tone: 'warn' });
         else out.push({ ico: 'flame', t: 'Estancado con pasos y cardio', d: 'Ahora sí: recorta 150 kcal, siempre desde carbohidratos o grasa, nunca la proteína.', btn: ['tp-kdn', 'Recortar 150 kcal'], tone: 'warn' });
-      } else out.push({ ico: 'check', t: `Bajas ${fmt(-p, 2)} %/sem: en rango`, d: 'Definición conservadora: 0.5–1 % por semana. Si tu fuerza empieza a caer, apunta a 0.5 %.', tone: 'good' });
+      } else if (p < -0.73) out.push({ ico: 'info', t: `Bajas ${fmt(-p, 2)} %/sem: rápido`, d: 'Lo ideal es 0.5–0.7 %. Tu fuerza se sostiene, así que solo vigílala: si baja dos semanas seguidas, come un poco más.', tone: 'info' });
+      else out.push({ ico: 'check', t: `Bajas ${fmt(-p, 2)} %/sem: en rango`, d: 'Lo ideal es 0.5–0.7 % por semana. Si tu fuerza empieza a caer, apunta a 0.5 %.', tone: 'good' });
     }
   } else out.push({ ico: 'weight', t: 'Pésate 3–4 veces por semana', d: 'Con 2 semanas de pesos ajusto tus calorías según tu tendencia real.' });
   const sl = tpSleep();
-  if (sl && sl.avg < 6.5) out.push({ ico: 'bed', t: `Duermes ${fmt(sl.avg, 1)} h en promedio`, d: t.phase === 'definicion' ? 'Con el mismo déficit, dormir 5.5 h en lugar de 8.5 h hizo perder 60 % más músculo y 55 % menos grasa (Nedeltcheva 2010). El sueño es parte de tu dieta.' : 'Menos de 7 h frena tu recuperación y tu fuerza. Es la mejora más barata que tienes.', tone: 'warn' });
+  if (sl && sl.avg < 6.5) out.push({ ico: 'bed', t: `Duermes ${fmt(sl.avg, 1)} h en promedio`, d: t.phase === 'definicion' ? 'En un estudio chico (10 personas), dormir 5.5 h en lugar de 8.5 h hizo perder más masa magra y menos grasa con la misma dieta (Nedeltcheva 2010). El sueño es parte de tu dieta.' : 'Menos de 7 h frena tu recuperación y tu fuerza. Es la mejora más barata que tienes.', tone: 'warn' });
   return out;
 }
 
@@ -273,7 +274,7 @@ function tpRules(ph) {
     definicion: [
       ['Pesos pesados', 'No pases a pesos ligeros "para marcar": la carga pesada es la señal que le dice a tu cuerpo que conserve el músculo. Baja reps o series antes que peso.'],
       ['Series', 'Bajo a ~80 % de tu volumen (y más si duermes mal o tu fuerza cae). Con ~⅔ del volumen se mantiene el músculo si conservas la intensidad.'],
-      ['Ritmo', 'Baja 0.5–1 % de tu peso por semana; si tu fuerza cae, cerca de 0.5 %. Si te estancas 2 semanas: primero pasos, luego 20 min de cardio suave 5 días y hasta el final recortar comida.'],
+      ['Ritmo', 'Baja 0.5–0.7 % de tu peso por semana; si tu fuerza cae, cerca de 0.5 %. Si te estancas 2 semanas: primero pasos, luego 20 min de cardio suave 5 días y hasta el final recortar comida.'],
       ['Comida', `Proteína alta: ${pm.lo}–${pm.hi} g por comida. Grasa 15–30 % de tus calorías y el resto carbohidratos para entrenar fuerte.`],
       ['Hambre', 'Pasa a 5–6 comidas si te ayuda, llena el plato con verduras de volumen y mide siempre los aderezos y condimentos: ahí se esconden calorías.'],
       ['Sueño', 'Duerme 7–9 h: con el mismo déficit, dormir poco hace que pierdas más músculo y menos grasa.']
@@ -345,7 +346,7 @@ function openTpSetup(edit) {
     <p class="small muted" style="margin-top:0">La app planea tu temporada como si compitiera contigo: lee tus pesos, series, peso corporal y sueño, y ajusta cada semana.</p>
     <div class="tp-goals">${Object.keys(TP_GOALS).map(k => `<button class="tp-goal ${goal === k ? 'on' : ''}" data-tpgoal="${k}">${ico(TP_GOALS[k].ico, 22)}<span><b>${esc(TP_GOALS[k].n)}</b><small>${esc(TP_GOALS[k].d)}</small></span></button>`).join('')}</div>
     ${goal === 'fisico' ? `<div class="ds-h">¿Dónde empiezas?</div><div class="tp-goals">${Object.keys(TP_PH).map(k => `<button class="tp-goal ${ph === k ? 'on' : ''}" data-tpstart="${k}">${ico(TP_PH[k].ico, 20)}<span><b>${TP_PH[k].n}${k === rec ? ' · recomendado' : ''}</b><small>${esc(TP_PH[k].d)}</small></span></button>`).join('')}</div>
-      <p class="small muted">${bf != null ? `Tu grasa estimada (cintura y estatura): ~${Math.round(bf)} %. ${rec === 'definicion' ? 'Conviene definir primero: crecerás con mejor punto de partida.' : 'Buen punto para construir músculo.'}` : 'Registra tu cintura en Medidas para que te recomiende por dónde empezar.'}</p>`
+      <p class="small muted">${bf != null ? `Tu grasa estimada (cintura y estatura): ~${Math.round(bf)} %. ${rec === 'definicion' ? 'Conviene definir primero: crecerás con mejor punto de partida.' : 'Buen punto para construir músculo.'}` : 'Registra tu cintura en Medidas para que te recomiende por dónde empezar.'}</p>${ph === 'definicion' ? `<p class="small muted">${SV_ED}</p>` : ''}`
       : `<p class="small muted">${goal === 'hyrox' ? (DB.hyrox && DB.hyrox.profile && DB.hyrox.profile.date ? `Tu carrera: ${longDate(DB.hyrox.profile.date)}.` : 'Pon la fecha de tu carrera en Centro HYROX para contar las semanas.') : (DB.runPlan && DB.runPlan.raceDate ? `Tu carrera: ${longDate(DB.runPlan.raceDate)}.` : 'Crea tu plan de carrera en Entrenar → Running para contar las semanas.')}</p>`}
     <button class="block" id="tp-ok" style="margin-top:8px">${edit ? 'Guardar' : 'Empezar mi temporada'}</button>
     ${edit && tpOn() ? '<button class="ghost block" id="tp-off">Apagar la temporada</button>' : ''}

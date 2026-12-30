@@ -32,7 +32,7 @@ function b3ProteinStrip() {
 function b3SleepAlert() {
   if (DB.profile.phase !== 'definicion' || typeof tpSleep !== 'function') return '';
   const s = tpSleep(); if (!s || s.avg >= 7) return '';
-  return `<button class="nu-alert check" id="b3-sleep">${ico('bed', 18)}<span><b>Duermes ${fmt(s.avg, 1)} h: tu déficit rinde menos</b><small>Con el mismo déficit, dormir 5.5 h en vez de 8.5 h hizo perder 55 % menos grasa y 60 % más músculo. Apunta a 7–9 h.</small></span>${ico('chevron-right', 16)}</button>`;
+  return `<button class="nu-alert check" id="b3-sleep">${ico('bed', 18)}<span><b>Duermes ${fmt(s.avg, 1)} h: tu déficit rinde menos</b><small>En un estudio chico (10 personas), dormir 5.5 h en vez de 8.5 h hizo perder menos grasa y más masa magra con la misma dieta. Apunta a 7–9 h.</small></span>${ico('chevron-right', 16)}</button>`;
 }
 
 /* ---------- Calculadora de suplementos ---------- */
@@ -108,7 +108,7 @@ function openBody(back) {
       ['Cada entreno construye 24–48 h', 'La síntesis de proteína sigue alta 1–2 días. Por eso conviene entrenar cada músculo 2–3 veces por semana.'],
       ['Si subes más de 0.7 % por semana', 'Lo extra ya es grasa. La app te propone bajar calorías.']
     ] : [
-      ['Semana 1: bajas rápido', 'Es agua y glucógeno. La grasa baja más despacio: 0.5–1 % de tu peso por semana.'],
+      ['Semana 1: bajas rápido', 'Es agua y glucógeno. La grasa baja más despacio: lo ideal es 0.5–0.7 % de tu peso por semana.'],
       ['Mesetas y bajones de golpe', 'El cortisol del déficit retiene agua: la báscula se frena 1–2 semanas y luego baja de golpe. Mira la tendencia, no el día.'],
       ['El hambre sube', 'Baja la leptina y sube la grelina. Ayudan la proteína alta, las verduras de volumen, dormir bien y más comidas si te funciona.'],
       ['Te mueves menos sin darte cuenta', 'Tu cuerpo ahorra energía con menos movimiento diario. Por eso la app primero te pide pasos.'],

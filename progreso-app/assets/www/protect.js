@@ -13,9 +13,9 @@
 const isCutting = () => DB.profile.phase === 'definicion' || (typeof compPhase === 'function' && ['prep', 'show'].includes(compPhase().k));
 /** Tendencia por ejercicio: las 3 últimas sesiones contra tu mejor marca previa de las últimas 6 semanas. */
 function perfRows() {
-  const from = addDays(todayStr(), -42), rows = [];
+  const from = addDays(todayStr(), -42), rows = [], light = lightTest();   // 61.0: una descarga no es una caída
   trainedExercises().forEach(ex => {
-    const h = exSessions(ex).filter(x => x.date >= from);
+    const h = exSessions(ex).filter(x => x.date >= from && !x.sets.every(light));
     if (h.length < 4) return;
     const val = x => x.bw ? x.top.r : x.best, last3 = h.slice(-3), ref = Math.max(...h.slice(0, -3).map(val)), last = h[h.length - 1];
     const drops = last3.filter(x => val(x) < ref * 0.95).length;

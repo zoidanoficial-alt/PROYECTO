@@ -167,8 +167,9 @@ const rgType = l => l.tech && RG_TY[l.tech] && l.tech !== 'normal' ? l.tech : l.
 function rgPending(s, e, i) {
   const [name, sets, reps] = e, u = unitFor(name), done = rgSets(s, name), D = (SESS_UI.draft = SESS_UI.draft || {})[i] || [];
   const work = done.filter(l => l.tech !== 'drop'), last = work[work.length - 1] || done[done.length - 1], sug = last ? null : suggestion(name, reps, s.id);
-  let cur = last ? { w: rgW(last.w, u), r: last.r, rir: last.rir != null ? last.rir : 2 }
-    : { w: sug ? sug.a.w : ['corporal', 'fija'].includes(exInfo(name).e) ? 0 : '', r: sug ? sug.a.r : '', rir: 2 };
+  const rir0 = b6On() ? b6Rir() : 2;   // 61.0: el esfuerzo que pide la semana
+  let cur = last ? { w: rgW(last.w, u), r: last.r, rir: last.rir != null ? last.rir : rir0 }
+    : { w: sug ? sug.a.w : ['corporal', 'fija'].includes(exInfo(name).e) ? 0 : '', r: sug ? sug.a.r : '', rir: rir0 };
   const out = [];
   for (let p = 0; p < Math.max(0, sets - done.length); p++) {
     const d = D[p] || {}, v = { w: d.w != null ? d.w : cur.w, r: d.r != null ? d.r : cur.r, rir: d.ty === 'fallo' ? 0 : d.rir != null ? d.rir : cur.rir, ty: d.ty || 'normal' };

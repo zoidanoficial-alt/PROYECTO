@@ -116,7 +116,7 @@ function cdRender() {
   $('#cd-log', root).onclick = () => { closeModal(); openFoodLog(todayStr(), CD_SLOT[CD_UI.m] || slotNow()); its.forEach(([id, g]) => flAdd(id, 'g', g)); flRender(); };
 }
 function cdCard() {
-  return `<button class="cd-card" id="cd-open"><span class="cd-faces">🕷️⚡🛡️🏖️</span><span class="grow"><b>Dietas de película</b><small>Qué comieron Tom Holland, Chris Hemsworth, Brad Pitt y Zac Efron: desayuno, entretiempo, comida, entrenamiento y cena</small></span>${ico('chevron-right', 18)}</button>`;
+  return `<button class="cd-card" id="cd-open"><span class="cd-faces">🕷️⚡🛡️🏖️🦁</span><span class="grow"><b>Dietas de película</b><small>Qué comieron Tom Holland, Chris Hemsworth, Brad Pitt, Zac Efron y Aaron Taylor-Johnson: desayuno, entretiempo, comida, entrenamiento y cena</small></span>${ico('chevron-right', 18)}</button>`;
 }
 
 window.addEventListener('load', () => {
@@ -141,7 +141,7 @@ window.addEventListener('load', () => {
     nuAprende = function (el) {
       _ap(el);
       const after = el.querySelector('#np-t-cb') || el.querySelector('#np-t-l'); if (!after || $('#np-t-cd', el)) return;
-      after.insertAdjacentHTML('afterend', `<button class="kit-item" id="np-t-cd">${ico('flame', 22)}<span class="grow"><b>Dietas de película</b><small>Holland, Hemsworth, Pitt y Efron · 5 comidas cada uno</small></span>${ico('chevron-right', 16)}</button>`);
+      after.insertAdjacentHTML('afterend', `<button class="kit-item" id="np-t-cd">${ico('flame', 22)}<span class="grow"><b>Dietas de película</b><small>Holland, Hemsworth, Pitt, Efron y Taylor-Johnson · 5 comidas cada uno</small></span>${ico('chevron-right', 16)}</button>`);
       $('#np-t-cd', el).onclick = () => openCineDietas();
     };
   }

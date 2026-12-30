@@ -77,7 +77,7 @@ function nnDraw() {
       <div class="nn-mac">${[['Proteína', n.protein, 'p'], ['Carbohidratos', n.carbs, 'c'], ['Grasa', n.fat, 'f']].map(([t, g, c]) => `<div class="${c}"><b>${g} g</b><small>${t}</small></div>`).join('')}</div></div>
     <details class="nn-eg"><summary>¿Cómo junto la proteína?<small>4 comidas de ${pm} g</small></summary><p class="small muted">Cada una de estas te da unos ${pm} g:</p>${nnFoods(pm).map(([a, b]) => `<div class="nu-pi"><span><b>${esc(a)}</b></span><small>${esc(b)}</small></div>`).join('')}</details>
     ${Math.abs(avg - NN.w) > 0.3 ? `<p class="small muted">Uso tu promedio de la semana: ${nnKg(avg)} kg.</p>` : ''}${n.notes.map(x => `<p class="small muted">${esc(x)}</p>`).join('')}
-    <button class="block" id="nn-ok" style="margin-top:12px">Usar esta meta</button>`}
+    ${NN.mode === 'definicion' ? `<p class="small muted">${SV_ED}</p>` : ''}<button class="block" id="nn-ok" style="margin-top:12px">Usar esta meta</button>`}
     <p class="small muted nn-foot">Es una estimación: se afina con tu peso y lo que registras. <button class="linkish" id="nn-other">Otras metas</button></p>`;
   const setW = x => { NN.w = Math.round(x * 10) / 10; NN.raw = null; nnDraw(); };
   $$('[data-nnm]', root).forEach(b => b.onclick = () => { NN.mode = b.dataset.nnm; nnDraw(); });

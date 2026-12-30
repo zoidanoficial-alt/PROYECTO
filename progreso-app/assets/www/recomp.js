@@ -7,12 +7,12 @@
  *  · Ritmo 0.5–0.7 % del peso por semana conserva músculo (Garthe 2011).
  *  · Proteína 1.6–2.2 g/kg al día (ya la calcula nutri.js).
  *  · NEAT: +1,500–2,000 pasos sobre tu promedio.
- *  · Dormir 5.5 h vs 8.5 h en déficit: −55 % de grasa perdida, +60 % de músculo perdido (Nedeltcheva 2010).
+ *  · Dormir 5.5 h vs 8.5 h en déficit: −55 % en la parte del peso perdida como grasa, +60 % de masa magra perdida (Nedeltcheva 2010; 10 adultos con sobrepeso, 2 semanas. Wang 2018 no vio diferencia en masa magra).
  *  · Pausas a mantenimiento (diet breaks) tras semanas de déficit (MATADOR).
  *  · Termogénicos: efecto pequeño (30–80 kcal/día). Nunca clembuterol, yohimbina ni sinefrina.
  *  rcAnalyze es pura (pruebas en tests/unit/recomp.test.mjs).
  * ===================================================================== */
-const RC_RATE = [0.4, 1.0];          // % de peso por semana considerado adecuado (48.0: hasta 1 %, igual que tu estrategia y el informe de carga y descarga)
+const RC_RATE = [0.4, 0.7];          // % de peso por semana ideal (61.0: 0.5–0.7; de ahí a 1 % es rápido. Garthe 2011: a 0.7 % ganaron masa magra; más rápido, no)
 const RC_STEPS_ADD = 1500;
 
 /**
@@ -27,7 +27,7 @@ function rcAnalyze(x) {
   else if (lose < 0) lines.push({ k: 'rate', st: 'bad', t: 'Tu peso está subiendo: revisa que tus registros estén completos.' });
   else if (lose < 0.25) lines.push({ k: 'rate', st: 'warn', t: 'Ritmo de pérdida lento.' });
   else if (lose < RC_RATE[0]) lines.push({ k: 'rate', st: 'good', t: 'Ritmo algo lento pero válido: conservas músculo.' });
-  else if (lose <= RC_RATE[1]) lines.push({ k: 'rate', st: 'good', t: 'Ritmo de pérdida adecuado.' });
+  else if (lose <= RC_RATE[1] + 0.03) lines.push({ k: 'rate', st: 'good', t: 'Ritmo de pérdida adecuado.' });
   else if (lose <= 1) lines.push({ k: 'rate', st: 'warn', t: 'Ritmo rápido: vigila tu fuerza.' });
   else lines.push({ k: 'rate', st: 'bad', t: 'Bajas demasiado rápido: riesgo de perder músculo.' });
   // Proteína
@@ -71,6 +71,7 @@ function rcAnalyze(x) {
   else if (brk) next = { k: 'break', t: 'Considera una pausa de 1–2 semanas a calorías de mantenimiento.' };
   else if (has('steps', 'warn') && stepsGoal) next = { k: 'steps', t: `Añade ${RC_STEPS_ADD.toLocaleString('es-MX')} pasos a tu promedio diario (meta ${stepsGoal.toLocaleString('es-MX')}) sin incrementar innecesariamente la fatiga del entrenamiento.` };
   else if (has('rate', 'warn') && lose < 0.25) next = { k: 'rate', t: 'Revisa que registres todo lo que comes y suma pasos antes de bajar calorías.' };
+  else if (has('rate', 'warn') && lose > RC_RATE[1]) next = { k: 'rate', t: 'Vigila tu fuerza: si baja dos semanas seguidas, come un poco más o quita series, no peso.' };
   else if (has('str', 'bad')) next = { k: 'str', t: 'Conserva el peso en tus series principales aunque bajes volumen.' };
   else if (lose == null || x.prot == null) next = { k: 'data', t: 'Pésate 3 mañanas y registra tus comidas esta semana: con eso te digo cómo vas.' };
   else next = { k: 'keep', t: 'Vas muy bien: mantén el plan esta semana.' };
@@ -141,14 +142,14 @@ function rcCard() {
     <div class="rc-h"><div><small>DEFINICIÓN · RECOMPOSICIÓN</small><b>Cómo responde tu cuerpo</b></div>${x.onBreak ? '<em class="rc-pill">En pausa</em>' : x.weeks ? `<em class="rc-pill">Semana ${x.weeks + 1}</em>` : ''}</div>
     <div class="rc-grid">
       ${tile('Promedio de peso', x.kg != null ? fmt(x.kg, 1) + ' kg' : '—', dKg != null ? `${dKg <= 0 ? '−' : '+'}${fmt(Math.abs(dKg), 1)} kg esta semana` : 'Pésate 3 mañanas', '')}
-      ${tile('Ritmo de pérdida', x.pct != null ? fmt(Math.abs(x.pct), 2) + ' %' : '—', x.pct != null ? (x.pct <= 0 ? 'del peso corporal / semana' : 'subiendo / semana') : 'Meta 0.5–1 % / semana', stOf('rate'))}
+      ${tile('Ritmo de pérdida', x.pct != null ? fmt(Math.abs(x.pct), 2) + ' %' : '—', x.pct != null ? (x.pct <= 0 ? 'del peso corporal / semana' : 'subiendo / semana') : 'Ideal 0.5–0.7 % / semana', stOf('rate'))}
       ${tile('Proteína diaria', x.prot != null ? x.prot + ' g' : '—', `Objetivo: ${f(x.protGoal)} g`, stOf('prot'))}
       ${tile('Actividad diaria', x.steps != null ? x.steps.toLocaleString('es-MX') : '—', x.steps != null ? 'Pasos promedio' : 'Sin pasos registrados', stOf('steps'))}
     </div>
     <div class="rc-sec"><div class="rc-lab">Interpretación</div><ul class="rc-lines">${a.lines.filter(l => l.st !== 'none' || l.k === 'rate' || l.k === 'prot').map(l => `<li class="${l.st}"><i>${ico2[l.st]}</i>${esc(l.t)}</li>`).join('')}</ul></div>
     <div class="rc-next"><div class="rc-lab">Tu siguiente objetivo</div><p>${esc(a.next.t)}</p></div>
-    ${x.onBreak ? `<div class="rc-brk on"><b>Pausa a mantenimiento hasta el ${esc(shortDate(b.end))}</b><p>Comes ${targets().kcal.toLocaleString('es-MX')} kcal: baja el cansancio y el hambre, y protege tu metabolismo. Después regresas solo a tu déficit.</p><button class="ghost" id="rc-brk-end">Terminar la pausa ya</button></div>`
-      : a.brk ? `<div class="rc-brk"><b>Recomendación: pausa a mantenimiento</b><p>${esc(a.brk.why)} Comer 1–2 semanas en mantenimiento reduce la adaptación del metabolismo y ayuda a sostener la dieta. Entrenas igual y luego regresas al déficit.</p>
+    ${x.onBreak ? `<div class="rc-brk on"><b>Pausa a mantenimiento hasta el ${esc(shortDate(b.end))}</b><p>Comes ${targets().kcal.toLocaleString('es-MX')} kcal: ayuda con el hambre y a sostener la dieta. Después regresas solo a tu déficit.</p><button class="ghost" id="rc-brk-end">Terminar la pausa ya</button></div>`
+      : a.brk ? `<div class="rc-brk"><b>Recomendación: pausa a mantenimiento</b><p>${esc(a.brk.why)} Es opcional. Comer 1–2 semanas en mantenimiento ayuda con el hambre y a sostener la dieta; no acelera tu metabolismo. Entrenas igual y luego regresas al déficit.</p>
         <div class="rc-acts"><button class="secondary" data-rcbrk="1">1 semana</button><button class="secondary" data-rcbrk="2">2 semanas</button></div></div>` : ''}
     <details class="rc-more"><summary>Plan para esta semana</summary>
       <ul class="rc-plan">${a.plan.map(p => `<li>${esc(p)}</li>`).join('')}</ul>

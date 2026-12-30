@@ -23,7 +23,7 @@ function itGoal(s, e) {
   const c = coachFor(e[0], e[2]); if (!c.sug) return null;
   const w = toKg(c.sug.a.w || 0, c.u), r = c.sug.a.r, t = c.sug.last && c.sug.last.top;
   if (t && w < (t.w || 0) * 0.96) return null;   // toca bajar; menos que eso es solo el redondeo de kg a lb
-  return r > 0 && !(t && itHit(t, w, r) && c.kind !== 'estancado') ? { k: 'goal', ex: e[0], w, r } : null;
+  return r > 0 && !(t && itHit(t, w, r) && c.kind !== 'estancado' && !c.sug.last.back) ? { k: 'goal', ex: e[0], w, r } : null;
 }
 /** Modo Zeus: una repetición más que tu mejor serie de los últimos 4 meses. */
 function itZeus(s, ex) {

@@ -8,8 +8,8 @@ const srv = spawn('java', ['-cp', tmp, 'LinkHarness', ROOT + '/assets/www', Stri
 const bye = c => { try { srv.kill(); } catch (e) {} fs.rmSync(tmp, { recursive: true, force: true }); process.exit(c); };
 process.on('uncaughtException', e => { console.log('ERRORS', String(e.stack).slice(0, 1300), JSON.stringify(errs)); bye(1); });
 const b = await chromium.launch(), wait = t => new Promise(r => setTimeout(r, t));
-const until = async (f, n, ms) => { const t = Date.now(); while (Date.now() - t < (ms || 8000)) { if (await f().catch(() => false)) return true; await wait(150); } errs.push('no llegó: ' + n); return false; };
-const watch = (p, who, skip) => { p.setDefaultTimeout(5000); p.on('pageerror', e => errs.push(who + ': ' + e.message)); p.on('console', m => { if (m.type() === 'error' && !(skip && skip.test(m.text()))) errs.push(who + ': ' + m.text()); }); p.on('dialog', d => d.accept()); };
+const until = async (f, n, ms) => { const t = Date.now(); while (Date.now() - t < (ms || 20000)) { if (await f().catch(() => false)) return true; await wait(150); } errs.push('no llegó: ' + n); return false; };
+const watch = (p, who, skip) => { p.setDefaultTimeout(20000); p.on('pageerror', e => errs.push(who + ': ' + e.message)); p.on('console', m => { if (m.type() === 'error' && !(skip && skip.test(m.text()))) errs.push(who + ': ' + m.text()); }); p.on('dialog', d => d.accept()); };
 const quiet = () => window.addEventListener('load', () => setTimeout(() => { mdCelebrate = () => {}; hypeShow = () => {}; }, 0));
 const phx = await b.newContext({ viewport: { width: 393, height: 852 } }); let phone;
 const boot = async () => { phone = await phx.newPage(); watch(phone, 'tel'); await phone.addInitScript(cp => {
@@ -23,13 +23,13 @@ await phone.evaluate(() => photoStore.put({ id: 'f1', date: todayStr(), created:
 let I = await phone.evaluate(() => JSON.parse(AndroidBridge.wlInfo())); const ADDR = `${I.ip}:${I.port}`;
 /* Computadora */
 const pcx = await b.newContext({ viewport: { width: 1366, height: 768 } }); let pc; const NOISE = /Failed to load resource|ERR_|CORS policy|Fetch API cannot load|Access to fetch|status of 4/; const home = process.env.HTML ? pathToFileURL(path.resolve(process.env.HTML)).href : KIND === 'html' ? pathToFileURL(ROOT + '/assets/www/index.html').href : `http://${ADDR}/`;
-const openPc = async () => { pc = await pcx.newPage(); watch(pc, 'pc', NOISE); await pc.addInitScript(quiet); await pc.goto(home); await wait(1200); };
+const openPc = async () => { pc = await pcx.newPage(); watch(pc, 'pc', NOISE); await pc.addInitScript(quiet); await pc.goto(home); await pc.waitForFunction(() => typeof DB === 'object' || document.querySelector('#c'), null, { timeout: 30000 }); await wait(1200); };
 await openPc(); const pd = (f, a) => phone.evaluate(f, a), cd = (f, a) => pc.evaluate(f, a);
 if (KIND === 'html') {
   ok(await pc.$('#ob-link'), 'bienvenida sin botón de conectar'); await pc.fill('#ob-name', 'Otro'); for (let k = 0; k < 6; k++) await pc.click('#ob-next'); await pc.click('[data-ch="level|avanzado"]'); await pc.click('#ob-next'); await wait(900);   // ya la usaba sin conectar
   await cd(() => { try { closeModal(true); } catch (e) {} DB.lifts.push({ id: 'solo-html', date: todayStr(), t: Date.now(), ex: 'Curl martillo', w: 12, r: 12 }); saveData(); showTab('more'); }); await wait(300); await pc.click('#wl-row'); await pc.fill('#wp-a', ADDR); await pc.fill('#wp-c', '1'); await pc.click('#wp-ok'); await until(async () => /no es el código/.test(await pc.textContent('#wp-e')), 'código malo'); await pc.screenshot({ path: 'out/v98-conectar.png' });
   await pc.fill('#wp-c', I.code); await pc.click('#wp-ok'); await pc.waitForSelector('#wc-j'); await pc.screenshot({ path: 'out/v98-juntar.png' }); await pc.click('#wc-j'); await until(() => pd(() => DB.lifts.some(l => l.id === 'solo-html') && DB.lifts.length === 40 && DB.profile.name === 'Dan'), 'juntar lo que ya tenía'); await until(async () => /Dan/.test(await pc.textContent('#hdr-title')), 'el nombre no cambia');
-} else { await pc.fill('#c', I.code); await pc.click('#b'); await wait(1500); }
+} else { await pc.fill('#c', I.code); await pc.click('#b'); await pc.waitForFunction(() => typeof DB === 'object' && typeof W === 'object' && W, null, { timeout: 30000 }); await wait(1500); }
 await until(() => cd(() => DB.profile.name === 'Dan' && DB.lifts.length >= 39 && !!localStorage.getItem('wl.sv')), 'datos en la compu'); await until(() => cd(async () => (await photoStore.all()).length === 1), 'foto del teléfono'); await pd(() => closeModal());
 /* 1. Sin teléfono: la página sigue y guarda, también tras cerrar y volver a abrir */
 await kill(); await cd(() => { day(todayStr()).weight = 85.5; DB.lifts.push({ id: 'pc1', date: todayStr(), t: Date.now(), ex: 'Remo sentado (máquina)', w: 55, r: 10 }); DB.lifts = DB.lifts.filter(l => l.id !== 'old3'); saveData(); }); await cd(() => photoStore.put({ id: 'f2', date: todayStr(), created: 2, data: 'data:,dos' }));

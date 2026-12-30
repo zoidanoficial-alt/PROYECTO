@@ -27,7 +27,7 @@ const cdWd = d => (parseDate(d).getDay() + 6) % 7;
  *  1. Semana de descarga
  * ---------------------------------------------------------------- */
 const DLW_OPT = {
-  vol: { n: 'Menos series', ico: 'layers', d: 'La mitad de las series, mismo peso o ~10 % menos, dejando 1–3 reps en reserva.', when: 'Cansancio general, pero buena técnica y sin dolor.' },
+  vol: { n: 'Menos series', ico: 'layers', d: 'La mitad de las series, mismo peso o ~10 % menos, dejando 3–4 reps en reserva.', when: 'Cansancio general, pero buena técnica y sin dolor.' },
   int: { n: 'Menos peso', ico: 'weight', d: 'Tus series de siempre con 15 % menos peso y 3–4 reps en reserva. Técnica limpia.', when: 'Molestias en articulaciones o los pesos se sienten lentos.' },
   act: { n: 'Descanso activo', ico: 'footprints', d: 'Cambia las pesas por caminar, movilidad, yoga o bandas suaves, a tus horas de siempre.', when: 'Fatiga extrema, dormir mal varios días o mucho estrés.' }
 };
@@ -39,6 +39,23 @@ function dlwActive() {
 }
 function dlwLastEnd() { const h = DB.profile.dlwHist || []; return h.length ? h[h.length - 1].end : null; }
 
+/** Semanas seguidas de carga (2 o más entrenos) desde la última descarga. full: las ya terminadas; all: con la que corre. */
+function dlwWeeks() {
+  const t = todayStr(), last = dlwLastEnd(); let full = 0, all = 0;
+  for (let w = 0; w < 16; w++) {
+    const wk = weekKey(addDays(t, -7 * w)), n = DB.sessions.filter(s => s.end && weekKey(s.date) === wk).length;
+    if (last && wk <= weekKey(last)) break;
+    if (n >= 2) { all++; if (w) full++; } else if (w > 0) break;
+  }
+  return { full, all };
+}
+/** 61.0 · Descarga programada (opcional): cada 5 o 6 semanas es lo que acostumbran los atletas, no una regla probada.
+ *  Con la Temporada de físico encendida no aplica: ella decide al cerrar cada bloque. */
+const dlwPlanN = () => tpFisico() ? 0 : b6On() ? 5 : Number(DB.profile.dlwPlan) || 0;
+function dlwDue() {
+  const N = dlwPlanN(), z = DB.profile.dlwPlanSnz; if (!N || dlwActive() || (z && z > todayStr())) return 0;
+  const n = b6On() ? Math.min(b6Week() - 1, dlwWeeks().full) : dlwWeeks().full; return n >= N ? n : 0;
+}
 /** Señales de fatiga acumulada con el dato que respalda cada una. Una sola mala sesión no cuenta. */
 function dlwSignals() {
   const t = todayStr(), out = [];
@@ -67,13 +84,10 @@ function dlwSignals() {
   let low = 0;
   for (let i = 0; i < 7; i++) { const r = DB.days[addDays(t, -i)] && DB.days[addDays(t, -i)].rec; if (r && ((r.energy != null && r.energy <= 2) || (r.sleepH != null && r.sleepH < 6) || (r.stress != null && r.stress >= 4))) low++; }
   if (low >= 3) out.push({ k: 'energy', ico: 'moon', t: `${low} de los últimos 7 días con poca energía, poco sueño o mucho estrés` });
-  // 5. Semanas seguidas entrenando sin descarga
-  const last = dlwLastEnd(); let weeks = 0;
-  for (let w = 0; w < 16; w++) {
-    const wk = weekKey(addDays(t, -7 * w)), n = DB.sessions.filter(s => s.end && weekKey(s.date) === wk).length;
-    if (last && wk <= weekKey(last)) break;
-    if (n >= 2) weeks++; else if (w > 0) break;
-  }
+  // 5. Dos semanas seguidas rindiendo menos (consenso de entrenadores, Bell 2023)
+  const dn = strengthAlerts(); if (dn.length >= 2) out.push({ k: 'drop', ico: 'trending-up', t: `${dn.length} ejercicios llevan 2 semanas seguidas bajando (${dn.slice(0, 2).join(', ')})` });
+  // 6. Semanas seguidas entrenando sin descarga
+  const weeks = dlwWeeks().all;
   if (weeks >= 6) out.push({ k: 'block', ico: 'calendar', t: `${weeks} semanas seguidas entrenando sin descarga` });
   return out;
 }
@@ -81,7 +95,7 @@ function dlwSignals() {
 function dlwPick(sig) {
   const k = new Set(sig.map(s => s.k));
   if (k.has('energy') && sig.length >= 3) return 'act';
-  if (k.has('joint') || k.has('heavy')) return 'int';
+  if (k.has('joint') || k.has('heavy')) return 'int';   // las molestias mandan
   return 'vol';
 }
 function dlwStart(opt, why) {
@@ -123,7 +137,7 @@ if (typeof suggestion === 'function') {
 if (typeof checkSetRecords === 'function') { const b = checkSetRecords; checkSetRecords = function (set) { return dlwActive() ? [] : b(set); }; }
 
 /** 52.0: la descarga quita cansancio, no es un disparador de crecimiento (Coleman 2024): se necesita al menos una señal de cansancio real. */
-const DLW_TIRED = ['heavy', 'joint', 'energy'];
+const DLW_TIRED = ['heavy', 'joint', 'energy', 'drop'];
 const dlwNeeded = sig => sig.length >= 2 && sig.some(s => DLW_TIRED.includes(s.k));
 function dlwCard() {
   const w = dlwActive();
@@ -139,6 +153,10 @@ function dlwCard() {
         <li>Un dolor agudo o una lesión no es cansancio: si no se quita, consulta a un profesional.</li></ul></details>
       <button class="ghost block" id="dlw-end">Terminar la descarga hoy</button></div>`;
   }
+  const due = dlwDue();
+  if (due) return `<div class="card dlw-card"><h3 style="margin:0 0 4px">${ico('calendar', 20, 'lead')}Toca tu descarga programada</h3>
+    <p class="small" style="margin:0 0 10px">Llevas ${due} semanas de carga. Son 7 días con los mismos ejercicios, la mitad de las series y menos esfuerzo. Sirve para descansar; por sí sola no hace crecer más.</p>
+    <button class="block" data-dlw="vol">Empezar hoy</button><div class="grid2" style="margin-top:8px"><button class="secondary" id="dlw-later">Una semana más</button><button class="secondary" id="dlw-open">Otras opciones</button></div></div>`;
   const sig = dlwSignals(), last = dlwLastEnd(), snooze = DB.profile.dlwSnooze;
   if (!sig.length || (last && daysBetween(last, todayStr()) < 21) || (snooze && snooze > todayStr())) return '';
   const tired = sig.find(s => DLW_TIRED.includes(s.k));
@@ -154,10 +172,13 @@ function dlwCard() {
 function openDlwSheet() {
   const sig = dlwSignals(), pick = dlwPick(sig);
   openModal(`<h3>Semana de descarga</h3>
-    <p class="small muted" style="margin-top:0">7 días de entreno más suave sin dejar de ir. Úsala cuando coincidan varias señales: si tus pesos siguen subiendo y tienes energía, no la necesitas.</p>
+    <p class="small muted" style="margin-top:0">7 días de entreno más suave sin dejar de ir. Úsala cuando coincidan varias señales, o prográmala si prefieres tener un ritmo fijo.</p>
     ${sig.length ? `<ul class="dlw-sig">${sig.map(s => `<li>${ico(s.ico, 16)}<span>${esc(s.t)}</span></li>`).join('')}</ul>` : '<p class="small">Hoy no veo señales de cansancio en tus datos.</p>'}
     <div class="dlw-opts">${Object.keys(DLW_OPT).map(k => `<button class="dlw-o${sig.length && k === pick ? ' on' : ''}" data-dlw="${k}">${ico(DLW_OPT[k].ico, 20)}<b>${esc(DLW_OPT[k].n)}</b><small>${esc(DLW_OPT[k].d)}</small></button>`).join('')}</div>
+    <div class="ds-h">¿Programarla?</div>${tpFisico() ? '<p class="small muted">Tu Temporada ya decide cuándo descargar al cerrar cada bloque.</p>' : b6On() ? '<p class="small muted">Tu plan de 6 semanas ya la trae después de la semana 5.</p>' : `<div class="seg">${[[0, 'Solo por señales'], [5, 'Cada 5 semanas'], [6, 'Cada 6 semanas']].map(([k, n]) => `<button data-dlp="${k}" class="${(DB.profile.dlwPlan || 0) === k ? 'on' : ''}">${n}</button>`).join('')}</div>
+    <p class="small muted">Cada 5 o 6 semanas es la costumbre de los atletas, no una regla probada. Te aviso; nunca empieza sola.</p>`}
     <button class="ghost block" id="dlw-x">Cerrar</button>`, m => {
+    $$('[data-dlp]', m).forEach(b => b.onclick = () => { DB.profile.dlwPlan = Number(b.dataset.dlp); delete DB.profile.dlwPlanSnz; saveData(); $$('[data-dlp]', m).forEach(x => x.classList.toggle('on', x === b)); render(currentTab); });
     $('#dlw-x', m).onclick = () => closeModal();
     $$('[data-dlw]', m).forEach(b => b.onclick = () => { closeModal(true); dlwStart(b.dataset.dlw, sig.map(s => s.k)); });
   });
@@ -165,6 +186,7 @@ function openDlwSheet() {
 function dlwBind(v) {
   $$('[data-dlw]', v).forEach(b => b.onclick = () => dlwStart(b.dataset.dlw, dlwSignals().map(s => s.k)));
   const sn = $('#dlw-snooze', v); if (sn) sn.onclick = () => { DB.profile.dlwSnooze = addDays(todayStr(), 7); saveData(); render(currentTab); };
+  const lt = $('#dlw-later', v); if (lt) lt.onclick = () => { DB.profile.dlwPlanSnz = addDays(todayStr(), 7); saveData(); render(currentTab); toast('Te aviso otra vez en una semana'); };
   const op = $('#dlw-open', v); if (op) op.onclick = openDlwSheet;
   const en = $('#dlw-end', v); if (en) en.onclick = () => { dlwFinish(false); render(currentTab); toast('Listo: mañana vuelves a tu bloque normal'); };
 }
@@ -235,8 +257,8 @@ function cdPhaseCard() {
   if (s.mode === 'definicion') {
     const on = !!(s.cycle && s.cycle.on), hi = cdHighDays(), rate = Math.max(0.5, Math.min(1, s.rate || N_RATE.definicion.def));
     return `<div class="card cy-card">${head}
-      <p class="cy-lead"><b>Descarga = marcar.</b> Bajas ${fmt(rate, 1)} % de tu peso por semana (≈ ${fmt(kg * rate / 100, 2)} kg). Entre 0.5 y 1 % conservas músculo y fuerza.</p>
-      <label class="cy-tog"><input type="checkbox" id="cy-cyc" ${on ? 'checked' : ''}><span><b>Días altos en carbohidratos</b><small>2 días con más carbohidratos (≈ 4.5 g/kg) y 5 un poco más bajos. El total de la semana es el mismo: no rompe tu déficit. Ayuda con el hambre y a entrenar fuerte; no quema más grasa.</small></span></label>
+      <p class="cy-lead"><b>Descarga = marcar.</b> Bajas ${fmt(rate, 1)} % de tu peso por semana (≈ ${fmt(kg * rate / 100, 2)} kg). Lo ideal es 0.5–0.7 %: así conservas músculo y fuerza. Hasta 1 % ya es rápido.</p>
+      <label class="cy-tog"><input type="checkbox" id="cy-cyc" ${on ? 'checked' : ''}><span><b>Días altos en carbohidratos</b><small>2 días con más carbohidratos (≈ 4.5 g/kg) y 5 un poco más bajos. El total de la semana es el mismo: no rompe tu déficit. Ayuda con el hambre y a entrenar fuerte; no quema más grasa. Con diabetes, consúltalo antes.</small></span></label>
       ${on ? `<div class="cy-days">${WEEKDAYS.map((d, k) => `<button data-cyd="${k}" class="${hi.includes(k) ? 'on' : ''}">${d.slice(0, 3)}</button>`).join('')}</div><p class="small muted" style="margin:4px 0 0">Elige 2: lo ideal son tus días de pierna o los más pesados.${n.cyc && n.cyc.off ? ' Hoy tus calorías ya están en el mínimo seguro, así que no hay margen para días altos.' : ''}</p>` : ''}
       <p class="small muted" style="margin-top:10px">¿Muchas semanas en déficit o mucho cansancio? Usa la <b>pausa a mantenimiento</b> de 1–2 semanas.</p>
       ${typeof rcBreakStart === 'function' && !(s.dietBreak && s.dietBreak.end > todayStr()) ? '<button class="secondary block" id="cy-brk">Pausa a mantenimiento</button>' : ''}</div>`;
@@ -246,7 +268,7 @@ function cdPhaseCard() {
     const tr = typeof nTrendOf === 'function' ? nTrendOf(nWeights(21)) : null, fast = tr && tr.span >= 13 && tr.pctWeek > N_RATE.volumen.range[1] * 1.4;
     return `<div class="card cy-card">${head}
       <p class="cy-lead"><b>Carga = volumen.</b> Superávit de ${raw > 0 ? '+' + raw : raw} kcal para subir ${fmt(rate, 2)} % por semana (≈ ${fmt(kg * rate / 100 * 4.3, 1)} kg al mes). Es lo que tu músculo puede usar según tu experiencia.</p>
-      <ul class="small cy-list"><li>Más rápido que 0.5 % por semana casi siempre es grasa, no músculo.</li><li>Más carbohidratos los días que entrenas te ayudan a rendir; el total del día es lo que cuenta.</li><li>Cierra el volumen en 12–24 semanas o si tu cintura sube más de 4 cm.</li></ul>
+      <ul class="small cy-list"><li>Más rápido que 0.5 % por semana casi siempre es grasa, no músculo.</li><li>Los carbohidratos son combustible, no músculo: con las mismas calorías y proteína, comer más de ellos no hace crecer más.</li><li>Cierra el volumen en 12–24 semanas o si tu cintura sube más de 4 cm.</li></ul>
       ${n.rev ? `<div class="cy-chip">${ico('trending-up', 16)}<span><b>Subiendo por pasos · semana ${n.rev.wk} de ${n.rev.of}</b><small>Vienes de definición: +${n.rev.step} kcal cada semana hasta tu superávit. Evita el rebote y el atracón.</small></span></div><button class="ghost block" id="cy-rev-skip">Ir directo a mi objetivo</button>` : ''}
       ${fast ? `<div class="status warn"><b>Subes ${fmt(tr.pctWeek, 2)} % por semana</b>Es más de lo que el músculo aprovecha. Bajar 150 kcal mantiene la ganancia con menos grasa.</div><button class="secondary block" id="cy-slow">Bajar 150 kcal</button>` : ''}</div>`;
   }
@@ -276,16 +298,17 @@ function openCydGuide() {
     <p class="small muted" style="margin-top:0">En el gym se usa para tres cosas distintas. No las mezcles.</p>
     <details class="cyd-s" open><summary>${ico('dumbbell', 18)}<b>1. En el entreno</b></summary>
       <p class="small"><b>Carga</b> son tus semanas de trabajo duro. <b>Descarga</b> es una semana más suave (5–7 días) para quitar el cansancio acumulado y seguir subiendo.</p>
-      <ul class="small"><li><b>No por calendario.</b> Si tus pesos suben y tienes energía, no la necesitas: un estudio de 2024 vio que descargar sin necesidad no ayudó y bajó la fuerza.</li>
-      <li><b>Sí cuando coinciden señales:</b> pesos que se sienten más pesados, molestias que no se van o varios días con poca energía. Estar estancado sin cansancio no se arregla descansando: revisa la causa.</li>
+      <ul class="small"><li><b>No es obligatoria.</b> Si tus pesos suben y tienes energía, puedes seguir. En un estudio de 2024, parar una semana completa frenó un poco la fuerza y no cambió el músculo. En otro de 2026, con 19 principiantes, una semana ligera no frenó el progreso, pero tampoco dio ganancia extra.</li>
+      <li><b>¿Prefieres un ritmo fijo?</b> Prográmala cada 5 o 6 semanas, como acostumbran muchos atletas. Está en "Ver mis señales".</li>
+      <li><b>Sí cuando coinciden señales:</b> pesos que se sienten más pesados, molestias que no se van o varios días con poca energía o dos semanas seguidas rindiendo menos. Estar estancado sin cansancio no se arregla descansando: revisa la causa.</li>
       <li><b>Cómo:</b> la mitad de las series, o 10–20 % menos peso con 3–4 reps en reserva, o descanso activo. Sin récords y con fecha de regreso.</li></ul>
       <button class="secondary block" id="cyd-dlw">Ver mis señales</button></details>
     <details class="cyd-s"><summary>${ico('utensils', 18)}<b>2. En tu dieta</b></summary>
-      <p class="small"><b>Descarga = marcar (definición).</b> Bajas 0.5–1 % de tu peso por semana con proteína alta; si tu fuerza cae, quédate cerca de 0.5 %. Puedes usar 2 días altos en carbohidratos a la semana con el mismo total, o una pausa de 1–2 semanas en mantenimiento.</p>
+      <p class="small"><b>Descarga = marcar (definición).</b> Lo ideal es bajar 0.5–0.7 % de tu peso por semana con proteína alta; si tu fuerza cae, quédate cerca de 0.5 %. Puedes usar 2 días altos en carbohidratos a la semana con el mismo total, o una pausa de 1–2 semanas en mantenimiento.</p>
       <p class="small"><b>Carga = volumen.</b> Subes 0.25–0.5 % por semana con un superávit pequeño. Al salir de definición, sube tus calorías por pasos (+150 a +250 por semana, en máximo 4 semanas): saltar de golpe trae atracón y rebote.</p>
       <button class="secondary block" id="cyd-food">Ir a mi estrategia</button></details>
     <details class="cyd-s"><summary>${ico('trophy', 18)}<b>3. Para competir o una sesión de fotos</b></summary>
-      <p class="small">La <b>carga de carbohidratos</b> llena el músculo de glucógeno (cada gramo guarda 3–4 g de agua) para verse más lleno unos días. <b>No quema grasa ni crea músculo</b> y solo sirve si ya estás muy marcado: tu definición depende de las 8–22 semanas anteriores.</p>
+      <p class="small"><b>Si tienes diabetes, usas insulina o tienes problemas de riñón, no lo hagas sin tu médico.</b> La <b>carga de carbohidratos</b> llena el músculo de glucógeno (cada gramo guarda 3–4 g de agua) para verse más lleno unos días. <b>No quema grasa ni crea músculo</b> y solo sirve si ya estás muy marcado: tu definición depende de las 8–22 semanas anteriores.</p>
       <table class="small hx-tbl cyd-t"><tbody>
         <tr><td>Días 7 a 4 antes</td><td>Vaciado: carbohidratos bajos (~1 g/kg), proteína y grasa más altas.</td></tr>
         <tr><td>Días 3 y 2 antes</td><td>Carga: 5–9 g/kg según tolerancia, grasa baja, alimentos de poco residuo (arroz blanco, papa, pan blanco, plátano).</td></tr>
@@ -295,7 +318,7 @@ function openCydGuide() {
       <li>Fibra baja (10–13 g) solo los últimos 2–5 días.</li>
       <li>Juzga con peso, cintura y fotos con la misma luz, no con una sola foto.</li></ul>
       <div class="status warn"><b>Riesgos reales</b>Cortar agua o sal, usar diuréticos o insulina, o darse un atracón después de competir ha causado parálisis, rabdomiólisis e hiponatremia. FIERRO no calcula cortes de agua ni de sodio. Hazlo solo con un profesional.</div></details>
-    <p class="small muted">Fuente: informe "Días de carga y descarga en el gimnasio" (Bell y col. 2023; Coleman y col. 2024; Escalante y col. 2021; Campbell y col. 2020). Informativo, no sustituye a un profesional.</p>
+    <p class="small muted">Fuente: informe "Días de carga y descarga en el gimnasio" (Bell y col. 2023; Coleman y col. 2024; Pancar y col. 2026, Scientific Reports; Escalante y col. 2021; Campbell y col. 2020). Informativo, no sustituye a un profesional.</p>
     <button class="ghost block" id="cyd-x">Cerrar</button></div>`, m => {
     $('#cyd-x', m).onclick = () => closeModal();
     $('#cyd-dlw', m).onclick = () => { closeModal(true); openDlwSheet(); };

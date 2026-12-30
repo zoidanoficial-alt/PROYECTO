@@ -2341,3 +2341,20 @@ Prueba: `tests/e2e/v97.mjs`.
 - **Límites:** los dos deben coincidir alguna vez en el mismo Wi-Fi. Si Android o la persona cierra FIERRO por completo, el teléfono no contesta hasta abrirlo. Si los dos cambian el mismo dato por separado, queda el de la computadora.
 
 Pruebas: `tests/e2e/v98.mjs html` y `web`, `v96.mjs`. **Sin probar en teléfono real:** el servicio en segundo plano compila, pero cómo lo trata cada marca (Xiaomi, Samsung) solo se ve en el aparato.
+
+## 61.0 · Lo que dice la evidencia
+
+Base: PDF "FIERRO: qué dice la evidencia" (30 dic 2026), que revisó el código de la 60.0. Cada punto se comprobó antes de cambiarlo.
+
+- **Pesos tras la descarga (falla real):** `lastTime` tomaba la descarga como referencia; 100 kg terminaba en 85 o 77.5. Ahora la salta (`lightTest`: semana de descarga, día de descarga o plan "modificar") y al volver pide igualar la última semana normal. Tampoco cuenta como caída en tendencias, protección de fuerza ni avisos.
+- **Salto de peso:** si el siguiente peso es más de 10 % arriba, primero se suman reps hasta 15 (tope de criterio propio).
+- **Ritmo al marcar:** 0.5–0.7 % ideal, hasta 1 % rápido, más de 1 % demasiado. El aviso "Ritmo rápido" no podía salir nunca.
+- **Déficit de más de 500 kcal:** aviso, sin bloquear.
+- **Textos:** creatina 3–5 g con cualquier comida; la pausa de dieta ayuda con el hambre, no "protege el metabolismo"; el dato de sueño dice masa magra y que fue un estudio de 10 personas (adultos con sobrepeso, según el resumen); carbohidratos alrededor de entrenar con cantidades; estudio de descarga de 2026 (19 principiantes).
+- **Salud:** sin déficit para menores de 18 ni con IMC menor a 18.5 por ningún camino (Temporada, estrategia, objetivos sin estrategia, competidor). Aviso sobre trastornos de la alimentación al elegir déficit; diabetes, insulina y riñón en la carga de carbohidratos.
+- **Descarga programada:** opcional, cada 5 o 6 semanas; avisa, no empieza sola. No aplica con Temporada de físico. Nueva señal: 2 ejercicios o más con dos semanas seguidas bajando.
+- **Plan de 6 semanas:** torso/pierna, 10 series en pecho y espalda, esfuerzo 3-3-2-2-1 reps en reserva y descarga. Series y frecuencia: ACSM 2026; ejercicios y esfuerzo: criterio propio.
+- **Aaron Taylor-Johnson:** su comida en Dietas de película. La proporción y los alimentos vienen del PDF (Men's Health, Fitbook); no se pudieron leer esas páginas desde aquí. Los platillos los arma FIERRO y así se dice.
+- **Sin cambiar:** las metas semanales del mapa muscular (12–18 series) siguen arriba de las ~10 de la guía. Bajarlas cambia rutinas y avisos: queda a decisión de Daniel.
+
+Prueba: `tests/e2e/v99.mjs`. Sin probar en teléfono real.
