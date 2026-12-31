@@ -210,7 +210,7 @@ function mqRender() {
       ${c[3] ? `<p class="small" style="margin:6px 0">${esc(c[3])}</p>` : ''}
       ${h ? `<ol class="howto-steps mq-how">${h[0].map(t => `<li>${esc(t)}</li>`).join('')}</ol>` : ''}
       ${lt ? `<p class="small muted" style="margin:6px 0">Última vez (${shortDate(lt.date)}): <b>${lt.top.w ? wFmt(lt.top.w, unitFor(MQ.ex)) + ' × ' : ''}${lt.top.r}${lt.top.w ? '' : ' reps'}</b></p>` : ''}
-      ${MQ.ex ? `<button class="block" id="mq-go">${MQ.o.onPick ? esc(MQ.o.pickLabel || 'Elegir este ejercicio') : activeSession() ? 'Añadir a mi entreno' : 'Entrenar aquí ahora'}</button>` : act ? `<button class="block" id="mq-act">${act === 'cinta' ? 'Elegir entreno de caminadora' : 'Registrar mi cardio'}</button>` : ''}
+      ${MQ.ex ? `<button class="block" id="mq-go">${MQ.o.onPick ? esc(MQ.o.pickLabel || 'Elegir este ejercicio') : activeSession() ? 'Añadir a mi entreno' : 'Entrenar aquí ahora'}</button>` : act ? `<button class="block" id="mq-act">${'Hacer cardio aquí'}</button>` : ''}
       ${pf ? `<button class="ghost block" id="mq-pf">Marcar que sí hay en mi Planet Fitness</button>` : ''}</div>` : ''}
     <div class="ph-alt"><button class="ghost" id="mq-pl">${ico('scan-text', 16)} Leer placa</button><button class="ghost" id="mq-otra">${ico('camera', 16)} Otra foto</button><button class="ghost" id="mq-todos">${ico('search', 16)} Es otro</button></div>${back}`;
   const ap = () => !MQ.cerca && (MQ.tocado || D.conf === 'placa') && mqLearn(sel, MQ.v && MQ.v.e);   // un puro letrero no se memoriza: todos se parecen
@@ -219,7 +219,7 @@ function mqRender() {
   $$('[data-mqx]', root).forEach(b => b.onclick = () => { MQ.ex = b.dataset.mqx; mqKeep(); });
   $$('[data-mqi]', root).forEach(b => b.onclick = () => { const s = MQ; techniqueSheet(b.dataset.mqi, () => { MQ = s; openModal('<div id="mq-root"></div>', mqRender); }); });
   const go = $('#mq-go', root); if (go) go.onclick = () => { const n = MQ.ex, o = MQ.o, l = ap(); MQ = null; mqUse(n, o); if (l) setTimeout(() => toast('Guardado: la próxima vez lo reconozco'), 1600); };
-  const ac = $('#mq-act', root); if (ac) ac.onclick = () => { ap(); MQ = null; if (act === 'cinta') openTreadmillPicker(); else openActivityForm(act); };
+  const ac = $('#mq-act', root); if (ac) ac.onclick = () => { ap(); MQ = null; if (typeof CA_M === 'object' && CA_M[sel]) openCardio(sel); else if (act === 'cinta') openTreadmillPicker(); else openActivityForm(act); };
   const pb = $('#mq-pf', root); if (pb) pb.onclick = () => { DB.profile.pfMachines = Object.assign({}, pfMarks(), { [pf.id]: 'si' }); saveData(); mqKeep(); toast('Listo: ya entra en tus rutinas'); };
   $('#mq-pl', root).onclick = () => { MQ.solo = true; MQ.step = 'cam'; mqRender(); };
   $('#mq-otra', root).onclick = () => { const o = MQ.o; openAparato(o); };

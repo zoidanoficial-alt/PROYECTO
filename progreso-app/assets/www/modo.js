@@ -258,7 +258,7 @@ function openMode(keep) {
     <p class="small muted">No bajo de 10 en músculos grandes ni de 6 en chicos. El peso nunca lo toco.</p>
     <div class="ds-h">Guía por semanas</div>${wk.map(([a, b], i) => `<div class="hd-w${i === wi ? ' on' : i < wi ? ' ok' : ''}"><b>${a}</b><span>${b}</span></div>`).join('')}
     <p class="small muted">Las semanas son una guía. Lo que manda es tu fuerza.</p>
-    <div class="ds-h">Cardio</div><div class="hd-c">${ico('footprints', 20)}<span class="grow"><b>${esc(C.t)}</b><small>${esc(C.d)}</small></span></div>${C.b ? `<button class="secondary block" id="hd-card">${C.b}</button>` : C.k === 'food' ? '<button class="secondary block" id="hd-kdn">Comer 150 kcal menos</button>' : ''}`;
+    <div class="ds-h">Cardio</div><div class="hd-c">${ico('footprints', 20)}<span class="grow"><b>${esc(C.t)}</b><small>${esc(C.d)}</small></span></div>${C.b ? `<button class="secondary block" id="hd-card">${C.b}</button>` : C.k === 'food' ? '<button class="secondary block" id="hd-kdn">Comer 150 kcal menos</button>' : ''}<button class="secondary block" id="hd-ca" style="margin-top:8px">Ir a Cardio</button>`;
   const vol = () => { const u = hdUps(), t = tpFisico() ? tpRampNow() : null; return `${u.n >= 2 ? `<div class="hd-sc"><b>${u.up}<i> de ${u.n}</i></b><span>marcas que subiste en 4 semanas</span></div>` : ''}
     <div class="hd-c">${ico('target', 20)}<span class="grow"><b>Una repetición o un poco más de peso</b><small>Esa es la meta de cada sesión. La app te la pone en cada ejercicio.</small></span></div>
     <div class="hd-c">${ico('layers', 20)}<span class="grow"><b>${t ? `Esta semana: ${t} series por músculo grande` : 'Series: empieza en 12 y sube 2 por semana, hasta 18'}</b><small>${t ? 'Tu temporada las sube sola.' : 'Enciende tu temporada y las subo yo, según tu nivel.'}</small></span></div>${t ? '' : '<button class="secondary block" id="hd-tp">Encender mi temporada</button>'}`; };
@@ -276,7 +276,7 @@ function openMode(keep) {
     m.scrollTop = y; const on = (id, f) => { const b = $('#' + id, m); if (b) b.onclick = f; }, again = () => openMode(1); $('#hd-x', m).onclick = () => closeModal();
     $$('[data-hd]', m).forEach(b => b.onclick = () => b.dataset.hd === k ? null : openModeSwitch(b.dataset.hd, () => openMode()));
     $$('[data-hdm]', m).forEach(b => b.onclick = () => hdCut(b.dataset.hdm, 1)); $$('[data-hdp]', m).forEach(b => b.onclick = () => hdCut(b.dataset.hdp, -1));
-    $$('[data-hda]', m).forEach(b => b.onclick = () => hdAct(b.dataset.hda, A)); on('hd-ch', () => openHdChamps(() => openMode())); on('hd-st', () => openStages(() => openMode())); on('hd-te', () => openTp()); on('hd-tp', () => openTpSetup()); on('hd-pg', () => openPerfGuard());
+    $$('[data-hda]', m).forEach(b => b.onclick = () => hdAct(b.dataset.hda, A)); on('hd-ch', () => openHdChamps(() => openMode())); on('hd-st', () => openStages(() => openMode())); on('hd-te', () => openTp()); on('hd-tp', () => openTpSetup()); on('hd-pg', () => openPerfGuard()); on('hd-ca', () => openCardio());
     on('hd-card', () => hdDo('Cardio anotado', () => { hdS().card = { n: C.n, at: todayStr() }; }, again)); on('hd-kdn', () => hdDo('150 kcal menos al día', () => { hdFood(-150); hdS().card.at = todayStr(); }, again));
   });
 }

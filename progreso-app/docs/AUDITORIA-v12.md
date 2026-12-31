@@ -2541,3 +2541,21 @@ Fuente: PDF "Hipertrofia y déficit de los campeones". El PDF revisó la versió
 
 **Criterio propio, no ciencia:** los pasos, la señal de 2 repeticiones, el piso de 6 en músculos chicos y tomar dos zonas del cuerpo como "varios músculos".
 **Pendiente:** permiso para usar nombres de atletas antes de una tienda de apps.
+
+## 72.0 · Cardio en su propio espacio (31 dic 2026)
+
+Pedido: separar el cardio de las pesas, con sus máquinas, en un lugar solo para cardio.
+
+**Cómo estaba:** "Actividad" y "Otras actividades" dentro de las pesas; la caminadora dentro de Running; y "Cardio" como disciplina que reemplazaba la rutina de gimnasio. Las máquinas de cardio solo servían para marcar si las había en el club.
+
+**Cómo quedó** (`cardio.js`)
+- Arriba en Entrenar: **Pesas | Cardio**, en el lugar del encabezado, sin bajar nada. No cambia la rutina ni la disciplina.
+- 11 aparatos con foto o dibujo, cada uno con sesiones, marcas y cómo se usa. En Planet Fitness salen los que marcaste; los demás van en "Más aparatos". También correr con GPS, cuerda, caminar, bici de calle y nadar.
+- Cronómetro propio con tramos, voz, nivel y zona de pulso (208 − 0.7 × edad, es una estimación). Cuenta con el reloj: cerrar la app no lo pierde, y si terminó mientras estaba cerrada no suma ese tiempo.
+- Meta semanal según el modo: 60 min en hipertrofia, 40 u 80 en déficit, 90 sin modo. Se puede cambiar.
+- Un solo historial: aparatos, caminadora, GPS, HYROX y lo anotado antes. Se corrige y se borra con Deshacer.
+- Marcas por aparato, Progreso · Cardio y 83 medallas nuevas en su propio estante. Las que ya se tenían entran sin aviso.
+- Entradas: el interruptor, el botón +, "¿Qué es?" con foto, el modo déficit y Progreso.
+
+**Fotos:** elíptica, recumbente y escaladora son de Free Exercise DB (dominio público). Arc, bici de brazos, escaladora sentada, air bike y SkiErg llevan dibujo propio. En la copia del dueño salen las fotos de los fabricantes.
+**No hace:** sumar las calorías del cardio a la comida; las consolas las inflan y ya cuentan en la actividad.
