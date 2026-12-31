@@ -29,13 +29,14 @@ if (!mx.pec.length || !/^x[stu]-pec-deck/.test(mx.pec[0][0])) fail('pec deck sin
 
 /* 2. Entrenar → Tu semana por etapas */
 await page.evaluate(() => showTab('train')); await page.waitForTimeout(300); await clean();
-const en = await page.$('#st-open'); if (!en) fail('sin entrada en Entrenar'); else { await en.click(); await page.waitForTimeout(200); }
+await page.click('[data-hdo]'); await page.waitForTimeout(250); const en = await page.$('#hd-st'); if (!en) fail('sin entrada en Entrenar'); else { await en.click(); await page.waitForTimeout(200); }
 const lines = await page.$$eval('#modal .mx-line', x => x.length); if (lines < 3) fail('pocas líneas de medalla en la semana');
 await page.screenshot({ path: `out/v79-stages-${W}.png` });
 const ex0 = await page.evaluate(() => stPlanWorkouts().map(w => w.ex.map(e => e[1] + '|' + exInfo(e[0]).t)));
 await page.click('[data-stk="def"]'); await page.waitForTimeout(100); await page.click('#st-go'); await page.waitForTimeout(250);
 const def = await page.evaluate(() => ({ cur: stCur(), ex: stPlanWorkouts().map(w => w.ex.map(e => e[1] + '|' + exInfo(e[0]).t)) }));
-let bad = 0; ex0.forEach((w, i) => w.forEach((x, j) => { const [s, t] = x.split('|'), n = Number(def.ex[i][j].split('|')[0]); if (t === 'c' ? n !== Number(s) : n !== Math.max(2, Number(s) - 1)) bad++; }));
+let bad = 0; ex0.forEach((w, i) => w.forEach((x, j) => { const [s, t] = x.split('|'), n = Number(def.ex[i][j].split('|')[0]); if (n !== Number(s)) bad++;   // 71.0: al inicio, las mismas series
+ }));
 console.log('def', def.cur, bad); if (def.cur !== 'def' || bad) fail('definición no aplicó bien');
 const pico = await page.evaluate(() => { stApply('pico', true); const r = stPlanWorkouts()[0].ex.map(e => [e[1], e[2]]); stApply('vol', true); return { r, back: stPlanWorkouts().map(w => w.ex.map(e => e[1] + '|' + exInfo(e[0]).t)) }; });
 if (pico.r.some(([s, r]) => s > 2 || !/sin fallo/.test(r))) fail('semana pico mal');

@@ -92,14 +92,14 @@ function nnDraw() {
 }
 /** Guarda meta, peso y actividad. Si la Temporada está encendida, cambia con ella para que entreno y comida digan lo mismo. */
 function nnUse(mode) {
-  const t = todayStr(), s = nState(), before = JSON.stringify({ n: DB.nutri, p: DB.profile }), w0 = DB.days[t] && DB.days[t].weight, chgW = NN.w !== NN.w0;
+  const t = todayStr(), s = nState(), before = JSON.stringify({ n: DB.nutri, p: DB.profile, w: DB.workouts }), w0 = DB.days[t] && DB.days[t].weight, chgW = NN.w !== NN.w0;
   if (chgW) day(t).weight = NN.w;
   if (NN.af !== NN.af0 || NN.af !== nSuggestAf()) s.af = NN.af;
   const T = DB.profile.tp, ph = { volumen: 'volumen', definicion: 'definicion', mantener: 'mant' }[mode];
   if (s.mode !== mode) { if (T && T.on && T.goal === 'fisico' && T.phase !== ph) tpSetPhase(ph, 'Elegida en Nutrición'); else nStartPhase(mode, 'Elegida por ti'); }
   DB.profile.autoMacros = true; saveData(); closeModal(); nutTab = 'hoy'; showTab('food');
   snack(`${NUTRI_MODES[mode].n}: ${nKcal(targets().kcal)} kcal al día`, 'Deshacer', () => {
-    const b = JSON.parse(before); DB.nutri = b.n; DB.profile = b.p; if (chgW) { if (w0 == null) delete DB.days[t].weight; else DB.days[t].weight = w0; if (!Object.keys(DB.days[t]).length) delete DB.days[t]; }
+    const b = JSON.parse(before); DB.nutri = b.n; DB.profile = b.p; DB.workouts = b.w; if (chgW) { if (w0 == null) delete DB.days[t].weight; else DB.days[t].weight = w0; if (!Object.keys(DB.days[t]).length) delete DB.days[t]; }
     if (DB.profile.tp && DB.profile.tp.on) tpSync(); saveData(); render(currentTab);
   });
 }

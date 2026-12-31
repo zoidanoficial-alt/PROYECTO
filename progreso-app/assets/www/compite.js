@@ -218,8 +218,8 @@ function compPhase() {
   return { k: 'off', name: 'Fuera de temporada', weeks, days };
 }
 const PHASE_GUIDE = {
-  off: { cardio: '20 min de cardio suave 3–5 días', poses: 'Poses obligatorias 2 veces por semana (10 min)', food: 'volumen', text: 'Construye músculo con un superávit pequeño. Busca subir tus pesos en los básicos de cada día.' },
-  prep: { cardio: 'Empieza con 30 min diarios y súbelos poco a poco (hasta ~45 min) si la pérdida de peso se estanca', poses: 'Poses 10–15 min diarios; rutina de libre si tu categoría la tiene', food: 'definicion', text: 'Déficit moderado (0.5–1 % de tu peso por semana) manteniendo la intensidad para conservar músculo.' },
+  off: { cardio: '20 min de cardio suave 2 o 3 días', poses: 'Poses obligatorias 2 veces por semana (10 min)', food: 'volumen', text: 'Construye músculo con un superávit pequeño. Busca subir tus pesos en los básicos de cada día.' },
+  prep: { cardio: 'Empieza con tus pasos y 2 o 3 días de 20 a 30 min suaves. Así te queda de dónde subir si te estancas', poses: 'Poses 10–15 min diarios; rutina de libre si tu categoría la tiene', food: 'definicion', text: 'Déficit moderado (0.5–1 % de tu peso por semana) manteniendo la intensidad para conservar músculo.' },
   show: { cardio: 'Cardio suave, sin experimentos', poses: 'Ensaya tus poses y tu entrada cada día', food: 'definicion', text: 'No cambies nada drástico. La semana del show (agua, sodio, carbohidratos) debe guiarla tu coach.' },
   post: { cardio: 'Cardio suave', poses: 'Descansa de las poses', food: 'mantener', text: 'Regresa poco a poco a tus calorías de mantenimiento para evitar el rebote.' }
 };

@@ -10,7 +10,7 @@
  * ===================================================================== */
 const ST_D = {
   vol: 'Todas las series de tu rutina. Doble progresión: llega al tope de reps en todas las series y sube el peso.',
-  def: 'Mismos ejercicios y mismos pesos. Los básicos conservan sus series y los accesorios bajan 1. Cardio aparte: primero pasos.',
+  def: 'Mismos ejercicios, pesos y series que en volumen. Si tu fuerza baja, quito una serie en dos accesorios de ese músculo. Cardio aparte: primero pasos.',
   mant: '3 series en los básicos y 2 en accesorios. Conservas todo con menos fatiga.',
   pico: 'Para un show o fotos: 2 series por ejercicio, sin fallo y sin récords. Solo bombeo. Nada de cortar agua ni sodio.'
 };
@@ -92,7 +92,7 @@ function stCur() {
 function stBase(w, e) { const b = w.stBase && w.stBase[e[0]]; return b ? b : [e[1], String(e[2]).replace(/ · sin fallo$/, '')]; }
 function stSets(name, base, k) {
   const c = exInfo(name).t === 'c';
-  if (k === 'def') return c ? base : Math.max(2, base - 1);
+  if (k === 'def') return base;   // 71.0: empieza con tus mismas series; los pasos los reparte hdAlloc
   if (k === 'mant') return c ? Math.min(3, base) : 2;
   if (k === 'pico') return Math.min(base, 2);
   return base;
@@ -100,11 +100,15 @@ function stSets(name, base, k) {
 const stReps = (r, k) => k === 'pico' ? `${r} · sin fallo` : r;
 /** Ejercicios de un entreno en la etapa k (sin guardar). */
 function stPreview(w, k) {
+  if (k === 'def' && typeof hdBaseOf === 'function') {
+    const S = hdS(), A = S ? hdAlloc(hdItems(), S.cut) : {};
+    return w.ex.map((e, j) => { const [n, r, t] = hdBaseOf(w, e, j), q = A[w.id + ':' + j] || 0, nf = t === 'f' && n - q <= 3; return [e[0], n - q, nf ? String(r).replace(/\s*·\s*FST-7/, '') : r, nf ? 75 : e[3]].concat(e.slice(4)); });
+  }
   if (w.cbn && typeof CN_DAYS !== 'undefined') {
     const T = CN_DAYS[w.cbn - 1].ex;
     return w.ex.map((e, j) => { const s = T.find(x => x.c.includes(e[0])) || (w.ex.length === T.length ? T[j] : null); const f = cnFst().includes(w.cbn - 1); return s ? [e[0], cnSets(s, k, f), cnReps(s, k, f), e[3]].concat(e.slice(4)) : e; });
   }
-  return w.ex.map(e => { const [bs, br] = stBase(w, e); return [e[0], stSets(e[0], Number(bs), k), stReps(br, k), e[3]].concat(e.slice(4)); });
+  return w.ex.map(e => { const [bs, br] = stBase(w, e); return [e[0], stSets(e[0], Number(bs), k), stReps(br, k), /FST/.test(String(br)) && !/FST/.test(String(e[2])) ? 35 : e[3]].concat(e.slice(4)); });
 }
 function stApplyNow(k) {
   stPlanWorkouts().forEach(w => {

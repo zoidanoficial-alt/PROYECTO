@@ -75,7 +75,7 @@ await page.click('#tp-go'); await page.waitForTimeout(300); await clean();
 const s4 = await page.evaluate(() => ({ ph: DB.profile.tp.phase, nut: DB.nutri.mode, phase: DB.profile.phase, last: DB.profile.tp.last, ramp: tpRampNow(), hist: DB.profile.tp.hist.length }));
 console.log('definición', JSON.stringify(s4));
 if (s4.ph !== 'definicion' || s4.nut !== 'definicion' || s4.phase !== 'definicion') fail('no cambió a definición');
-if (!(s4.ramp >= 8 && s4.ramp <= 16)) fail('rampa de definición fuera de 8–16');
+if (!(s4.ramp >= 10 && s4.ramp <= 20)) fail('71.0: la definición empieza con tus series: ' + s4.ramp);
 const rules = await page.$$eval('#modal .tp-rules b', x => x.map(e => e.textContent));
 if (!rules.includes('Pesos pesados') || !rules.includes('Hambre')) fail('faltan reglas de definición');
 await page.evaluate(() => closeModal(true));

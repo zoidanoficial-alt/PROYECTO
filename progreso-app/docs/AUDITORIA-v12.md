@@ -2515,3 +2515,29 @@ Queja del dueño sobre 70.0: "tiene que estar a vista rápida", costaba encontra
 - La actividad se corrige ahí mismo. El arreglo de 70.0 no cubría a quien lleva más de 4 semanas con poco registrado.
 - Entrenar: una fila con Método Hany y los demás, debajo de Entreno rápido.
 - Los pisos de seguridad no cambian. A menores y con peso bajo tampoco se les deja un déficit disfrazado de hipertrofia.
+
+## 71.0 · Modo hipertrofia y modo déficit en Entrenar (31 dic 2026)
+
+Fuente: PDF "Hipertrofia y déficit de los campeones". El PDF revisó la versión 60; esto es lo que se encontró en la 70.1.
+
+| Parte | Cómo estaba | Qué se hizo |
+|---|---|---|
+| Temporada, volumen | Sube 2 series por semana | Igual, como pide el PDF |
+| Temporada, definición | 80 % desde la primera semana | Por pasos, por músculo y solo si la fuerza cae |
+| Coach, "Bajar de peso" | Ya usaba 6–10 con 120 s y 10–15 con 75 s (61.0) | Nada |
+| CBum natural, definición | Quitaba 1 serie a cada accesorio | Solo el FST-7 baja, de 7 a 5; lo demás por pasos |
+| FST-7 | Uno por semana (70.0) | Nada |
+| Preparación para competir | 30 min de cardio diario | Pasos y 2 o 3 días |
+
+**Nuevo** (`modo.js`)
+- Los dos modos arriba en Entrenar. Mueven Nutrición, Temporada y etapas juntas, preguntan antes y se deshacen. Cambiar la meta en Nutrición también mueve el entreno.
+- Pasos: unas 2 series por semana cada vez. 1 y 2 en accesorios, 3 en un básico. Piso de 10 en músculos grandes y 6 en chicos. El día de empuje sale igual que la tabla del PDF: 23, 21 y 15 series.
+- Señal: 2 repeticiones menos en 2 sesiones seguidas, llevadas al mismo peso y a la misma reserva. Primero sueño y proteína, luego series, luego cambiar el básico más pesado. Si caen varias zonas, semana ligera o más comida.
+- En déficit igualar gana: la meta de la serie, la misión y los rounds comparan contra la marca al terminar el volumen.
+- El Coach no rehace la rutina en déficit y sostener una marca no cuenta como estancarse.
+- 20 profesionales y 6 voces de naturales y entrenadores, con la etiqueta de qué tan firme es cada fuente.
+- Quien ya iba en definición conserva sus series al actualizar.
+- Salieron de la pantalla de Entrenar tres tarjetas (Temporada apagada, etapas y protección): viven dentro del modo.
+
+**Criterio propio, no ciencia:** los pasos, la señal de 2 repeticiones, el piso de 6 en músculos chicos y tomar dos zonas del cuerpo como "varios músculos".
+**Pendiente:** permiso para usar nombres de atletas antes de una tienda de apps.

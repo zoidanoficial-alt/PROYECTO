@@ -127,7 +127,7 @@ const mtName = m => m.w ? (mtCh(m.w) || {}).c || '' : `${nKcal(m.k)} kcal`;
 const MT_HOW = { est: 'su estilo, tu medida', esc: 'a escala de tu peso', lit: 'tal cual' };
 /** Con Deshacer. dur: 1 día, 7 días o 0 = siempre (solo estilo). */
 function mtUse(x, o, dur) {
-  const t = todayStr(), s = nState(), B = { n: JSON.stringify(DB.nutri), p: JSON.stringify(DB.profile), m: DB.days[t] && DB.days[t].mt };
+  const t = todayStr(), s = nState(), B = { n: JSON.stringify(DB.nutri), p: JSON.stringify(DB.profile), w: JSON.stringify(DB.workouts), m: DB.days[t] && DB.days[t].mt };
   if (!s.mode || (dur === 0 && s.mode !== o.g)) { NN = { mode: o.g, w: nnW(), w0: nnW(), af: nnAf(), af0: nnAf() }; const T = DB.profile.tp, ph = { volumen: 'volumen', definicion: 'definicion' }[o.g]; if (T && T.on && T.goal === 'fisico' && T.phase !== ph) tpSetPhase(ph, 'Elegida en Metas'); else nStartPhase(o.g, 'Elegida por ti'); }
   DB.profile.autoMacros = true; const rec = { k: x.kcal, p: x.p, c: x.c, f: x.f, g: o.g, w: o.w || null, h: o.h || null, s: o.s || null };
   if (dur === 0 && o.own) { s.own = Object.assign({}, s.own, { [o.g]: { k: x.kcal, p: x.p, c: x.c, f: x.f, s: o.s || 'fie', mp: o.mp, mf: o.mf } }); delete s.sty; delete s.mtR; if (DB.days[t]) delete DB.days[t].mt; }
@@ -135,7 +135,7 @@ function mtUse(x, o, dur) {
   else if (dur > 1) { s.mtR = Object.assign({ from: t, to: addDays(t, dur - 1) }, rec); if (DB.days[t]) delete DB.days[t].mt; } else day(t).mt = rec;
   saveData(); closeModal(true); nutTab = 'hoy'; showTab('food'); vibrate(30);
   snack(o.own && dur === 0 ? `Tu meta: ${nKcal(x.kcal)} kcal al día` : dur === 0 ? `Listo: siempre al estilo de ${o.w ? mtCh(o.w).c : MT_ST[o.s].n.toLowerCase()}` : `${dur > 1 ? 'Por 7 días' : 'Hoy'}: ${nKcal(x.kcal)} kcal`, 'Deshacer', () => {
-    DB.nutri = JSON.parse(B.n); DB.profile = JSON.parse(B.p); if (B.m) day(t).mt = B.m; else if (DB.days[t]) { delete DB.days[t].mt; if (!Object.keys(DB.days[t]).length) delete DB.days[t]; } if (DB.profile.tp && DB.profile.tp.on) tpSync(); saveData(); render(currentTab);
+    DB.nutri = JSON.parse(B.n); DB.profile = JSON.parse(B.p); DB.workouts = JSON.parse(B.w); if (B.m) day(t).mt = B.m; else if (DB.days[t]) { delete DB.days[t].mt; if (!Object.keys(DB.days[t]).length) delete DB.days[t]; } if (DB.profile.tp && DB.profile.tp.on) tpSync(); saveData(); render(currentTab);
   });
 }
 /** Tus calorías fijas para la meta que llevas, o null. */

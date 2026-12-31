@@ -50,7 +50,7 @@ function itMet(s) {
   const L = itSets(s, it.k === 'care' ? null : it.ex); if (!L.length) return false;
   return it.k === 'goal' ? L.some(l => itHit(l, it.w, it.r)) : it.k === 'start' ? true : !!s.end && L.every(l => l.rir == null || l.rir >= 2);
 }
-const itText = it => it.k === 'care' ? 'Técnica limpia y con reserva' : it.k === 'start' ? `Encuentra tu peso en ${it.ex}` : `${it.ex} · ${itVal(it)}`;
+const itText = it => it.k === 'care' ? 'Técnica limpia y con reserva' : it.k === 'start' ? `Encuentra tu peso en ${it.ex}` : it.df && !it.z ? `Iguala ${itVal(it)} en ${it.ex}` : `${it.ex} · ${itVal(it)}`;
 /** Elige la misión si falta, o la cambia si ese ejercicio ya no está en el entreno. Devuelve true si se acaba de cumplir. */
 function itSync(s) {
   const names = sessionExercises(s).map(e => e[0]);

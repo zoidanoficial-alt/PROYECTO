@@ -49,7 +49,7 @@ const CN_DAYS = [
 ];
 const CN_ST = {
   vol: { n: 'Volumen', ico: 'trending-up', d: 'Todas las series y FST-7 completo (7 series). Doble progresión: llega al tope de reps en todas las series y sube el peso.' },
-  def: { n: 'Definición', ico: 'flame', d: 'Mismos ejercicios y mismos pesos. Los básicos conservan sus series; los accesorios bajan 1 y el FST-7 queda en 5 series. Cardio aparte: primero pasos.' },
+  def: { n: 'Definición', ico: 'flame', d: 'Mismos ejercicios, pesos y series. Solo el FST-7 baja a 5. Lo demás se quita por pasos y nada más si tu fuerza cae. Cardio aparte: primero pasos.' },
   mant: { n: 'Mantenimiento', ico: 'shield', d: '3 series en los básicos, 2 en accesorios y FST-7 de 4 series. Conservas todo con menos fatiga.' },
   pico: { n: 'Semana pico', ico: 'sparkles', d: 'Para un show o fotos: la mitad de las series, sin fallo y sin récords. Solo bombeo para llegar lleno y fresco. Nada de cortar agua ni sodio.' }
 };
@@ -65,7 +65,7 @@ const CN_FD = { pecho: 0, triceps: 0, espalda: 1, biceps: 1, pierna: 2, hombro: 
 function cnFst() { const c = cnSt(); if (c && Array.isArray(c.fst)) return c.fst; const w = (DB.profile.hy && DB.profile.hy.w) || (typeof itWk === 'function' && itWk() || {}).g || (tpState() && (tpState().prio || [])[0]); return [CN_FD[w] != null ? CN_FD[w] : 0]; }
 function cnSets(slot, st, fst) {
   if (slot.k === 'f' && !fst) return st === 'pico' || st === 'mant' ? 2 : 3;
-  if (st === 'def') return slot.k === 'f' ? 5 : slot.k === 'c' ? slot.s : Math.max(2, slot.s - 1);
+  if (st === 'def') return slot.k === 'f' ? 5 : slot.s;   // 71.0: solo baja el FST-7; lo demás, por pasos
   if (st === 'mant') return slot.k === 'f' ? 4 : slot.k === 'c' ? Math.min(3, slot.s) : 2;
   if (st === 'pico') return slot.k === 'f' ? 4 : 2;
   return slot.s;
@@ -104,7 +104,8 @@ function cnInstall(st) {
 /** Cambia la etapa sin tocar los ejercicios que hayas cambiado. */
 function cnApplyStage(st, quiet) {
   const run = () => {
-    DB.workouts.filter(w => w.cbn).forEach(w => {
+    if (st === 'def' && typeof hdBaseOf === 'function' && hdS()) DB.workouts.filter(w => w.cbn).forEach(w => { w.ex = stPreview(w, 'def'); w.stK = st; });
+    else DB.workouts.filter(w => w.cbn).forEach(w => {
       const T = CN_DAYS[w.cbn - 1].ex;
       w.ex = w.ex.map((e, j) => { const s = T.find(x => x.c.includes(e[0])) || (w.ex.length === T.length ? T[j] : null); const f = cnFst().includes(w.cbn - 1), was = /FST/.test(String(e[2])); return s ? [e[0], cnSets(s, st, f), cnReps(s, st, f), s.k === 'f' && was !== f ? (f ? s.r : 75) : e[3] != null ? e[3] : s.r].concat(e.slice(4)) : e; });
       w.stK = st;

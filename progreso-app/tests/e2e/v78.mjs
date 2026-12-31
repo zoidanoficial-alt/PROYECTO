@@ -38,7 +38,7 @@ const st = await page.evaluate(() => {
   return { vol, def, pico, picoR, mant, back: d1() };
 });
 console.log('etapas', JSON.stringify(st));
-if (st.def.join() !== '4,3,2,2,2,5') fail('definición mal');
+if (st.def.join() !== '4,3,3,3,3,5') fail('71.0: en déficit solo baja el FST-7: ' + st.def);
 if (st.pico.join() !== '2,2,2,2,2,4' || !/sin fallo/.test(st.picoR)) fail('semana pico mal');
 if (st.mant.join() !== '3,3,2,2,2,4') fail('mantenimiento mal');
 if (st.back.join() !== st.vol.join()) fail('volver a volumen no regresa');
