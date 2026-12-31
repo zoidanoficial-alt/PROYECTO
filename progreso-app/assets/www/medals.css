@@ -70,7 +70,7 @@
 :root:not([data-theme="dark"]) .sh-plank { background: linear-gradient(180deg, #d9dccf, #b9bcae 60%, #9a9d90); box-shadow: 0 6px 10px rgba(0, 0, 0, .15); }
 .sh-m { position: relative; min-height: 0; padding: 0; background: none; border: 0; box-shadow: none; }
 .sh-m.on .md-svg { filter: drop-shadow(0 6px 6px rgba(0, 0, 0, .55)); }
-.sh-m.off .md-svg { opacity: .35; }
+.sh-m.off .md-svg { opacity: .8; }
 .sh-m > i { position: absolute; left: 8px; right: 8px; bottom: -4px; height: 3px; border-radius: 2px; background: var(--surface-3); overflow: hidden; }
 .sh-m > i::after { content: ""; position: absolute; inset: 0 auto 0 0; width: var(--p); background: var(--accent); }
 .sh-all { display: block; width: 100%; min-height: 36px; font-size: var(--fs-sm); color: var(--muted); }

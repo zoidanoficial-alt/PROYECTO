@@ -185,7 +185,7 @@ function beginnerRoutine(rebuild) {
   }
   const focus = n <= 3 ? days.map(() => 'full') : days.map((_, i) => fem() ? ['gluteo', 'torso', 'pierna', 'torso', 'full', 'full', 'full'][i] : ['torso', 'pierna', 'torso', 'pierna', 'full', 'full', 'full'][i]);
   const want = mins <= 15 ? 3 : mins <= 30 ? 4 : mins <= 45 ? 5 : 6;
-  const R = { definicion: [['10–12', 90], ['12–15', 60]], volumen: [['8–12', 120], ['10–12', 75]], mantener: [['8–12', 90], ['12–15', 60]] }[goal] || [['8–12', 90], ['12–15', 60]];
+  const R = { definicion: [['8–12', 120], ['10–12', 75]], volumen: [['8–12', 120], ['10–12', 75]], mantener: [['8–12', 90], ['12–15', 60]] }[goal] || [['8–12', 90], ['12–15', 60]];
   const setsFor = comp => Math.max(2, (comp ? 3 : exp >= 3 ? 3 : 2) - (rec === 'mal' ? 1 : 0));
   const est = ex => Math.round(5 + ex.reduce((a, e) => a + e[1] * (e[3] + 40), 0) / 60);
   const plan = Array(7).fill(null), made = {};
@@ -205,7 +205,7 @@ function beginnerRoutine(rebuild) {
     n <= 3 ? `${n} día${n > 1 ? 's' : ''} por semana → cuerpo completo: cada músculo se trabaja ${n} ${n > 1 ? 'veces' : 'vez'} por semana.` : `${n} días por semana → torso y pierna alternados: cada músculo 2 veces por semana sin sobrecargarte.`,
     `${mins >= 60 ? '60 min o más' : mins + ' min'} por sesión → ${sample ? sample.length : want} ejercicios (≈${sample ? est(sample) : mins} min con calentamiento).`,
     exp >= 3 ? 'Ya tienes experiencia → 3 series por ejercicio.' : 'Vas empezando → 3 series en los básicos y 2 en accesorios: primero la técnica.',
-    goal === 'definicion' ? 'Perder grasa → 10–15 reps y descansos cortos (60–90 s).' : goal === 'volumen' ? 'Ganar músculo → 8–12 reps y descansos de 75–120 s.' : 'Mantenerte → 8–15 reps con descansos de 60–90 s.',
+    goal === 'definicion' ? 'Bajar grasa → 8–12 reps y descansos de 75–120 s, igual que para ganar músculo. Cambia la comida: la meta es mantener el peso en la barra.' : goal === 'volumen' ? 'Ganar músculo → 8–12 reps y descansos de 75–120 s.' : 'Mantenerte → 8–15 reps con descansos de 60–90 s.',
     rec === 'mal' ? 'Duermes o descansas poco → una serie menos por ejercicio. Súbela cuando duermas mejor.' : rec === 'bien' ? 'Te recuperas bien → volumen completo.' : 'Recuperación normal → si un día llegas cansado, la app te propone reducir.'
   ].concat((p.limits || []).length ? [`Cuidando: ${p.limits.map(k => LIMITS[k] ? LIMITS[k].name.toLowerCase() : k).join(', ')} → sin ejercicios que lo carguen.`] : [])
    .concat(consec && n <= 3 ? ['Tienes días seguidos: si el segundo día llegas cansado, baja un poco el peso.'] : []);

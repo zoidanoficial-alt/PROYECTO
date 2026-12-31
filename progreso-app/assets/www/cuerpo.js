@@ -75,7 +75,8 @@ function openPhotoGuide(back) {
 const B3_MYTHS = [
   ['Hay que llegar al fallo en cada serie', 'Dejar 1–3 reps en reserva hace crecer casi igual y cansa menos. El fallo sirve en la última serie, sobre todo en máquinas y aislamientos.', 'Refalo 2023'],
   ['El cardio se come tu músculo', '43 estudios: el cardio no frena el crecimiento muscular. Bici o caminar interfieren menos con la fuerza de piernas que correr.', 'Schumann 2022'],
-  ['Para marcar: pesos ligeros y muchas reps', 'La grasa se va con el déficit. El peso pesado es la señal que conserva el músculo.', 'Helms 2014'],
+  ['Muchas repeticiones queman más grasa', 'A dieta, entrenar pesado o más ligero bajó casi la misma grasa: 0.67 contra 0.55 kg en 4 semanas. Lo decide lo que comes. Entrena igual que para ganar músculo e intenta mantener el peso en la barra.', 'Carlson 2022'],
+  ['Solo el peso alto da músculo', 'Crece parecido con mucho o con poco peso, si terminas a pocas repeticiones de no poder más. El peso alto sí da más fuerza. Lo que no sirve es una serie ligera que te sobró.', 'López 2021 y Currier 2023'],
   ['Solo aprovechas 30 g de proteína por comida', 'Tu cuerpo usa más, pero repartir 0.4–0.55 g/kg en 3–6 comidas da el mejor resultado. El total del día es lo que más pesa.', 'Schoenfeld y Aragon 2018'],
   ['Comer cada 3 horas acelera el metabolismo', 'El metabolismo responde al total de calorías, no a cuántas veces comes. Elige la frecuencia que mejor controle tu hambre.', ''],
   ['Abdominales para quemar la grasa del abdomen', 'No se puede quemar grasa de una sola zona. Los abdominales crecen con el ejercicio y se ven cuando baja la grasa de todo el cuerpo.', ''],

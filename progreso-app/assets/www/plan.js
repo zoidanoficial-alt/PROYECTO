@@ -43,7 +43,7 @@ function compName(pl) { return pl.comp === 'time' ? 'Por tiempo' : 'Por ejercici
 
 /* ---------- Coach IA (gimnasio) ---------- */
 const AI_GOALS = {
-  perder: { n: 'Bajar de peso', d: 'Quemar grasa sin perder músculo', ico: 'flame', c: [3, '8–12', 75], a: [3, '12–15', 45], why: 'Bajar de peso: 8–15 reps con descansos cortos para conservar tu músculo; la nutrición marca el déficit y los pasos diarios ayudan (las calorías del ejercicio no se suman a tu presupuesto).' },
+  perder: { n: 'Bajar de peso', d: 'Quemar grasa sin perder músculo', ico: 'flame', c: [3, '6–10', 120], a: [3, '10–15', 75], why: 'Bajar de peso: mismas repeticiones y descansos que para ganar músculo, porque hacer muchas con poco peso no quema más grasa. La meta es mantener el peso en la barra; la nutrición marca el déficit y los pasos diarios ayudan (las calorías del ejercicio no se suman a tu presupuesto).' },
   masa: { n: 'Ganar masa muscular', d: 'Hipertrofia: más músculo', ico: 'dumbbell', c: [4, '6–10', 120], a: [3, '10–15', 75], why: 'Masa muscular: 10–20 series por músculo a la semana, 6–15 reps cerca del fallo y cada músculo 2 veces por semana (Schoenfeld 2016 y 2017).' },
   fuerza: { n: 'Crear fuerza', d: 'Levantar más pesado', ico: 'trophy', c: [5, '3–5', 180], a: [3, '6–10', 90], why: 'Fuerza: cargas altas (3–5 reps, ≥ 80 % de tu máximo) en los básicos con barra y descansos de 3 min (ACSM 2009).' },
   resist: { n: 'Resistencia', d: 'Aguantar más y recuperar rápido', ico: 'heart-pulse', c: [3, '12–15', 60], a: [3, '15–20', 40], why: 'Resistencia muscular: 12–20 reps con descansos cortos de 40–60 s (ACSM 2009).' }

@@ -25,7 +25,7 @@ await page.evaluate(() => {
 const mx = await page.evaluate(() => { mxReset(); return { bp: mxNext('Press banca con barra').map(r => [r.m.id, mxMiss(r)]), pec: mxNext('Pec deck (aperturas en máquina)').map(r => [r.m.id, mxMiss(r)]) }; });
 console.log('medallas', JSON.stringify(mx));
 if (!mx.bp.length || mx.bp[0][0] !== 'max-bp-100' || mx.bp[0][1] !== 'faltan 7.5 kg') fail('press banca: siguiente medalla no es 100 kg / faltan 7.5');
-if (!mx.pec.length || !/^rw-40-/.test(mx.pec[0][0])) fail('pec deck sin medalla de reps con su peso');
+if (!mx.pec.length || !/^x[stu]-pec-deck/.test(mx.pec[0][0])) fail('pec deck sin medalla propia de reps');
 
 /* 2. Entrenar → Tu semana por etapas */
 await page.evaluate(() => showTab('train')); await page.waitForTimeout(300); await clean();

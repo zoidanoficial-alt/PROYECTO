@@ -2421,3 +2421,17 @@ Prueba: `tests/e2e/v103.mjs`.
 - **Corregido:** el teléfono entregaba los `.webp` sin su tipo correcto.
 
 Prueba: `tests/e2e/v104.mjs` (con y sin ilustraciones).
+
+## 67.0 · Medallas por repeticiones y adiós al mito de "muchas reps para marcar"
+
+- **Pedido:** corregir lo que señaló el PDF "¿Más peso o más repeticiones?", que se vea en Entrenar, y que haya medallas por hacer más repeticiones con mucho o con poco peso, porque eran pocas.
+- **Hallazgo:** había 1,810 medallas, pero casi todas salían de 21 ejercicios y en la sesión solo salía un aviso genérico.
+- **Medallas (`repmed.js`):** cualquier ejercicio tiene ahora 27 (15 si ya contaba reps de peso corporal): reps en una serie con el peso que sea, reps en total y veces que superas tus reps con el mismo peso. Por músculo: series pesadas (≤ 8), medias (9–15) y ligeras (16+), con el mismo valor. Más "Todoterreno", reps en un entreno y en la semana. Si se hicieran todos los ejercicios serían 9,156; el catálogo solo cuenta los que haces o tienes en tu semana.
+- **Reglas:** una serie con 4 o más reps en reserva no cuenta como marca. Lo que se mide en segundos (plancha, hollow, L-sit) no suma reps. Las de un día y de una semana tienen tope (500 y 2,000) para no premiar pasarse.
+- **Entrenar:** renglón "Medalla a tu alcance" con lo que falta hoy, hoja con la siguiente de cada ejercicio, medallas ganadas visibles durante la sesión con su nombre, y todas las de un ejercicio desde su tarjeta, su Progreso o la vitrina.
+- **Bajar grasa:** rutina automática y Coach IA usan las mismas repeticiones y descansos que ganar músculo. Las rutinas que ya había armado la app se actualizan una vez, con aviso y Deshacer; lo que editó el usuario no se toca. A dieta, la sugerencia recuerda que mantener el peso ya es avanzar.
+- **"Te sobraron 4 o más":** aparece en la siguiente serie con un botón que pone el peso o las reps. No sale en descarga, semana pico ni en el plan de 6 semanas.
+- **Mitos:** dos nuevos con fuente (Carlson 2022; López 2021 y Currier 2023).
+- **Corregido:** error al abrir la app directo en Entrenar con un ejercicio estancado.
+
+Prueba: `tests/e2e/v105.mjs`.

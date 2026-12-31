@@ -111,6 +111,7 @@ function openGymGroup(gk, scroll) {
   const sections = vtGymCats().map(ct => {
     const l = L.filter(m => m.cat === ct); if (!l.length) return '';
     const head = `<div class="ds-h">${esc(MD_CATS[ct].n)} <span class="ds-h-r">${l.filter(m => st.got[m.id]).length}/${l.length}</span></div>`;
+    if (ct === 'rpx') return head + rmShelf(l, st);   // 67.0: un renglón por ejercicio
     if (gk === 'gen') {   // reps con peso, récords, volumen: ganadas primero
       const s = l.slice().sort((a, b) => (!!st.got[b.id] - !!st.got[a.id]) || (a.fam < b.fam ? -1 : a.fam > b.fam ? 1 : a.ord - b.ord));
       const per = vtLimit ? s.length : Math.max(15, s.filter(m => st.got[m.id]).length + 5);
@@ -135,6 +136,7 @@ function openGymGroup(gk, scroll) {
       openMedal(b.dataset.md);
       vtRet = () => openGymGroup(gk, y); vtBindBack();
     });
+    $$('[data-rmx]', md).forEach(b => b.onclick = () => { const y = $('#modal').scrollTop; openExMedals(b.dataset.rmx, () => openGymGroup(gk, y)); });
     const mo = $('#vt-more', md); if (mo) mo.onclick = () => { vtLimit = true; openGymGroup(gk, $('#modal').scrollTop); };
     $('#vt-back', md).onclick = () => openGymGroups();
   });

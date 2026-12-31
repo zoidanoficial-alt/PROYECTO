@@ -632,3 +632,11 @@ body.in-session .hype { bottom: auto; top: calc(10px + env(safe-area-inset-top, 
 /* 66.0 · Ilustraciones con el músculo marcado */
 .tq-media>img.d{display:none}.tq-media.il .tq-thumbs{flex-direction:row}.tq-media.f3>img.d{display:block;background:#fff;padding:14px 14px 72px;box-sizing:border-box}.tq-media.f3>img:not(.d){visibility:hidden}.ex-photo.xil{object-fit:contain;background:#fff}.xil-n{margin:-4px 0 10px}
 @media (max-width:360px){.tq-media.il .tq-speed{top:10px;bottom:auto}}
+
+/* 67.0 · Medallas por repeticiones */
+.rm-row,.rm-now{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;margin:0 0 14px;padding:10px 14px;border-radius:20px;background:var(--surface);color:var(--text);text-align:left;box-shadow:none;font-weight:500}.rm-row b,.rm-now b{display:block;font-size:15px;line-height:1.3}.rm-row small,.rm-now small{display:block;font-size:13px;line-height:1.35;color:var(--muted);overflow-wrap:anywhere}.rm-row em{font-style:normal;color:var(--accent);font-weight:700}.rm-row .grow,.rm-now .grow{min-width:0}.rm-row>svg:last-child,.rm-now>svg:last-child{flex:none;color:var(--muted)}
+.rm-pile{display:flex;flex:none}.rm-pile>*+*{margin-left:-12px}
+.rm-note{margin:0 0 14px;padding:14px 16px;border-radius:20px;background:var(--surface);border-left:3px solid var(--accent)}.rm-note b{font-size:15px}.rm-note p{margin:4px 0 2px;font-size:14px;color:var(--muted);line-height:1.4}.rm-note div{display:flex;flex-wrap:wrap;gap:4px 18px}.rm-note .linkish{min-height:44px}
+.rm-up{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:8px 0;padding:8px 12px;border-radius:14px;background:var(--good-soft);font-size:14px;font-weight:600}.rm-up span{flex:1 1 150px}.rm-up svg{flex:none;color:var(--good)}.rm-up .chip-btn{min-height:44px}
+.rm-h{display:flex;align-items:center;gap:12px;margin:0 44px 10px 0}.rm-h h3{margin:0}.rm-h small{color:var(--muted);font-size:14px}.rm-x .td-bar{display:block}.rm-x .dp-r .td-bar,.dp-r .td-bar{margin-top:6px}.rm-nx{margin:4px 0 0}.rm-l{min-height:44px;font-size:13px}
+.rm-now{min-height:52px;padding:7px 14px}.rm-now b{font-size:14px}

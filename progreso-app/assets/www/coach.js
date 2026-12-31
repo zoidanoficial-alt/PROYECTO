@@ -223,7 +223,7 @@ function coachFor(ex, repsText) {
   let text = sug.why;
   if (stalled(ex)) {
     kind = 'estancado'; label = '🔁 Estancado';
-    text = frShort(ex);
+    text = typeof frShort === 'function' ? frShort(ex) : text;   // al arrancar, freno.js aún no carga
   }
   return { kind, label, text, sug, lo, hi, u };
 }
