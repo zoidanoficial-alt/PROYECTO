@@ -3,7 +3,9 @@
  *  48.4 · CBUM NATURAL · 5 DÍAS (inspirado en Chris Bumstead, sin afiliación)
  *  Su estilo (pesos pesados, doble progresión y FST-7 al final de cada músculo) adaptado a
  *  alguien natural: cada músculo 2 veces por semana en lugar de su rotación de 8–9 días,
- *  FST-7 una vez por músculo y por semana, y 14–20 series por músculo.
+ *  y 14–20 series por músculo.
+ *  70.0 · FST-7: uno por semana, dos como máximo, en el músculo que quieras mejorar. Antes traía cinco. Hany Rambod dijo en 2026
+ *  que ya no lo recomienda tanto porque la mayoría no se recupera, y puso ese tope.
  *  Cuatro etapas: volumen, definición, mantenimiento y semana pico. Si usas la Temporada,
  *  la etapa cambia sola cuando cambias de fase (con "Deshacer").
  * ===================================================================== */
@@ -46,7 +48,7 @@ const CN_DAYS = [
     { c: ['Curl femoral tumbado', 'Curl femoral sentado'], k: 'f', s: 7, rp: '10–12', r: 35 }] }
 ];
 const CN_ST = {
-  vol: { n: 'Volumen', ico: 'trending-up', d: 'Todas las series, FST-7 completo (7 series). Doble progresión: llega al tope de reps en todas las series y sube el peso.' },
+  vol: { n: 'Volumen', ico: 'trending-up', d: 'Todas las series y FST-7 completo (7 series). Doble progresión: llega al tope de reps en todas las series y sube el peso.' },
   def: { n: 'Definición', ico: 'flame', d: 'Mismos ejercicios y mismos pesos. Los básicos conservan sus series; los accesorios bajan 1 y el FST-7 queda en 5 series. Cardio aparte: primero pasos.' },
   mant: { n: 'Mantenimiento', ico: 'shield', d: '3 series en los básicos, 2 en accesorios y FST-7 de 4 series. Conservas todo con menos fatiga.' },
   pico: { n: 'Semana pico', ico: 'sparkles', d: 'Para un show o fotos: la mitad de las series, sin fallo y sin récords. Solo bombeo para llegar lleno y fresco. Nada de cortar agua ni sodio.' }
@@ -58,22 +60,26 @@ function cnPick(slot) {
   const ok = n => EX[n] && (typeof okForMe !== 'function' || okForMe(n));
   return slot.c.find(ok) || slot.c.find(n => EX[n]) || slot.c[0];
 }
-function cnSets(slot, st) {
+/** Días con FST-7: el que elijas (máximo dos). Sin elegir, tu músculo más atrasado. */
+const CN_FD = { pecho: 0, triceps: 0, espalda: 1, biceps: 1, pierna: 2, hombro: 3, femoral: 4, gluteo: 4 };
+function cnFst() { const c = cnSt(); if (c && Array.isArray(c.fst)) return c.fst; const w = (DB.profile.hy && DB.profile.hy.w) || (typeof itWk === 'function' && itWk() || {}).g || (tpState() && (tpState().prio || [])[0]); return [CN_FD[w] != null ? CN_FD[w] : 0]; }
+function cnSets(slot, st, fst) {
+  if (slot.k === 'f' && !fst) return st === 'pico' || st === 'mant' ? 2 : 3;
   if (st === 'def') return slot.k === 'f' ? 5 : slot.k === 'c' ? slot.s : Math.max(2, slot.s - 1);
   if (st === 'mant') return slot.k === 'f' ? 4 : slot.k === 'c' ? Math.min(3, slot.s) : 2;
   if (st === 'pico') return slot.k === 'f' ? 4 : 2;
   return slot.s;
 }
-function cnReps(slot, st) {
-  if (slot.k === 'f') return `${slot.rp} · FST-7`;
+function cnReps(slot, st, fst) {
+  if (slot.k === 'f' && fst) return `${slot.rp} · FST-7`;
   return st === 'pico' ? `${slot.k === 'c' ? '8–10' : slot.rp} · sin fallo` : slot.rp;
 }
 function cnEx(i, st) {
-  const used = [];
+  const used = [], fst = cnFst().includes(i);
   return CN_DAYS[i].ex.map(s => {
     let n = cnPick(s);
     if (used.includes(n) || !okForMe(n)) { const a = s.c.find(x => EX[x] && okForMe(x) && !used.includes(x)) || (adaptFor(s.c.find(x => !okForMe(x)) || n, used) || {}).alt; if (a && !used.includes(a)) n = a; }   // 64.0: en Planet Fitness repetía máquina
-    used.push(n); return [n, cnSets(s, st), cnReps(s, st), s.r];
+    used.push(n); return [n, cnSets(s, st, fst), cnReps(s, st, fst), s.k === 'f' && !fst ? 75 : s.r];
   });
 }
 /** Recomienda la etapa con tu temporada, tu fase de comida o tu show. */
@@ -87,11 +93,11 @@ function cnRecommend() {
 function cnInstall(st) {
   mrDo('Listo: CBum natural · 5 días', () => {
     if (typeof mrKeepPrev === 'function') mrKeepPrev();
-    const p = DB.profile;
+    const p = DB.profile, fst = cnFst();
     DB.workouts = DB.workouts.filter(w => !w.cbn);
     const ids = CN_DAYS.map((d, i) => { const w = { id: uid(), name: 'CBum N · ' + d.n, ex: cnEx(i, st), cbn: i + 1, stK: st }; DB.workouts.push(w); return w.id; });
     const plan = Array(7).fill(null); AI_WDAYS[5].forEach((d, i) => { plan[d] = ids[i]; });
-    DB.plan = plan; p.routine = 'custom'; p.customName = 'CBum natural · 5 días'; p.cbn = { stage: st, at: todayStr() };
+    DB.plan = plan; p.routine = 'custom'; p.customName = 'CBum natural · 5 días'; p.cbn = { stage: st, at: todayStr(), fst };
     if (typeof mrSyncDays === 'function') mrSyncDays();
   });
 }
@@ -100,10 +106,10 @@ function cnApplyStage(st, quiet) {
   const run = () => {
     DB.workouts.filter(w => w.cbn).forEach(w => {
       const T = CN_DAYS[w.cbn - 1].ex;
-      w.ex = w.ex.map((e, j) => { const s = T.find(x => x.c.includes(e[0])) || (w.ex.length === T.length ? T[j] : null); return s ? [e[0], cnSets(s, st), cnReps(s, st), e[3] != null ? e[3] : s.r].concat(e.slice(4)) : e; });
+      w.ex = w.ex.map((e, j) => { const s = T.find(x => x.c.includes(e[0])) || (w.ex.length === T.length ? T[j] : null); const f = cnFst().includes(w.cbn - 1), was = /FST/.test(String(e[2])); return s ? [e[0], cnSets(s, st, f), cnReps(s, st, f), s.k === 'f' && was !== f ? (f ? s.r : 75) : e[3] != null ? e[3] : s.r].concat(e.slice(4)) : e; });
       w.stK = st;
     });
-    DB.profile.cbn.stage = st;
+    DB.profile.cbn.stage = st; if (!Array.isArray(DB.profile.cbn.fst)) DB.profile.cbn.fst = cnFst();
   };
   if (quiet) { run(); saveData(); return; }
   mrDo(`CBum natural: etapa de ${CN_ST[st].n.toLowerCase()}`, run);
@@ -124,6 +130,7 @@ function openCbNat(back, sel) {
     <div class="ds-h">Etapa</div>
     <div class="cn-st">${Object.keys(CN_ST).map(k => `<button data-cnst="${k}" class="${sel === k ? 'on' : ''}">${ico(CN_ST[k].ico, 16)}${CN_ST[k].n}${k === rec ? '<i>✓</i>' : ''}</button>`).join('')}</div>
     <p class="small cn-std">${esc(CN_ST[sel].d)}</p>
+    <div class="ds-h">¿Dónde va tu FST-7?</div><div class="chips cn-fd">${CN_DAYS.map((d, i) => `<button class="chip-btn ${cnFst().includes(i) ? 'on' : ''}" data-cnf="${i}">${['Pecho', 'Espalda', 'Cuádriceps', 'Hombro', 'Femoral'][i]}</button>`).join('')}</div><p class="small muted" style="margin:4px 0 0">Ponlo en el músculo que quieras mejorar: uno por semana, dos como máximo. Los demás días cierran con 3 series normales.</p>
     <div class="ds-h">Tu semana · ${days}</div>
     <div class="cn-days">${CN_DAYS.map((d, i) => `<details${i === 0 ? ' open' : ''}><summary><b>Día ${i + 1} · ${esc(d.n)}</b><small>${esc(d.d)}</small></summary><ol>${cnEx(i, sel).map(e => `<li class="${/FST/.test(e[2]) ? 'fst' : ''}"><span>${esc(e[0])}</span><em>${e[1]} × ${esc(e[2])}</em>${typeof mxLine === 'function' ? mxLine(e[0]) : ''}</li>`).join('')}</ol></details>`).join('')}</div>
     <p class="small muted">Series por semana: ${['pecho', 'espalda', 'hombro', 'pierna', 'femoral', 'gluteo', 'biceps', 'triceps'].filter(g => ws[g]).map(g => `${GROUPS[g]} ${ws[g]}`).join(' · ')}. Si usas la Temporada, suma lo que falte para tu meta de la semana.</p>
@@ -132,12 +139,13 @@ function openCbNat(back, sel) {
     <div class="ds-h">Qué cambia contra su rutina</div>
     <div class="tp-rules">
       <div><b>Frecuencia</b><small>Él rota cada 8–9 días con muchísimo volumen por sesión. Sin fármacos, la síntesis de proteína vuelve a la normalidad en ~48 h: cada músculo 2 veces por semana crece más.</small></div>
-      <div><b>FST-7, una vez por músculo</b><small>7 series de 8–12 reps al final, con 30–45 s de descanso; entre series estira o aprieta el músculo. Siempre en máquina o polea, nunca en básicos pesados.</small></div>
+      <div><b>FST-7, una o dos veces por semana</b><small>7 series de 8–12 reps al final, con 30–45 s de descanso; entre series aprieta el músculo. Siempre en máquina o polea. Su creador, Hany Rambod, hoy pone ese máximo porque la mayoría no se recupera de más.</small></div>
       <div><b>Doble progresión</b><small>Cuando llegas al tope de reps en todas las series, sube el peso. La app te lo sugiere en cada serie.</small></div>
       <div><b>Pesado también en definición</b><small>Cambian las series y las calorías, no los pesos.</small></div>
     </div>
     <button class="ghost block" id="cn-x">← ${back ? 'Volver' : 'Cerrar'}</button></div>`, m => {
     $$('[data-cnst]', m).forEach(b => b.onclick = () => openCbNat(back, b.dataset.cnst));
+    $$('[data-cnf]', m).forEach(b => b.onclick = () => { const i = Number(b.dataset.cnf), L = cnFst().slice(), k = L.indexOf(i); if (k >= 0) { if (L.length > 1) L.splice(k, 1); } else { L.push(i); if (L.length > 2) L.shift(); } const p = DB.profile, y = m.scrollTop; if (act) { p.cbn.fst = L; cnApplyStage(cur, true); mrRefresh(); } else p.cbn = Object.assign({}, p.cbn, { fst: L }); saveData(); openCbNat(back, sel); $('#modal').scrollTop = y; });
     $('#cn-go', m).onclick = () => {
       if (act && sel === cur) return;
       if (act) cnApplyStage(sel); else cnInstall(sel);

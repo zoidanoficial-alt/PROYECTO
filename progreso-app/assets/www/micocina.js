@@ -212,7 +212,7 @@ const KC_IN = 0.1, KC_NEAR = 0.2;
 const kcRange = tg => [Math.round(tg.kcal * (1 - KC_IN) / 10) * 10, Math.round(tg.kcal * (1 + KC_IN) / 10) * 10];
 function kcDay(d) {
   const x = nIntake(d); if (!x) return { d, k: 'no' };
-  const q = x.kcal / targets().kcal, r = Math.abs(q - 1); if (d === todayStr() && q < 1 - KC_IN) return { d, x, k: 'cur' }; return { d, x, k: r <= KC_IN ? 'in' : r <= KC_NEAR ? 'near' : 'far' };
+  const mt = typeof mtRaw === 'function' && mtRaw(d), q = x.kcal / (mt ? mt.k : typeof mtBase === 'function' ? mtBase(targets).kcal : targets().kcal), r = Math.abs(q - 1); if (d === todayStr() && q < 1 - KC_IN) return { d, x, k: 'cur' }; return { d, x, k: r <= KC_IN ? 'in' : r <= KC_NEAR ? 'near' : 'far' };
 }
 let KC_M = 0, KC_SET = false;
 function kcCal() {

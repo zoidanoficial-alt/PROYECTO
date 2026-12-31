@@ -2481,3 +2481,27 @@ Pedido: "faltan varios ejercicios de polea... hay uno para deltoides donde solo 
 - **Corregido:** 15 ejercicios de polea usaban instrucciones genéricas; "Curl en polea alta a un brazo" tenía la foto de otro ejercicio.
 
 Prueba: `tests/e2e/v107.mjs` (con y sin clips).
+
+## 70.0 · Metas de campeones y Método Hany (31 dic 2026)
+
+Pedido: comer como un fisicoculturista con las cuentas hechas para el cuerpo de cada quien, poder escribir las calorías de hoy y que calcule todo lo demás, y que Entrenar tenga la sensibilidad de Hany Rambod. Base: PDF "Dietas de campeones y Hany Rambod".
+
+**Nutrición** (`metas.js`, `sodio.js`)
+- Los 11 personajes en hipertrofia y déficit, con la cifra publicada y su etiqueta de origen. Tres formas: su estilo con tu medida, a escala de tu peso, o tal cual. Por hoy, 7 días o siempre (solo el estilo).
+- "Hoy voy a comer…": P, C, G, fibra, sodio, azúcar añadida, grasa saturada y por comida, solo para ese día.
+- Las tablas del PDF (páginas 6 y 7) salen iguales con el motor: `tests/unit/metas.test.mjs`, 486 comprobaciones.
+- Sodio y grasa saturada de 261 alimentos, de USDA SR Legacy (`tools/usda_sodio.py`).
+- **Corregido:** con menos de 4 semanas de registros, elegir una meta calculaba como sedentario a quien sí entrena. Para 88 kg, 1.80 m, 30 años y 4 días por semana eran unas 650 kcal de menos. Es el hallazgo 1 del PDF.
+- **Límites:** nunca menos que el gasto en reposo; déficit cerrado a menores y con peso bajo; a menores no se les deja copiar cifras literales. Fuera: las 500 kcal de Holland en Cherry y las 1,698 de Breon. El sodio es referencia de salud (NASEM 2019: 1,500 a 2,300 mg), no un corte.
+- Lo que se pone para un día no mueve los consejos de la semana.
+
+**Entreno** (`hany.js`)
+- Diagnóstico con los datos del usuario: dolor, músculo atrasado, peso de más, exceso de fallo, músculos olvidados, frecuencia, FST-7 de más, bajada de peso rápida y rotación a las 4 semanas.
+- Semana de 4 o 5 días con el músculo débil primero, repetido, y un solo FST-7. 18 combinaciones probadas en gimnasio completo y Planet Fitness.
+- En la sesión, qué toca en cada serie. Si sigue el dolor de la vez pasada, ofrece cambiar el FST-7 por 3 series normales.
+- Cómo adaptó a 8 atletas y 6 sesiones publicadas. Se resume lo que contó; no se inventan frases ni se presenta como él.
+- CBum natural traía 5 FST-7 por semana: queda 1 (máximo 2, a elegir), con aviso y Deshacer.
+- Se dice que lo de la fascia es su teoría y que no hay estudios del método.
+
+**Fuentes de Hany**: el PDF y 60 notas de Fitness Volt, BarBend y Generation Iron leídas el 31 dic 2026. Sus citas y las de los atletas son traducción resumida.
+**Pendiente**: permiso para usar el nombre de Hany Rambod, FST-7 y los atletas antes de una tienda de apps.

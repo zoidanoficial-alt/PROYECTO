@@ -133,14 +133,14 @@ function nObserved() {
 }
 function nInputs() {
   const s = nState(), p = DB.profile, obs = nObserved(), lb = nLbm();
-  return { mode: s.mode || 'mantener', sex: fem() ? 'f' : 'm', kg: currentWeight(), cm: Number(p.height), age: Number(p.age), af: s.af || nSuggestAf(), exp: nExp(), rate: s.rate, lbm: lb ? lb.lbm : null, highFat: lb ? lb.bf > (fem() ? 32 : 22) : false, minWeek: nMinWeek(), tdeeObs: obs.ok ? obs : null, adj: s.adj || 0 };
+  return { mode: s.mode || 'mantener', sex: fem() ? 'f' : 'm', kg: currentWeight(), cm: Number(p.height), age: Number(p.age), af: s.af || (typeof nnAf === 'function' ? nnAf() : nSuggestAf()), exp: nExp(), rate: s.rate, lbm: lb ? lb.lbm : null, highFat: lb ? lb.bf > (fem() ? 32 : 22) : false, minWeek: nMinWeek(), tdeeObs: obs.ok ? obs : null, adj: s.adj || 0 };
 }
 function nTargets() { return nCalc(nInputs()); }
 
 /* ---------- Adherencia, cintura, fuerza ---------- */
 function nAdherence(days) {
-  const t = todayStr(), tg = targets(); let logged = 0, onK = 0, onP = 0, sk = 0, sp = 0;
-  for (let i = 1; i <= days; i++) { const x = nIntake(addDays(t, -i)); if (!x) continue; logged++; sk += x.kcal; sp += x.p; if (Math.abs(x.kcal / tg.kcal - 1) <= 0.1) onK++; if (x.p >= tg.protein * 0.9) onP++; }
+  const t = todayStr(), tg0 = typeof mtBase === 'function' ? mtBase(targets) : targets(), mtk = d => typeof mtRaw === 'function' && mtRaw(d); let tg = tg0, logged = 0, onK = 0, onP = 0, sk = 0, sp = 0;
+  for (let i = 1; i <= days; i++) { const x = nIntake(addDays(t, -i)); if (!x) continue; const m = mtk(addDays(t, -i)); tg = m ? { kcal: m.k, protein: m.p } : tg0; logged++; sk += x.kcal; sp += x.p; if (Math.abs(x.kcal / tg.kcal - 1) <= 0.1) onK++; if (x.p >= tg.protein * 0.9) onP++; }
   return { days, logged, pct: Math.round(logged / days * 100), onKcal: logged ? Math.round(onK / logged * 100) : 0, onProt: logged ? Math.round(onP / logged * 100) : 0, avgKcal: logged ? Math.round(sk / logged) : null, avgP: logged ? Math.round(sp / logged) : null };
 }
 function nWaist(fromDate) {

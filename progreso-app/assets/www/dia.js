@@ -100,7 +100,7 @@ function openDayPick(k, back) {
     const L = all.filter(x => !part || dpPart(x.ex) === part), nat = L.filter(x => x.nat), rest = L.filter(x => !x.nat);
     const row = it => { const a = adaptList(it.ex), n = it.ex.filter((e, i) => a[i] !== e[0]).length; return `<button class="dp-r" data-dpv="${esc(it.v)}">${exIcon(a[0], 48)}<span class="grow"><b>${esc(it.n.replace(/^Natural · /, ''))}</b><small>${it.ex.length} ejercicios · ~${dpMin(it.ex)} min${n ? ` · ${n} adaptado${n > 1 ? 's' : ''}` : ''}</small></span>${ico('chevron-right', 18)}</button>`; };
     show(`<h3>${COACHES[who].ico} ${esc(W.n)}</h3>${line()}
-      ${W.story ? `<button class="dp-r" id="dp-st" style="margin-top:8px">${ico('book-open', 20)}<span class="grow"><b>Su historia completa</b><small>Lo que hizo, lo que comió y lo que le costó</small></span>${ico('chevron-right', 18)}</button>` : ''}
+      ${W.story ? `<button class="dp-r" id="dp-st" style="margin-top:8px">${ico('book-open', 20)}<span class="grow"><b>${W.st ? W.st[0] : 'Su historia completa'}</b><small>${W.st ? W.st[1] : 'Lo que hizo, lo que comió y lo que le costó'}</small></span>${ico('chevron-right', 18)}</button>` : ''}
       <div class="ds-h">Toda su semana</div><div class="dp-wk">${W.wk.map(([key, n]) => `<button class="secondary" data-dpk="${key}">${esc(n)} · ${dpWeekDays(key, dpWeekItems(key)).filter(x => x != null).length} días</button>`).join('')}</div>
       ${whole ? '' : `<div class="ds-h">Solo para el ${day.toLowerCase()}</div>${P.length > 1 ? `<div class="chips dp-parts">${[[null, 'Todo']].concat(P.map(p => [p, DP_PART[p]])).map(([p, n]) => `<button class="chip-btn ${part === p ? 'on' : ''}" data-dpp="${p || ''}">${n}</button>`).join('')}</div>` : ''}
       ${nat.length ? `<p class="small" style="margin:8px 0 6px"><b>Versión natural.</b> <span class="muted">Su estilo, con un volumen que sí se recupera sin fármacos. Empieza por aquí.</span></p>${nat.map(row).join('')}${rest.length ? '<p class="small" style="margin:12px 0 6px"><b>Sus sesiones</b></p>' : ''}` : ''}
@@ -117,7 +117,7 @@ function openDayPick(k, back) {
   /* Un entreno: quitas lo que no quieras antes de ponerlo. view = solo ver (desde la semana completa). */
   const session = (v, up, view, off) => {
     off = off || new Set(); const it = dpItem(v), a = dpAdapt(it.ex), n = it.ex.filter((e, i) => a[i][0] !== e[0]).length, on = a.length - off.size, again = () => session(v, up, view, off);
-    const title = it.n.replace(/^Natural · /, ''), note = typeof ZE_NOTE === 'object' && ZE_NOTE[v] || (v.startsWith('cbs:') && cbSess(v.slice(4)) || {}).note || '';
+    const title = it.n.replace(/^Natural · /, ''), note = typeof ZE_NOTE === 'object' && ZE_NOTE[v] || typeof HY_NOTE === 'object' && HY_NOTE[v] || (v.startsWith('cbs:') && cbSess(v.slice(4)) || {}).note || '';
     const ss = i => a[i][4] && (a[i + 1] || [])[4] === a[i][4], pr = i => i && a[i][4] && a[i - 1][4] === a[i][4]; let sn = 0;
     show(`<div class="hx-eyebrow">${esc(DP_WHO[it.who].n)}</div><h3 style="margin:2px 0 8px">${esc(title)}</h3>${line()}
       ${note ? `<p class="small muted" style="margin:8px 0">${esc(note)}</p>` : ''}

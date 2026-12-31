@@ -102,7 +102,7 @@ const stReps = (r, k) => k === 'pico' ? `${r} · sin fallo` : r;
 function stPreview(w, k) {
   if (w.cbn && typeof CN_DAYS !== 'undefined') {
     const T = CN_DAYS[w.cbn - 1].ex;
-    return w.ex.map((e, j) => { const s = T.find(x => x.c.includes(e[0])) || (w.ex.length === T.length ? T[j] : null); return s ? [e[0], cnSets(s, k), cnReps(s, k), e[3]].concat(e.slice(4)) : e; });
+    return w.ex.map((e, j) => { const s = T.find(x => x.c.includes(e[0])) || (w.ex.length === T.length ? T[j] : null); const f = cnFst().includes(w.cbn - 1); return s ? [e[0], cnSets(s, k, f), cnReps(s, k, f), e[3]].concat(e.slice(4)) : e; });
   }
   return w.ex.map(e => { const [bs, br] = stBase(w, e); return [e[0], stSets(e[0], Number(bs), k), stReps(br, k), e[3]].concat(e.slice(4)); });
 }

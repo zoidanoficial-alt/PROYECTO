@@ -16,10 +16,12 @@ const NN_ACT = [['sed', '0'], ['lig', '1–2'], ['mod', '3–5'], ['alt', '6–7
 NUTRI_MODES.volumen.n = NN_GOAL.volumen.n; NUTRI_MODES.definicion.n = NN_GOAL.definicion.n;
 BC_SRC.sim = 'Estimado por ti con un alimento parecido.';
 
-/** Actividad: la que ya usas; si apenas empiezas y no hay entrenos, los días que dijiste que entrenas. */
+/** Actividad: la que elegiste; si llevas menos de 4 semanas registrando, los días que dijiste que entrenas; después, lo que muestran tus registros.
+ *  70.0: antes, con poco historial, contaba como sedentario a quien sí entrena y le daba cientos de calorías de menos. */
 function nnAf() {
-  const s = nState(); if (s.af) return s.af; if (nOn() || nMinWeek() > 0) return nSuggestAf();
-  const d = Number(DB.profile.weeklyTarget) || 0; return d >= 6 ? 'alt' : d >= 3 ? 'mod' : d >= 1 ? 'lig' : 'sed';
+  const s = nState(); if (s.af) return s.af; const f = DB.sessions.filter(x => x.end).reduce((m, x) => !m || x.date < m ? x.date : m, ''), su = nSuggestAf(), O = Object.keys(NAF);
+  if (f && f <= addDays(todayStr(), -28)) return su;
+  const d = Number(DB.profile.weeklyTarget) || 0; const pl = d >= 6 ? 'alt' : d >= 3 ? 'mod' : d >= 1 ? 'lig' : 'sed'; return O.indexOf(su) > O.indexOf(pl) ? su : pl;
 }
 /** Corre fn como si hoy pesaras w kg (sin guardar nada). */
 function nnAs(w, fn) {
