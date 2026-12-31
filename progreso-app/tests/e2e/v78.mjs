@@ -26,7 +26,7 @@ await page.click('#cn-go'); await page.waitForTimeout(250);
 const s1 = await page.evaluate(() => { const ws = DB.workouts.filter(w => w.cbn); return { n: ws.length, plan: DB.plan.map(id => (workoutById(id) || {}).cbn || null), st: DB.profile.cbn.stage, name: DB.profile.customName, saved: (DB.profile.myRoutines || []).length, fst: ws.map(w => w.ex.filter(e => /FST/.test(e[2])).map(e => e[1])[0]), act: cnActive(), ws: cnWeekSets('vol') }; });
 console.log('instalada', JSON.stringify(s1));
 if (s1.n !== 5 || s1.plan.filter(Boolean).length !== 5 || s1.st !== 'vol' || !s1.act) fail('no instaló 5 días');
-if (s1.fst.some(x => x !== 7)) fail('FST-7 no tiene 7 series en volumen');
+if (s1.fst.filter(Boolean).join() !== '7') fail('70.0: un solo FST-7 de 7 series por semana: ' + s1.fst);
 if (!s1.saved) fail('no guardó la rutina anterior');
 if (!(s1.ws.pecho >= 14 && s1.ws.espalda >= 14 && s1.ws.pierna >= 12)) fail('series semanales bajas');
 if (!await page.$('.cn-on')) fail('la hoja no dice que la usas');
@@ -55,7 +55,7 @@ const rf = await page.evaluate(() => { const pl = planState(); pl.ai = { at: add
 if (rf.r || !rf.still) fail('el coach reemplazó el CBum natural');
 
 /* 5. Sesión con aviso FST-7 */
-await page.evaluate(() => { const id = DB.workouts.find(w => w.cbn === 3).id; startSession('custom', null, id); showTab('train'); renderTrain(); }); await page.waitForTimeout(300); await clean();
+await page.evaluate(() => { DB.profile.cbn.fst = [2]; cnApplyStage('vol', true); const id = DB.workouts.find(w => w.cbn === 3).id; startSession('custom', null, id); showTab('train'); renderTrain(); }); await page.waitForTimeout(300); await clean();
 const f = await page.$eval('.cn-fst summary', x => x.textContent).catch(() => null);
 console.log('fst', f); if (!f || !/Extensión de cuádriceps/.test(f)) fail('sin aviso FST-7 en la sesión');
 await page.screenshot({ path: `out/v78-session-${W}.png` });
