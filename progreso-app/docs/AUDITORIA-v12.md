@@ -2435,3 +2435,36 @@ Prueba: `tests/e2e/v104.mjs` (con y sin ilustraciones).
 - **Corregido:** error al abrir la app directo en Entrenar con un ejercicio estancado.
 
 Prueba: `tests/e2e/v105.mjs`.
+
+## 68.0 · Modo Olympia (31 dic 2026)
+
+Pedido: "algo que motive a llevar los entrenamientos al siguiente nivel, competencias", con base en el PDF "Gana tu Mr. Olympia".
+Corrección del dueño durante el trabajo: no es un videojuego aparte. Sin control ni pantallas de consola; el mapa y los rivales sí.
+
+**Qué tiene** (`arena.js` cuentas, `arena-ui.js` pantallas, `arena.css`; se guarda en `DB.profile.arena`)
+- Fantasma: cada ejercicio es un round contra tu mejor marca de las últimas 3 veces. Marcador de por vida.
+- Gira: un Olympia real por semana. Mapa de 62 paradas (1965–2026); en modo Ella, 42 ediciones de Ms. Olympia (1980–2026).
+- Duelos: marcas de los campeones ajustadas al peso con exponente 0.67, en 5 rounds.
+- Títulos aparte de las medallas, y liga con amigos por código de texto (sin servidor; lleva nombre y puntos, nunca peso ni kilos).
+
+**En qué cambia del PDF y por qué**
+1. Fantasma = mejor de 3, no la última vez: alternando 8 y 9 reps se ganaba la mitad de los rounds sin mejorar.
+2. Varas 4 a 5 puntos más bajas (56 a 75), porque el fantasma es más duro. Se ajustan ±3 (tope ±6).
+3. Barra libre y Smith por separado: Planet Fitness no tiene barra libre. En Smith, peso muerto = rumano, avisado como versión propia.
+4. Rounds desde 40 %, no 60 %.
+5. Sueño y proteína son opcionales; lo que no aplica se reparte. Cambiarlos a media semana aplica el lunes.
+6. Toda semana de descarga se gana cumpliéndola. Semana en pausa o sin entrenar: no hay pelea ni derrota.
+7. Al empezar, las últimas 4 semanas completas ya compiten y solo suman victorias.
+
+**Límites**: menores de 18 ven solo el fantasma. Sin puntos por bajar de peso, por entrenar de más ni por probar máximos (series de 10 o menos, metas en ×8).
+Volver tras 6 semanas o con dolor no da round.
+
+**Balance simulado** (150 giras por perfil; supuestos propios): quien cumple y sube una rep cada 3 entrenos gana ~94 % de las semanas en el primer medio año;
+quien falta a 1 de 4, ~62 %; quien cumple pero está estancado, ~72 %. Falta comprobarlo con gente real.
+
+**Fuentes**: podios de Mr. Olympia, Wikipedia vía el PDF; los 62 campeones coinciden con Fitness Volt. En los 70 los segundos y terceros lugares
+varían entre fuentes. Ms. Olympia: Fitness Volt y Generation Iron; sin segundo lugar en 1999, 2000 y 2003, donde no coinciden o no aparece.
+Marcas de fuerza: las del PDF, con su etiqueta (oficial, en video, la dice él, reportada).
+
+**Pendiente**: temporada 2027 con jueces y coronación (bloque 3 del PDF); marcas de fuerza de campeonas; "Mr. Olympia" y los nombres de atletas
+necesitan permiso antes de una tienda de apps (se cambian en `AR_BRAND`).
