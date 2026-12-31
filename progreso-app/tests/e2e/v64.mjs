@@ -128,8 +128,8 @@ console.log('btn', btn);
 const ph = await page.evaluate(() => ['Sled push', 'Sled pull', 'Carrera', 'Torsión supina', 'Teaser', 'Estiramiento de dos piernas', '3 km suave'].map(n => [n, (xvFind(n) || {}).k]));
 console.log('fotos', JSON.stringify(ph)); ph.forEach(([n, k]) => { if (k !== 'ph') fail('sin foto ' + n); });
 const imgs = await page.evaluate(async () => { const ids = ['Sled_Push', 'Sled_Row', 'Trail_Running_Walking', 'Knee_Across_The_Body', 'One_Knee_To_Chest', 'Hug_Knees_To_Chest', 'Jackknife_Sit-Up'];
-  const r = []; for (const id of ids) for (const j of [0, 1]) { const ok = await fetch(`img/ex/${id}-${j}.jpg`).then(x => x.ok); if (!ok) r.push(id + j); } return r; });
-if (imgs.length) fail('faltan jpg ' + imgs);
+  const r = []; for (const id of ids) for (const j of [0, 1]) { const ok = await fetch(`img/ex/${id}-${j}.webp`).then(x => x.ok); if (!ok) r.push(id + j); } return r; });
+if (imgs.length) fail('faltan fotos ' + imgs);
 if (await page.evaluate(() => hxStVisual('push', false, 150).includes('Sled_Push')) !== true) fail('cronómetro sin foto de trineo');
 // tu propia foto en un ejercicio con dibujo
 await page.evaluate(() => techniqueSheet('Perro boca abajo')); await page.waitForTimeout(200);

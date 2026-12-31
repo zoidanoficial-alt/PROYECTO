@@ -6,6 +6,7 @@
  *  3) Fases de cardio (calentamiento, fuerte, descanso…) → figura corriendo o icono con intensidad.
  * ===================================================================== */
 const EX_PHOTO_MORE = {"Press landmine a una mano": "Single-Arm_Linear_Jammer", "Aperturas en el suelo con mancuernas": "Dumbbell_Flyes", "Pullover con mancuerna (banco transversal)": "Bent-Arm_Dumbbell_Pullover", "Elevaciones laterales (máquina)": "Cable_Seated_Lateral_Raise", "Glute drive Magnum (discos)": "Barbell_Hip_Thrust", "Pendulum squat": "Barbell_Hack_Squat", "Belt squat": "Dumbbell_Squat", "Pullover en máquina": "Straight-Arm_Dumbbell_Pullover", "Elevación tibial": "Smith_Machine_Reverse_Calf_Raises", "Press JM con barra": "JM_Press", "Fondos en máquina sentado": "Dip_Machine", "Press francés con cuerda en polea": "Cable_Rope_Overhead_Triceps_Extension", "Extensión a un brazo en polea alta": "Cable_One_Arm_Tricep_Extension", "Extensión de tríceps declinada": "Decline_EZ_Bar_Triceps_Extension", "Curl predicador semipronado": "Preacher_Hammer_Dumbbell_Curl", "Curl inverso con barra": "Reverse_Barbell_Curl", "Colgado en barra con retracción escapular": "Scapular_Pull-Up", "Cruce en polea a un brazo (inclinado)": "Single-Arm_Cable_Crossover", "Apertura en polea a un brazo de pie": "Single-Arm_Cable_Crossover", "Jalón de tríceps con cuerda": "Triceps_Pushdown_-_Rope_Attachment", "Curl en polea alta a un brazo": "High_Cable_Curls", "Thrusters con mancuernas": "Kettlebell_Thruster", "Swings con kettlebell": "One-Arm_Kettlebell_Swings", "Saltos al cajón o step-ups": "Front_Box_Jump", "Saltos al cajón": "Front_Box_Jump", "Abdominales sit-up": "Sit-Up", "Remo (calorías)": "Rowing_Stationary", "Sentadilla goblet": "Goblet_Squat", "Saltos de cuerda": "Rope_Jumping", "Zancadas caminando": "Bodyweight_Walking_Lunge", "Zancadas": "Dumbbell_Lunges", "Push press con mancuernas": "Push_Press", "Dominadas o remo invertido": "Pullups", "Dominadas o jalón": "Pullups", "Sentadillas": "Bodyweight_Squat", "Farmer carry pesado": "Farmers_Walk", "Farmer carry": "Farmers_Walk", "Colgado de barra": "Scapular_Pull-Up", "Lanzamientos de balón medicinal": "One-Arm_Medicine_Ball_Slam", "Arrastre de oso": "Bear_Crawl_Sled_Drags", "Subida (caminadora inclinada o cuesta)": "Walking_Treadmill", "Caminadora a 10–12 % · 5–5.5 km/h (sin agarrarte)": "Walking_Treadmill", "Calentamiento: caminata plana": "Walking_Treadmill", "5 km en bici, caminadora o remo": "Bicycling_Stationary", "Ritmo conversacional (zona 2)": "Jogging_Treadmill", "Sentadilla con saco": "Goblet_Squat", "Postura del niño": "Childs_Pose", "Gato-vaca": "Cat_Stretch", "Puente": "Butt_Lift_Bridge", "Plancha lateral": "Side_Bridge", "Oruga (pliegue sentado)": "Seated_Floor_Hamstring_Stretch", "Estocada baja": "Kneeling_Hip_Flexor", "Figura 4 acostado": "Lying_Glute", "Mariposa": "Intermediate_Groin_Stretch", "Criss-cross": "Cross-Body_Crunch", "Natación (swimming)": "Superman", "Estiramiento de columna": "Seated_Floor_Hamstring_Stretch", "Patada de glúteo en cuadrupedia": "Glute_Kickback", "Plancha con toque de hombros": "Plank", "Puente a una pierna": "Single_Leg_Glute_Bridge", "Bicho muerto (dead bug)": "Dead_Bug", "Sentadilla con pausa": "Bodyweight_Squat", "Dominadas": "Pullups", "Flexiones": "Pushups", "Fondos": "Dips_-_Chest_Version", "Abdominales": "Crunches"};
+Object.assign(EX_PHOTO_MORE, { 'Fondos en paralelas': 'Fondos_Paralelas', 'Lagartijas declinadas (pies en banco)': 'Lagartijas_Declinadas', 'Elevaciones de rodillas colgado': 'Rodillas_Colgado' });   // 66.0
 Object.keys(EX_PHOTO_MORE).forEach(k => { if (!EX_PHOTO[k]) EX_PHOTO[k] = EX_PHOTO_MORE[k]; });
 
 /* ---------- Figura por cinemática: pelvis + ángulos (0 = arriba, 90 = adelante, 180 = abajo) ---------- */
@@ -75,7 +76,7 @@ Object.keys(XV_REAL).forEach(k => { if (!EX_PHOTO[k]) EX_PHOTO[k] = XV_REAL[k]; 
 const XV_RUN_PH = 'Trail_Running_Walking';
 /* Estaciones del cronómetro HYROX con foto real. */
 const XV_ST_PH = { run: XV_RUN_PH, push: 'Sled_Push', pull: 'Sled_Row', row: 'Rowing_Stationary', farm: 'Farmers_Walk', lunge: 'Bodyweight_Walking_Lunge' };
-const xvPh = (id, cls) => `<div class="xv xv-ph${cls ? ' ' + cls : ''}"><img src="img/ex/${id}-0.jpg" alt="" loading="lazy"><img class="xv-b" src="img/ex/${id}-1.jpg" alt="" loading="lazy" onerror="this.remove()"></div>`;
+const xvPh = (id, cls) => `<div class="xv xv-ph${cls ? ' ' + cls : ''}"><img src="img/ex/${id}-0.webp" alt="" loading="lazy"><img class="xv-b" src="img/ex/${id}-1.webp" alt="" loading="lazy" onerror="this.remove()"></div>`;
 /** Imagen de una estación en el cronómetro: foto real si existe; si no, la ilustración. */
 function hxStVisual(k, pf, h) { return XV_ST_PH[k] && !pf ? xvPh(XV_ST_PH[k]).replace(/^<div class="xv xv-ph">|<\/div>$/g, '') : hxArt(k, pf, h); }
 
@@ -139,7 +140,7 @@ function xvPose(k, h) {
 function xvPhase(name, h) {
   const [what, lv, lab] = XV_PHASE[name];
   const bars = [1, 2, 3, 4, 5].map(i => `<i class="${i <= lv ? 'on' : ''}"></i>`).join('');
-  const pic = what === 'run' ? `<div class="xv-ph xv-ph-in"><img src="img/ex/${XV_RUN_PH}-0.jpg" alt="" loading="lazy"><img class="xv-b" src="img/ex/${XV_RUN_PH}-1.jpg" alt="" loading="lazy"></div>`
+  const pic = what === 'run' ? `<div class="xv-ph xv-ph-in"><img src="img/ex/${XV_RUN_PH}-0.webp" alt="" loading="lazy"><img class="xv-b" src="img/ex/${XV_RUN_PH}-1.webp" alt="" loading="lazy"></div>`
     : ART[what] ? hxArt(what, false, h) : `<div class="xv-ic">${ico(what, 46)}</div>`;
   return `<div class="xv-phase">${pic}<div class="xv-lv"><span>${esc(lab)}</span><b>${bars}</b></div></div>`;
 }
@@ -156,7 +157,7 @@ function exVisual(name, h) {
 function exThumb(name, size) {
   const s = size || 44, f = xvFind(name);
   if (!f) return exIcon(name, s);
-  if (f.k === 'ph') return `<img class="ex-photo" src="img/ex/${f.id}-0.jpg" width="${s}" height="${s}" loading="lazy" alt="">`;
+  if (f.k === 'ph') return `<img class="ex-photo" src="img/ex/${f.id}-0.webp" width="${s}" height="${s}" loading="lazy" alt="">`;
   if (f.k === 'own') return `<img class="ex-photo" src="${f.id}" width="${s}" height="${s}" alt="">`;
   const svg = f.k === 'art' ? hxArt(f.id, false) : f.k === 'pose' ? xvPose(f.id) : XV_PHASE[f.id] && ART[XV_PHASE[f.id][0]] ? hxArt(XV_PHASE[f.id][0], false) : '';
   if (svg) return `<span class="xv-th" style="width:${s}px;height:${s}px">${svg.replace('<svg ', '<svg preserveAspectRatio="xMidYMid slice" ')}</span>`;

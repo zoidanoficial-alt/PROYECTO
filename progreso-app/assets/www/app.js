@@ -47,7 +47,7 @@ function snack(msg, action, fn, ms) {
   snack._t = setTimeout(hide, ms || 6000);
 }
 
-const APP_VERSION = '65.0';
+const APP_VERSION = '66.0';
 const bridge = window.AndroidBridge || null;
 function vibrate(ms) {
   try {
@@ -858,7 +858,7 @@ function renderHome() {
     hero = hyroxHero();
   } else if (nd) {
     const photo = (nd.ex.map(e => EX_PHOTO[e[0]]).find(Boolean));   // 18.0: la foto del primer ejercicio con foto
-    hero = `<div class="hero mission"><div class="m-top">${photo ? `<div class="m-photo" style="background-image:url('img/ex/${photo}-0.jpg')"></div>` : ''}<div class="m-body"><div class="eyebrow">${typeof dayCoach === 'function' && dayCoach(nd) ? COACHES[dayCoach(nd)].tag : DB.sessions.some(x => x.end) ? 'Tu misión de hoy' : 'Tu primer entreno'}${dl ? ' · descarga' : ''}</div><h3>${esc(nd.name.split('·').pop().trim())}</h3><p>${nd.ex.length} ejercicios · ${Math.round(nd.ex.reduce((a, e) => a + e[1] * ((e[3] || 90) + 40), 0) / 60)} min</p><button id="home-train">${ico('play', 18)} Empezar</button><div class="m-out">${ico('target', 16)}<span>${esc(missionOutcome(nd))}</span></div></div></div></div>`;
+    hero = `<div class="hero mission"><div class="m-top">${photo ? `<div class="m-photo" style="background-image:url('img/ex/${photo}-0.webp')"></div>` : ''}<div class="m-body"><div class="eyebrow">${typeof dayCoach === 'function' && dayCoach(nd) ? COACHES[dayCoach(nd)].tag : DB.sessions.some(x => x.end) ? 'Tu misión de hoy' : 'Tu primer entreno'}${dl ? ' · descarga' : ''}</div><h3>${esc(nd.name.split('·').pop().trim())}</h3><p>${nd.ex.length} ejercicios · ${Math.round(nd.ex.reduce((a, e) => a + e[1] * ((e[3] || 90) + 40), 0) / 60)} min</p><button id="home-train">${ico('play', 18)} Empezar</button><div class="m-out">${ico('target', 16)}<span>${esc(missionOutcome(nd))}</span></div></div></div></div>`;
   } else {
     hero = `<div class="hero"><div class="eyebrow">Entreno</div><h3>Entreno libre</h3><p>Elige ejercicios sobre la marcha.</p><button id="home-free">Empezar</button></div>`;
   }
@@ -1883,7 +1883,7 @@ function openCustomExercise(onPick, preset, onCancel) {
 /** Fotos de inicio y final alternándose (animación de 2 cuadros) + músculos, pasos y error común. */
 function howToBlock(name) {
   const id = EX_PHOTO[name], x = exInfo(name), h = HOWTO_EX[name] || HOWTO[x.p];
-  return `${id ? `<div class="howto-anim"><img src="img/ex/${id}-0.jpg" alt="Posición inicial"><img src="img/ex/${id}-1.jpg" alt="Posición final" class="b">
+  return `${id ? `<div class="howto-anim"><img src="img/ex/${id}-0.webp" alt="Posición inicial"><img src="img/ex/${id}-1.webp" alt="Posición final" class="b">
       <span class="howto-tag a">Inicio</span><span class="howto-tag b">Final</span></div>` : `<div class="ex-hero">${exIcon(name, 120)}</div>`}
     <div class="howto-muscle"><b>Trabaja:</b> ${esc(MUSCLES[x.p] || GROUPS[x.g] || '')}</div>
     ${h ? `<ol class="howto-steps">${h[0].map(t => `<li>${esc(t)}</li>`).join('')}</ol>

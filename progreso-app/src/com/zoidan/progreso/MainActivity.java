@@ -901,6 +901,7 @@ public class MainActivity extends Activity {
         if (path.endsWith(".js") || path.endsWith(".mjs")) return "application/javascript";
         if (path.endsWith(".wasm")) return "application/wasm";
         if (path.endsWith(".jpg")) return "image/jpeg";
+        if (path.endsWith(".webp")) return "image/webp";
         if (path.endsWith(".css")) return "text/css";
         if (path.endsWith(".svg")) return "image/svg+xml";
         if (path.endsWith(".png")) return "image/png";

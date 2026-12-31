@@ -31,7 +31,7 @@ eq(await ev(() => MQ_W && MQ_W.then(f => f.name === 'run')), true, 'corre en wor
 await click('#mq-go'); await wait(500); eq(await ev(() => sessionExercises(activeSession()).map(e => e[0])), ['Extensión de cuádriceps'], 'entrenar aquí'); eq(await ev(() => mqMem().length), 0, 'un puro letrero no se memoriza');
 eq(await ev(() => { const v = i => { const e = new Float32Array(512); e[i] = 1; return e; }, mix = (a, b, k) => v(0).map((_, i) => a[i] * k + b[i] * Math.sqrt(1 - k * k)), a = v(0), o = v(9); DB.profile.macMem = [{ m: 'remo', e: mqPack(a.map(x => x * .3)) }]; const f = (k, top) => { const r = mqKnown(mix(a, o, k), top); return r && r.id; }, r = [f(.96, []), f(.94, []), f(.94, ['remo']), f(.92, ['remo'])]; DB.profile.macMem = []; return r; }), ['remo', null, 'remo', null], 'memoria con doble llave');
 /* Foto real de dominio público: opciones; elegir a mano, y la segunda vez lo recuerda */
-const foto = fs.readFileSync(WWW + 'img/ex/Wide-Grip_Lat_Pulldown-0.jpg');
+const foto = fs.readFileSync(WWW + 'img/ex/Wide-Grip_Lat_Pulldown-0.webp');
 await click('#ss-add'); await wait(300); await over('selector'); await shot('selector'); await click('[data-p2]'); const pre = await ev(() => document.querySelector('.p2c.on [data-p2]').dataset.p2);
 await click('#mq-pk'); await wait(300); await file(foto); await done(); const conf = await ev(() => mqDecide(MQ.v, MQ.placa, null).conf); console.log('jalón: ', conf, await T()); await shot('duda'); await over('duda');
 if (conf === 'lo') { await click('[data-mqg="jal"]'); eq(await ev(() => [...document.querySelectorAll('[data-mq]')].every(e => MQ_CAT[e.dataset.mq][1] === 'jal')), true, 'acota'); await shot('acotado'); }

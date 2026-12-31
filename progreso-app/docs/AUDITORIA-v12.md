@@ -2411,3 +2411,13 @@ Prueba: `tests/e2e/v102.mjs`.
 - **Corregido:** si editabas un entreno de atleta y lo volvías a elegir, salía tu versión editada en vez de la original. Las repeticiones mayores de 50 (60 escaladores, 150 saltos) ya se respetan.
 
 Prueba: `tests/e2e/v103.mjs`.
+
+## 66.0 · Fotos al doble e ilustraciones con el músculo en rojo
+
+- **Origen:** paquete del equipo "FIERRO - Ejercicios en HD.zip" (30 dic 2026): 268 ilustraciones, 426 fotos reales y 32 aparatos (idénticos a los de la 62.0/62.1).
+- **Fotos libres, para todos:** las 236 parejas de `img/ex` se rehicieron desde el original de Free Exercise DB (dominio público) a 840 px, antes 420, en WebP. Tres ejercicios que no tenían foto ya la tienen: fondos en paralelas, lagartijas declinadas y elevaciones de rodillas colgado. Se compararon las asignaciones del equipo con las nuestras: ninguna estaba mal.
+- **Ilustraciones, solo en la copia del dueño:** 255 vienen de homegymreview.co.uk y 13 de otros seis sitios, sin permiso para repartir. Van en `personal/ex/il` (en .gitignore) y las arma `tools/ilustraciones.py`. No se recortan ni se les quita la marca. En 13 la app avisa que son aproximadas.
+- **Ficha de técnica:** la ilustración sale primero; la máquina y las fotos de inicio y final quedan a un toque.
+- **Corregido:** el teléfono entregaba los `.webp` sin su tipo correcto.
+
+Prueba: `tests/e2e/v104.mjs` (con y sin ilustraciones).

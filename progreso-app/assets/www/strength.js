@@ -145,16 +145,17 @@ function techniqueSheet(name, back, tab0) {
   const sets = DB.lifts.filter(l => l.ex === name), u = unitFor(name);
   const top = sets.length ? sets.reduce((a, b) => e1rm(b.w, b.r) > e1rm(a.w, a.r) ? b : a) : null;
   const speeds = [1, 0.5, 2];
-  const mq = pfmEx(name);   // 62.0: la máquina primero; el movimiento, en las otras dos
-  let tab = tab0 || 'ins', spd = 0, frame = mq ? 2 : null;
+  const mq = pfmEx(name), il = EX_PHOTO[name] || !xvOwn(name) ? xilOf(name) : null;   // 62.0: la máquina primero; el movimiento, en las otras dos
+  let tab = tab0 || 'ins', spd = 0, frame = il ? 3 : mq ? 2 : null;
   const parts = (MUSCLES[x.p] || GROUPS[x.g] || '').split(' · también ');
   const groupsHit = {}; groupsHit[x.g] = WEEKLY_TARGET[x.g] || 10;
   const draw = m => {
-    const media = id ? `<div class="tq-media ${frame != null ? 'paused f' + frame : ''}" style="--spd:${2.4 / speeds[spd]}s">
-        <img src="img/ex/${id}-0.jpg" alt="Inicio"><img src="img/ex/${id}-1.jpg" alt="Final" class="b">${mq ? `<img src="${pfmUrl(mq)}" alt="La máquina" class="c">` : ''}
-        <div class="tq-thumbs">${mq ? `<button data-frame="2" class="${frame === 2 ? 'on' : ''}" aria-label="Ver la máquina"><img src="${pfmUrl(mq)}" alt=""></button>` : ''}<button data-frame="0" class="${frame === 0 ? 'on' : ''}"><img src="img/ex/${id}-0.jpg" alt=""></button><button data-frame="1" class="${frame === 1 ? 'on' : ''}"><img src="img/ex/${id}-1.jpg" alt=""></button></div>
-        <button class="tq-speed" id="tq-spd">${speeds[spd].toFixed(1)}×</button>
-        <button class="tq-back" id="tq-back">←</button></div>`
+    const th = (k, u, t) => `<button data-frame="${k}" class="${frame === k ? 'on' : ''}" aria-label="${t}"><img src="${u}" alt=""></button>`, P = n => n ? `img/ex/${id}-1.webp` : `img/ex/${id}-0.webp`;
+    const media = id || il ? `<div class="tq-media ${il ? 'il' : ''} ${frame != null ? 'paused f' + frame : ''}" style="--spd:${2.4 / speeds[spd]}s">
+        ${id ? `<img src="${P(0)}" alt="Inicio"><img src="${P(1)}" alt="Final" class="b">` : ''}${mq ? `<img src="${pfmUrl(mq)}" alt="La máquina" class="c">` : ''}${il ? `<img src="${il}" alt="Ilustración de ${esc(name)} con el músculo en rojo" class="d">` : ''}
+        <div class="tq-thumbs">${il ? th(3, il, 'Ver la ilustración') : ''}${mq ? th(2, pfmUrl(mq), 'Ver la máquina') : ''}${id ? th(0, P(0), 'Ver el inicio') + th(1, P(1), 'Ver el final') : ''}</div>
+        ${id ? `<button class="tq-speed" id="tq-spd">${speeds[spd].toFixed(1)}×</button>` : ''}
+        <button class="tq-back" id="tq-back">←</button></div>${frame === 3 && xilNote(name) ? `<p class="small muted xil-n">${esc(xilNote(name))}</p>` : ''}`
       : `<div class="ex-hero">${exIcon(name, 140)}<button class="tq-back" id="tq-back">←</button></div>`;
     const meta = typeof EX_META === 'object' && EX_META[name];
     const metaBox = meta ? `<div class="tq-meta"><span>📍 ${esc(meta.zone)}</span><span>🪑 ${esc(meta.bench)}</span><span>📶 ${esc(meta.level)}</span><span>🔁 ${esc(meta.sets)} × ${esc(meta.reps)} · ${meta.rest} s</span></div>` : '';
@@ -177,7 +178,7 @@ function techniqueSheet(name, back, tab0) {
     if (tab === 'prog') exProgBind(m, name, () => draw(m));
     if (typeof xvOwnBind === 'function') xvOwnBind(m, name, () => draw(m));
     const sp = $('#tq-spd', m); if (sp) sp.onclick = () => { spd = (spd + 1) % speeds.length; frame = null; draw(m); };
-    $$('[data-frame]', m).forEach(b => b.onclick = () => { const f = Number(b.dataset.frame); frame = frame === f ? null : f; draw(m); });
+    $$('[data-frame]', m).forEach(b => b.onclick = () => { const f = Number(b.dataset.frame); frame = frame === f && id ? null : f; draw(m); });
     $('#tq-back', m).onclick = () => back ? back() : closeModal();
   };
   openModal('', draw);
@@ -199,7 +200,7 @@ function openPRCelebration(ex) {
     <div class="pr-rays"></div>
     <div class="pr-badge"><svg viewBox="0 0 100 100" width="104" height="104"><defs><linearGradient id="prg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--pr-1)"/><stop offset="1" style="stop-color:var(--pr-2)"/></linearGradient></defs><path d="${HEX_PATH}" fill="url(#prg)" stroke="#10202a" stroke-width="5"/><text x="50" y="62">🏆</text></svg></div>
     <h3>¡Nuevo récord de fuerza!</h3>
-    <div class="pr-box" ${id ? `style="--bg:url(img/ex/${id}-1.jpg)"` : ''}>
+    <div class="pr-box" ${id ? `style="--bg:url(img/ex/${id}-1.webp)"` : ''}>
       <div class="pr-ex">${esc(ex.toUpperCase())}</div><div class="small" style="opacity:.85">Fuerza estimada</div>
       <div class="pr-val"><b>${fmt(fromKg(best, u), fromKg(best, u) % 1 ? 1 : 0)}</b><span>${u} en 1 rep</span></div>
       <canvas class="chart" id="pr-chart" style="height:150px"></canvas>

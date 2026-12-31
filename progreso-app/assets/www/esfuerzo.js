@@ -79,7 +79,7 @@ function openRepsPR(set) {
   openModal(`<div class="pr-cel"><div class="pr-rays"></div>
     <div class="eq-badge">${ico('trophy', 46)}</div>
     <h3>¡Nuevo récord de ${un}!</h3>
-    <div class="pr-box" ${id ? `style="--bg:url(img/ex/${id}-1.jpg)"` : ''}>
+    <div class="pr-box" ${id ? `style="--bg:url(img/ex/${id}-1.webp)"` : ''}>
       <div class="pr-ex">${esc(set.ex.toUpperCase())}</div><div class="small" style="opacity:.85">${bw ? 'Con tu peso corporal' : 'Con ' + wFmt(set.w, u)}</div>
       <div class="pr-val"><b>${set.r}</b><span>${un}${prev ? ` · antes ${prev}` : ''}</span></div>
       ${pts.length > 1 ? '<canvas class="chart" id="pr-chart" style="height:150px"></canvas>' : ''}

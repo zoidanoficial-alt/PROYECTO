@@ -22,7 +22,7 @@ console.log(JSON.stringify({ ...r, photos: r.photos.length }));
 if (r.n < 70) fail('pocos de polea ' + r.n);
 if (r.noHow.length) fail('sin pasos ' + r.noHow);
 if (r.noMus.length) fail('sin músculos ' + r.noMus);
-const miss = r.photos.filter(id => !fs.existsSync(`../../../assets/www/img/ex/${id}-0.jpg`) || !fs.existsSync(`../../../assets/www/img/ex/${id}-1.jpg`));
+const miss = r.photos.filter(id => !fs.existsSync(`../../../assets/www/img/ex/${id}-0.webp`) || !fs.existsSync(`../../../assets/www/img/ex/${id}-1.webp`));
 if (miss.length) fail('faltan fotos ' + miss);
 if (!r.ok) fail('alguno no disponible en PF');
 if (r.row === 'Remo Hammer Strength') fail('remo Hammer sin marcar');

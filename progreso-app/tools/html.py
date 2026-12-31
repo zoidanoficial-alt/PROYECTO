@@ -6,7 +6,7 @@ Uso:  python3 tools/html.py      ->  dist/FIERRO-<versión>.html
 Un HTML abierto como archivo no puede leer otros archivos, así que todo va adentro: CSS y JS en línea,
 y lo demás (fotos, fuente, lectores, modelo de comida) en base64, que __A() convierte en una URL al usarse.
 Lleva la carpeta personal/ igual que el APK: es para el dueño, no para publicarla.
-Con --tuya agrega las fotos de máquinas (personal/ex/pf, sin licencia para repartir) -> dist/FIERRO-<versión>-TUYA.html
+Con --tuya agrega las fotos de máquinas y las ilustraciones (personal/ex, sin licencia para repartir) -> dist/FIERRO-<versión>-TUYA.html
 """
 import base64, gzip, json, mimetypes, re, sys
 from pathlib import Path
@@ -41,7 +41,7 @@ def css(path):
 def js(path):
     s = (WWW / path).read_text('utf-8')
     # `…img/ex/${id}-0.jpg…` dentro de plantillas
-    s = re.sub(r"img/ex/\$\{([^{}]+)\}-([01])\.jpg", r"${__A('img/ex/' + (\1) + '-\2.jpg')}", s)
+    s = re.sub(r"img/ex/\$\{([^{}]+)\}-([01])\.webp", r"${__A('img/ex/' + (\1) + '-\2.webp')}", s)
     s = s.replace("img/${girly() ? 'logo-rosa' : 'logo'}.png", "${__A(girly() ? 'img/logo-rosa.png' : 'img/logo.png')}")
     s = s.replace("girly() ? 'img/logo-rosa.png' : 'img/logo.png'; })", "__A(girly() ? 'img/logo-rosa.png' : 'img/logo.png'); })")
     s = re.sub(r'src="(personal/[\w-]+\.png)"', r"""src="' + __A('\1') + '" """.rstrip(), s)

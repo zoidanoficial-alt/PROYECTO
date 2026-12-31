@@ -28,7 +28,7 @@ for (const t of ['home', 'train', 'hyrox', 'food', 'progress', 'logros', 'more']
 const r = await page.evaluate(async () => {
   const o = {}; const d = document.createElement('div'); d.innerHTML = exVisual('Press banca con barra') + exThumb('Press banca con barra'); document.body.append(d);
   await new Promise(x => setTimeout(x, 400)); o.fotos = [...d.querySelectorAll('img')].map(i => i.src.startsWith('blob:') && (i.loading = 'eager') && i.src.length > 0); d.remove();
-  const im = new Image(); im.src = __A('img/ex/Barbell_Curl-0.jpg'); await im.decode(); o.w = im.naturalWidth;
+  const im = new Image(); im.src = __A('img/ex/Barbell_Curl-0.webp'); await im.decode(); o.w = im.naturalWidth;
   await evLoadBundled(); o.ev = evAll().length;
   await loadScript(await __Z('vendor/jspdf.umd.min.js')); o.pdf = !!window.jspdf;
   o.bc = typeof await bcDecoder();

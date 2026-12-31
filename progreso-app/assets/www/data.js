@@ -200,7 +200,7 @@ const ICONS = {
 };
 function exIcon(name, size) {
   const id = EX_PHOTO[name];
-  if (id) return `<img class="ex-photo" src="img/ex/${id}-0.jpg" width="${size || 44}" height="${size || 44}" loading="lazy" alt="">`;
+  if (id) return `<img class="ex-photo" src="img/ex/${id}-0.webp" width="${size || 44}" height="${size || 44}" loading="lazy" alt="">`;
   const info = EX[name], def = ICONS[(info && info.icon) || 'curl'];
   return `<svg class="ex-ico" width="${size || 44}" height="${size || 44}" viewBox="0 0 64 64" aria-hidden="true">
     <circle cx="${def[0][0]}" cy="${def[0][1]}" r="4.5" fill="currentColor"/>
