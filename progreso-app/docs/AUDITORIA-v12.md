@@ -2505,3 +2505,13 @@ Pedido: comer como un fisicoculturista con las cuentas hechas para el cuerpo de 
 
 **Fuentes de Hany**: el PDF y 60 notas de Fitness Volt, BarBend y Generation Iron leídas el 31 dic 2026. Sus citas y las de los atletas son traducción resumida.
 **Pendiente**: permiso para usar el nombre de Hany Rambod, FST-7 y los atletas antes de una tienda de apps.
+
+## 70.1 · Mis calorías y campeones, a la vista (31 dic 2026)
+
+Queja del dueño sobre 70.0: "tiene que estar a vista rápida", costaba encontrarlo y no podía poner sus propias calorías.
+- Nutrición: la línea chica pasó a ser una fila con **Mis kcal**, Metas y cada campeón con lo que comía. La meta del resumen ("Meta 2,470 kcal") se toca para cambiarla. La lista del día no baja: quedó 5 px más arriba.
+- **Mis calorías**: número, gramos editables, días que entrenas y dos botones fijos, "Solo hoy" y "Siempre". Antes solo se podía por un día. Se guarda en `DB.nutri.own`, por meta.
+- Errores corregidos: lo escrito se pegaba al número anterior; el campo se redibujaba en cada tecla y podía cerrar el teclado.
+- La actividad se corrige ahí mismo. El arreglo de 70.0 no cubría a quien lleva más de 4 semanas con poco registrado.
+- Entrenar: una fila con Método Hany y los demás, debajo de Entreno rápido.
+- Los pisos de seguridad no cambian. A menores y con peso bajo tampoco se les deja un déficit disfrazado de hipertrofia.

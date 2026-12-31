@@ -87,7 +87,7 @@ await click('[data-pp="veg"]'); await wait(150); if (await page.evaluate(() => k
 
 /* 6. Hoy */
 await page.evaluate(() => { nutTab = 'hoy'; window.slotNow = () => 'com'; renderFood(); }); await wait(250); await clean();
-const now = await page.evaluate(() => ({ c: (document.querySelector('.kc-now') || {}).textContent, r: document.querySelector('#view-food').textContent.match(/tu rango [\d,]+–[\d,]+/) })); console.log(JSON.stringify(now));
+const now = await page.evaluate(() => ({ c: (document.querySelector('.kc-now') || {}).textContent, r: document.querySelector('#view-food').textContent.match(/Meta [\d,]+ kcal/) })); console.log(JSON.stringify(now));
 if (!now.c || !/Comida/.test(now.c) || !now.r) fail('Hoy sin plan o sin rango');
 await page.evaluate(() => scrollTo(0, 0)); await page.screenshot({ path: `out/v83-hoy-${W}.png`, fullPage: true }); await over('hoy');
 if (now.c) { await click('#kc-all'); await wait(250); if ((await page.evaluate(() => DB.days[todayStr()].meals.filter(m => m.slot === 'com').length)) < 3) fail('Comí todo no registró'); }

@@ -103,14 +103,17 @@ function mtPlan(ch, goal, how, i) {
   return { kcal: Math.round(kcal), p: Math.round(p), c: Math.round(c), f: Math.round(f), ok: true, me, warn, d };
 }
 /** "Hoy voy a comer X": objetivo hipertrofia o déficit y un estilo. */
-function mtDay(kcal, goal, st) {
-  const kg = currentWeight(), me = mtMine(goal), fl = mtFloor(), ch = mtCh(st), no = goal === 'definicion' ? nnNoCut() : null, notes = [];
+/** o = { p, f }: gramos que tú fijas; los carbohidratos completan tus calorías. */
+function mtDay(kcal, goal, st, o) {
+  o = o || {}; const no0 = goal === 'volumen' && !pzCanLose() ? pzAdult() ? 'Con tu peso de hoy no te conviene bajar.' : 'A tu edad no toca comer de menos.' : null, kg = currentWeight(), me = mtMine(goal), fl = mtFloor(), ch = mtCh(st), no = goal === 'definicion' ? nnNoCut() : null, notes = [];
   if (!(kcal > 0)) return { ok: false, me, why: '' }; if (no) return { ok: false, me, why: no };
   if (kcal < fl) return { ok: false, me, why: `Tu cuerpo gasta unas ${nKcal(fl)} kcal solo en reposo. No calculo menos que eso.`, fix: Math.ceil(fl / 10) * 10 };
+  if (no0 && kcal < me.tdee - 150) return { ok: false, me, why: `${no0} Con lo que gastas, pon al menos ${nKcal(Math.ceil((me.tdee - 150) / 10) * 10)} kcal.`, fix: Math.ceil((me.tdee - 150) / 10) * 10 };
   if (kcal > 8000) return { ok: false, me, why: 'Hasta 8,000 kcal. Más que eso no lo digiere casi nadie en un día.' };
-  const sty = ch ? mtStyle(ch, goal, 0) : st, p = sty === 'fie' || !ch ? me.protein : mtProt(goal, kg, mtRow((ch[goal === 'definicion' ? 'd' : 'v'] || [])[0]), ch.pk), x = mtSplit(kcal, kg, p, sty === 'fie' ? { f: me.fat * 9 / Math.max(1, me.kcal - me.protein * 4) } : sty), d = kcal - me.tdee;
-  if (goal === 'volumen') notes.push(d < 50 ? `Gastas unas ${nKcal(me.tdee)}. Con ${nKcal(kcal)} hoy ${d < -50 ? 'bajas en vez de subir' : 'te mantienes'}: para crecer, come cerca de ${nKcal(me.kcal)}.` : d > me.tdee * 0.2 ? `Son ${nKcal(d)} más de las que gastas. El músculo no crece más rápido por pasar de ${nKcal(me.kcal)}; lo demás se guarda como grasa.` : `Son ${nKcal(d)} más de las que gastas: buen margen para crecer.`);
-  else notes.push(d > -50 ? `Gastas unas ${nKcal(me.tdee)}. Con ${nKcal(kcal)} hoy no hay déficit: para bajar, come cerca de ${nKcal(me.kcal)}.` : d < -505 ? `Son ${nKcal(-d)} menos de las que gastas. Arriba de 500 empiezas a perder músculo y fuerza.` : `Son ${nKcal(-d)} menos de las que gastas: buen déficit, sin sacrificar músculo.`);
+  const sty = ch ? mtStyle(ch, goal, 0) : st, p = o.p != null ? o.p : sty === 'fie' || !ch ? me.protein : mtProt(goal, kg, mtRow((ch[goal === 'definicion' ? 'd' : 'v'] || [])[0]), ch.pk), x = mtSplit(kcal, kg, p, sty === 'fie' ? { f: me.fat * 9 / Math.max(1, me.kcal - me.protein * 4) } : sty), d = kcal - me.tdee;
+  if (o.f != null || o.p != null) { const f = o.f != null ? o.f : x.f; x.p = Math.round(p); x.f = Math.round(f); x.c = Math.round((kcal - x.p * 4 - x.f * 9) / 4); if (x.c < 0) return { ok: false, me, why: 'La proteína y la grasa ya suman más que tus calorías. Baja alguna o sube las calorías.' }; if (x.f < 0.5 * kg) notes.push(`Es muy poca grasa para tu peso. Procura no bajar de ${Math.round(0.6 * kg)} g.`); if (x.p > 3 * kg) notes.push(`A tu cuerpo le bastan unos ${Math.round(2.2 * kg)} g de proteína.`); }
+  if (goal === 'volumen') notes.unshift(d < 50 ? `Gastas unas ${nKcal(me.tdee)}. Con ${nKcal(kcal)} hoy ${d < -50 ? 'bajas en vez de subir' : 'te mantienes'}: para crecer, come cerca de ${nKcal(me.kcal)}.` : d > me.tdee * 0.2 ? `Son ${nKcal(d)} más de las que gastas. El músculo no crece más rápido por pasar de ${nKcal(me.kcal)}; lo demás se guarda como grasa.` : `Son ${nKcal(d)} más de las que gastas: buen margen para crecer.`);
+  else notes.unshift(d > -50 ? `Gastas unas ${nKcal(me.tdee)}. Con ${nKcal(kcal)} hoy no hay déficit: para bajar, come cerca de ${nKcal(me.kcal)}.` : d < -505 ? `Son ${nKcal(-d)} menos de las que gastas. Arriba de 500 empiezas a perder músculo y fuerza.` : `Son ${nKcal(-d)} menos de las que gastas: buen déficit, sin sacrificar músculo.`);
   return Object.assign(x, { ok: true, me, notes, d, mi: mtMicro(kcal) });
 }
 
@@ -127,14 +130,17 @@ function mtUse(x, o, dur) {
   const t = todayStr(), s = nState(), B = { n: JSON.stringify(DB.nutri), p: JSON.stringify(DB.profile), m: DB.days[t] && DB.days[t].mt };
   if (!s.mode || (dur === 0 && s.mode !== o.g)) { NN = { mode: o.g, w: nnW(), w0: nnW(), af: nnAf(), af0: nnAf() }; const T = DB.profile.tp, ph = { volumen: 'volumen', definicion: 'definicion' }[o.g]; if (T && T.on && T.goal === 'fisico' && T.phase !== ph) tpSetPhase(ph, 'Elegida en Metas'); else nStartPhase(o.g, 'Elegida por ti'); }
   DB.profile.autoMacros = true; const rec = { k: x.kcal, p: x.p, c: x.c, f: x.f, g: o.g, w: o.w || null, h: o.h || null, s: o.s || null };
-  if (dur === 0) { s.sty = o.w ? { w: o.w, i: o.i || 0 } : { s: o.s }; delete s.mtR; if (DB.days[t]) delete DB.days[t].mt; }
+  if (dur === 0 && o.own) { s.own = Object.assign({}, s.own, { [o.g]: { k: x.kcal, p: x.p, c: x.c, f: x.f, s: o.s || 'fie', mp: o.mp, mf: o.mf } }); delete s.sty; delete s.mtR; if (DB.days[t]) delete DB.days[t].mt; }
+  else if (dur === 0) { if (s.own) delete s.own[o.g]; s.sty = o.w ? { w: o.w, i: o.i || 0 } : { s: o.s }; delete s.mtR; if (DB.days[t]) delete DB.days[t].mt; }
   else if (dur > 1) { s.mtR = Object.assign({ from: t, to: addDays(t, dur - 1) }, rec); if (DB.days[t]) delete DB.days[t].mt; } else day(t).mt = rec;
   saveData(); closeModal(true); nutTab = 'hoy'; showTab('food'); vibrate(30);
-  snack(dur === 0 ? `Listo: siempre al estilo de ${o.w ? mtCh(o.w).c : MT_ST[o.s].n.toLowerCase()}` : `${dur > 1 ? 'Por 7 días' : 'Hoy'}: ${nKcal(x.kcal)} kcal`, 'Deshacer', () => {
+  snack(o.own && dur === 0 ? `Tu meta: ${nKcal(x.kcal)} kcal al día` : dur === 0 ? `Listo: siempre al estilo de ${o.w ? mtCh(o.w).c : MT_ST[o.s].n.toLowerCase()}` : `${dur > 1 ? 'Por 7 días' : 'Hoy'}: ${nKcal(x.kcal)} kcal`, 'Deshacer', () => {
     DB.nutri = JSON.parse(B.n); DB.profile = JSON.parse(B.p); if (B.m) day(t).mt = B.m; else if (DB.days[t]) { delete DB.days[t].mt; if (!Object.keys(DB.days[t]).length) delete DB.days[t]; } if (DB.profile.tp && DB.profile.tp.on) tpSync(); saveData(); render(currentTab);
   });
 }
-function mtClear() { const t = todayStr(), s = nState(), m = DB.days[t] && DB.days[t].mt, r = s.mtR, y = s.sty; if (m) delete DB.days[t].mt; else if (r) delete s.mtR; else delete s.sty; saveData(); return () => { if (m) day(t).mt = m; else if (r) s.mtR = r; else s.sty = y; saveData(); }; }
+/** Tus calorías fijas para la meta que llevas, o null. */
+const mtOwn = () => { const s = DB.nutri; return s && s.own && s.own[s.mode] || null; };
+function mtClear() { const t = todayStr(), s = nState(), m = DB.days[t] && DB.days[t].mt, r = s.mtR, y = s.sty, w = mtOwn(); if (m) delete DB.days[t].mt; else if (r) delete s.mtR; else if (w) delete s.own[s.mode]; else delete s.sty; saveData(); return () => { if (m) day(t).mt = m; else if (r) s.mtR = r; else if (w) s.own[s.mode] = w; else s.sty = y; saveData(); }; }
 /** Sodio y grasa saturada de lo registrado, y de qué parte de las calorías se sabe. */
 function mtEat(d) {
   const ms = (DB.days[d] && DB.days[d].meals) || []; let na = 0, sat = 0, kn = 0, ks = 0, K = 0;
@@ -162,11 +168,11 @@ function mtDataBind(m, again) {
   $$('[data-mta]', m).forEach(b => b.onclick = () => { nState().af = b.dataset.mta; saveData(); again(true); });
 }
 function openMetas(back, keep) {
-  nnHush(); if (!keep) MU = { g: nState().mode === 'definicion' ? 'definicion' : 'volumen', back }; const g = MU.g, t = todayStr(), on = mtOn(t), s = nState(), sty = !on && s.sty, me = mtMine(g), no = g === 'definicion' ? nnNoCut() : null, again = open => { openMetas(MU.back, true); if (open) { const d = $('#mt-me'); if (d) d.open = true; } };
+  nnHush(); if (!keep) MU = { g: nState().mode === 'definicion' ? 'definicion' : 'volumen', back }; const g = MU.g, t = todayStr(), on = mtOn(t), s = nState(), own = !on && mtOwn(), sty = !on && !own && s.sty, me = mtMine(g), no = g === 'definicion' ? nnNoCut() : null, again = open => { openMetas(MU.back, true); if (open) { const d = $('#mt-me'); if (d) d.open = true; } };
   const card = c => { const r = mtRow((c[g === 'definicion' ? 'd' : 'v'] || [])[0]); if (!r) return ''; const x = no ? null : mtPlan(c, g, 'est'); return `<button class="mt-c" data-mtc="${c.id}">${mtFace(c)}<span class="grow"><b>${esc(c.n)}</b><small>${r.kcal ? `Él: ${nKcal(r.kcal)} kcal` : r.p ? `Él: ${r.p} g de proteína` : r.c ? `Él: ${nKcal(r.c)} g de carbohidratos` : 'Sin cifra confiable'}</small></span>${x ? `<em><small>Para ti</small><b>${x.c}<i> C</i> · ${x.f}<i> G</i></b></em>` : ''}${ico('chevron-right', 18)}</button>`; };
   openModal(`<div class="mt"><h3 class="mt-t">Metas</h3>
-    ${on || sty ? `<div class="mt-on">${ico('target', 20)}<span class="grow"><b>${on ? `Hoy: ${esc(mtName(on))}${on.h ? ', ' + MT_HOW[on.h] : ''}` : `Siempre al estilo de ${esc(sty.w ? mtCh(sty.w).c : MT_ST[sty.s].n.toLowerCase())}`}</b><small>${on ? `${nKcal(on.k)} kcal · P ${on.p} · C ${on.c} · G ${on.f}${on.to ? ` · hasta el ${shortDate(on.to)}` : ''}` : 'Tus calorías, con su forma de repartir'}</small></span><button class="secondary" id="mt-off">Quitar</button></div>` : ''}
-    <button class="mt-day" id="mt-day">${ico('pencil', 22)}<span class="grow"><b>Hoy voy a comer…</b><small>Tú pones las calorías y yo calculo todo lo demás para hoy</small></span>${ico('chevron-right', 18)}</button>
+    ${on || own || sty ? `<div class="mt-on">${ico('target', 20)}<span class="grow"><b>${on ? `Hoy: ${esc(mtName(on))}${on.h ? ', ' + MT_HOW[on.h] : ''}` : own ? `Tu meta: ${nKcal(own.k)} kcal` : `Siempre al estilo de ${esc(sty.w ? mtCh(sty.w).c : MT_ST[sty.s].n.toLowerCase())}`}</b><small>${on ? `${nKcal(on.k)} kcal · P ${on.p} · C ${on.c} · G ${on.f}${on.to ? ` · hasta el ${shortDate(on.to)}` : ''}` : own ? `P ${own.p} · C ${own.c} · G ${own.f} · las pusiste tú` : 'Tus calorías, con su forma de repartir'}</small></span><button class="secondary" id="mt-off">Quitar</button></div>` : ''}
+    <button class="mt-day" id="mt-day">${ico('pencil', 22)}<span class="grow"><b>Mis calorías</b><small>Pon las tuyas, solo hoy o siempre, y calculo todo lo demás</small></span>${ico('chevron-right', 18)}</button>
     ${mtSeg(g, 'mtg')}${mtDataHtml()}
     ${no ? `<div class="status info" style="margin-top:12px"><b>Mejor no bajar por ahora</b>${esc(no)}</div>` : `<p class="mt-sum">Tú: <b>${nKcal(me.kcal)} kcal</b> al día. Gastas unas ${nKcal(me.tdee)}.<small>Con cualquiera comes esas calorías. Lo que cambia es cuánto va a carbohidratos (C) y cuánto a grasa (G).</small></p>`}
     <div class="ds-h">Comer como un fisicoculturista</div>${MT_CH.filter(c => c.g === 'fis').map(card).join('')}
@@ -206,35 +212,67 @@ function openChamp(id, st) {
   });
 }
 
-/* ---------- Hoy voy a comer… ---------- */
+/* ---------- Mis calorías (70.1) ----------
+ *  El campo no se vuelve a dibujar mientras escribes: en el teléfono eso cerraba el teclado. */
 let MD = null;
 function openMyDay(kcal, back) {
-  nnHush(); const g = nState().mode === 'definicion' ? 'definicion' : MU.g || 'volumen', on = mtOn(todayStr()), me = mtMine(g); MD = { k: kcal || (on && on.k) || me.kcal, g: on ? on.g : g, s: on && !on.w && on.s || 'fie', back }; openModal('<div class="mt" id="md-root"></div>', mdDraw);
+  nnHush(); const m0 = nState().mode, g = m0 === 'definicion' ? 'definicion' : m0 === 'volumen' ? 'volumen' : MU.g || 'volumen', on = mtOn(todayStr()), w = !on && mtOwn(), me = mtMine(g);
+  MD = { k: kcal || (on && on.k) || (w && w.k) || me.kcal, g: on ? on.g : g, s: on && !on.w && on.s || (w && w.s) || 'fie', p: w && w.mp != null ? w.mp : null, f: w && w.mf != null ? w.mf : null, auto: !kcal && !on && !w, back };
+  openModal('<div class="mt mk" id="md-root"></div>', m => { m.scrollTop = 0; mdDraw(); });
 }
 function mdDraw() {
-  const root = $('#md-root'); if (!root) return; const x = mtDay(MD.k, MD.g, MD.s), n = (nState().plan && nState().plan.meals) || 4, E = mtEat(todayStr()), ch = mtCh(MD.s), tr = !!workoutById((DB.plan || [])[weekdayIdx(todayStr())]);
-  const got = (v, k, u) => E.n && k > 0.05 ? `<small>Llevas ${nKcal(v)}${u}${k < 0.95 ? ` · sé el dato de ${Math.round(k * 100)} % de lo que comiste` : ''}</small>` : '';
-  root.innerHTML = `<h3 class="mt-t">Hoy voy a comer…</h3>
-    <div class="mt-kin"><button id="md-m" aria-label="50 menos">−</button><label><input id="md-k" inputmode="numeric" value="${MD.raw != null ? esc(MD.raw) : MD.k}" aria-label="Calorías de hoy"><i>kcal</i></label><button id="md-p" aria-label="50 más">+</button></div>
+  const root = $('#md-root'); if (!root) return;
+  root.innerHTML = `<h3 class="mt-t">Mis calorías</h3>
+    <div class="mt-kin"><button id="md-m" aria-label="50 menos">−</button><label><input id="md-k" inputmode="numeric" autocomplete="off" value="${MD.k}" aria-label="Mis calorías"><i>kcal</i></label><button id="md-p" aria-label="50 más">+</button></div>
+    <div id="md-rec"></div>
     ${mtSeg(MD.g, 'mdg')}
-    <small class="mq-lbl">¿Cómo lo reparto?</small><div class="chips" data-hscroll>${Object.entries(MT_ST).map(([k, s]) => [k, s.n]).concat(MT_CH.filter(c => mtStyle(c, MD.g, 0) !== 'fie' && (MD.g !== 'definicion' || c.d.length)).map(c => [c.id, 'Como ' + c.c])).map(([k, t]) => `<button class="chip-btn ${MD.s === k ? 'on' : ''}" data-mds="${k}">${esc(t)}</button>`).join('')}</div>
-    <p class="small muted" style="margin:6px 0 0">${ch ? `Reparte carbohidratos y grasa como ${ch.c}.` : MT_ST[MD.s].d}</p>
-    <div class="mt-you">${x.ok ? `${mtMac(x, 1)}<p class="small">${esc(x.notes[0])}</p>` : `<p class="small" style="margin:0">${esc(x.why || 'Escribe cuántas calorías.')}</p>${x.fix ? `<button class="secondary" id="md-fix" style="margin-top:8px">Usar ${nKcal(x.fix)}</button>` : ''}`}</div>
-    ${x.ok ? `<table class="mt-tb"><tbody>
-      <tr><th>Fibra</th><td>${x.mi.fib} g o más${got(E.fib, E.fk, ' g')}</td></tr>
+    <div class="mk-g">${[['p', 'Proteína'], ['c', 'Carbohidratos'], ['f', 'Grasa']].map(([k, n]) => `<label><input id="md-${k}g" inputmode="numeric" autocomplete="off" aria-label="${n} en gramos"><small>${n}</small></label>`).join('')}</div>
+    <div id="md-say"></div>
+    <small class="mq-lbl">¿Cuántos días entrenas de verdad?</small><div class="seg" id="md-act"></div>
+    <small class="mq-lbl">¿Cómo lo reparto?</small><div class="chips" data-hscroll id="md-sty"></div>
+    <div id="md-more"></div>
+    <div class="mk-ft"><button class="secondary" id="md-ok">Solo hoy</button><button id="md-all">Siempre</button></div>`;
+  const set = v => { MD.k = mtClamp(Math.round(v), 0, 9999); MD.auto = false; mdPaint(); }, val = i => Math.round(num(i.value.replace(/[,\s]/g, '')) || 0);
+  $('#md-m', root).onclick = () => set((MD.k || 0) - 50); $('#md-p', root).onclick = () => set((MD.k || 0) + 50);
+  const i = $('#md-k', root); i.oninput = () => { MD.k = val(i); MD.auto = false; mdPaint('md-k'); };
+  $$('.mk-g input', root).forEach(j => j.oninput = () => {
+    const x = MD.x || {}, k = j.id[3], v = val(j); MD.auto = false; if (k === 'c') { const p = MD.p != null ? MD.p : x.p || 0, f = MD.f != null ? MD.f : x.f || 0; MD.p = p; MD.f = f; MD.k = p * 4 + v * 4 + f * 9; } else MD[k] = v; mdPaint(j.id);
+  });
+  $$('input', root).forEach(j => { let nw = false; const sel = () => { try { j.setSelectionRange(0, j.value.length); } catch (e) {} }; j.maxLength = 6; j.onfocus = () => { nw = true; sel(); }; j.onclick = () => { if (nw) { nw = false; sel(); } }; j.onblur = () => mdNums();   // sin redibujar botones: si no, el primer toque a "Usar" se perdería
+     });
+  $$('[data-mdg]', root).forEach(b => b.onclick = () => { MD.g = b.dataset.mdg; MD.p = MD.f = null; if (MD.auto) MD.k = mtMine(MD.g).kcal; $$('[data-mdg]', root).forEach(c => { c.classList.toggle('on', c === b); c.setAttribute('aria-pressed', c === b); }); mdPaint(); });
+  const go = d => { const x = MD.x, ch = mtCh(MD.s); if (!x || !x.ok) return; mtUse(x, { g: MD.g, w: d === 1 && ch ? ch.id : null, h: d === 1 && ch ? 'est' : null, s: ch && d === 1 ? null : MD.s, own: 1, mp: MD.p, mf: MD.f }, d); };
+  $('#md-ok', root).onclick = () => go(1); $('#md-all', root).onclick = () => go(0); MD.go = go; mdPaint();
+}
+function mdNums(skip) {
+  const root = $('#md-root'), x = MD.x; if (!root || !x) return; const put = (id, v) => { if (id !== skip) $('#' + id, root).value = v; };
+  put('md-k', MD.k); put('md-pg', x.ok ? x.p : MD.p != null ? MD.p : ''); put('md-cg', x.ok ? x.c : ''); put('md-fg', x.ok ? x.f : MD.f != null ? MD.f : '');
+}
+/** Actualiza todo menos el campo donde estás escribiendo. */
+function mdPaint(skip) {
+  const root = $('#md-root'); if (!root) return; const x = mtDay(MD.k, MD.g, MD.s, { p: MD.p, f: MD.f }), n = (nState().plan && nState().plan.meals) || 4, E = mtEat(todayStr()), ch = mtCh(MD.s), tr = !!workoutById((DB.plan || [])[weekdayIdx(todayStr())]), me = x.me, af = nnAf(), keep = $('#md-sty', root).scrollLeft;
+  MD.x = Object.assign({ kcal: MD.k }, x); mdNums(skip);
+  const no = MD.g === 'definicion' && nnNoCut();
+  $('#md-rec', root).innerHTML = no ? '' : Math.abs(MD.k - me.kcal) < 10 ? `<p class="mk-rec">Es lo que te calculo para ${NN_GOAL[MD.g].n.toLowerCase()}</p>` : `<button class="mk-rec" id="md-use">Yo te calculo ${nKcal(me.kcal)} · <b>Usar</b></button>`;
+  const got = (v, k, u) => E.n && k > 0.05 ? `<small>Llevas ${nKcal(v)}${u}${k < 0.95 ? ` · sé el dato de ${Math.round(k * 100)} % de lo que comiste` : ''}</small>` : '';
+  $('#md-say', root).innerHTML = x.ok ? x.notes.map(q => `<p class="small mk-say">${esc(q)}</p>`).join('') : `<p class="small mk-say">${esc(x.why || 'Escribe cuántas calorías.')}</p>${x.fix ? `<button class="secondary" id="md-fix">Usar ${nKcal(x.fix)}</button>` : ''}`;
+  $('#md-act', root).innerHTML = NN_ACT.concat(af === 'muy' ? [['muy', '2 al día']] : []).map(([k, q]) => `<button data-mda="${k}" class="${af === k ? 'on' : ''}">${q}</button>`).join('');
+  $('#md-sty', root).innerHTML = Object.entries(MT_ST).map(([k, q]) => [k, q.n]).concat(MT_CH.filter(c => mtStyle(c, MD.g, 0) !== 'fie' && (MD.g !== 'definicion' || c.d.length)).map(c => [c.id, 'Como ' + c.c])).map(([k, q]) => `<button class="chip-btn ${MD.s === k ? 'on' : ''}" data-mds="${k}">${esc(q)}</button>`).join(''); $('#md-sty', root).scrollLeft = keep;
+  const op = $$('#md-more details', root).map(d => d.open), W = mtOwn();
+  $('#md-more', root).innerHTML = x.ok ? `<details class="fr-alt"><summary>Sodio, fibra y por comida</summary><table class="mt-tb"><tbody>
       <tr><th>Sodio</th><td>hasta ${nKcal(x.mi.na)} mg${got(E.na, E.nk, ' mg')}</td></tr>
+      <tr><th>Fibra</th><td>${x.mi.fib} g o más${got(E.fib, E.fk, ' g')}</td></tr>
       <tr><th>Azúcar añadida</th><td>menos de ${x.mi.az} g</td></tr>
       <tr><th>Grasa saturada</th><td>menos de ${x.mi.sat} g${got(E.sat, E.sk, ' g')}</td></tr>
-      <tr><th>Por comida</th><td>${Math.round(x.p / n)} P · ${Math.round(x.c / n)} C · ${Math.round(x.f / n)} G<small>En ${n} comidas.${tr && x.c > 100 ? ` Hoy entrenas: pon unos ${Math.round(x.c * 0.5 / 5) * 5} g de tus carbohidratos entre la comida de antes y la de después.` : ''}</small></td></tr></tbody></table>
-      <details class="fr-alt"><summary>¿De dónde sale cada número?</summary><p class="small">Proteína: ${fmt(x.p / currentWeight(), 1)} g por kilo de tu peso. Grasa: nunca menos de 0.6 g por kilo. Lo que queda son carbohidratos.</p><p class="small">Fibra: 14 g por cada 1,000 kcal. Azúcar añadida y grasa saturada: menos de 10 % de tus calorías cada una (OMS). Sodio: de 1,500 a 2,300 mg es lo sano para un adulto; crece con tus calorías hasta ese tope. 2,300 mg son una cucharadita de sal en todo el día. Si sudas mucho más de una hora puedes necesitar más; con presión alta, sigue lo que diga tu médico. No la quites para verte más seco.</p></details>
-      <button class="block" id="md-ok">Usar solo hoy</button><button class="secondary block" id="md-menu" style="margin-top:8px">Usar y ver qué comer</button>` : ''}
-    <button class="ghost block" id="md-x">← Volver</button>`;
-  const set = v => { MD.k = mtClamp(Math.round(v), 0, 9999); MD.raw = null; mdDraw(); };
-  $('#md-m', root).onclick = () => set((MD.k || 0) - 50); $('#md-p', root).onclick = () => set((MD.k || 0) + 50); const fx = $('#md-fix', root); if (fx) fx.onclick = () => set(x.fix);
-  const i = $('#md-k', root); i.oninput = () => { const at = i.selectionStart; MD.raw = i.value; MD.k = Math.round(num(i.value.replace(/[,\s]/g, '')) || 0); mdDraw(); const j = $('#md-k'); j.focus(); try { j.setSelectionRange(at, at); } catch (e) {} }; i.onfocus = () => { if (MD.raw == null) try { i.select(); } catch (e) {} };
-  $$('[data-mdg]', root).forEach(b => b.onclick = () => { MD.g = b.dataset.mdg; mdDraw(); }); $$('[data-mds]', root).forEach(b => b.onclick = () => { const y = b.parentElement.scrollLeft; MD.s = b.dataset.mds; mdDraw(); $('#md-root [data-mds]').parentElement.scrollLeft = y; });
-  $('#md-x', root).onclick = () => MD.back ? MD.back() : closeModal(); const go = () => mtUse(x, { g: MD.g, w: ch ? ch.id : null, h: ch ? 'est' : null, s: ch ? null : MD.s }, 1);
-  const ok = $('#md-ok', root); if (ok) { ok.onclick = go; $('#md-menu', root).onclick = () => { go(); nutTab = 'plan'; renderFood(); window.scrollTo(0, 0); }; }
+      <tr><th>Por comida</th><td>${Math.round(x.p / n)} P · ${Math.round(x.c / n)} C · ${Math.round(x.f / n)} G<small>En ${n} comidas.${tr && x.c > 100 ? ` Hoy entrenas: pon unos ${Math.round(x.c * 0.5 / 5) * 5} g de tus carbohidratos entre la comida de antes y la de después.` : ''}</small></td></tr></tbody></table></details>
+      <details class="fr-alt"><summary>¿De dónde sale cada número?</summary><p class="small">Proteína: ${fmt(x.p / currentWeight(), 1)} g por kilo de tu peso. Lo que queda después de proteína y grasa son carbohidratos. Si cambias los carbohidratos, se mueven tus calorías.</p><p class="small">Fibra: 14 g por cada 1,000 kcal. Azúcar añadida y grasa saturada: menos de 10 % de tus calorías cada una (OMS). Sodio: de 1,500 a 2,300 mg es lo sano para un adulto; crece con tus calorías hasta ese tope. 2,300 mg son una cucharadita de sal en todo el día. Si sudas mucho más de una hora puedes necesitar más; con presión alta, sigue lo que diga tu médico. No la quites para verte más seco.</p></details>
+      <button class="linkish mk-l" id="md-menu">Usar hoy y ver qué comer</button>${W ? `<button class="linkish mk-l" id="md-off">Quitar mis calorías y volver a las calculadas</button>` : ''}` : '';
+  $$('#md-more details', root).forEach((d, i) => { d.open = !!op[i]; }); ['md-ok', 'md-all'].forEach(i => { $('#' + i, root).disabled = !x.ok; });
+  const on = (id, f) => { const b = $('#' + id, root); if (b) b.onclick = f; }, set = v => { MD.k = v; mdPaint(); };
+  on('md-use', () => { MD.auto = true; MD.p = MD.f = null; set(me.kcal); }); on('md-fix', () => set(x.fix)); on('md-menu', () => { MD.go(1); nutTab = 'plan'; renderFood(); window.scrollTo(0, 0); });
+  on('md-off', () => { const s = nState(), o = s.own[s.mode], k = s.mode; delete s.own[k]; saveData(); closeModal(); renderFood(); snack(`Regresas a ${nKcal(targets().kcal)} kcal, las calculadas`, 'Deshacer', () => { s.own[k] = o; saveData(); render(currentTab); }); });
+  $$('[data-mda]', root).forEach(b => b.onclick = () => { nState().af = b.dataset.mda; saveData(); if (MD.auto) MD.k = mtMine(MD.g).kcal; mdPaint(); if (currentTab === 'food') renderFood(); });
+  $$('[data-mds]', root).forEach(b => b.onclick = () => { MD.s = b.dataset.mds; MD.p = MD.f = null; mdPaint(); });
 }
 
 /* ---------- Conexión con el resto de la app ---------- */
@@ -244,14 +282,34 @@ function mdDraw() {
 window.addEventListener('load', () => {
   // Estilo fijo: mismas calorías, su forma de repartir
   const nt = nTargets; nTargets = function () {
-    const n = nt.apply(this, arguments), y = DB.nutri && DB.nutri.sty; if (!y || !['volumen', 'definicion'].includes(n.mode)) return n;
+    const n = nt.apply(this, arguments), w = DB.nutri && DB.nutri.own && DB.nutri.own[n.mode]; if (w) return Object.assign({}, n, { kcal: w.k, protein: w.p, carbs: w.c, fat: w.f, delta: w.k - n.tdee, own: true, cyc: null });
+    const y = DB.nutri && DB.nutri.sty; if (!y || !['volumen', 'definicion'].includes(n.mode)) return n;
     const c = y.w && mtCh(y.w), st = c ? mtStyle(c, n.mode, y.i) : y.s; if (!st || st === 'fie') return n; const kg = currentWeight(), x = mtSplit(n.kcal, kg, c ? mtProt(n.mode, kg, mtRow((c[n.mode === 'definicion' ? 'd' : 'v'] || [])[y.i || 0] || (c.v || [])[0]), c.pk) : n.protein, st);
     return Object.assign({}, n, { protein: x.p, carbs: x.c, fat: x.f });
   };
   // Lo de un día no debe mover los consejos de la semana
   ['nAdvice', 'nApply', 'nPhaseReview'].forEach(k => { if (typeof window[k] !== 'function') return; const f = window[k]; window[k] = function () { return mtBase(() => f.apply(this, arguments)); }; });
-  const top = nnTop; nnTop = function () { const h = top.apply(this, arguments), m = mtOn(todayStr()), y = DB.nutri && DB.nutri.sty; return h.replace('<button data-nneat>', `<button data-mtopen class="${m || y ? 'on' : ''}">${ico('target', 16)}<span>${m ? 'Hoy: ' + esc(mtName(m)) : y ? 'Estilo ' + esc(y.w ? mtCh(y.w).c : MT_ST[y.s].n) : 'Metas'}</span></button><button data-nneat>`).replace('<button class="linkish" data-nnother>Otras metas</button></p>', '<button class="linkish" data-nnother>Otras metas</button></p><button class="secondary block" data-mtopen style="margin-top:10px">Comer como CBum, Coleman, Arnold…</button>'); };
-  const nb = nnBind; nnBind = function (v) { const r = nb.apply(this, arguments); $$('[data-mtopen]', v).forEach(b => b.onclick = () => openMetas()); return r; };
+  // Con tus propias calorías, aceptar un consejo mueve las tuyas
+  { const f = nApply; nApply = function (d) { const w = mtOwn(); if (w) { w.k += d; w.c = Math.max(0, w.c + Math.round(d / 4)); } return f.apply(this, arguments); }; }
+  /* 70.1 · A la vista: una fila con tus calorías y los campeones, en el lugar de la línea que nadie encontraba. */
+  const mkStrip = () => {
+    const s = DB.nutri || {}, m = mtOn(todayStr()), w = !m && mtOwn(), y = !m && !w && s.sty, cur = m ? m.w : y ? y.w : null, g = s.mode === 'definicion' ? 'd' : 'v', L = MT_CH.filter(c => (c[g] || []).length).sort((a, b) => (b.id === cur) - (a.id === cur));
+    return `<div class="nn-line mk-s" data-hscroll><button class="mk-me ${w || (m && !m.w) ? 'on' : ''}" data-mk>${ico('pencil', 16)}<b>Mis kcal</b></button>${s.mode && !NN_GOAL[s.mode] ? `<button data-nng="${s.mode}"><b>${esc(NUTRI_MODES[s.mode].short)}</b></button>` : ''}<button data-mtopen>${ico('target', 16)}<b>Metas</b></button>${L.map(c => { const r = mtRow(c[g][0]); return `<button data-mkc="${c.id}" class="${c.id === cur ? 'on' : ''}"><b>${esc(c.c)}</b>${r.kcal ? ` <i>${nKcal(r.kcal)}</i>` : ''}</button>`; }).join('')}<button data-nneat>Qué comer</button></div>`;
+  };
+  const top = nnTop; nnTop = function () {
+    const h = top.apply(this, arguments); if (!nOn()) return h.replace('</section>', mkStrip() + '</section>');
+    return h.replace(/<div class="nn-line">[\s\S]*<\/div>(?=<\/section>)/, mkStrip()).replace(/(class="on" aria-pressed="true">[\s\S]*?<b>[^<]*<\/b>)/, `$1<small>Con ${nnKg(nnW())} kg</small>`);
+  };
+  const ht = nuHoyTop; nuHoyTop = function () {
+    const h = ht.apply(this, arguments); if (!nOn()) return h; const k = nKcal(targets().kcal);
+    // La meta ocupa el renglón que repetía "Hipertrofia": así el resumen no crece y la lista del día no baja
+    let wk = ''; return h.replace(/(<div class="nu-dash-top"><div>)<small>([^<]*)<\/small>/, (x, d, q) => { wk = (q.match(/SEMANA \d+/) || [''])[0].toLowerCase(); return `${d}<button class="mk-t" data-mk aria-label="Cambiar mis calorías">Meta <b>${k}</b> kcal ${ico('pencil', 15)}</button>`; })
+      .replace(/ · (?:<span style="white-space:nowrap">tu rango [^<]*<\/span>|objetivo [\d,]+|(ya estás en tu rango))<\/span>/, (x, q) => `${q || wk ? ' · ' + (q || wk) : ''}</span>`);
+  };
+  const nb = nnBind; nnBind = function (v) {
+    const r = nb.apply(this, arguments); $$('[data-mtopen]', v).forEach(b => b.onclick = () => openMetas()); $$('[data-mk]', v).forEach(b => b.onclick = () => openMyDay());
+    $$('[data-mkc]', v).forEach(b => b.onclick = () => { MU = { g: nState().mode === 'definicion' ? 'definicion' : 'volumen', back: null }; openChamp(b.dataset.mkc); }); return r;
+  };
   // Días grandes: más comidas, y porciones que sí alcanzan
   const ps = planSlots; planSlots = function (n) { const k = targets().kcal; if (mtOn(todayStr()) && k / n > 950) n = Math.min(7, Math.ceil(k / 850)); return n <= 5 ? ps(n) : n === 6 ? ['des', 'sna', 'com', 'sna', 'cen', 'sna'] : ['des', 'sna', 'com', 'sna', 'com', 'cen', 'sna']; };
   if (currentTab === 'food') render('food');

@@ -215,6 +215,15 @@ window.addEventListener('load', () => {
     } catch (e) { console.error(e); }
     return r;
   };
+  // 70.1 · A la vista en Entrenar: una fila debajo de Entreno rápido
+  const rt = renderTrain; renderTrain = function () {
+    const r = rt.apply(this, arguments), q = $('#view-train #qs-go'), at = q && (q.parentElement.id === 'view-train' ? q : q.parentElement);
+    if (at && !isBeginner() && !$('.tr-as')) {
+      at.insertAdjacentHTML('afterend', `<div class="nn-line mk-s tr-as" data-hscroll><button class="${hyActive() ? 'on' : ''}" data-tas="hany">${ico('brain', 16)}<b>${HY_NAME}</b></button>${Object.keys(DP_WHO).filter(k => k !== 'hany').map(k => `<button data-tas="${k}"><b>${esc(DP_WHO[k].n)}</b></button>`).join('')}</div>`);
+      $$('[data-tas]').forEach(b => b.onclick = () => { if (b.dataset.tas === 'hany') return openHany(); openDayPick(weekdayIdx(todayStr())); const c = $(`#modal [data-dpw="${b.dataset.tas}"]`); if (c) c.click(); });
+    }
+    return r;
+  };
   const oa = openAthletes; openAthletes = function () { const r = oa.apply(this, arguments), box = $('#or-ath-box'); if (box && !$('#hy-a', box)) { box.insertAdjacentHTML('afterbegin', `<button class="kit-item" id="hy-a" style="margin-bottom:8px">${ico('brain', 22)}<span class="grow"><b>${HY_NAME}</b><small>Qué cambiaría en tu entreno, con tus datos</small></span>${ico('chevron-right', 16)}</button>`); $('#hy-a', box).onclick = () => openHany(openAthletes); } return r; };
   // CBum natural que ya usabas con cinco FST-7: queda uno, con aviso y Deshacer
   try {
