@@ -2468,3 +2468,16 @@ Marcas de fuerza: las del PDF, con su etiqueta (oficial, en video, la dice él, 
 
 **Pendiente**: temporada 2027 con jueces y coronación (bloque 3 del PDF); marcas de fuerza de campeonas; "Mr. Olympia" y los nombres de atletas
 necesitan permiso antes de una tienda de apps (se cambian en `AR_BRAND`).
+
+## 69.0 · Polea, segunda parte (31 dic 2026)
+
+Pedido: "faltan varios ejercicios de polea... hay uno para deltoides donde solo una mano", con fotos solo para la copia del dueño.
+
+- **Hallazgo:** ya había 94 de polea. La elevación lateral a una mano existía como "Elevaciones laterales en polea", pero con foto sentado, instrucciones de mancuernas y sin aparecer al buscar "una mano".
+- **23 ejercicios nuevos** (`poleas2.js`): hombro 6, pecho 1, espalda 3, bíceps 1, tríceps 3, pierna y glúteo 6, abdomen 3. Uno usa foto de dominio público y 22 un dibujo animado propio, para todos.
+- **Clips en movimiento, solo en la copia del dueño:** 22 de BarBend. Sus términos autorizan una copia para uso personal y no comercial con su aviso, que la ficha muestra. Van en `personal/ex/cl` (en .gitignore) y los arma `tools/clips_polea.py`. No se recortan.
+  De FitnessVolt no se tomó nada: sus términos prohíben copiar.
+- **Buscador:** entiende acentos, orden y sinónimos ("deltoides una mano", "gluteo cable"). Se muestra el otro nombre bajo el ejercicio.
+- **Corregido:** 15 ejercicios de polea usaban instrucciones genéricas; "Curl en polea alta a un brazo" tenía la foto de otro ejercicio.
+
+Prueba: `tests/e2e/v107.mjs` (con y sin clips).

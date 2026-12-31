@@ -145,18 +145,19 @@ function techniqueSheet(name, back, tab0) {
   const sets = DB.lifts.filter(l => l.ex === name), u = unitFor(name);
   const top = sets.length ? sets.reduce((a, b) => e1rm(b.w, b.r) > e1rm(a.w, a.r) ? b : a) : null;
   const speeds = [1, 0.5, 2];
-  const mq = pfmEx(name), il = EX_PHOTO[name] || !xvOwn(name) ? xilOf(name) : null;   // 62.0: la máquina primero; el movimiento, en las otras dos
-  let tab = tab0 || 'ins', spd = 0, frame = il ? 3 : mq ? 2 : null;
+  const cl = xclOf(name), mq = pfmEx(name), il = EX_PHOTO[name] || !xvOwn(name) ? xilOf(name) : null;   // 62.0: la máquina primero; el movimiento, en las otras dos
+  let tab = tab0 || 'ins', spd = 0, frame = cl ? 4 : il ? 3 : mq ? 2 : null;
   const parts = (MUSCLES[x.p] || GROUPS[x.g] || '').split(' · también ');
   const groupsHit = {}; groupsHit[x.g] = WEEKLY_TARGET[x.g] || 10;
   const draw = m => {
     const th = (k, u, t) => `<button data-frame="${k}" class="${frame === k ? 'on' : ''}" aria-label="${t}"><img src="${u}" alt=""></button>`, P = n => n ? `img/ex/${id}-1.webp` : `img/ex/${id}-0.webp`;
-    const media = id || il ? `<div class="tq-media ${il ? 'il' : ''} ${frame != null ? 'paused f' + frame : ''}" style="--spd:${2.4 / speeds[spd]}s">
+    const dr = !id && !il && !cl && !xvOwn(name) && XV_POSE[name];
+    const media = id || il || cl ? `<div class="tq-media ${il || cl ? 'il' : ''} ${frame != null ? 'paused f' + frame : ''}" style="--spd:${2.4 / speeds[spd]}s">
         ${id ? `<img src="${P(0)}" alt="Inicio"><img src="${P(1)}" alt="Final" class="b">` : ''}${mq ? `<img src="${pfmUrl(mq)}" alt="La máquina" class="c">` : ''}${il ? `<img src="${il}" alt="Ilustración de ${esc(name)} con el músculo en rojo" class="d">` : ''}
-        <div class="tq-thumbs">${il ? th(3, il, 'Ver la ilustración') : ''}${mq ? th(2, pfmUrl(mq), 'Ver la máquina') : ''}${id ? th(0, P(0), 'Ver el inicio') + th(1, P(1), 'Ver el final') : ''}</div>
+        ${cl && frame === 4 ? `<img src="${cl}" alt="${esc(name)} en movimiento" class="e">` : ''}<div class="tq-thumbs">${cl ? th(4, xclStill(name), 'Ver en movimiento') : ''}${il ? th(3, il, 'Ver la ilustración') : ''}${mq ? th(2, pfmUrl(mq), 'Ver la máquina') : ''}${id ? th(0, P(0), 'Ver el inicio') + th(1, P(1), 'Ver el final') : ''}</div>
         ${id ? `<button class="tq-speed" id="tq-spd">${speeds[spd].toFixed(1)}×</button>` : ''}
-        <button class="tq-back" id="tq-back">←</button></div>${frame === 3 && xilNote(name) ? `<p class="small muted xil-n">${esc(xilNote(name))}</p>` : ''}`
-      : `<div class="ex-hero">${exIcon(name, 140)}<button class="tq-back" id="tq-back">←</button></div>`;
+        <button class="tq-back" id="tq-back">←</button></div>${cl && frame === 4 ? '<p class="small muted xil-n tq-cr">Copyright © 2022, BarBend. All rights reserved</p>' : ''}${frame === 3 && xilNote(name) ? `<p class="small muted xil-n">${esc(xilNote(name))}</p>` : ''}`
+      : dr ? `<div class="tq-draw">${xvPose(dr)}<button class="tq-back" id="tq-back">←</button></div>` : `<div class="ex-hero">${exIcon(name, 140)}<button class="tq-back" id="tq-back">←</button></div>`;
     const meta = typeof EX_META === 'object' && EX_META[name];
     const metaBox = meta ? `<div class="tq-meta"><span>📍 ${esc(meta.zone)}</span><span>🪑 ${esc(meta.bench)}</span><span>📶 ${esc(meta.level)}</span><span>🔁 ${esc(meta.sets)} × ${esc(meta.reps)} · ${meta.rest} s</span></div>` : '';
     const tipBox = meta ? `<div class="status good" style="margin-top:10px"><b>💡 Consejo clave</b>${esc(meta.tip)}</div>${meta.level === 'Avanzado' ? '<div class="status warn" style="margin-top:8px"><b>Avanzado</b>Requiere técnica previa y de preferencia alguien que te asista (spotter).</div>' : ''}` : '';
@@ -171,7 +172,7 @@ function techniqueSheet(name, back, tab0) {
            <div class="small muted" style="font-weight:600;margin:10px 0 6px">Si está ocupado, alternativas:</div>
            <div class="chips">${smartSubs(name).slice(0, 8).map(n => `<span class="chip">${esc(n)}</span>`).join('')}</div>
            <p class="small muted">La foto muestra el movimiento; tu máquina puede verse distinta según el gimnasio.</p>`;
-    m.innerHTML = `<div class="tq">${media}<h3 class="tq-title">${esc(name)}</h3>${typeof xvOwnBtn === 'function' ? xvOwnBtn(name) : ''}
+    m.innerHTML = `<div class="tq">${media}<h3 class="tq-title">${esc(name)}</h3>${EX_AKA[name] ? `<p class="small muted tq-aka">${esc(EX_AKA[name][0])}</p>` : ''}${typeof xvOwnBtn === 'function' ? xvOwnBtn(name) : ''}
       <div class="seg"><button data-tq="ins" class="${tab === 'ins' ? 'on' : ''}">Técnica</button><button data-tq="obj" class="${tab === 'obj' ? 'on' : ''}">Músculos</button><button data-tq="eq" class="${tab === 'eq' ? 'on' : ''}">Equipo</button><button data-tq="prog" class="${tab === 'prog' ? 'on' : ''}">Progreso</button></div>
       <div class="tq-body">${body}</div></div>`;
     $$('[data-tq]', m).forEach(b => b.onclick = () => { tab = b.dataset.tq; draw(m); });

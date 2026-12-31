@@ -54,7 +54,7 @@ function p2Card(n, on, browse) {
   const x = EX[n], iss = typeof exIssues === 'function' ? exIssues(n) : [];
   return `<div class="p2c${on ? ' on' : ''}${iss.length ? ' dim' : ''}">
     <button class="p2c-main" data-p2="${esc(n)}" aria-pressed="${on}"><span class="p2c-pic">${exIcon(n, 160)}</span>
-      <b>${esc(n)}</b><small>${esc(GROUPS[x.g] || x.g)} · ${esc(EQUIP[x.e] || '')}</small>
+      <b>${esc(n)}</b>${EX_AKA[n] ? `<em>${esc(EX_AKA[n][0])}</em>` : ''}<small>${esc(GROUPS[x.g] || x.g)} · ${esc(EQUIP[x.e] || '')}</small>
       ${browse ? '' : `<span class="p2c-check" aria-hidden="true">${on ? '✓' : '＋'}</span>`}</button>
     <button class="p2c-info" data-p2i="${esc(n)}" aria-label="Ver cómo se hace ${esc(n)}">${ico('info', 18)}</button></div>`;
 }
@@ -70,7 +70,7 @@ function openExercisePicker2(opts) {
     const ql = (q || '').toLowerCase().trim();
     const list = Object.keys(EX).filter(n => (PK2.g === 'all' || EX[n].g === PK2.g || (PK2.g === 'pecholibre' && typeof EX_META === 'object' && EX_META[n]))
         && (PK2E === 'all' || EX[n].e === PK2E) && (!PK2.mine || hasEquip(n))
-        && (!ql || n.toLowerCase().includes(ql) || (EQUIP[EX[n].e] || '').toLowerCase().includes(ql) || /^(cable|poleas?)$/.test(ql) && EX[n].e === 'polea' || (typeof EX_META === 'object' && EX_META[n] && EX_META[n].en.toLowerCase().includes(ql))))
+        && (!ql || exHit(n, ql) || n.toLowerCase().includes(ql) || (EQUIP[EX[n].e] || '').toLowerCase().includes(ql) || /^(cable|poleas?)$/.test(ql) && EX[n].e === 'polea' || (typeof EX_META === 'object' && EX_META[n] && EX_META[n].en.toLowerCase().includes(ql))))
       .sort((a, b) => (okForMe(b) - okForMe(a)) || (!!EX_PHOTO[b] - !!EX_PHOTO[a]));
     $('#p2-n', m).textContent = list.length + ' ejercicio' + (list.length === 1 ? '' : 's');
     $('#p2-list', m).innerHTML = list.length ? list.map(n => p2Card(n, sel.includes(n), browse)).join('')
