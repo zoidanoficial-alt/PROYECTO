@@ -69,7 +69,7 @@ function pzRatioCard() {
   return `<div class="pz-w"><div class="pz-t"><b>Cintura entre estatura</b><em class="${z}">${fmt(R.r, 2)}</em></div>
     <div class="pz-bar" role="img" aria-label="${fmt(R.r, 2)}: ${t}"><u style="left:${at(0.4)}%;width:${at(0.5) - at(0.4)}%"></u><i style="left:${pos}%"></i></div>
     <small><b>${t}.</b> ${z === 'low' ? 'No hace falta bajarla más.' : over >= 0 ? `Tu meta es menos de ${pzN(R.goal)} cm, la mitad de tu estatura. Te ${over < 1.5 ? 'falta' : 'faltan'} ${pzN(Math.max(0.5, Math.round(over * 2) / 2))} cm.` : `Mides ${pzN(R.cm)} cm y la meta es menos de ${pzN(R.goal)}.`}${z === 'high' ? ' Vale la pena platicarlo con tu médico.' : ''}</small>
-    ${R.old >= 21 ? `<small>Tu última medida es de hace ${R.old} días. Ya puedes medirte otra vez.</small>` : ''}<button class="linkish" data-pzhow>Cómo medir</button></div>`;
+    ${R.old >= (typeof hdDef === 'function' && hdDef() ? 14 : 21) ? `<small>Tu última medida es de hace ${R.old} días. Ya puedes medirte otra vez.</small>` : ''}<button class="linkish" data-pzhow>Cómo medir</button></div>`;
 }
 const pzBindHow = (root, back) => $$('[data-pzhow]', root).forEach(b => b.onclick = () => openWaistHow(back));
 function openWaistHow(back) {

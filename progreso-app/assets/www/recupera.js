@@ -12,8 +12,8 @@
 const RQ_H = 36e5;
 /** Músculos que también trabajan (media serie), por patrón de movimiento. */
 const RQ_ALSO = { 'empuje-h': ['triceps', 'hombro'], 'empuje-inc': ['hombro', 'triceps'], fondos: ['triceps', 'hombro'], 'empuje-v': ['triceps'], 'triceps-c': ['pecho'], remo: ['biceps'], jalon: ['biceps'], 'deltoide-post': ['espalda'], sentadilla: ['gluteo'], zancada: ['gluteo'], bisagra: ['gluteo', 'espalda'], gluteo: ['femoral'], lumbar: ['gluteo'] };
-const rqAlso = x => (RQ_ALSO[x.p] || []).filter(g => g !== x.g);
-const RQ_SEC = /plancha|plank|isom[eé]tric|hollow|l-sit|colgad[oa] (activ|muert)|pared/i;
+const rqAlso = x => (RQ_ALSO[x.p] || []).concat(x.fa ? ['antebrazo'] : []).filter(g => g !== x.g);
+const RQ_SEC = /plancha|plank|isom[eé]tric|hollow|l-sit|colgad[oa] (activ|muert)|pared|granjero/i;
 const rqKg = n => Math.round(n).toLocaleString('es-MX');
 const rqAnd = L => L.length > 1 ? L.slice(0, -1).join(', ') + ' y ' + L[L.length - 1] : L[0] || '';
 const rqL = g => ['espalda', 'pantorrilla'].includes(g) ? 'lista' : 'listo';

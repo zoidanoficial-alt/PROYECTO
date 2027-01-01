@@ -69,7 +69,7 @@ function buildReminders(now) {
     // Peso
     if (on('weigh') && !(isToday && DB.days[date] && DB.days[date].weight != null)) add('weigh', T.weigh.time, '⚖️ Buenos días: ¿te pesas?', 'Antes de desayunar, misma báscula. Lo que cuenta es la media de 7 días.', 'home');
     // Cintura: solo si ya te mides; a los 28 días y una vez más a los 42
-    if (on('waist') && typeof pzWaistsAll === 'function') { const w = pzWaistsAll().pop(); if (w && [28, 42].includes(daysBetween(w.date, date))) add('waist', T.waist.time, '📏 Toca medir tu cintura', 'Antes de desayunar y en el mismo punto que la última vez.', 'progress'); }
+    if (on('waist') && typeof pzWaistsAll === 'function') { const w = pzWaistsAll().pop(); if (w && (typeof hdDef === 'function' && hdDef() ? [14, 28, 42] : [28, 42]).includes(daysBetween(w.date, date))) add('waist', T.waist.time, '📏 Toca medir tu cintura', 'Antes de desayunar y en el mismo punto que la última vez.', 'progress'); }
     // Agua: solo si vas por debajo de lo esperado a esa hora
     if (on('water') && tg.water) [['11:00', 0.3], ['15:00', 0.6], ['19:00', 0.85]].forEach(([h, f]) => {
       const have = isToday ? tot.water : 0;

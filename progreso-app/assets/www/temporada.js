@@ -201,8 +201,8 @@ function tpDecisions() {
       else if (p > -0.15) {
         const sp = tpSteps(), goal = DB.profile.steps || 9000, C = hdCardio();
         if (sp != null && sp < goal) out.push({ ico: 'footprints', t: 'Estancado: primero más pasos', d: `Promedias ${sp.toLocaleString('es-MX')} pasos. Llega a ${goal.toLocaleString('es-MX')} antes de comer menos (así lo hacía CBum).`, tone: 'warn' });
-        else if (C.b) out.push({ ico: 'heart-pulse', t: C.n === 2 ? 'Estancado: suma 2 días de cardio suave' : 'Sigues igual: sube a 3 o 4 días', d: C.n === 2 ? 'Ya cumples tus pasos: 20 min de caminata inclinada o bici. Interfieren menos con el músculo que correr.' : C.d, btn: ['tp-cardio', 'Ya lo agregué'], tone: 'warn' });
-        else if (C.k === 'ok') out.push({ ico: 'heart-pulse', t: 'Dale tiempo a tu cardio', d: 'Lleva menos de 2 semanas. Si sigues igual, el siguiente paso es subirlo.' });
+        else if (C.b) out.push({ ico: 'heart-pulse', t: C.t, d: C.d, btn: ['tp-cardio', 'Ya lo agregué'], tone: 'warn' });
+        else if (C.k === 'ok' || C.k === 'steps') out.push({ ico: 'heart-pulse', t: C.t, d: C.d });
         else out.push({ ico: 'flame', t: 'Estancado con pasos y cardio', d: 'Ahora sí: recorta 150 kcal, siempre desde carbohidratos o grasa, nunca la proteína.', btn: ['tp-kdn', 'Recortar 150 kcal'], tone: 'warn' });
       } else if (p < -0.73) out.push({ ico: 'info', t: `Bajas ${fmt(-p, 2)} %/sem: rápido`, d: 'Lo ideal es 0.5–0.7 %. Tu fuerza se sostiene, así que solo vigílala: si baja dos semanas seguidas, come un poco más.', tone: 'info' });
       else out.push({ ico: 'check', t: `Bajas ${fmt(-p, 2)} %/sem: en rango`, d: 'Lo ideal es 0.5–0.7 % por semana. Si tu fuerza empieza a caer, apunta a 0.5 %.', tone: 'good' });
@@ -275,7 +275,7 @@ function tpRules(ph) {
     definicion: [
       ['Pesos pesados', 'No pases a pesos ligeros "para marcar": la carga pesada es la señal que le dice a tu cuerpo que conserve el músculo. Baja reps o series antes que peso.'],
       ['Series', 'Empiezas con las que ya hacías. Si un músculo pierde 2 repeticiones en 2 sesiones seguidas, le quito unas 2 por semana: 100, 90 y 80 %. Nunca menos de 10 en músculos grandes.'],
-      ['Ritmo', 'Baja 0.5–0.7 % de tu peso por semana; si tu fuerza cae, cerca de 0.5 %. Si te estancas 2 semanas: primero pasos, luego 2 días de 20 min suaves, después 3 o 4, y hasta el final recortar comida.'],
+      ['Ritmo', 'Baja 0.5–0.7 % de tu peso por semana; si tu fuerza cae, cerca de 0.5 %. Si te estancas 2 semanas: primero caminata rápida hasta 150 minutos por semana, luego hasta 300, y hasta el final recortar comida.'],
       ['Comida', `Proteína alta: ${pm.lo}–${pm.hi} g por comida. Grasa 15–30 % de tus calorías y el resto carbohidratos para entrenar fuerte.`],
       ['Hambre', 'Pasa a 5–6 comidas si te ayuda, llena el plato con verduras de volumen y mide siempre los aderezos y condimentos: ahí se esconden calorías.'],
       ['Sueño', 'Duerme 7–9 h: con el mismo déficit, dormir poco hace que pierdas más músculo y menos grasa.']
@@ -318,7 +318,7 @@ function openTp() {
     const k1 = $('#tp-kdn', m); if (k1) k1.onclick = () => { if (typeof nApply === 'function') nApply(-150, 'Temporada: ritmo de peso'); toast('Listo: −150 kcal'); openTp(); };
     const k2 = $('#tp-kup', m); if (k2) k2.onclick = () => { if (typeof nApply === 'function') nApply(150, 'Temporada: ritmo de peso'); toast('Listo: +150 kcal'); openTp(); };
     const wy = $('#tp-why', m); if (wy) wy.onclick = () => openFrList(openTp);
-    const cd = $('#tp-cardio', m); if (cd) cd.onclick = () => { const C = hdCardio(); hdS().card = { n: C.n || 2, at: todayStr() }; saveData(); openTp(); };
+    const cd = $('#tp-cardio', m); if (cd) cd.onclick = () => { const C = hdCardio(); hdS().card = { n: C.n || 0, at: todayStr() }; saveData(); openTp(); };
     $('#tp-pot', m).onclick = () => openPotential(openTp);
     $('#tp-cbm', m).onclick = () => openCbMethod(openTp);
     const pr = $('#tp-prio', m); if (pr) pr.onclick = openTpPrio;

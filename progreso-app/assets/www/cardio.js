@@ -63,7 +63,7 @@ function caLog() {
 }
 const caMin = (a, b) => Math.round(caLog().filter(x => x.date >= a && x.date <= b).reduce((s, x) => s + x.min, 0));
 /** Meta semanal: la tuya, o la que pide tu modo. */
-function caGoal() { const g = caS().goal; if (g) return g; const m = hdMode(); return m === 'def' ? ((DB.profile.hd || {}).card || {}).n === 4 ? 80 : 40 : m === 'vol' ? 60 : 90; }
+function caGoal() { const g = caS().goal; if (g) return g; const m = hdMode(); if (m === 'def') { const n = ((DB.profile.hd || {}).card || {}).n || 0; return n >= 150 ? n : [60, 100, 150][Math.min(2, hdWeek() - 1)]; } return m === 'vol' ? 60 : 90; }
 const caDist = (x, M) => x.pisos ? `${x.pisos} pisos` : x.km ? M && M.u === 'm' ? `${nKcal(Math.round(x.km * 1000))} m` : `${fmt(x.km, 2)} km` : '';
 /** Tus marcas en un aparato. */
 function caBest(id, skip) {
@@ -186,7 +186,7 @@ function caSwBind(v) {
 function caTip() {
   const t = todayStr(), w = DB.profile.routine === 'custom' ? workoutById((DB.plan || [])[weekdayIdx(t)]) : null, done = DB.sessions.some(s => s.end && s.date === t), did = caMin(t, t);
   if (did) return `Hoy ya llevas ${did} minutos.`; if (w && w.ex && w.ex.length && !done) return 'Hoy también te tocan pesas: hazlas primero y el cardio después.';
-  if (hdDef()) { const C = hdCardio(); return C.k === 'steps' ? 'En déficit van primero tus pasos. El cardio suma.' : `${C.t}.`; } if (hdMode() === 'vol') return '2 o 3 días de 20 minutos suaves cuidan tu corazón sin frenar tu músculo.'; return 'Suave la mayoría de los días. Fuerte, uno o dos.';
+  if (hdDef()) { const C = hdCardio(); return `${C.t}.`; } if (hdMode() === 'vol') return '2 o 3 días de 20 minutos suaves cuidan tu corazón sin frenar tu músculo.'; return 'Suave la mayoría de los días. Fuerte, uno o dos.';
 }
 function caHtml() {
   const t = todayStr(), wk = weekKey(t), L = caLog(), W = L.filter(x => x.date >= wk && x.date <= t), m = Math.round(W.reduce((a, x) => a + x.min, 0)), g = caGoal(), use = {}, last = L.find(x => x.q && x.src === 'act' && CA_M[x.q] && CA_SES[x.ses]); L.forEach(x => { if (x.q) use[x.q] = (use[x.q] || 0) + 1; });
@@ -215,7 +215,7 @@ function openCaGoal() {
   const g = caGoal(), my = caS().goal, k = hdMode();
   openModal(`<div class="ca"><h3 class="mt-t">Mi meta por semana</h3><div class="mt-kin"><button id="cg-m" aria-label="10 menos">−</button><label><input id="cg-v" inputmode="numeric" value="${g}" aria-label="Minutos por semana"><i>min</i></label><button id="cg-p" aria-label="10 más">+</button></div>
     <div class="chips">${[40, 60, 90, 150].map(n => `<button class="chip-btn" data-cgv="${n}">${n}${n === 150 ? ' · salud' : ''}</button>`).join('')}</div>
-    <p class="small" style="margin:12px 0">${k === 'def' ? 'En déficit: primero tus pasos, luego 2 días de 20 minutos. Sube a 3 o 4 solo si te estancas.' : k === 'vol' ? 'Para crecer bastan 2 o 3 días de 20 minutos suaves.' : 'Empieza con lo que sí puedas sostener.'} Para la salud, la OMS recomienda 150 minutos por semana, o 75 si son intensos.</p>
+    <p class="small" style="margin:12px 0">${k === 'def' ? 'En déficit: camina 30 minutos, 5 días. Empieza en 60 y llega a 150 en tres semanas. Sube más solo si te estancas.' : k === 'vol' ? 'Para crecer bastan 2 o 3 días de 20 minutos suaves.' : 'Empieza con lo que sí puedas sostener.'} Para la salud, la OMS recomienda 150 minutos por semana, o 75 si son intensos.</p>
     <button class="block" id="cg-ok">Guardar</button>${my ? '<button class="ghost block" id="cg-au">Usar la de mi modo</button>' : ''}<button class="ghost block" id="cg-x">← Volver</button></div>`, m => {
     m.scrollTop = 0; const i = $('#cg-v', m), set = v => { i.value = Math.max(10, Math.min(1000, v)); }; $('#cg-m', m).onclick = () => set((num(i.value) || 0) - 10); $('#cg-p', m).onclick = () => set((num(i.value) || 0) + 10); $$('[data-cgv]', m).forEach(b => b.onclick = () => set(Number(b.dataset.cgv)));
     const sv = v => { if (v) caS().goal = v; else delete caS().goal; saveData(); closeModal(); render(currentTab); }; $('#cg-ok', m).onclick = () => { const v = Math.round(num(i.value) || 0); if (v < 10 || v > 1000) return toast('Entre 10 y 1,000 minutos'); sv(v); }; const a = $('#cg-au', m); if (a) a.onclick = () => sv(0); $('#cg-x', m).onclick = () => closeModal();

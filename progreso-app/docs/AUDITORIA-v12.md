@@ -2571,3 +2571,23 @@ Primer video del teléfono del dueño. Pantalla de unos 373 px y letra 16 % más
 **Lo que se vio cortado y se arregló:** "Que la IA la arme", las pestañas Aprende y Desayuno, "Descanso" en la tira de Hoy, "1 ejercicios", el aviso "¿Te equivocaste?" en una columna angosta, Coach IA y los nombres de los aparatos de cardio.
 
 **Corrección a la 70.1:** las 2,470 kcal del dueño no eran por contarlo como sedentario. Venía de déficit y la app sube 250 por semana hasta 3,190. Ahora Mis kcal lo explica y deja ir directo.
+
+## 74.0 · Antebrazo y cintura (1 ene 2027)
+
+Fuente: PDF "Antebrazos y grasa de la panza" (34 fuentes). `antebrazo.js`.
+
+**Antebrazo**
+- Músculo propio: los curls de muñeca contaban como bíceps. El curl inverso cuenta para los dos. Entra al mapa, recuperación, buscador y vitrina.
+- 8 ejercicios nuevos (5 de antebrazo, caminata del granjero y 2 curls inversos). Fotos de Free Exercise DB (dominio público), salvo la extensión en polea, que lleva icono. El curl inverso con barra EZ usa la foto con barra recta: mismo movimiento.
+- Plan de 12 semanas que se agrega al final de la sesión de espalda o brazo, sin tocar la rutina. El tercer día desde la semana 9 solo si dice que no le duele. Con dolor, la mitad.
+- La caminata se anota en segundos y no da récords de repeticiones ni kilos.
+- Medida cada 4 semanas y medallas propias.
+
+**Cintura**
+- Tarjeta en el modo déficit y hoja "Bajar panza". Aviso de medir cada 2 semanas en déficit.
+- Cardio en déficit: 60, 100 y 150 minutos en tres semanas; hasta 300 solo si se estanca. Reemplaza los "2 días" de la 71.0.
+- Si no baja: menos de 3 semanas, esperar; después, un solo cambio (125 kcal menos o 2,000 pasos) y 3 semanas más.
+- No cambia de modo sola. Bloqueado en menores, peso bajo y cintura ya chica.
+
+**Distinto al PDF:** se conserva el ombligo para quien siempre midió ahí; cambiar de punto le borraría la comparación.
+**Criterio, no ciencia:** las fechas del plan y la meta de 12 series.
