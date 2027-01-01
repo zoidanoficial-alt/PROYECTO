@@ -217,7 +217,8 @@ function openChamp(id, st) {
 let MD = null;
 function openMyDay(kcal, back) {
   nnHush(); const m0 = nState().mode, g = m0 === 'definicion' ? 'definicion' : m0 === 'volumen' ? 'volumen' : MU.g || 'volumen', on = mtOn(todayStr()), w = !on && mtOwn(), me = mtMine(g);
-  MD = { k: kcal || (on && on.k) || (w && w.k) || me.kcal, g: on ? on.g : g, s: on && !on.w && on.s || (w && w.s) || 'fie', p: w && w.mp != null ? w.mp : null, f: w && w.mf != null ? w.mf : null, auto: !kcal && !on && !w, back };
+  const rv = !kcal && !on && !w && nTargets().rev ? targets().kcal : 0;   // subiendo por pasos: empieza en lo que te toca hoy
+  MD = { k: kcal || (on && on.k) || (w && w.k) || rv || me.kcal, g: on ? on.g : g, s: on && !on.w && on.s || (w && w.s) || 'fie', p: w && w.mp != null ? w.mp : null, f: w && w.mf != null ? w.mf : null, auto: !kcal && !on && !w, back };
   openModal('<div class="mt mk" id="md-root"></div>', m => { m.scrollTop = 0; mdDraw(); });
 }
 function mdDraw() {
@@ -252,8 +253,8 @@ function mdNums(skip) {
 function mdPaint(skip) {
   const root = $('#md-root'); if (!root) return; const x = mtDay(MD.k, MD.g, MD.s, { p: MD.p, f: MD.f }), n = (nState().plan && nState().plan.meals) || 4, E = mtEat(todayStr()), ch = mtCh(MD.s), tr = !!workoutById((DB.plan || [])[weekdayIdx(todayStr())]), me = x.me, af = nnAf(), keep = $('#md-sty', root).scrollLeft;
   MD.x = Object.assign({ kcal: MD.k }, x); mdNums(skip);
-  const no = MD.g === 'definicion' && nnNoCut();
-  $('#md-rec', root).innerHTML = no ? '' : Math.abs(MD.k - me.kcal) < 10 ? `<p class="mk-rec">Es lo que te calculo para ${NN_GOAL[MD.g].n.toLowerCase()}</p>` : `<button class="mk-rec" id="md-use">Yo te calculo ${nKcal(me.kcal)} · <b>Usar</b></button>`;
+  const no = MD.g === 'definicion' && nnNoCut(), rv = MD.g === nState().mode && mtBase(() => nTargets()).rev;
+  $('#md-rec', root).innerHTML = no ? '' : rv ? `<div class="mk-rv"><p>Hoy te tocan <b>${nKcal(mtBase(() => nTargets().kcal))}</b> porque vienes de déficit: subes ${nKcal(rv.step)} por semana hasta ${nKcal(rv.to)}.</p><button class="secondary" id="md-dir">Ir directo a ${nKcal(rv.to)}</button></div>` : Math.abs(MD.k - me.kcal) < 10 ? `<p class="mk-rec">Es lo que te calculo para ${NN_GOAL[MD.g].n.toLowerCase()}</p>` : `<button class="mk-rec" id="md-use">Yo te calculo ${nKcal(me.kcal)} · <b>Usar</b></button>`;
   const got = (v, k, u) => E.n && k > 0.05 ? `<small>Llevas ${nKcal(v)}${u}${k < 0.95 ? ` · sé el dato de ${Math.round(k * 100)} % de lo que comiste` : ''}</small>` : '';
   $('#md-say', root).innerHTML = x.ok ? x.notes.map(q => `<p class="small mk-say">${esc(q)}</p>`).join('') : `<p class="small mk-say">${esc(x.why || 'Escribe cuántas calorías.')}</p>${x.fix ? `<button class="secondary" id="md-fix">Usar ${nKcal(x.fix)}</button>` : ''}`;
   $('#md-act', root).innerHTML = NN_ACT.concat(af === 'muy' ? [['muy', '2 al día']] : []).map(([k, q]) => `<button data-mda="${k}" class="${af === k ? 'on' : ''}">${q}</button>`).join('');
@@ -269,6 +270,7 @@ function mdPaint(skip) {
       <button class="linkish mk-l" id="md-menu">Usar hoy y ver qué comer</button>${W ? `<button class="linkish mk-l" id="md-off">Quitar mis calorías y volver a las calculadas</button>` : ''}` : '';
   $$('#md-more details', root).forEach((d, i) => { d.open = !!op[i]; }); ['md-ok', 'md-all'].forEach(i => { $('#' + i, root).disabled = !x.ok; });
   const on = (id, f) => { const b = $('#' + id, root); if (b) b.onclick = f; }, set = v => { MD.k = v; mdPaint(); };
+  on('md-dir', () => { const s = nState(), o = s.reverse; delete s.reverse; saveData(); closeModal(); render(currentTab); snack(`Tu meta: ${nKcal(targets().kcal)} kcal al día`, 'Deshacer', () => { s.reverse = o; saveData(); render(currentTab); }); });
   on('md-use', () => { MD.auto = true; MD.p = MD.f = null; set(me.kcal); }); on('md-fix', () => set(x.fix)); on('md-menu', () => { MD.go(1); nutTab = 'plan'; renderFood(); window.scrollTo(0, 0); });
   on('md-off', () => { const s = nState(), o = s.own[s.mode], k = s.mode; delete s.own[k]; saveData(); closeModal(); renderFood(); snack(`Regresas a ${nKcal(targets().kcal)} kcal, las calculadas`, 'Deshacer', () => { s.own[k] = o; saveData(); render(currentTab); }); });
   $$('[data-mda]', root).forEach(b => b.onclick = () => { nState().af = b.dataset.mda; saveData(); if (MD.auto) MD.k = mtMine(MD.g).kcal; mdPaint(); if (currentTab === 'food') renderFood(); });

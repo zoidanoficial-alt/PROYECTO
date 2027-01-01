@@ -243,7 +243,7 @@ function coachPlanCard() {
     <div class="row spread"><div><div class="small muted">${typeof dayCoach === 'function' && dayCoach(nd) ? COACHES[dayCoach(nd)].ico + ' ' + COACHES[dayCoach(nd)].tag : 'Tu plan de hoy'}</div><h2 style="margin:0">${esc(nd.name.split('·').pop().trim())}</h2></div>${r ? `<span class="pill">${PLAN_INFO[plan].icon} ${PLAN_INFO[plan].name}</span>` : ''}</div>
     ${typeof strengthCoordNote === 'function' && strengthCoordNote(nd.name) ? `<div class="adapt-note" style="margin:6px 0 0">${strengthCoordNote(nd.name)}</div>` : ''}
     <div class="cp-strip" role="list" aria-label="Ejercicios de hoy">${rows.join('')}</div>
-    <p class="small muted cp-hint">${rows.length} ejercicios · desliza para verlos</p>
+    <p class="small muted cp-hint">${rows.length === 1 ? '1 ejercicio' : `${rows.length} ejercicios · desliza para verlos`}</p>
     <button class="block" id="cp-start" data-day="${nd.id}" style="margin-top:12px">▶ Empezar entreno</button>
     <p class="small muted" style="margin:8px 0 0;text-align:center">Toca una etiqueta para ver por qué te lo recomiendo.</p>
   </div>`;

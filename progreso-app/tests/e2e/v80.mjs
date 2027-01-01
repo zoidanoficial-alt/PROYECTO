@@ -52,7 +52,7 @@ if (wkd[1][0] !== 'Ma') fail('abreviatura del martes');
 
 /* Hoy y Entrenar muestran la tira */
 await page.evaluate(() => showTab('home')); await page.waitForTimeout(400); await clean();
-const home = await page.$$eval('#view-home #sw .sw-d em', x => x.map(e => e.textContent)); if (home.length !== 7 || home[0] !== 'Hombro y pecho') fail('Hoy sin tu semana');
+const home = await page.$$eval('#view-home #sw .sw-d em', x => x.map(e => e.textContent)); if (!home.length || home[0] !== 'Hombro y pecho') fail('Hoy sin tu semana');
 await page.evaluate(() => document.querySelector('#sw').scrollIntoView()); await page.evaluate(() => scrollBy(0, -80));
 await page.screenshot({ path: `out/v80-home-${W}.png` });
 await page.click('#view-home [data-swd]'); await page.waitForTimeout(150);

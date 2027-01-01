@@ -2559,3 +2559,15 @@ Pedido: separar el cardio de las pesas, con sus máquinas, en un lugar solo para
 
 **Fotos:** elíptica, recumbente y escaladora son de Free Exercise DB (dominio público). Arc, bici de brazos, escaladora sentada, air bike y SkiErg llevan dibujo propio. En la copia del dueño salen las fotos de los fabricantes.
 **No hace:** sumar las calorías del cardio a la comida; las consolas las inflan y ya cuentan en la actividad.
+
+## 73.0 · Calendario de entrenos y letra grande (1 ene 2027)
+
+Primer video del teléfono del dueño. Pantalla de unos 373 px y letra 16 % más grande de lo que se probaba; la simulación reproduce los mismos cortes. `v112.mjs fono` prueba desde ahora con esa configuración.
+
+**Pedido:** el entreno en un calendario normal y, al tocar un día, qué entrenó.
+- `calendario.js`: mes completo en Entrenar, en lugar de la tira de la semana. Pesas en verde, cardio en azul, HYROX en amarillo y el plan con borde punteado. Flechas o deslizar para cambiar de mes; se puede plegar a una semana.
+- El día tocado se abre abajo, sin ventana: músculos, minutos, series, kilos, cada ejercicio con su mejor serie, récords y cardio. Días que vienen: el plan, con opción de cambiarlo.
+
+**Lo que se vio cortado y se arregló:** "Que la IA la arme", las pestañas Aprende y Desayuno, "Descanso" en la tira de Hoy, "1 ejercicios", el aviso "¿Te equivocaste?" en una columna angosta, Coach IA y los nombres de los aparatos de cardio.
+
+**Corrección a la 70.1:** las 2,470 kcal del dueño no eran por contarlo como sedentario. Venía de déficit y la app sube 250 por semana hasta 3,190. Ahora Mis kcal lo explica y deja ir directo.
