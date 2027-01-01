@@ -2602,3 +2602,12 @@ Pedido del dueño, con video. `fechas.js`.
 - **Deslizar a la izquierda** muestra Eliminar en el menú del día, el editor y la sesión. Nunca borra sin tocar el botón, y trae Deshacer. En computadora hay un bote de basura.
 - **Arreglado de paso:** con pantalla chica o letra grande, el "+" de Series quedaba debajo de Reps y no se podía tocar.
 - Las rutinas que ya se repetían se quedan igual: se apagan desde su día, en "Repetir cada…".
+
+## 76.0 · Cardio en tu día y un color por deporte (1 ene 2027)
+
+Pedido del dueño. `plancardio.js`.
+
+- **Colores:** gym rojo, cardio azul, HYROX verde, Spartan dorado. Relleno = hecho, punteado = te toca. Si un día tiene más de un deporte, los demás salen como puntos. Mismos colores en la tira de Hoy y en Mi calendario.
+- **Cardio en el menú del día:** aparato, minutos o sesión guiada. Se suma a las pesas, es solo de esa fecha y repetir es un interruptor aparte. Deslizar elimina. Hoy se empieza con un toque y se marca hecho solo.
+- **Spartan** también se puede poner en una fecha.
+- **Error viejo corregido:** la actividad de una sesión guiada guardaba el id del registro y no el de la sesión, así que HYROX y Spartan guiados salían como cardio. También se corrige lo ya registrado.

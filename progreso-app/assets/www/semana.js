@@ -58,7 +58,7 @@ function swDay(date) {
     const w = a.wod && typeof wodById === 'function' ? wodById(a.wod) : null;
     const A = SW_AC[a.type] || [a.type.slice(0, 2), ACTIVITY_TYPES[a.type] ? ACTIVITY_TYPES[a.type][1] : a.type];
     const lab = w && typeof DISC !== 'undefined' && DISC[w.disc] ? DISC[w.disc].n : A[1];
-    if (!out.some(x => x.label === lab)) out.push({ k: 'act', code: A[0], label: lab, min: a.min });
+    if (!out.some(x => x.label === lab)) out.push({ k: w && w.disc === 'spartan' ? 'spartan' : 'act', code: w && w.disc === 'spartan' ? 'Sp' : A[0], label: lab, min: a.min });
   });
   return out;
 }
@@ -77,8 +77,8 @@ function swPlanned(k, today) {
 function swWeek() {
   const t = todayStr(), wk = weekKey(t), ti = weekdayIdx(t);
   return SW_AB.map((ab, k) => {
-    const d = addDays(wk, k), did = swDay(d), w = swPlanned(k, ti), pl = w ? swWorkoutLabel(w) : null;
-    const base = { k, d, ab, today: d === t, future: d > t, plan: pl, w };
+    const d = addDays(wk, k), did = swDay(d), w = swPlanned(k, ti), xs = dxLeft(d), sp = xs.length && xs.every(x => x.k === 's'), pl = w ? swWorkoutLabel(w) : xs.length ? { label: sp ? 'Spartan' : dxName(xs.find(x => x.k === 'c')), code: sp ? 'Sp' : 'Ca' } : null; if (w && pl && xs.length) pl.label += sp ? ' + Spartan' : ' + cardio';
+    const base = { k, d, ab, today: d === t, future: d > t, plan: pl, w, pk: w ? (w.hyrox ? 'h' : 'g') : xs.length ? (sp ? 'e' : 'c') : '' };
     if (did.length) {
       const g = did.find(x => x.k === 'gym') || did[0];
       return { ...base, did, kind: g.k, code: g.code, label: did.map(x => x.label).join(' + '), live: did.some(x => x.live) };
@@ -91,7 +91,7 @@ function swStripHtml() {
   const W = swWeek(), done = W.filter(x => x.did).length;
   return `<div class="sw" id="sw">
     <div class="sw-h"><b>Tu semana</b><small>${done} ${done === 1 ? 'día activo' : 'días activos'} · toca un día</small></div>
-    <div class="sw-strip">${W.map(x => `<button class="sw-d k-${x.kind}${x.today ? ' today' : ''}${x.future ? ' fut' : ''}" data-swd="${x.d}"><small>${x.ab}</small><b>${esc(x.code)}</b><em>${esc(x.label)}</em></button>`).join('')}</div></div>`;
+    <div class="sw-strip">${W.map(x => `<button class="sw-d k-${x.kind}${x.kind === 'plan' ? ' pk-' + x.pk : ''}${x.today ? ' today' : ''}${x.future ? ' fut' : ''}" data-swd="${x.d}"><small>${x.ab}</small><b>${esc(x.code)}</b><em>${esc(x.label)}</em></button>`).join('')}</div></div>`;
 }
 function swBind(root) { $$('[data-swd]', root || document).forEach(b => b.onclick = () => openSwDay(b.dataset.swd)); }
 

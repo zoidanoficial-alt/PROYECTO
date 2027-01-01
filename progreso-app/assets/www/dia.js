@@ -65,12 +65,14 @@ function openDayPick(k, back) {
     show(`<h3>${date ? (date === todayStr() ? 'Hoy, ' + fdLong(date).toLowerCase() : fdLong(date)) : day}</h3><p class="small muted" style="margin-top:0">${date ? '¿Qué vas a entrenar? Se guarda solo en este día.' : `Se repite cada ${day.toLowerCase()}.`}</p>
       ${w ? `<div class="dp-now"><span class="grow"><small>Ahora</small><b>${esc(w.name)}</b></span>${w.hyrox ? '' : '<button class="secondary" id="dp-ed">Editar</button>'}<button class="secondary" id="dp-rest">Descanso</button></div>` : ''}
       <button class="dp-free" id="dp-free">${ico('pencil', 24)}<span class="grow"><b>Libre</b><small>Yo elijo qué ejercicios hacer</small></span>${ico('chevron-right', 18)}</button>
+      ${date ? `<div class="dx-3">${[['c', 'heart-pulse'], ['h', 'flame'], ['e', 'mountain']].map(([x, i]) => `<button data-dxk="${x}"><span class="k${x}">${ico(i, 22)}</span><b>${DX_N[x]}</b></button>`).join('')}</div>` : ''}
       ${mine.length ? `<div class="ds-h">Mis entrenos</div>${mine.slice(0, 30).map((x, i) => `<button class="dp-r" data-dpm="${x.id}" ${i > 3 ? 'hidden' : ''}>${exIcon(x.ex[0][0], 44)}<span class="grow"><b>${esc(x.name)}</b><small>${x.ex.length} ejercicios · ~${dpMin(x.ex)} min</small></span>${ico('plus', 18)}</button>`).join('')}${mine.length > 4 ? `<button class="ghost block" id="dp-all">Ver los ${Math.min(30, mine.length)}</button>` : ''}` : ''}
       <div class="ds-h">Entrena como…</div>
       ${cards()}
-      <button class="dp-r" id="dp-hx" style="margin-top:14px">${ico('flame', 22)}<span class="grow"><b>Centro HYROX</b><small>La sesión que decide tu plan</small></span>${ico('plus', 18)}</button>
+      <button class="dp-r" id="dp-hx" style="margin-top:14px" ${date ? 'hidden' : ''}>${ico('flame', 22)}<span class="grow"><b>Centro HYROX</b><small>La sesión que decide tu plan</small></span>${ico('plus', 18)}</button>
       <button class="ghost block" id="dp-x">← ${back ? 'Volver a mi semana' : 'Cerrar'}</button>`, m => {
       $('#dp-x', m).onclick = out;
+      $$('[data-dxk]', m).forEach(b => b.onclick = () => b.dataset.dxk === 'h' ? $('#dp-hx', m).click() : dxPick(date, null, b.dataset.dxk === 'e' ? 's' : 'c'));
       const al = $('#dp-all', m); if (al) al.onclick = () => { $$('[data-dpm]', m).forEach(b => { b.hidden = false; }); al.remove(); };
       const ed = $('#dp-ed', m); if (ed) ed.onclick = () => { if (date) return fdEditor(date, back); MR_NEXT = back || null; openWorkoutEditor(w.id); };
       const rs = $('#dp-rest', m); if (rs) rs.onclick = () => done(day + ': descanso', () => { DB.plan[k] = null; });

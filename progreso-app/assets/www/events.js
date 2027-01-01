@@ -478,7 +478,7 @@ function evAgenda(from, to) {
   for (let d = from; d <= to; d = addDays(d, 1)) {
     const wd = (parseDate(d).getDay() + 6) % 7, w = dayPlan(d);
     const doneLift = DB.sessions.some(x => x.end && x.date === d), doneHx = DB.hyrox && DB.hyrox.sessions.some(x => x.date === d);
-    if (doneLift || doneHx) items.push({ d, k: 'done', t: doneHx ? 'Sesión HYROX hecha' : 'Entreno hecho' });
+    if (doneLift || doneHx) items.push({ d, k: 'done', c: doneHx ? 'hyrox' : 'train', t: doneHx ? 'Sesión HYROX hecha' : 'Entreno hecho' });
     else if (w && d >= todayStr()) items.push({ d, k: w.hyrox ? 'hyrox' : 'train', t: w.hyrox ? 'Centro HYROX' : w.name });
   }
   s.saved.map(evById).filter(Boolean).forEach(e => {
@@ -498,9 +498,9 @@ function openMyCalendar() {
   openModal(`<div class="hx-eyebrow">MI CALENDARIO</div><h3 style="margin-top:4px">Entrenos y competiciones</h3>
     <div class="seg ev-views">${[['month', 'Mes'], ['week', 'Semana'], ['agenda', 'Agenda']].map(([k, n]) => `<button data-cm="${k}" class="${evCalMode === k ? 'on' : ''}">${n}</button>`).join('')}</div>
     ${evCalMode === 'month' ? `<div class="ev-calh"><button class="icon-btn" id="mc-pm">‹</button><b>${EV_MONTH_N[first.getMonth()]} ${first.getFullYear()}</b><button class="icon-btn" id="mc-nm">›</button></div>
-    <div class="ev-cal my">${['L', 'M', 'M', 'J', 'V', 'S', 'D'].map(x => `<small>${x}</small>`).join('')}${Array(lead).fill('<span></span>').join('')}${Array.from({ length: dim }, (_, i) => { const d = m + '-' + String(i + 1).padStart(2, '0'), xs = by[d] || [], pk = phaseOf(d); return `<span class="ev-cd${d === t ? ' today' : ''}${pk ? ' ph-bg-' + pk : ''}">${i + 1}<em>${xs.map(x => `<u class="k-${x.k}"></u>`).join('')}</em></span>`; }).join('')}</div>
-    <div class="ev-legend"><span><u class="k-train"></u>Entreno</span><span><u class="k-hyrox"></u>HYROX</span><span><u class="k-done"></u>Hecho</span><span><u class="k-event"></u>Evento</span><span><u class="k-goal"></u>Objetivo</span><span><u class="k-reg"></u>Inscripción</span></div>` : ''}
-    <div class="ev-agenda">${(evCalMode === 'month' ? items.filter(x => x.k !== 'train' && x.k !== 'hyrox' && x.k !== 'done') : agenda).map(x => `<div class="ev-ag k-${x.k}"${x.id ? ` data-ev="${esc(x.id)}"` : ''}><small>${shortDate(x.d)}</small><span>${esc(x.t)}</span></div>`).join('') || '<p class="small muted">Nada en este periodo.</p>'}</div>
+    <div class="ev-cal my">${['L', 'M', 'M', 'J', 'V', 'S', 'D'].map(x => `<small>${x}</small>`).join('')}${Array(lead).fill('<span></span>').join('')}${Array.from({ length: dim }, (_, i) => { const d = m + '-' + String(i + 1).padStart(2, '0'), xs = by[d] || [], pk = phaseOf(d); return `<span class="ev-cd${d === t ? ' today' : ''}${pk ? ' ph-bg-' + pk : ''}">${i + 1}<em>${xs.map(x => `<u class="k-${x.c || x.k}"></u>`).join('')}</em></span>`; }).join('')}</div>
+    <div class="ev-legend"><span><u class="k-train"></u>Gym</span><span><u class="k-hyrox"></u>HYROX</span><span><u class="k-event"></u>Evento</span><span><u class="k-goal"></u>Objetivo</span><span><u class="k-reg"></u>Inscripción</span></div>` : ''}
+    <div class="ev-agenda">${(evCalMode === 'month' ? items.filter(x => x.k !== 'train' && x.k !== 'hyrox' && x.k !== 'done') : agenda).map(x => `<div class="ev-ag k-${x.c || x.k}"${x.id ? ` data-ev="${esc(x.id)}"` : ''}><small>${shortDate(x.d)}</small><span>${esc(x.t)}</span></div>`).join('') || '<p class="small muted">Nada en este periodo.</p>'}</div>
     <button class="ghost block" id="mc-x">Cerrar</button>`, mm => {
     $$('[data-cm]', mm).forEach(b => b.onclick = () => { evCalMode = b.dataset.cm; openMyCalendar(); });
     const step = n => { const d = parseDate(m + '-01'); d.setMonth(d.getMonth() + n); evMonth = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); openMyCalendar(); };

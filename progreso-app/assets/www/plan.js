@@ -178,7 +178,7 @@ const WODS = {
 const WOD_TYPE = { fortime: 'Por tiempo', amrap: 'AMRAP', emom: 'EMOM', flow: 'Secuencia', intervals: 'Intervalos' };
 const LV_MULT = { principiante: 0.6, intermedio: 0.8, avanzado: 1 };
 function wodDB() { if (!DB.wod) DB.wod = { log: [], best: {} }; return DB.wod; }
-function wodById(id) { for (const k in WODS) { const w = WODS[k].find(x => x.id === id); if (w) return { ...w, disc: k }; } return null; }
+function wodById(id) { for (const k in WODS) { const w = WODS[k].find(x => x.id === id); if (w) return { ...w, disc: k }; } const x = ((DB.wod || {}).log || []).find(y => y.id === id); return x && x.wid !== id ? wodById(x.wid) : null; }   // 76.0: la actividad guarda el id del registro, no el de la sesión
 function parseAmt(a) {
   if (typeof a === 'number') return { r: a };
   if (a === 'max') return { max: true };

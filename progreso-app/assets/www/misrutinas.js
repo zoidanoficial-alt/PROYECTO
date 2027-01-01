@@ -23,11 +23,11 @@ let MR_NEXT = null, WO_BACK = null;
 /** Foto del estado para "Deshacer". */
 function mrSnap() {
   const p = DB.profile;
-  return JSON.stringify({ dd: p.dd || null, w: DB.workouts, plan: DB.plan, r: p.routine, my: p.myRoutines || [], cn: p.customName || null, td: p.trainDays, wt: p.weeklyTarget, cur: p.myCur || null });
+  return JSON.stringify({ dd: p.dd || null, dx: p.dx || null, dxw: p.dxw || null, w: DB.workouts, plan: DB.plan, r: p.routine, my: p.myRoutines || [], cn: p.customName || null, td: p.trainDays, wt: p.weeklyTarget, cur: p.myCur || null });
 }
 function mrRestore(s) {
   const o = JSON.parse(s), p = DB.profile;
-  if (o.dd) p.dd = o.dd; else delete p.dd; DB.workouts = o.w; DB.plan = o.plan; p.routine = o.r; p.myRoutines = o.my; p.customName = o.cn || undefined; p.trainDays = o.td; p.weeklyTarget = o.wt; p.myCur = o.cur || undefined;
+  ['dd', 'dx', 'dxw'].forEach(k => { if (o[k]) p[k] = o[k]; else delete p[k]; }); DB.workouts = o.w; DB.plan = o.plan; p.routine = o.r; p.myRoutines = o.my; p.customName = o.cn || undefined; p.trainDays = o.td; p.weeklyTarget = o.wt; p.myCur = o.cur || undefined;
   saveData();
 }
 const mrCur = () => DB.profile.routine === 'custom' && DB.profile.myCur ? mrList().find(r => r.id === DB.profile.myCur) || null : null;

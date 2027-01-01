@@ -40,6 +40,7 @@ function inQuiet(ms) { const h = new Date(ms).getHours(); return h < QUIET[0] ||
 function trainPlannedOn(date) {
   if (weekKey(date) === weekKey(todayStr()) && typeof weekAgenda === 'function') return weekAgenda().some(a => a.date === date);
   if (typeof isHardWeek === 'function' && isHardWeek(weekKey(date))) return false;
+  if (dxOf(date).length) return true;
   if ((DB.profile.dd || {})[date] !== undefined) return !!DB.profile.dd[date];
   return plannedDays().includes((parseDate(date).getDay() + 6) % 7);
 }

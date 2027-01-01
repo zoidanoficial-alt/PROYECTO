@@ -34,21 +34,21 @@ function fdSave(x) {
 }
 /** El menú de un día. */
 function openDate(d, back) {
-  const p = clPlan(d); if (!p) return openDayPick(d, back); const t = todayStr(), re = () => { const y = $('#modal').scrollTop; openDate(d, back); $('#modal').scrollTop = y; }, wk = fdWeekly(d), E = p.ex || [], hx = p.hyrox;
-  openModal(`<div class="fd"><h3>${d === t ? 'Hoy, ' + fdLong(d).toLowerCase() : fdLong(d)}</h3><p class="fd-n"><b>${esc(p.name)}</b>${E.length ? `<span>${E.length} ${E.length === 1 ? 'ejercicio' : 'ejercicios'} · ~${dpMin(E)} min</span>` : ''}</p>
-    ${d === t ? `<button class="block" id="fd-go">${hx ? 'Ir a HYROX' : 'Empezar'}</button>` : ''}
-    ${hx ? '' : `<div class="fd-l">${E.map((e, i) => `<div class="fd-r" data-fdx="${i}"><button class="fd-b" data-fdh="${i}">${exIcon(e[0], 48)}<span class="grow"><b>${esc(e[0])}</b><small>${e[1]} × ${esc(String(e[2]))}</small></span></button><button class="icon-btn fd-t" data-fdt="${i}" aria-label="Eliminar ${esc(e[0])}">${ico('trash-2', 18)}</button></div>`).join('')}</div>
-    <p class="small muted fd-tip">Desliza un ejercicio a la izquierda para eliminarlo.</p>
-    <button class="secondary block" id="fd-add">${ico('plus', 18, 'lead')}Añadir ejercicios</button>`}
-    ${fdCustom() ? `<label class="fd-rep"><span class="grow"><b>Repetir cada ${fdW(d)}</b><small>${wk ? 'Apágalo para dejarlo solo este día' : 'Ahora es solo de este día'}</small></span><input type="checkbox" role="switch" id="fd-rep" ${wk ? 'checked' : ''}></label>` : ''}
-    <div class="kit-list">${hx ? '' : `<button class="kit-item" id="fd-ed">${ico('pencil', 20)}<span class="grow"><b>Cambiar series, reps u orden</b></span>${ico('chevron-right', 16)}</button>`}<button class="kit-item" id="fd-ch">${ico('calendar', 20)}<span class="grow"><b>Poner otro entreno</b></span>${ico('chevron-right', 16)}</button><button class="kit-item" id="fd-rs">${ico('moon', 20)}<span class="grow"><b>Descansar este día</b></span></button></div>
+  const p = clPlan(d), xs = dxOf(d); if (!p && !xs.length) return openDayPick(d, back); const t = todayStr(), re = () => { const y = $('#modal').scrollTop; openDate(d, back); $('#modal').scrollTop = y; }, wk = fdWeekly(d), E = (p && p.ex) || [], hx = p && p.hyrox;
+  openModal(`<div class="fd"><h3>${d === t ? 'Hoy, ' + fdLong(d).toLowerCase() : fdLong(d)}</h3>${p ? `${xs.length ? `<div class="ds-h dx-h"><i class="k${hx ? 'h' : 'g'}"></i>${hx ? 'HYROX' : 'Gym'}</div>` : ''}<p class="fd-n"><b>${esc(p.name)}</b>${E.length ? `<span>${E.length} ${E.length === 1 ? 'ejercicio' : 'ejercicios'} · ~${dpMin(E)} min</span>` : ''}</p>
+    ${d === t ? `<button class="block" id="fd-go">${hx ? 'Ir a HYROX' : 'Empezar'}</button>` : ''}` : ''}
+    ${hx || !p ? '' : `<div class="fd-l">${E.map((e, i) => `<div class="fd-r" data-fdx="${i}"><button class="fd-b" data-fdh="${i}">${exIcon(e[0], 48)}<span class="grow"><b>${esc(e[0])}</b><small>${e[1]} × ${esc(String(e[2]))}</small></span></button><button class="icon-btn fd-t" data-fdt="${i}" aria-label="Eliminar ${esc(e[0])}">${ico('trash-2', 18)}</button></div>`).join('')}</div>
+    `}${p && !hx ? '' : dxHtml(d)}<p class="small muted fd-tip">Desliza a la izquierda para eliminar.</p>
+    <div class="fd-2">${hx ? '' : p ? `<button class="secondary" id="fd-add">${ico('plus', 18)}Ejercicios</button>` : `<button class="secondary" id="fd-gym">${ico('plus', 18)}Gym</button>`}<button class="secondary" id="fd-ca">${ico('plus', 18)}Cardio</button></div>
+    ${p && fdCustom() ? `<label class="fd-rep"><span class="grow"><b>Repetir ${xs.length ? 'las pesas ' : ''}cada ${fdW(d)}</b><small>${wk ? 'Apágalo para dejarlo solo este día' : 'Ahora es solo de este día'}</small></span><input type="checkbox" role="switch" id="fd-rep" ${wk ? 'checked' : ''}></label>` : ''}
+    ${p && !hx ? dxHtml(d) : ''}<div class="kit-list">${hx || !p ? '' : `<button class="kit-item" id="fd-ed">${ico('pencil', 20)}<span class="grow"><b>Cambiar series, reps u orden</b></span>${ico('chevron-right', 16)}</button>`}${p ? `<button class="kit-item" id="fd-ch">${ico('calendar', 20)}<span class="grow"><b>Poner otro entreno</b></span>${ico('chevron-right', 16)}</button>` : ''}<button class="kit-item" id="fd-rs">${ico('moon', 20)}<span class="grow"><b>Descansar este día</b></span></button></div>
     <button class="ghost block" id="fd-x">${back ? '← Volver' : 'Cerrar'}</button></div>`, m => {
-    LV.cur = null; m.scrollTop = 0; const on = (id, f) => { const b = $('#' + id, m); if (b) b.onclick = f; }; on('fd-x', () => back ? back() : closeModal());
+    LV.cur = null; m.scrollTop = 0; dxBind(m, d, re); const on = (id, f) => { const b = $('#' + id, m); if (b) b.onclick = f; }; on('fd-x', () => back ? back() : closeModal());
     on('fd-go', () => { closeModal(true); if (hx) return showTab('hyrox'); if (p.dayId) startSession(DB.profile.routine, p.dayId); else startSession('custom', null, p.id); showTab('train'); window.scrollTo(0, 0); });
     $$('[data-fdh]', m).forEach(b => b.onclick = () => techniqueSheet(E[b.dataset.fdh][0], re)); $$('[data-fdt]', m).forEach(b => b.onclick = () => fdDel(Number(b.dataset.fdt)));
     on('fd-add', () => openExercisePicker2({ multi: true, title: fdShort(d) + ': añade ejercicios', onCancel: re, onDone: N => fdEdit(d, `${N.length} ${N.length === 1 ? 'ejercicio añadido' : 'ejercicios añadidos'}`, w => N.forEach(n => w.ex.push(exDefaults(n))), re) }));
-    const r = $('#fd-rep', m); if (r) r.onchange = () => fdRepeat(d, r.checked, re); on('fd-ed', () => fdEditor(d, re)); on('fd-ch', () => openDayPick(d, re));
-    on('fd-rs', () => { closeModal(true); mrDo(`${fdShort(d)}: descanso`, () => fdPut(d, null)); });
+    const r = $('#fd-rep', m); if (r) r.onchange = () => fdRepeat(d, r.checked, re); on('fd-ed', () => fdEditor(d, re)); on('fd-ch', () => openDayPick(d, re)); on('fd-gym', () => openDayPick(d, re)); on('fd-ca', () => dxPick(d, re, 'c'));
+    on('fd-rs', () => { closeModal(true); mrDo(`${fdShort(d)}: descanso`, () => { fdPut(d, null); dxPut(d, []); }); });
   }); FD.d = d; FD.re = re;
 }
 const FD = { d: null, re: null };
