@@ -191,7 +191,7 @@ function nuEstrategia(el) {
       <div class="nu-big"><b>${nKcal(n.kcal)}</b><span>kcal al día</span></div>
       <div class="nu-row3"><div><b>${n.protein} g</b><small>Proteína · ${fmt(n.protein / kg, 1)} g/kg<br>rango ${n.pRange[0]}–${n.pRange[1]} g</small></div><div><b>${n.carbs} g</b><small>Carbohidratos · ${fmt(n.carbs / kg, 1)} g/kg</small></div><div><b>${n.fat} g</b><small>Grasa · ${Math.round(n.fat * 9 / n.kcal * 100)} %</small></div></div>
       <dl class="nu-dl"><dt>Metabolismo basal</dt><dd>${nKcal(n.bmr)} kcal (Mifflin-St Jeor)</dd>
-        <dt>Gasto estimado</dt><dd>${nKcal(n.tdeeEq)} kcal (× ${n.af} · ${esc(NAF[s.af || nSuggestAf()][1].toLowerCase())})</dd>
+        <dt>Gasto estimado</dt><dd>${nKcal(n.tdeeEq)} kcal (× ${n.af} · ${esc(NAF[nnAf()][1].toLowerCase())})</dd>
         <dt>Calibrado con tus datos</dt><dd>${n.calib ? `${nKcal(n.tdee)} kcal (tus registros indican ${nKcal(n.calib.obs)})` : `aún no: ${obs.logged}/10 días registrados · ${obs.weighs}/6 pesajes en 3 semanas`}</dd>
         <dt>${n.delta > 0 ? 'Superávit' : n.delta < 0 ? 'Déficit' : 'Ajuste de estrategia'}</dt><dd>${n.delta ? (n.delta > 0 ? '+' : '') + nKcal(n.delta) + ' kcal' : 'ninguno: cerca del mantenimiento'}${n.rate ? ` (≈ ${n.rate} % del peso por semana)` : ''}</dd>
         ${n.adj ? `<dt>Ajustes aceptados</dt><dd>${n.adj > 0 ? '+' : ''}${n.adj} kcal</dd>` : ''}

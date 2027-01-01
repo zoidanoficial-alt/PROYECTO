@@ -2611,3 +2611,20 @@ Pedido del dueño. `plancardio.js`.
 - **Cardio en el menú del día:** aparato, minutos o sesión guiada. Se suma a las pesas, es solo de esa fecha y repetir es un interruptor aparte. Deslizar elimina. Hoy se empieza con un toque y se marca hecho solo.
 - **Spartan** también se puede poner en una fecha.
 - **Error viejo corregido:** la actividad de una sesión guiada guardaba el id del registro y no el de la sesión, así que HYROX y Spartan guiados salían como cardio. También se corrige lo ya registrado.
+
+## 77.0 · FIERRO aprende de ti, y siempre pregunta (1 ene 2027)
+
+Fases 1 y 2 de FIERRO 100. `cerebro.js`, `resguardo.js`. Decisiones en `FIERRO-100.md`.
+
+- **Aprende de tus registros:** días y horarios reales, duración, avance por ejercicio, cada cuántas sesiones subes, gasto real, y si rindes distinto según descanso o sueño. Cada dato dice cuántas veces se vio y qué tan seguro es. Se puede apagar.
+- **Propone, no cambia:** hasta 3 propuestas por semana (1 en principiante), con su porqué, sus datos y cómo quedaría. Aceptar trae Deshacer. Si dices que no, no insiste en 6 semanas.
+- **Revisa si sirvió** a las 3 o 4 semanas: sirvió, no sirvió o no se puede saber.
+- **Un toque antes de entrenar.** "Cansado" pregunta si haces una serie menos. Ocupa el lugar del renglón Ajustar para no bajar la palomita.
+- **Datos:** copia diaria en el teléfono (7 días y versiones anteriores). Un archivo dañado ya no se pisa: ofrece recuperarlo.
+- **Velocidad:** abrir con 3 años de datos baja de 6.3 a 2.6 s; Hoy, de 1.45 a 0.42 s (simulado).
+
+**Reglas:** mediana y pendiente de Theil-Sen, para que un día raro no decida. Semanas en pausa o en blanco no cuentan en contra. En déficit no propone "estancado". Sueño y descanso se presentan como coincidencia.
+**Umbrales de criterio propio:** 4 semanas para hablar de días; 6 sesiones y 15 min de diferencia para el tiempo; 3 cambios iguales para un ejercicio; 100 kcal para mover la meta.
+**Límites:** las calorías sí siguen tu peso corporal, como antes. Las copias viven en el mismo teléfono: no sustituyen la nube.
+
+Prueba: `tests/e2e/v116.mjs`, con los nueve perfiles del documento.

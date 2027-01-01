@@ -19,7 +19,10 @@ function dateStr(d) {
   return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
 }
 function parseDate(s) { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); }
-function addDays(s, n) { const d = parseDate(s); d.setDate(d.getDate() + n); return dateStr(d); }
+function addDays0(s, n) { const d = parseDate(s); d.setDate(d.getDate() + n); return dateStr(d); }
+/** 77.0: la misma cuenta de fechas se repetía miles de veces por pantalla. */
+const ADD_D = new Map();
+function addDays(s, n) { const k = s + '|' + n; let v = ADD_D.get(k); if (v === undefined) { if (ADD_D.size > 20000) ADD_D.clear(); ADD_D.set(k, v = addDays0(s, n)); } return v; }
 function daysBetween(a, b) { return Math.round((parseDate(b) - parseDate(a)) / 86400000); }
 const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 function shortDate(s) { const d = parseDate(s); return d.getDate() + ' ' + MONTHS[d.getMonth()]; }
@@ -47,7 +50,7 @@ function snack(msg, action, fn, ms) {
   snack._t = setTimeout(hide, ms || 6000);
 }
 
-const APP_VERSION = '76.0';
+const APP_VERSION = '77.0';
 const bridge = window.AndroidBridge || null;
 function vibrate(ms) {
   try {
@@ -108,7 +111,7 @@ function loadData() {
   try {
     const raw = localStorage.getItem(KEY);
     if (raw) {
-      const d = JSON.parse(raw);
+      const d = JSON.parse(raw); if (!d || typeof d !== 'object' || Array.isArray(d)) throw new Error('datos no válidos'); window.DB_RAW0 = raw;
       return {
         version: 2,
         profile: Object.assign(defaultProfile(), d.profile || {}),
@@ -128,7 +131,7 @@ function loadData() {
         ...(d.workouts ? { workouts: d.workouts, plan: d.plan || def.plan } : migrateWorkouts(d.custom))
       };
     }
-  } catch (e) { console.error(e); }
+  } catch (e) { console.warn('datos ilegibles', e); window.DB_BAD = localStorage.getItem(KEY) || 1; }   // 77.0: no se escribe encima hasta que decidas (resguardo.js)
   return def;
 }
 /**
@@ -136,10 +139,15 @@ function loadData() {
  * ~2 MB cada una). Se escribe al terminar el ciclo de eventos y siempre al minimizar o cerrar.
  */
 let saveTimer = null;
-function saveData() { if (!saveTimer) saveTimer = setTimeout(flushSave, 0); }
+let SAVE_N = 0;
+/** 77.0: series por ejercicio, agrupadas una vez por cambio en lugar de recorrer todo el historial en cada consulta. */
+const LIFTS_OF = {};
+function liftsOf(ex) { const L = DB.lifts; if (LIFTS_OF.L !== L || LIFTS_OF.n !== L.length || LIFTS_OF.s !== SAVE_N || LIFTS_OF.z !== L[L.length - 1]) { const m = new Map(); L.forEach(l => { const a = m.get(l.ex); if (a) a.push(l); else m.set(l.ex, [l]); }); Object.assign(LIFTS_OF, { L, n: L.length, s: SAVE_N, z: L[L.length - 1], m }); } return LIFTS_OF.m.get(ex) || []; }
+function saveData() { SAVE_N++; if (!saveTimer) saveTimer = setTimeout(flushSave, 0); }
 const STORAGE_MAX = 5e6;   // límite aproximado de localStorage en Chromium (caracteres)
 function flushSave() {
   if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
+  if (window.DB_BAD) return;
   try {
     const json = JSON.stringify(DB);
     localStorage.setItem(KEY, json);
@@ -385,7 +393,7 @@ function lightTest() {
 }
 /** Tu última vez en un ejercicio. Salta las descargas (back = vienes de una) salvo que no haya otra cosa. */
 function lastTime(ex, excludeSid) {
-  const all = DB.lifts.filter(l => l.ex === ex && l.sid !== excludeSid).sort((a, b) => (b.t || 0) - (a.t || 0));
+  const all = liftsOf(ex).filter(l => l.sid !== excludeSid).sort((a, b) => (b.t || 0) - (a.t || 0));
   if (!all.length) return null;
   const light = lightTest(), norm = all.filter(l => !light(l)), prev = norm.length ? norm : all, back = norm.length > 0 && light(all[0]);
   const date = prev[0].date;
@@ -394,7 +402,7 @@ function lastTime(ex, excludeSid) {
   return { date, sets, top, best: e1rm(top.w, top.r), back };
 }
 function bestBefore(ex, t) {
-  const prev = DB.lifts.filter(l => l.ex === ex && (l.t || 0) < t);
+  const prev = liftsOf(ex).filter(l => (l.t || 0) < t);
   return prev.length ? Math.max(...prev.map(s => e1rm(s.w, s.r))) : null;
 }
 
@@ -454,7 +462,7 @@ function weeklyBest(ex, weeksBack) {
   const t = todayStr(), out = [], light = lightTest();
   for (let i = 0; i < weeksBack; i++) {
     const end = addDays(t, -7 * i), start = addDays(end, -6);
-    const sets = DB.lifts.filter(l => l.ex === ex && l.date >= start && l.date <= end && !light(l));
+    const sets = liftsOf(ex).filter(l => l.date >= start && l.date <= end && !light(l));
     out.push(sets.length ? Math.max(...sets.map(l => e1rm(l.w, l.r))) : null);
   }
   return out;

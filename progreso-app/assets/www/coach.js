@@ -23,7 +23,7 @@ function lastDays(n) { const out = []; for (let k = 0; k < n; k++) out.push(addD
 /** Historial de un ejercicio: mejor 1RM estimado por día de entreno. */
 function exHistory(ex) {
   const by = {};
-  DB.lifts.filter(l => l.ex === ex).forEach(l => {
+  liftsOf(ex).forEach(l => {
     const v = e1rm(l.w, l.r);
     if (!by[l.date]) by[l.date] = { date: l.date, best: v, sets: [] };
     by[l.date].sets.push(l);

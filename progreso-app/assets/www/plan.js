@@ -391,7 +391,7 @@ function gymMinimal(base, v, pl) {
   try { base(); } finally { readinessCard = rc; retosCard = rt; }
   $$('.mode-seg', v).forEach(e => e.remove());
   const plCard = $('.plan-card', v) || $('.routine-card', v);
-  const ai = pl.ai ? `<div class="pn-ai-card">${ico('sparkles', 20)}<span><b>Coach IA · bloque ${pl.ai.block}</b><small>Rutina de ${esc(AI_GOALS[pl.goal] ? AI_GOALS[pl.goal].n.toLowerCase() : 'tu objetivo')} desde ${shortDate(pl.ai.at)}. Se ajusta sola cada 4 semanas con tus datos.</small></span><button class="secondary" id="pn-ai-re">Recalcular</button></div>`
+  const ai = pl.ai ? `<div class="pn-ai-card">${ico('sparkles', 20)}<span><b>Coach IA · bloque ${pl.ai.block}</b><small>Rutina de ${esc(AI_GOALS[pl.goal] ? AI_GOALS[pl.goal].n.toLowerCase() : 'tu objetivo')} desde ${shortDate(pl.ai.at)}. Cada 4 semanas te propongo renovarla.</small></span><button class="secondary" id="pn-ai-re">Recalcular</button></div>`
     : `<div class="pn-ai-card">${ico('sparkles', 20)}<span><b>Coach IA</b><small>Haz que el coach arme tu rutina con tu objetivo y tus datos.</small></span><button class="secondary" id="pn-ai-go">Crear</button></div>`;
   if (plCard) plCard.insertAdjacentHTML('beforebegin', ai); else v.insertAdjacentHTML('afterbegin', ai);
   if (pl.comp === 'time') {

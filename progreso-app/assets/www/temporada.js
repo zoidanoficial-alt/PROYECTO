@@ -238,7 +238,8 @@ function tpTick() {
   if (t.goal !== 'fisico' || tpWeek().wk < TP_BLOCK || dlwActive()) return;
   const le = dlwLastEnd(), sig = dlwSignals();
   if (le && le >= addDays(t.blockStart, 28)) return;   // ya descansaste en esta semana 5
-  if (t.dlBlock !== t.block && !(le && daysBetween(le, todayStr()) <= 14) && dlwNeeded(sig)) { t.dlBlock = t.block; dlwStart(dlwPick(sig), sig.map(s => s.k)); return; }
+  if (t.dlBlock !== t.block && !(le && daysBetween(le, todayStr()) <= 14) && dlwNeeded(sig) && !fiNo('deload', 14)) return;   // 77.0: ya no empieza sola; te lo propone en tu revisión
+
   const calm = t.dlBlock !== t.block && !dlwNeeded(sig);
   t.blockStart = weekKey(todayStr()); t.block++; if (calm) t.dlSkip = { date: todayStr(), block: t.block };
   saveData(); tpSync(); toast(`Temporada: empieza el bloque ${t.block}`);

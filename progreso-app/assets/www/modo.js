@@ -367,7 +367,7 @@ window.addEventListener('load', () => {
       if (!$('.hd', v)) { const a = $('.dlw-card', v) || $('.pn-head', v); if (a) a.insertAdjacentHTML('afterend', hdBlock()); else v.insertAdjacentHTML('afterbegin', hdBlock()); }
       ['.tp-card.off', '#st-open', '.pg-card'].forEach(q => $$(q, v).forEach(e => e.remove()));   // viven dentro del modo: la pantalla queda más corta
       const fr = $('.fr-soft', v); if (fr && hdDef() && $('#fr-snz', fr)) fr.remove();   // sostener tu marca en déficit no es estancarse
-      const ai = $('.pn-ai-card small', v); if (hdDef() && ai) ai.textContent = ai.textContent.replace('Se ajusta sola cada 4 semanas con tus datos.', 'En déficit conserva tus ejercicios.');
+      const ai = $('.pn-ai-card small', v); if (hdDef() && ai) ai.textContent = ai.textContent.replace('Cada 4 semanas te propongo renovarla.', 'En déficit conserva tus ejercicios.');
       const h = $('.hd', v); $$('[data-hd]', h).forEach(b => b.onclick = () => b.dataset.hd === hdMode() ? openMode() : openModeSwitch(b.dataset.hd)); $('[data-hdo]', h).onclick = () => openMode(); const x = $('[data-hdx]', h); if (x) x.onclick = () => { DB.profile.hdSeen = hdStart(); saveData(); x.closest('.hd-new').remove(); };
       const as = $('.tr-as', v); if (as && !$('[data-hdc]', as)) { as.insertAdjacentHTML('afterbegin', `<button data-hdc>${ico('trophy', 16)}<b>Campeones</b></button>`); $('[data-hdc]', as).onclick = () => openHdChamps(); }
     } catch (e) { console.error(e); }

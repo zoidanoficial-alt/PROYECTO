@@ -29,9 +29,12 @@ function weekCompletedEver() {
   const weeks = {}; activeDates().forEach(d => { const k = weekKey(d); weeks[k] = (weeks[k] || 0) + 1; });
   return Object.keys(weeks).some(k => weeks[k] >= weekTarget(k));
 }
+/** 77.0: series por sesión contadas una sola vez; antes se recorría todo el historial por cada sesión (1.5 s con 3 años de datos). */
+const SETS_OF = {};
+function setsOf(sid) { const L = DB.lifts, z = L[L.length - 1]; if (SETS_OF.L !== L || SETS_OF.n !== L.length || SETS_OF.z !== z) { const m = new Map(); L.forEach(l => m.set(l.sid, (m.get(l.sid) || 0) + 1)); Object.assign(SETS_OF, { L, n: L.length, z, m }); } return SETS_OF.m.get(sid) || 0; }
 /** Sesión completa: hiciste al menos el 80 % de las series planeadas. */
 function sessionCompletion(s) {
-  const plan = sessionExercises(s).reduce((a, e) => a + e[1], 0), n = DB.lifts.filter(l => l.sid === s.id).length;
+  const plan = sessionExercises(s).reduce((a, e) => a + e[1], 0), n = setsOf(s.id);
   return plan ? Math.min(1, n / plan) : n ? 1 : 0;
 }
 const fullSessions = () => DB.sessions.filter(s => s.end && sessionCompletion(s) >= 0.8).length;

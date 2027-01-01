@@ -65,10 +65,10 @@ await ev(() => { closeModal(true); showTab('train'); }); await wait(200); await 
 eq(await ev(() => { mk({ slope: -0.12, phase: 'definicion' }); nStartPhase('definicion', 'x'); const a = targets().kcal, E = 'Press banca con barra'; frStart(E, frDiag(E).top.fix); const c = targets().kcal; frEnd('stop', true); return [c - a, targets().kcal - a]; }), [150, 0], 'calorías');
 await ev(() => closeModal(true));
 /* 6. Temporada: sin señales no hay descarga; con señales sí */
-const tp = o => ev(o => { mk(o); tpEnable('fisico', 'volumen'); DB.profile.tp.blockStart = addDays(weekKey(todayStr()), -28); if (o.pain) [1, 4].forEach(i => { DB.days[addDays(todayStr(), -i)].pain = ['x']; }); tpTick(); return [!!DB.profile.dlw, DB.profile.tp.block, tpWeek().wk]; }, o);
+const tp = o => ev(o => { mk(o); tpEnable('fisico', 'volumen'); DB.profile.tp.blockStart = addDays(weekKey(todayStr()), -28); if (o.pain) [1, 4].forEach(i => { DB.days[addDays(todayStr(), -i)].pain = ['x']; }); tpTick(); if (!DB.profile.dlw && fiProposals().some(x => x.k === 'deload')) dlwStart('vol', []); return [!!DB.profile.dlw, DB.profile.tp.block, tpWeek().wk]; }, o);   // 77.0: se propone, no empieza sola
 eq(await tp({ up: true }), [false, 2, 1], 'sin señales sigue'); eq(await ev(() => tpDecisions().some(d => /sin semana de descarga/.test(d.t))), true, 'lo explica'); eq(await ev(() => tpDecisions().some(d => /Meta de la semana/.test(d.t))), true, 'conserva la meta');
 eq(await tp({ up: true, sleep: 5, pain: 1 }), [true, 1, 5], 'con señales descarga');
-eq(await ev(() => { delete DB.profile.dlw; tpTick(); return [!!DB.profile.dlw, DB.profile.tp.block, !!DB.profile.tp.dlSkip]; }), [false, 2, false], 'si la deshaces, sigues');
+eq(await ev(() => { delete DB.profile.dlw; fiS().no.deload = todayStr(); tpTick(); return [!!DB.profile.dlw, DB.profile.tp.block, !!DB.profile.tp.dlSkip]; }), [false, 2, false], 'si la deshaces, sigues');
 /* 7. Progreso, alcohol y aprender */
 await ev(() => { mk({ sleep: 5.6 }); progMode = 'analysis'; showTab('progress'); }); await wait(400); await clean();
 const an = await ev(() => { const d = document.createElement('div'); document.body.appendChild(d); renderAnalysis(d); const x = d.querySelectorAll('[data-frx]').length; d.remove(); return x; }); eq(an, 1, 'análisis');

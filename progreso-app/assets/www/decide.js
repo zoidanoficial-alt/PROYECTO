@@ -22,7 +22,7 @@ function repsFor(ex) {
 /** Sesiones de un ejercicio (una entrada por entreno), de la más antigua a la más reciente. */
 function exSessions(ex, excludeSid) {
   const by = {};
-  DB.lifts.forEach(l => {
+  liftsOf(ex).forEach(l => {
     if (l.ex !== ex || (excludeSid && l.sid === excludeSid)) return;
     const k = l.sid || l.date, x = by[k] || (by[k] = { date: l.date, t: Infinity, sets: [] });
     x.sets.push(l); x.t = Math.min(x.t, l.t || 0);
