@@ -142,7 +142,7 @@ async function cxSync(manual) {
   const add = cxTrain(n, d), runs = cxRuns(n.hr), miss = Object.keys(err);
   Object.assign(c.apps, d.apps || {}); Object.keys(d.devices || {}).forEach(p => { c.dev[p] = d.devices[p].filter(x => x.man || x.mod).slice(0, 4); });
   if ((d.changes || {}).token) c.token = d.changes.token; if (!miss.some(k => err[k] !== 'permission')) c.last = now;   // si algo falló, la próxima vez se vuelve a leer desde aquí
-  w.hcSync = now; w.hcOrigins = d.origins || []; log({ m: manual ? 1 : 0, ch, got, miss, del, bad: n.bad, add, days: daysBetween(d.fromDay, d.toDay) + 1 }); saveData();
+  if (typeof FIC !== 'undefined') FIC.m = null; w.hcSync = now; w.hcOrigins = d.origins || []; log({ m: manual ? 1 : 0, ch, got, miss, del, bad: n.bad, add, days: daysBetween(d.fromDay, d.toDay) + 1 }); saveData();
   if (manual) toast(miss.length ? `Sincronizado, pero falló: ${miss.map(k => CX_T[k][1].toLowerCase()).join(', ')}` : ch || add || runs || del ? `Listo: ${ch + del} ${ch + del === 1 ? 'dato actualizado' : 'datos actualizados'}${add ? ` y ${add} ${add === 1 ? 'entreno' : 'entrenos'} por revisar` : ''}` : Object.keys(got).length ? 'Ya estaba al día' : 'Health Connect no tiene datos. Abre la app de tu reloj para que sincronice.');
   return { days: ch, hr: n.hr.length, sessionsFilled: runs, origins: w.hcOrigins };
 }

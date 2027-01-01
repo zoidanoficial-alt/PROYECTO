@@ -2660,3 +2660,26 @@ Prueba: `tests/e2e/v117.mjs`.
 **Comido y gastado:** compara lo anotado con lo que marca el reloj, y comprueba el reloj con 3 semanas de comida y peso. Si no cuadran, pregunta si se anota todo: o corrige el reloj o estima lo que falta por anotar. La meta de comida nunca cambia sola.
 
 **Sin verificar:** ningún reloj real. No se sabe si Mi Fitness comparte calorías totales, solo activas o ninguna.
+
+## 81.0 · FIERRO Intelligence (incluye la etapa 80)
+
+`inteligencia.js`, sobre `cerebro.js` y `ritmo.js`. No hay tablas nuevas: `DB.profile.fi` suma `rej` (rechazos con motivo) y `log[].d` (datos que motivaron lo aceptado). No hace falta migrar.
+
+**Lo que ya existía (77 y 78):** perfil con certeza, propuestas con su porqué, permiso siempre, revisión de resultados, decisión por ejercicio.
+
+**Nuevo**
+- **Motor central** (`inFilter`): cansado no propone bajar comida, renovar rutina ni buscar estancamientos; un cambio de rutina a la vez; mientras se evalúa uno no mueve otro. Lo que espera se muestra con su razón. Nutrición usa el mismo criterio.
+- **Aprende** (`inLearn`, `inWait`): lo que sirvió sube; lo que no, no vuelve en 90 días después de evaluarse. El motivo del "no" decide cuándo regresa: 2 semanas, 60 días o 180. "Eso no es cierto" apaga el dato.
+- **Explica** (`inExplain`): qué vio, con qué, por qué, qué propone, certeza y qué falta.
+- **Recuperación** (`rcTrend`): últimos 7 días contra la mediana de las 4 semanas anteriores. Pide 4 y 10 días. Cinco áreas: cuerpo, sueño, cómo llegas, fuerza y carga. Una señal no cambia nada.
+- **Tu vida** (`lsFacts`): horario, actividades, pasos, sueño y proteína, con cuántos datos son del reloj y cuántos tuyos. Propone una meta de pasos alcanzable.
+- **Pantalla** FIERRO Intelligence: reemplaza la entrada "Lo que FIERRO sabe de ti"; no agrega una pantalla repetida.
+
+**Corregido**
+- Si el reloj llenaba el sueño, dejaba de preguntar cómo llegas y podía quitar series sin permiso. Ahora solo sugiere.
+- Quien duerme poco por costumbre salía castigado a diario. Ahora se compara consigo mismo; menos de 5 horas sigue contando.
+
+**Nombres pedidos:** Profile = `fiModel` + `lsFacts`; Training = `rtFix`, `rtAvance`; Nutrition = `nAdvice`, `nObserved`, `cxCheck`; Recovery = `rcTrend`; Lifestyle = `lsFacts`, `lsProps`; Learning = `inLearn`, `fiEval`; Decision = `inFilter`, `inMain`; Explainer = `inExplain`; Repository = `DB.profile.fi`.
+
+**Umbrales de criterio propio, no ciencia:** 0.7 h de sueño, 3 latidos, 10 % de HRV, 35 % más series, 2 señales para "ojo" y 3 para "alto", y todos los plazos.
+**Sin Machine Learning**, a propósito. **Sin verificar:** con usuarios reales durante semanas, ni con un reloj real.

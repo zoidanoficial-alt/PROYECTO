@@ -50,7 +50,7 @@ function snack(msg, action, fn, ms) {
   snack._t = setTimeout(hide, ms || 6000);
 }
 
-const APP_VERSION = '79.0';
+const APP_VERSION = '81.0';
 const bridge = window.AndroidBridge || null;
 function vibrate(ms) {
   try {
@@ -1084,7 +1084,7 @@ function startSession(routineKey, dayId, wid) {
   }
   if (base) base.forEach((e, i) => { if (e[4]) { s.ss = s.ss || {}; s.ss[i] = e[4]; } });   // 50.0: superseries de la rutina
   const rd = readiness();
-  if (rd) { s.adjust = rd.plan === 'mantener' ? null : rd.plan; s.adjustDone = true; }
+  if (rd && rd.asked) { s.adjust = rd.plan === 'mantener' ? null : rd.plan; s.adjustDone = true; }
   else if (typeof inComeback === 'function' && inComeback()) { s.adjust = 'reducir'; s.adjustDone = true; }
   else if (typeof fatigueWeekActive === 'function' && fatigueWeekActive()) { s.adjust = 'reducir'; s.adjustDone = true; }   // 24.0: semana de menos fatiga   // regreso suave
   DB.sessions.push(s);

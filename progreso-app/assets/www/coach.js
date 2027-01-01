@@ -93,11 +93,17 @@ function readiness() {
   let score = 80;
   const why = [], used = new Set();
   const add = (pts, icon, text, src) => { score += pts; why.push({ pts, icon, text }); used.add(src); };
-  if (rec.sleepH != null) {
-    if (rec.sleepH < 5) add(-25, '😴', `Dormiste ${fmt(rec.sleepH)} h (menos de 5 h baja fuerza y concentración)`, 'tu respuesta');
-    else if (rec.sleepH < 6) add(-15, '😴', `Dormiste ${fmt(rec.sleepH)} h (lo ideal son 7–9 h)`, 'tu respuesta');
-    else if (rec.sleepH < 7) add(-5, '😴', `Dormiste ${fmt(rec.sleepH)} h, un poco corto`, 'tu respuesta');
-    else if (rec.sleepH >= 8) add(3, '😴', `Dormiste ${fmt(rec.sleepH)} h`, 'tu respuesta');
+  const sw = (rec.src || {}).sleepH === 'watch' ? 'tu reloj' : 'tu respuesta', own = typeof rcOne === 'function' ? rcOne('sleepH') : { ok: false };   // 81.0: contra tu sueño normal cuando ya se conoce
+  if (rec.sleepH != null && own.ok && rec.sleepH >= 5) {
+    const df = rec.sleepH - own.b;
+    if (df <= -1.5) add(-15, '😴', `Dormiste ${fmt(rec.sleepH)} h, tu normal es ${fmt(own.b, 1)}`, sw);
+    else if (df <= -0.8) add(-5, '😴', `Dormiste ${fmt(rec.sleepH)} h, un poco menos que tu normal`, sw);
+    else if (df >= 0.8) add(3, '😴', `Dormiste ${fmt(rec.sleepH)} h, más que tu normal`, sw);
+  } else if (rec.sleepH != null) {
+    if (rec.sleepH < 5) add(-25, '😴', `Dormiste ${fmt(rec.sleepH)} h (menos de 5 h baja fuerza y concentración)`, sw);
+    else if (rec.sleepH < 6) add(-15, '😴', `Dormiste ${fmt(rec.sleepH)} h (lo ideal son 7–9 h)`, sw);
+    else if (rec.sleepH < 7) add(-5, '😴', `Dormiste ${fmt(rec.sleepH)} h, un poco corto`, sw);
+    else if (rec.sleepH >= 8) add(3, '😴', `Dormiste ${fmt(rec.sleepH)} h`, sw);
   }
   if (rec.sleepQ != null && rec.sleepQ !== 3) add((rec.sleepQ - 3) * 5, '🛏️', `Calidad del sueño ${rec.sleepQ}/5`, 'tu respuesta');
   if (rec.energy != null && rec.energy !== 3) add((rec.energy - 3) * 8, '⚡', `Energía ${rec.energy}/5`, 'tu respuesta');
@@ -134,7 +140,8 @@ function readiness() {
   if (typeof cycleReadiness === 'function') cycleReadiness(add);   // 9.0: síntomas del ciclo registrados hoy
   score = Math.max(0, Math.min(100, Math.round(score)));
   const rec0 = score >= 70 ? 'mantener' : score >= 45 ? 'reducir' : 'modificar';
-  return { score, why, used: Array.from(used), recommended: rec0, plan: d.plan || rec0, manual: !!d.plan, joint: !!rec.joint };
+  const asked = !!d.plan || (typeof inAsked === 'function' ? inAsked(rec) : true);   // 81.0: con puro reloj se sugiere, no se cambia nada
+  return { score, why, used: Array.from(used), recommended: rec0, plan: d.plan || (asked ? rec0 : 'mantener'), asked, manual: !!d.plan, joint: !!rec.joint };
 }
 
 function openCheckin(after) {

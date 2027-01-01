@@ -137,7 +137,7 @@ if (typeof suggestion === 'function') {
 if (typeof checkSetRecords === 'function') { const b = checkSetRecords; checkSetRecords = function (set) { return dlwActive() ? [] : b(set); }; }
 
 /** 52.0: la descarga quita cansancio, no es un disparador de crecimiento (Coleman 2024): se necesita al menos una señal de cansancio real. */
-const DLW_TIRED = ['heavy', 'joint', 'energy', 'drop'];
+const DLW_TIRED = ['body', 'heavy', 'joint', 'energy', 'drop'];
 const dlwNeeded = sig => sig.length >= 2 && sig.some(s => DLW_TIRED.includes(s.k));
 function dlwCard() {
   const w = dlwActive();
