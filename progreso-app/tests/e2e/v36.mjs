@@ -5,16 +5,17 @@ const errors = []; page.on('pageerror', e => errors.push(e.message)); page.on('c
 const pause = ms => new Promise(r => setTimeout(r, ms));
 await page.clock.install({ time: new Date('2026-11-20T10:00:00') });
 // Android 13: Health Connect es una app aparte. Primero no está instalada; luego se instala y se dan permisos.
+await page.addInitScript({ path: new URL('hcmock.js', import.meta.url).pathname });
 await page.addInitScript(() => {
   const st = window.__hc = { state: 'install', calls: [] };
   const impl = {
     hcStatus: () => st.state,
     hcInstall: () => { st.calls.push('install'); st.state = 'none'; },
-    hcRequest: () => { st.calls.push('request'); st.state = 'granted'; setTimeout(() => window.onHcStatus('granted', true), 50); },
+    hcRequestTypes: () => { st.calls.push('request'); st.state = 'granted'; setTimeout(() => window.onHcStatus('granted', true), 50); },
     hcRead: (id) => setTimeout(() => window.onHcData(id, { hr: [], rhr: [[Date.now() - 3e6, 55]], hrv: [], sleep: [[Date.now() - 3.3e7, Date.now() - 4e6]], steps: [], ex: [], origins: ['com.mi.health'] }), 50),
     openMiFitness: () => st.calls.push('mifit')
   };
-  window.AndroidBridge = new Proxy(impl, { get: (o, k) => k in o ? o[k] : (() => '') });
+  hcOld(impl); window.AndroidBridge = new Proxy(impl, { get: (o, k) => k in o ? o[k] : (() => '') });
 });
 await page.goto('http://127.0.0.1:8765/index.html');
 const R = {};
@@ -22,7 +23,7 @@ await page.fill('#ob-name', 'Daniel'); for (let k = 0; k < 6; k++) await page.cl
 await page.click('[data-ch="level|avanzado"]'); await page.click('#ob-next');
 await page.clock.runFor(900); for (let i = 0; i < 3; i++) await page.click('#gd-next'); await page.clock.runFor(2600);
 await page.evaluate(() => openWatch()); await page.clock.runFor(300);
-R.installShown = await page.evaluate(() => !!document.querySelector('#wt-hci') && document.querySelector('.wt-sec .status').innerText.slice(0, 40));
+R.installShown = await page.evaluate(() => !!document.querySelector('#wt-hci') && document.querySelector('.cx-st').innerText.slice(0, 40));
 await pause(500); await page.screenshot({ path: D + 'v36-instalar-hc.png' });
 await page.click('#wt-hci');
 // Al volver de Google Play la app vuelve a pintar el estado (onResume → refresh)

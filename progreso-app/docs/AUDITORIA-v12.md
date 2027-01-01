@@ -2646,3 +2646,17 @@ Fase 3 de FIERRO 100. `ritmo.js`.
 
 **Criterio propio, no ciencia:** 21 y 42 días, los porcentajes, 1 de 3 subidas y ±12 o 24 horas.
 Prueba: `tests/e2e/v117.mjs`.
+
+## 79.0 · FIERRO Connect y comido contra gastado
+
+**Auditoría de la 78.0 (reproducida con un Health Connect falso):** pasos del tercer día cortados (8,000 → 1,000), nada más allá de 3 días, dobles conteos entre apps (pasos 15,680 y sueño 15.8 h), pasos escritos a mano reemplazados, entrenos duplicados, "Solo guardar" que no guardaba, borrados ignorados y errores callados.
+
+**Android** (`src/.../connect/`): `WearablePermissionManager` (un permiso por dato) y `HealthConnectRepository` (todas las páginas, días completos, cambios y borrados con token, sumas por día hechas por Health Connect, zona horaria y fuente de cada registro). 8 pruebas con el cliente falso oficial de Google (`tests/kotlin`, `./gradlew testReleaseUnitTest`).
+
+**Página** (`connect.js`): `cxNorm` normaliza, `cxOk` valida, `cxPut`/`cxDrop` guardan con su fuente en `DB.days[d].wx`, `CX_REG` es el registro de compatibilidad (vacío de pruebas a propósito), `hcSync` sincroniza y `wtRender` es la pantalla. Lo escrito a mano manda. Solo se borra un dato si Health Connect avisó de un borrado.
+
+**Nombres pedidos y dónde quedaron:** ConnectionManager = `HcLink`; Repository y PermissionManager = Kotlin; Normalizer, Validator y SourceTracker = `connect.js`; CompatibilityRegistry = `CX_REG`. `HealthSyncWorker` no se hizo: leer con la app cerrada exige otro permiso y al abrir se recuperan hasta 30 días.
+
+**Comido y gastado:** compara lo anotado con lo que marca el reloj, y comprueba el reloj con 3 semanas de comida y peso. Si no cuadran, pregunta si se anota todo: o corrige el reloj o estima lo que falta por anotar. La meta de comida nunca cambia sola.
+
+**Sin verificar:** ningún reloj real. No se sabe si Mi Fitness comparte calorías totales, solo activas o ninguna.

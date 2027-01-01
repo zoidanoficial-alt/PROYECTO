@@ -16,8 +16,8 @@ android {
         applicationId = "com.zoidan.progreso"
         minSdk = 26
         targetSdk = 34
-        versionCode = 126
-        versionName = "78.0"
+        versionCode = 127
+        versionName = "79.0"
     }
 
     signingConfigs {
@@ -45,6 +45,8 @@ android {
         res.srcDirs("res")
         assets.srcDirs("assets")
     }
+    sourceSets.getByName("test") { java.srcDirs("tests/kotlin") }
+    testOptions { unitTests.isReturnDefaultValues = true }
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -62,4 +64,9 @@ dependencies {
     // Health Connect: Android 8–13 (app de Google Play) y 14+ (integrado al sistema)
     implementation("androidx.health.connect:connect-client:1.1.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3")
+    // Pruebas del lector con el Health Connect falso que publica Google
+    testImplementation("androidx.health.connect:connect-testing:1.0.0-alpha02")
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20240303")
+    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.7.3")
 }

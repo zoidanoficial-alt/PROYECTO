@@ -5,6 +5,7 @@ const errors = []; page.on('pageerror', e => errors.push(e.message)); page.on('c
 const pause = ms => new Promise(r => setTimeout(r, ms));
 await page.clock.install({ time: new Date('2026-11-20T11:00:00') });
 // Health Connect simulado con lo que escribiría Mi Fitness (y un baumanómetro de otra app)
+await page.addInitScript({ path: new URL('hcmock.js', import.meta.url).pathname });
 await page.addInitScript(() => {
   const impl = {
     hcStatus: () => 'granted',
@@ -28,7 +29,7 @@ await page.addInitScript(() => {
       }), 30);
     }
   };
-  window.AndroidBridge = new Proxy(impl, { get: (o, k) => k in o ? o[k] : (() => '') });
+  hcOld(impl); window.AndroidBridge = new Proxy(impl, { get: (o, k) => k in o ? o[k] : (() => '') });
 });
 await page.goto('http://127.0.0.1:8765/index.html');
 const R = {};
@@ -61,11 +62,11 @@ await page.click('#bdd-x'); await page.clock.runFor(200);
 await page.evaluate(() => document.querySelector('.ex-inbox').scrollIntoView({ block: 'center' })); await pause(500);
 await page.screenshot({ path: D + 'v37-reloj-entreno.png' });
 R.firstOpts = await page.$$eval('[data-exa]', x => x.map(y => y.dataset.exa));
-await page.click('[data-exa=run1k]'); await page.clock.runFor(300);
-R.run1k = await page.evaluate(() => { const r = hxBest('run1k'); const run = hx().runs[hx().runs.length - 1]; return { sec: r.sec, fromWatch: r.fromWatch, hrAvg: run.hrAvg }; });
-R.secondOpts = await page.$$eval('[data-exa]', x => x.map(y => y.dataset.exa));
 await page.click('[data-exa=race]'); await page.clock.runFor(300);
 R.race = await page.evaluate(() => ({ sim: hx().results.filter(r => r.kind === 'sim' && r.fromWatch).map(r => r.sec), stations: hx().results.filter(r => r.kind === 'st' && r.fromWatch).length, lunge: (hx().results.find(r => r.st === 'lunge' && r.fromWatch) || {}).sec }));
+R.secondOpts = await page.$$eval('[data-exa]', x => x.map(y => y.dataset.exa));
+await page.click('[data-exa=run1k]'); await page.clock.runFor(300);
+R.run1k = await page.evaluate(() => { const r = hxBest('run1k'); const run = hx().runs[hx().runs.length - 1]; return { sec: r.sec, fromWatch: r.fromWatch, hrAvg: run.hrAvg }; });
 R.inboxLeft = await page.evaluate(() => DB.watch.exInbox.length);
 // No se vuelven a preguntar en la siguiente sincronización
 await page.evaluate(() => hcSync(false)); await page.clock.runFor(300); await pause(100); await page.clock.runFor(200);

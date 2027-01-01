@@ -5,6 +5,18 @@
     <!-- Health Connect en Android 8–13 es una app aparte: hay que poder verla. -->
     <queries>
         <package android:name="com.google.android.apps.healthdata" />
+        <!-- 79.0: nombre y versión de la app del reloj que dejó los datos -->
+        <package android:name="com.mi.health" />
+        <package android:name="com.xiaomi.wearable" />
+        <package android:name="com.sec.android.app.shealth" />
+        <package android:name="com.garmin.android.apps.connectmobile" />
+        <package android:name="com.fitbit.FitbitMobile" />
+        <package android:name="com.google.android.apps.fitness" />
+        <package android:name="com.huami.watch.hmwatchmanager" />
+        <package android:name="com.ouraring.oura" />
+        <package android:name="fi.polar.polarflow" />
+        <package android:name="com.withings.wiscale2" />
+        <package android:name="com.strava" />
     </queries>
     <!-- 27.0: solo para descargar el catálogo público de competiciones (GET, sin datos del usuario). -->
     <uses-permission android:name="android.permission.INTERNET" />
@@ -42,6 +54,9 @@
     <uses-permission android:name="android.permission.health.READ_EXERCISE" />
     <uses-permission android:name="android.permission.health.READ_BLOOD_PRESSURE" />
     <uses-permission android:name="android.permission.health.READ_OXYGEN_SATURATION" />
+    <!-- 79.0: lo que gastas según tu reloj, para compararlo con lo que comes -->
+    <uses-permission android:name="android.permission.health.READ_TOTAL_CALORIES_BURNED" />
+    <uses-permission android:name="android.permission.health.READ_ACTIVE_CALORIES_BURNED" />
 
     <application
         android:label="@string/app_name"

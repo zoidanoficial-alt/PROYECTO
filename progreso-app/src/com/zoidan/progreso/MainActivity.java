@@ -533,15 +533,27 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public String hcStatus() { return hcLink().status(); }
 
+        /* 79.0 · FIERRO Connect */
         @JavascriptInterface
-        public void hcRequest() {
-            runOnUiThread(new Runnable() { @Override public void run() { hcLink().request(REQ_HC); } });
+        public String hcState() { return hcLink().state(); }
+
+        @JavascriptInterface
+        public void hcRequestTypes(final String csv) {
+            runOnUiThread(new Runnable() { @Override public void run() { hcLink().requestTypes(REQ_HC, csv); } });
         }
 
         @JavascriptInterface
-        public void hcRead(String reqId, String fromMs, String toMs) {
-            try { hcLink().read(reqId, Long.parseLong(fromMs), Long.parseLong(toMs)); }
-            catch (NumberFormatException e) { js("window.onHcData && window.onHcData(" + org.json.JSONObject.quote(reqId) + ",{\"error\":\"args\"})"); }
+        public void hcSync(String reqId, String opts) { hcLink().sync(reqId, opts); }
+
+        @JavascriptInterface
+        public void hcRevoke() { hcLink().revoke(); }
+
+        @JavascriptInterface
+        public void openApp(final String pkg) {
+            runOnUiThread(new Runnable() { @Override public void run() {
+                Intent i = getPackageManager().getLaunchIntentForPackage(pkg);
+                if (i != null) startActivity(i); else Toast.makeText(MainActivity.this, "No encontré esa app instalada", Toast.LENGTH_LONG).show();
+            } });
         }
 
         @JavascriptInterface

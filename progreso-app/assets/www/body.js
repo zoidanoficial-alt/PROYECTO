@@ -11,40 +11,9 @@
 
 const STAGE = { 1: 'awake', 7: 'awake', 3: 'awake', 4: 'light', 2: 'light', 5: 'deep', 6: 'rem' };
 const EX_TYPE = { 56: 'Carrera', 57: 'Caminadora', 36: 'HIIT', 70: 'Fuerza', 79: 'Caminata', 54: 'Remo', 10: 'Bootcamp', 13: 'Calistenia', 0: 'Entrenamiento' };
-const isXiaomi = p => /com\.mi\.health|com\.xiaomi/i.test(p || '');
-
-/** Guarda por día lo que llegó de Health Connect (sin pisar lo escrito a mano). */
-function bodyIngest(data) {
-  const day = ms => dateStr(new Date(ms)), D = d => (DB.days[d] = DB.days[d] || {});
-  // Fases del sueño (al día en que despiertas)
-  const st = {};
-  (data.sleep || []).forEach(([s, e, stages]) => {
-    const d = day(e), o = st[d] = st[d] || { deep: 0, rem: 0, light: 0, awake: 0, total: 0 };
-    o.total += (e - s) / 60000;
-    (stages || []).forEach(([a, b, t]) => { const k = STAGE[t]; if (k) o[k] += (b - a) / 60000; });
-  });
-  Object.entries(st).forEach(([d, o]) => { D(d).sleepStages = Object.fromEntries(Object.entries(o).map(([k, v]) => [k, Math.round(v)])); });
-  // Presión arterial: la última lectura del día
-  (data.bp || []).forEach(([t, sys, dia, src]) => { const d = day(t), cur = D(d).bp; if (!cur || t > cur.at) D(d).bp = { sys: Math.round(sys), dia: Math.round(dia), at: t, src: src || '' }; });
-  // Oxígeno en sangre: media y mínimo del día
-  const sp = {}; (data.spo2 || []).forEach(([t, v]) => { (sp[day(t)] = sp[day(t)] || []).push(v); });
-  Object.entries(sp).forEach(([d, v]) => { D(d).spo2 = { avg: Math.round(v.reduce((a, b) => a + b, 0) / v.length * 10) / 10, min: Math.round(Math.min(...v) * 10) / 10, n: v.length }; });
-  // Pulso del día fuera de los entrenamientos (base del estrés estimado)
-  const ex = (data.ex || []).map(x => [x[0], x[1]]), inEx = t => ex.some(([a, b]) => t >= a - 5 * 60e3 && t <= b + 10 * 60e3);
-  const hd = {}; (data.hr || []).forEach(([t, v]) => { if (!inEx(t)) (hd[day(t)] = hd[day(t)] || []).push(v); });
-  Object.entries(hd).forEach(([d, v]) => { if (v.length >= 10) D(d).hrDay = { avg: Math.round(v.reduce((a, b) => a + b, 0) / v.length), min: Math.min(...v), max: Math.max(...v), n: v.length }; });
-  // Entrenamientos iniciados en el reloj → bandeja para clasificarlos
-  const w = wst(); w.seenEx = w.seenEx || []; w.exInbox = w.exInbox || [];
-  (data.ex || []).forEach(([s, e, type, title, origin, laps, segs]) => {
-    const key = String(s);
-    if (w.seenEx.includes(key) || e - s < 60e3) return;
-    w.seenEx.push(key);
-    const pts = (data.hr || []).filter(([t]) => t >= s && t <= e);
-    w.exInbox.push({ key, start: s, end: e, type, title: title || '', origin: origin || '', laps: laps || [], segs: segs || [],
-      hrAvg: pts.length ? Math.round(pts.reduce((a, x) => a + x[1], 0) / pts.length) : null, hrMax: pts.length ? Math.max(...pts.map(x => x[1])) : null, hr: pts.filter((_, i) => i % 3 === 0) });
-  });
-  w.seenEx = w.seenEx.slice(-200);
-}
+/** Tipo de Health Connect → tipo de actividad de FIERRO. */
+const EX_ACT = { 56: 'correr', 57: 'correr', 79: 'caminar', 37: 'caminar', 8: 'bici', 9: 'bici', 73: 'nadar', 74: 'nadar', 53: 'remo', 54: 'remo', 25: 'eliptica', 68: 'escalera', 69: 'escalera', 70: 'fuerza', 81: 'fuerza', 83: 'yoga', 48: 'pilates', 36: 'circuito', 10: 'circuito', 13: 'circuito' };
+const exTy = t => EX_ACT[t] || 'deporte';
 
 /* ---------- Estimaciones propias (no son las de Xiaomi) ---------- */
 function bodyBase(k, d, n) {   // media de los n días anteriores
@@ -96,7 +65,7 @@ function bodyCard() {
       ${tile('energy', '⚡', 'Energía', en ? en.v : '—', en ? energyLabel(en.v) : 'faltan datos', true)}
       ${tile('stress', '🧠', 'Estrés', sr ? sr.v : '—', sr ? stressLabel(sr.v) : 'faltan datos', true)}
     </div>
-    ${DB.watch.hcSync ? `<p class="small muted" style="margin:8px 0 0">Del reloj vía Mi Fitness · ${new Date(DB.watch.hcSync).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' })}. Energía y estrés los calcula FIERRO.</p>` : ''}</div>`;
+    ${DB.watch.hcSync ? `<p class="small muted" style="margin:8px 0 0">${esc((DB.watch.hcOrigins || []).map(cxApp).join(' y ') || 'Health Connect')} · ${new Date(DB.watch.hcSync).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' })}. Energía y estrés los calcula FIERRO.</p>` : ''}</div>`;
 }
 function bindBodyCard(root) {
   $$('[data-bd]', root).forEach(b => b.onclick = () => openBodyDetail(b.dataset.bd));
@@ -108,7 +77,7 @@ function openBodyDetail(k) {
   const val = { sleep: d => (DB.days[d] && DB.days[d].rec && DB.days[d].rec.sleepH), hr: d => (DB.days[d] && DB.days[d].rec && DB.days[d].rec.rhr), bp: d => DB.days[d] && DB.days[d].bp && DB.days[d].bp.sys, spo2: d => DB.days[d] && DB.days[d].spo2 && DB.days[d].spo2.avg, energy: d => (bodyEnergy(d) || {}).v, stress: d => (bodyStress(d) || {}).v }[k];
   const vals = days.map(val), max = Math.max(1, ...vals.filter(v => v != null));
   const info = {
-    sleep: ['Sueño', 'Horas y fases (profundo, REM, ligero) que Mi Fitness comparte. Llena tu chequeo de recuperación si no lo escribiste.'],
+    sleep: ['Sueño', 'Horas dormidas y fases que comparte la app de tu reloj. Tus ratos despierto no cuentan. Llena tu chequeo de recuperación si no lo escribiste.'],
     hr: ['Pulso', 'Pulso en reposo y pulso medio del día fuera de tus entrenamientos. Un reposo 5+ lpm arriba de tu media suele indicar fatiga, poco sueño o que te estás enfermando.'],
     bp: ['Presión arterial', 'Se llena con cualquier app que comparta presión con Health Connect (por ejemplo, un baumanómetro conectado). El Mi Watch XMWTCL02 no tiene sensor de presión. Es informativa: no es un diagnóstico; si ves valores altos, consulta a tu médico.'],
     spo2: ['Oxígeno en sangre', 'SpO₂ del reloj si Mi Fitness la comparte. En reposo suele estar entre 95 y 100 %. Es informativa, no un diagnóstico.'],
@@ -118,7 +87,7 @@ function openBodyDetail(k) {
   const est = k === 'energy' ? bodyEnergy(t) : k === 'stress' ? bodyStress(t) : null;
   openModal(`<h3>${info[0]}</h3><p class="small muted" style="margin-top:0">${info[1]}</p>
     ${est ? `<div class="pg-rec"><b>Hoy: ${est.v}</b><small>${esc(est.why.join(' · ') || 'Con los datos disponibles')}</small></div>` : ''}
-    ${k === 'bp' && DB.days[t] && DB.days[t].bp ? `<p class="small">Fuente: ${esc(isXiaomi(DB.days[t].bp.src) ? 'Mi Fitness' : DB.days[t].bp.src || '—')}</p>` : ''}
+    ${k === 'bp' && DB.days[t] && DB.days[t].bp ? `<p class="small">Fuente: ${esc(cxApp(DB.days[t].bp.src) || '—')}</p>` : ''}
     <div class="bd-bars">${days.map((d, i) => `<div><i style="height:${vals[i] != null ? Math.max(4, vals[i] / max * 100) : 0}%"></i><b>${vals[i] != null ? (k === 'sleep' ? fmt(vals[i]) : Math.round(vals[i])) : '—'}</b><small>${['D', 'L', 'M', 'M', 'J', 'V', 'S'][parseDate(d).getDay()]}</small></div>`).join('')}</div>
     <button class="block" id="bdd-x">Listo</button>`, m => { $('#bdd-x', m).onclick = closeModal; });
 }
@@ -130,13 +99,14 @@ function exInboxCard() {
   return `<div class="card keep ex-inbox"><div class="hx-eyebrow">ENTRENAMIENTO DEL RELOJ${w.exInbox.length > 1 ? ` · 1 de ${w.exInbox.length}` : ''}</div>
     <h2 style="margin:4px 0">${esc(EX_TYPE[x.type] || x.title || 'Entrenamiento')} · ${hxT(dur)}</h2>
     <p class="small muted" style="margin:0 0 8px">${new Date(x.start).toLocaleString('es-MX', { weekday: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}${x.hrAvg ? ` · ${x.hrAvg} lpm (máx ${x.hrMax})` : ''}${x.laps.length > 1 ? ` · ${x.laps.length} vueltas` : ''}</p>
-    <p class="small">¿Qué fue? Lo registro en Centro HYROX con su tiempo y su pulso.</p>
+    <p class="small">${esc(x.origin ? 'De ' + cxApp(x.origin) + '. ' : '')}¿Lo guardo?</p>
     <div class="ex-opts">
+      <button class="chip" data-exa="keep">Guardar como ${esc(ACTIVITY_TYPES[exTy(x.type)][1].toLowerCase())}</button>
       ${dur <= 600 ? '<button class="chip" data-exa="run1k">1 km fresco</button>' : ''}
       <button class="chip" data-exa="station">Una estación</button>
       ${dur <= 900 ? '<button class="chip" data-exa="comp">1 km bajo fatiga</button>' : ''}
       ${dur >= 1800 ? '<button class="chip" data-exa="race">Simulación HYROX</button>' : ''}
-      <button class="chip" data-exa="keep">Solo guardar</button>
+      <button class="chip" data-exa="drop">No guardar</button>
     </div></div>`;
 }
 function bindExInbox(root) { $$('[data-exa]', root).forEach(b => b.onclick = () => exAssign(b.dataset.exa)); }
@@ -152,7 +122,7 @@ function exAssign(kind, stKey) {
   const ladderPrev = kind === 'race' && typeof hxMyBest === 'function' ? (hxMyBest() || {}).sec : null;
   const sec = Math.round((x.end - x.start) / 1000), date = dateStr(new Date(x.start)), base = { date, t: Date.now(), rpe: null, fromWatch: true, note: 'Iniciado en el reloj' };
   const laps = x.laps.map(([a, b]) => Math.round((b - a) / 1000));
-  if (kind !== 'keep') {
+  if (kind !== 'keep' && kind !== 'drop') {
     const id = 'wx' + x.key, segs = [];
     if (kind === 'run1k') hx().results.push({ ...base, id, kind: 'run1k', sec });
     else if (kind === 'station') hx().results.push({ ...base, id, kind: 'st', st: stKey, sec, std: true });
@@ -165,7 +135,9 @@ function exAssign(kind, stKey) {
     (laps.length ? laps : [sec]).forEach((v, i) => segs.push({ k: 'lap', n: laps.length ? `Vuelta ${i + 1}` : 'Total', sec: v, start: x.laps[i] ? x.laps[i][0] : x.start, end: x.laps[i] ? x.laps[i][1] : x.end, hrAvg: null }));
     hx().runs = (hx().runs || []).concat({ id, mode: kind, st: stKey || null, date, t0: x.start, t1: x.end, total: sec, segs, hrLive: false, hrFromWatch: !!x.hrAvg, hrAvg: x.hrAvg, hrMax: x.hrMax, hr: x.hr, fromWatch: true });
   }
+  if (kind === 'keep') DB.activities = (DB.activities || []).concat({ id: uid(), date, type: exTy(x.type), min: Math.max(1, Math.round(sec / 60)), rpe: null, t: x.end, wx: x.key, hrAvg: x.hrAvg, hrMax: x.hrMax, note: 'Del reloj' });
   w.exInbox.shift(); saveData();
+  if (kind === 'drop') { snack('No se guardó', 'Deshacer', () => { wst().exInbox.unshift(x); saveData(); render(currentTab); }); return render(currentTab); }
   const beaten = kind === 'race' && typeof hxLadderBeaten === 'function' ? hxLadderBeaten(ladderPrev, sec) : [];
   toast(beaten.length ? (beaten.some(b => !b.goal) ? '¡Superaste a ' + beaten.filter(b => !b.goal).map(b => b.name).join(', ') + '! Subes en Mi escalera' : '¡Rompiste ' + beaten[0].name + '!') : kind === 'keep' ? 'Guardado' : 'Registrado en Centro HYROX con el pulso del reloj');
   if (typeof render === 'function') render(currentTab);

@@ -108,18 +108,9 @@ function wgGoalHtml() {
   const row = (ok, i, t, s) => `<div class="wg-row ${ok ? 'ok' : ''}">${ico(ok ? 'check' : i, 18)}<span><b>${t}</b><small>${s}</small></span></div>`;
   return `<div class="wg-goal"><div class="hx-eyebrow">TU RELOJ PARA TU OBJETIVO · ${esc(SPORTS[sp].n.toUpperCase())}</div>
     <p>${esc(WG_SPORT[sp])}</p>
-    ${row(w.hcOn, 'moon', 'Recuperación automática', w.hcOn ? 'Sueño, pulso en reposo y HRV deciden tu chequeo de cada mañana' : 'Conecta Mi Fitness (paso 1) y tu chequeo se llena solo')}
-    ${row(w.remoteOk, 'play', 'Control desde el reloj', w.remoteOk ? 'HYROX: estaciones · Gimnasio: ▶ descanso, ⏭ saltar, ⏮ +15 s · Correr: ▶ pausa, ⏭ ritmo hablado' : 'Pruébalo una vez (paso 2) y queda listo para gimnasio, carrera y HYROX')}
-    ${row(hrOk, 'heart-pulse', 'Pulso en vivo', hrOk ? `Zonas en vivo y descanso guiado: listo cuando bajas de ${restReadyBpm()} lpm` : 'Activa “Transmitir frecuencia cardiaca” o usa una banda (paso 3)')}
-    ${row((w.exInbox || []).length || (w.hcOrigins || []).length, 'activity', 'Entrenos del reloj', 'Lo que grabas en el modo Entrenamiento llega con pulso y suma a tu forma')}
-    ${w.remoteOk ? `<label class="habit"><input type="checkbox" id="wg-all" ${w.remoteAll !== false ? 'checked' : ''}> Usar el reloj también en gimnasio y carrera</label>` : ''}</div>`;
+    ${row(w.hcOn, 'moon', 'Recuperación automática', w.hcOn ? 'Tu sueño y tu pulso en reposo llenan tu chequeo de cada mañana' : 'Conecta tu reloj y tu chequeo se llena solo')}
+    ${row(w.remoteOk, 'play', 'Control desde el reloj', w.remoteOk ? 'HYROX: estaciones · Gimnasio: ▶ descanso, ⏭ saltar, ⏮ +15 s · Correr: ▶ pausa, ⏭ ritmo hablado' : 'Pruébalo una vez y queda listo para gimnasio, carrera y HYROX')}
+    ${row(hrOk, 'heart-pulse', 'Pulso en vivo', hrOk ? `Zonas en vivo y descanso guiado: listo cuando bajas de ${restReadyBpm()} lpm` : 'Activa “Transmitir frecuencia cardiaca” o usa una banda')}
+    ${row((w.exInbox || []).length || (w.hcOrigins || []).length, 'activity', 'Entrenos del reloj', 'Lo que grabas en el modo Entrenamiento llega con pulso y suma a tu forma')}</div>`;
 }
-(() => {
-  const base = wtRender;
-  wtRender = function () {
-    base();
-    const root = $('#wt-root'); if (!root) return;
-    const h = root.querySelector('h3'); if (h) h.insertAdjacentHTML('afterend', wgGoalHtml());
-    const c = $('#wg-all', root); if (c) c.onchange = () => { wst().remoteAll = c.checked; saveData(); };
-  };
-})();
+

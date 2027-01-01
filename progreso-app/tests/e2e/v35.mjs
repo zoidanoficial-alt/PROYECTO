@@ -7,6 +7,7 @@ const pause = ms => new Promise(r => setTimeout(r, ms));
 const shot = async n => { await pause(700); await page.screenshot({ path: D + n }); };
 await page.clock.install({ time: new Date('2026-11-19T10:00:00') });
 // Puente Android simulado: reloj (sesión multimedia), sensor de pulso y Health Connect con datos de Mi Fitness.
+await page.addInitScript({ path: new URL('hcmock.js', import.meta.url).pathname });
 await page.addInitScript(() => {
   const log = window.__br = { calls: [], queue: [], hcGranted: false, hrTimer: null, bpm: 120 };
   const impl = {
@@ -19,7 +20,7 @@ await page.addInitScript(() => {
     hrConnect: id => { log.calls.push(['hrConnect', id]); setTimeout(() => window.onHrStatus('streaming'), 50); clearInterval(log.hrTimer); log.hrTimer = setInterval(() => window.onHr(log.bpm, [500, 510, 495, 505], true, Date.now()), 1000); },
     hrDisconnect: () => { clearInterval(log.hrTimer); window.onHrStatus('disconnected'); },
     hcStatus: () => log.hcGranted ? 'granted' : 'none',
-    hcRequest: () => { log.hcGranted = true; setTimeout(() => window.onHcStatus('granted'), 50); },
+    hcRequestTypes: () => { log.hcGranted = true; setTimeout(() => window.onHcStatus('granted'), 50); },
     hcRead: (id, from, to) => {
       const now = Date.now(), h = 36e5, d = 864e5;
       const hr = []; for (let t = Number(from); t < Number(to); t += 60000) if (t > now - 3 * h) hr.push([t, 100 + (t / 60000) % 40]);
@@ -27,7 +28,7 @@ await page.addInitScript(() => {
     },
     openMiFitness: () => log.calls.push(['openMiFitness']), hcOpenSettings: () => log.calls.push(['hcOpenSettings'])
   };
-  window.AndroidBridge = new Proxy(impl, { get: (o, k) => k in o ? o[k] : (() => '') });
+  hcOld(impl); window.AndroidBridge = new Proxy(impl, { get: (o, k) => k in o ? o[k] : (() => '') });
 });
 await page.goto('http://127.0.0.1:8765/index.html');
 const R = {};

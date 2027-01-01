@@ -6,30 +6,20 @@ import android.content.Intent
 import android.net.Uri
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.PermissionController
-import androidx.health.connect.client.permission.HealthPermission
-import androidx.health.connect.client.records.BloodPressureRecord
-import androidx.health.connect.client.records.ExerciseSessionRecord
-import androidx.health.connect.client.records.OxygenSaturationRecord
-import androidx.health.connect.client.records.HeartRateRecord
-import androidx.health.connect.client.records.HeartRateVariabilityRmssdRecord
-import androidx.health.connect.client.records.Record
-import androidx.health.connect.client.records.RestingHeartRateRecord
-import androidx.health.connect.client.records.SleepSessionRecord
-import androidx.health.connect.client.records.StepsRecord
-import androidx.health.connect.client.request.ReadRecordsRequest
-import androidx.health.connect.client.time.TimeRangeFilter
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
-import java.time.Instant
-import kotlin.reflect.KClass
+import android.os.Build
+import com.zoidan.progreso.connect.HealthConnectRepository
+import com.zoidan.progreso.connect.WearablePermissionManager
 
 /**
- * Health Connect con la librería oficial de Jetpack: Android 8–13 (app Health Connect de Google Play)
- * y Android 14+ (integrado al sistema). Mi Fitness escribe ahí los datos del reloj; Mi Progreso solo lee.
+ * Health Connect con la librería oficial de Jetpack: Android 9–13 (app Health Connect de Google Play)
+ * y Android 14+ (integrado al sistema). Mi Fitness escribe ahí los datos del reloj; FIERRO solo lee.
  *
  * Estados que ve la página: unavailable · install (falta instalar/actualizar Health Connect) ·
  * checking · none · partial · granted.
@@ -40,20 +30,58 @@ class HcLink(private val act: Activity, private val out: Out) {
 
     companion object {
         const val PROVIDER = "com.google.android.apps.healthdata"
-        val PERMS: Set<String> = setOf(
-            HealthPermission.getReadPermission(HeartRateRecord::class),
-            HealthPermission.getReadPermission(RestingHeartRateRecord::class),
-            HealthPermission.getReadPermission(HeartRateVariabilityRmssdRecord::class),
-            HealthPermission.getReadPermission(SleepSessionRecord::class),
-            HealthPermission.getReadPermission(StepsRecord::class),
-            HealthPermission.getReadPermission(ExerciseSessionRecord::class),
-            HealthPermission.getReadPermission(BloodPressureRecord::class),
-            HealthPermission.getReadPermission(OxygenSaturationRecord::class)
-        )
     }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     @Volatile private var cached = "checking"
+    private val perms = WearablePermissionManager()
+    @Volatile private var typesOk: Map<String, Boolean> = emptyMap()
+
+    /** 79.0 · Estado completo: permisos por tipo, teléfono y versión. */
+    fun state(): String {
+        val p = JSONObject(); typesOk.forEach { (k, v) -> p.put(k, v) }
+        return JSONObject().put("st", status()).put("perms", p).put("android", Build.VERSION.RELEASE).put("sdk", Build.VERSION.SDK_INT)
+            .put("man", Build.MANUFACTURER).put("mod", Build.MODEL).toString()
+    }
+
+    /** Pide solo los tipos elegidos (separados por coma). */
+    fun requestTypes(requestCode: Int, csv: String) {
+        if (sdk() != HealthConnectClient.SDK_AVAILABLE) { install(); return }
+        val want = WearablePermissionManager.permissions(csv.split(','))
+        if (want.isEmpty()) return
+        try { act.startActivityForResult(PermissionController.createRequestPermissionResultContract(PROVIDER).createIntent(act, want), requestCode) } catch (e: ActivityNotFoundException) { install() }
+    }
+
+    fun revoke() {
+        if (sdk() != HealthConnectClient.SDK_AVAILABLE) return
+        scope.launch { try { perms.revokeAll(HealthConnectClient.getOrCreate(act, PROVIDER)) } catch (e: Exception) { }; refresh(false) }
+    }
+
+    /** Lectura 79.0: opts = {from, to, hrFrom, token}. Responde a window.onHcData(reqId, data). */
+    fun sync(reqId: String, opts: String) {
+        if (sdk() != HealthConnectClient.SDK_AVAILABLE) { done(reqId, "{\"error\":\"unavailable\"}"); return }
+        scope.launch {
+            val json = withContext(Dispatchers.Default) {
+                try {
+                    val o = JSONObject(opts); val client = HealthConnectClient.getOrCreate(act, PROVIDER)
+                    val g = perms.granted(client); typesOk = g
+                    val res = HealthConnectRepository(client).read(g, o.getLong("from"), o.getLong("to"), o.getLong("hrFrom"), if (o.isNull("token")) null else o.optString("token"))
+                    res.put("perms", JSONObject(g)).put("apps", apps(res.getJSONArray("origins"))).toString()
+                } catch (e: Exception) { JSONObject().put("error", if (e is SecurityException) "permission" else e.message ?: "error").toString() }
+            }
+            done(reqId, json)
+        }
+    }
+
+    /** Nombre y versión de cada app que dejó datos. */
+    private fun apps(o: JSONArray): JSONObject {
+        val out = JSONObject()
+        for (i in 0 until o.length()) try {
+            val p = o.getString(i); val info = act.packageManager.getPackageInfo(p, 0)
+            out.put(p, JSONObject().put("n", info.applicationInfo?.loadLabel(act.packageManager)?.toString() ?: p).put("v", info.versionName ?: ""))
+        } catch (e: Exception) { }
+        return out
+    }
 
     private fun sdk(): Int = HealthConnectClient.getSdkStatus(act, PROVIDER)
 
@@ -77,18 +105,12 @@ class HcLink(private val act: Activity, private val out: Out) {
         scope.launch {
             cached = try {
                 val granted = HealthConnectClient.getOrCreate(act, PROVIDER).permissionController.getGrantedPermissions()
-                val n = PERMS.count { it in granted }
-                if (n == 0) "none" else if (n == PERMS.size) "granted" else "partial"
+                typesOk = WearablePermissionManager.TYPES.keys.associateWith { WearablePermissionManager.permission(it) in granted }
+                val n = typesOk.values.count { it }
+                if (n == 0) "none" else if (n == typesOk.size) "granted" else "partial"
             } catch (e: Exception) { "none" }
             out.js("window.onHcStatus && window.onHcStatus(${JSONObject.quote(cached)},$fromRequest)")
         }
-    }
-
-    /** Abre la pantalla de permisos de Health Connect; el resultado llega a onActivityResult. */
-    fun request(requestCode: Int) {
-        if (sdk() != HealthConnectClient.SDK_AVAILABLE) { install(); return }
-        val intent = PermissionController.createRequestPermissionResultContract(PROVIDER).createIntent(act, PERMS)
-        try { act.startActivityForResult(intent, requestCode) } catch (e: ActivityNotFoundException) { install() }
     }
 
     /** Google Play en la ficha de Health Connect (con el onboarding de Health Connect). */
@@ -98,45 +120,6 @@ class HcLink(private val act: Activity, private val out: Out) {
             act.startActivity(Intent(Intent.ACTION_VIEW, uri).setPackage("com.android.vending"))
         } catch (e: ActivityNotFoundException) {
             act.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=$PROVIDER")))
-        }
-    }
-
-    /** Lee [from, to] y entrega JSON a window.onHcData(reqId, data); mismo formato en todas las versiones. */
-    fun read(reqId: String, fromMs: Long, toMs: Long) {
-        if (sdk() != HealthConnectClient.SDK_AVAILABLE) { done(reqId, "{\"error\":\"unavailable\"}"); return }
-        scope.launch {
-            val client = HealthConnectClient.getOrCreate(act, PROVIDER)
-            val range = TimeRangeFilter.between(Instant.ofEpochMilli(fromMs), Instant.ofEpochMilli(toMs))
-            val res = JSONObject()
-            val origins = mutableSetOf<String>()
-            suspend fun <T : Record> grab(type: KClass<T>, key: String, map: (T, JSONArray) -> Unit) {
-                try {
-                    val a = JSONArray()
-                    for (r in client.readRecords(ReadRecordsRequest(type, range, pageSize = 5000)).records) {
-                        origins.add(r.metadata.dataOrigin.packageName); map(r, a)
-                    }
-                    res.put(key, a)
-                } catch (e: Exception) { res.put(key + "_error", if (e is SecurityException) "permission" else (e.message ?: "error")) }
-            }
-            grab(HeartRateRecord::class, "hr") { r, a -> r.samples.forEach { a.put(JSONArray().put(it.time.toEpochMilli()).put(it.beatsPerMinute)) } }
-            grab(RestingHeartRateRecord::class, "rhr") { r, a -> a.put(JSONArray().put(r.time.toEpochMilli()).put(r.beatsPerMinute)) }
-            grab(HeartRateVariabilityRmssdRecord::class, "hrv") { r, a -> a.put(JSONArray().put(r.time.toEpochMilli()).put(r.heartRateVariabilityMillis)) }
-            // Sueño con fases: [inicio, fin, [[inicio, fin, tipo]...]] (4 ligero · 5 profundo · 6 REM · 1/7 despierto)
-            grab(SleepSessionRecord::class, "sleep") { r, a ->
-                val st = JSONArray(); r.stages.forEach { st.put(JSONArray().put(it.startTime.toEpochMilli()).put(it.endTime.toEpochMilli()).put(it.stage)) }
-                a.put(JSONArray().put(r.startTime.toEpochMilli()).put(r.endTime.toEpochMilli()).put(st))
-            }
-            grab(BloodPressureRecord::class, "bp") { r, a -> a.put(JSONArray().put(r.time.toEpochMilli()).put(r.systolic.inMillimetersOfMercury).put(r.diastolic.inMillimetersOfMercury).put(r.metadata.dataOrigin.packageName)) }
-            grab(OxygenSaturationRecord::class, "spo2") { r, a -> a.put(JSONArray().put(r.time.toEpochMilli()).put(r.percentage.value)) }
-            grab(StepsRecord::class, "steps") { r, a -> a.put(JSONArray().put(r.startTime.toEpochMilli()).put(r.endTime.toEpochMilli()).put(r.count)) }
-            // Entrenamientos del reloj: [inicio, fin, tipo, título, origen, vueltas[[ini, fin]], segmentos[[ini, fin, tipo, reps]]]
-            grab(ExerciseSessionRecord::class, "ex") { r, a ->
-                val laps = JSONArray(); r.laps.forEach { laps.put(JSONArray().put(it.startTime.toEpochMilli()).put(it.endTime.toEpochMilli())) }
-                val segs = JSONArray(); r.segments.forEach { segs.put(JSONArray().put(it.startTime.toEpochMilli()).put(it.endTime.toEpochMilli()).put(it.segmentType).put(it.repetitions)) }
-                a.put(JSONArray().put(r.startTime.toEpochMilli()).put(r.endTime.toEpochMilli()).put(r.exerciseType).put(r.title ?: "").put(r.metadata.dataOrigin.packageName).put(laps).put(segs))
-            }
-            res.put("origins", JSONArray(origins))
-            done(reqId, res.toString())
         }
     }
 

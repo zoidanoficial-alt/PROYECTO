@@ -1,0 +1,15 @@
+// Health Connect FALSO para las pruebas. Datos inventados; no prueba ningún reloj real.
+window.HCM = { st: 'granted', perms: {}, apps: {}, dev: {}, err: {}, deleted: 0, calls: [], rec: { sleep: [], rhr: [], hrv: [], steps: [], kcal: [], akcal: [], hr: [], ex: [], spo2: [], bp: [] } };
+['sleep', 'rhr', 'steps', 'kcal', 'akcal', 'ex', 'hr'].forEach(k => HCM.perms[k] = true); ['hrv', 'spo2', 'bp'].forEach(k => HCM.perms[k] = false);
+/** Responde como HealthConnectRepository.kt: días completos y solo los tipos con permiso. */
+HCM.sync = (id, opts) => {
+  const o = JSON.parse(opts), H = HCM, loc = ms => { const d = new Date(ms); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }, d0 = new Date(H.deleted && o.token ? o.to - 29 * 864e5 : o.from); d0.setHours(0, 0, 0, 0); H.calls.push(o);
+  if (H.mute) return; if (H.fail) return setTimeout(() => window.onHcData(id, { error: H.fail }), 5);
+  const r = { v: 2, from: +d0, to: o.to, fromDay: loc(+d0), toDay: loc(o.to), changes: { token: 't' + H.calls.length, deleted: o.token ? H.deleted : 0 }, errors: {}, origins: Object.keys(H.apps), apps: H.apps, devices: H.dev, perms: H.perms };
+  Object.keys(H.rec).forEach(k => { if (!H.perms[k]) return; if (H.err[k]) { r.errors[k] = H.err[k]; return; } r[k] = H.rec[k].filter(x => typeof x[0] === 'string' ? x[0] >= r.fromDay : x[0] >= (k === 'hr' ? Math.max(r.from, o.hrFrom) : k === 'sleep' ? r.from - 864e5 : r.from)); });
+  H.deleted = 0; setTimeout(() => window.onHcData(id, JSON.parse(JSON.stringify(r))), 5);
+};
+HCM.bridge = more => { const impl = Object.assign({ hcStatus: () => HCM.st, hcState: () => JSON.stringify({ st: HCM.st, perms: HCM.perms, android: '14', man: 'Xiaomi', mod: 'Prueba' }), hcSync: HCM.sync, hcRevoke: () => { HCM.revoked = 1; }, hcRequestTypes: k => { HCM.asked = k; } }, more || {}); window.AndroidBridge = new Proxy(impl, { get: (o, k) => k in o ? o[k] : (() => '') }); };
+/** Pruebas viejas: pasa los datos de hcRead (formato 28.0) al formato nuevo. */
+window.hcOld = impl => { impl.hcState = impl.hcState || (() => '{}'); impl.hcSync = (id, opts) => { const o = JSON.parse(opts), real = window.onHcData; window.onHcData = (i, d) => { window.onHcData = real; const s = (d.origins || [])[0] || '', by = {}, loc = ms => { const x = new Date(ms); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };
+  (d.steps || []).forEach(x => by[loc(x[0])] = (by[loc(x[0])] || 0) + x[2]); real(i, { v: 2, from: o.from, to: o.to, fromDay: loc(o.from), toDay: loc(o.to), changes: {}, errors: {}, origins: d.origins, hr: (d.hr || []).map(x => [x[0], Math.round(x[1]), s, null]), rhr: (d.rhr || []).map(x => [x[0], x[1], s, null]), hrv: (d.hrv || []).map(x => [x[0], x[1], s, null]), spo2: (d.spo2 || []).map(x => [x[0], x[1], s, null]), bp: (d.bp || []).map(x => [x[0], x[1], x[2], x[3], null]), sleep: (d.sleep || []).map(x => [x[0], x[1], x[2] || [], s, null]), steps: Object.keys(by).map(k => [k, by[k], [s]]), ex: d.ex || [] }); }; impl.hcRead(id, String(o.hrFrom), String(o.to)); }; };
