@@ -82,7 +82,7 @@ function mxBind(root, ret) {
 }
 
 /* ---------- Etapas para cualquier rutina ---------- */
-function stPlanWorkouts() { const seen = new Set(); return (DB.plan || []).map(id => workoutById(id)).filter(w => w && !seen.has(w.id) && seen.add(w.id)); }
+function stPlanWorkouts() { const seen = new Set(); return planBase().map(id => workoutById(id)).filter(w => w && !seen.has(w.id) && seen.add(w.id)); }
 function stUsable() { return DB.profile.routine === 'custom' && stPlanWorkouts().length > 0; }
 /** Etapa actual: la que tienen tus entrenos (así "Deshacer" la regresa también). */
 function stCur() {
@@ -131,7 +131,7 @@ function openStages(back, sel) {
     });
   }
   const cur = stCur(), rec = cnRecommend(); sel = sel || cur;
-  const days = (DB.plan || []).map((id, d) => ({ d, w: workoutById(id) })).filter(x => x.w);
+  const days = planBase().map((id, d) => ({ d, w: workoutById(id) })).filter(x => x.w);
   const tot = {}; days.forEach(x => stPreview(x.w, sel).forEach(e => { const g = exInfo(e[0]).g; tot[g] = (tot[g] || 0) + Number(e[1]); }));
   openModal(`<div class="cb st"><div class="hx-eyebrow">TU RUTINA</div><h3 style="margin:2px 0 4px">${esc(DB.profile.customName || 'Tu semana')}</h3>
     <p class="small muted" style="margin-top:0">Tu rutina en cada etapa de la temporada. Cada ejercicio te dice cuánto falta para su siguiente medalla.</p>

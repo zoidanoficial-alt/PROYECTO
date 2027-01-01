@@ -373,7 +373,7 @@ function potArmNow() { const m = (DB.measures || []).filter(x => x.arm).sort((a,
 /** ¿Tu semana trae una extensión de tríceps por encima de la cabeza? */
 const POT_OH = /sobre la cabeza|inclinado en polea/i;
 function potTricepsCheck() {
-  const ws = DB.workouts.filter(w => (DB.plan || []).includes(w.id)), tri = [];
+  const ws = stPlanWorkouts(), tri = [];
   ws.forEach(w => w.ex.forEach((e, i) => { if (exInfo(e[0]).g === 'triceps') tri.push({ w, i, n: e[0] }); }));
   if (!tri.length) return { none: true };
   if (tri.some(x => POT_OH.test(x.n))) return { ok: true };

@@ -47,7 +47,7 @@ function snack(msg, action, fn, ms) {
   snack._t = setTimeout(hide, ms || 6000);
 }
 
-const APP_VERSION = '74.0';
+const APP_VERSION = '75.0';
 const bridge = window.AndroidBridge || null;
 function vibrate(ms) {
   try {
@@ -302,15 +302,19 @@ const e1rm = (w, r) => w * (1 + r / 30);
 function getRoutine(key) { return key === 'custom' ? weekRoutine() : ROUTINES[key] || ROUTINES.pro; }
 const WEEKDAYS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
 function weekdayIdx(date) { return (parseDate(date).getDay() + 6) % 7; }
-function workoutById(id) { return id ? DB.workouts.find(w => w.id === id) || null : null; }
+function workoutById(id) { return id ? DB.workouts.find(w => w.id === id) || Object.values(DB.profile.dd || {}).find(w => w && w.id === id) || null : null; }
+/** 75.0 · Lo que toca en una fecha: primero lo que pusiste ese día y, si no, tu semana que se repite. */
+function dayPlan(d) { const o = (DB.profile.dd || {})[d]; return o !== undefined ? o || null : workoutById((DB.plan || [])[weekdayIdx(d)]); }
+/** Los 7 entrenos (ids) de esta semana, de lunes a domingo. */
+function planWk() { const a = weekKey(todayStr()); return WEEKDAYS.map((_, k) => (dayPlan(addDays(a, k)) || {}).id || null); }
+/** Tu semana que se repite; si no tienes, la que pusiste por fechas. */
+function planBase() { return (DB.plan || []).some(id => workoutById(id)) ? DB.plan : planWk(); }
+function wkDay(k, w) { const n = WEEKDAYS[k]; return w && w.hyrox ? { id: 'w' + k, name: n + ' · Centro HYROX', ex: [], wid: w.id, hyrox: true } : w ? { id: 'w' + k, name: n + ' · ' + w.name, ex: w.ex, wid: w.id } : { id: 'w' + k, name: n + ' · Descanso', rest: true, ex: [] }; }
 /** Rutina personalizada = tu semana: cada día tiene el entreno que le asignaste, o descanso. */
 function weekRoutine() {
   return {
     name: 'Mi semana', desc: 'Tú decides qué entreno toca cada día de la semana.',
-    days: WEEKDAYS.map((n, k) => {
-      const w = workoutById(DB.plan[k]);
-      return w && w.hyrox ? { id: 'w' + k, name: n + ' · Centro HYROX', ex: [], wid: w.id, hyrox: true } : w ? { id: 'w' + k, name: n + ' · ' + w.name, ex: w.ex, wid: w.id } : { id: 'w' + k, name: n + ' · Descanso', rest: true, ex: [] };
-    })
+    days: planWk().map((id, k) => wkDay(k, workoutById(id)))
   };
 }
 function exInfo(name) { return EX[name] || { g: 'otro', t: 'c', p: 'otro', e: 'maq', pf: false, icon: 'curl' }; }
@@ -2074,12 +2078,12 @@ function openWorkoutEditor(id, draft) {
     m.innerHTML = `
       <h3>${d.isNew ? 'Nuevo entreno' : 'Editar entreno'}</h3>
       <label>Nombre<input id="wo-name" value="${esc(d.name)}" placeholder="Ej. Pecho y tríceps"></label>
-      <div class="small muted" style="font-weight:600;margin-bottom:6px">¿Qué días lo haces?</div>
+      ${d.date ? `<label class="fd-rep"><span class="grow"><b>${fdLong(d.date)}</b><small>${d.rep ? 'Se repite cada ' + fdW(d.date) : 'Solo este día'}</small></span>${DB.profile.routine === 'custom' ? `<em>Repetir</em><input type="checkbox" role="switch" id="wo-rep" ${d.rep ? 'checked' : ''}>` : ''}</label>` : `<div class="small muted" style="font-weight:600;margin-bottom:6px">¿Qué días lo haces cada semana?</div>
       <div class="wo-days">${WEEKDAYS.map((n, k) => {
         const other = !d.days[k] && DB.plan[k] && DB.plan[k] !== d.id ? workoutById(DB.plan[k]) : null;
         return `<button class="${d.days[k] ? 'on' : ''} ${other ? 'taken' : ''}" data-wday="${k}" title="${other ? 'Ahora: ' + esc(other.name) : ''}">${n.slice(0, 2)}</button>`;
       }).join('')}</div>
-      <p class="small muted" style="margin:4px 0 12px">Un punto naranja = ese día ya tiene otro entreno; si lo marcas, lo reemplazas.</p>
+      <p class="small muted" style="margin:4px 0 12px">Un punto naranja = ese día ya tiene otro entreno; si lo marcas, lo reemplazas.</p>`}
       <div class="section-title" style="margin-top:4px">Ejercicios (${d.ex.length})</div>
       ${d.ex.length ? d.ex.map((e, k) => `
         <div class="wo-ex">
@@ -2097,6 +2101,7 @@ function openWorkoutEditor(id, draft) {
       <button class="secondary block" id="wo-add" style="margin:4px 0 14px">+ Añadir ejercicio</button>
       <div class="row">${d.isNew ? '' : `<button class="danger" id="wo-del" aria-label="Borrar este entreno" style="flex:none;padding:0 14px">${ico('trash-2', 18)}</button>`}<button class="secondary" id="wo-cancel" style="flex:1">Cancelar</button><button id="wo-save" style="flex:1">Guardar</button></div>`;
     lvEditor(d, m, sync);
+    const rp = $('#wo-rep', m); if (rp) rp.onchange = () => { sync(m); d.rep = rp.checked ? 1 : 0; const y = m.scrollTop; draw(m); m.scrollTop = y; };
     $$('[data-wday]', m).forEach(b => b.onclick = () => { sync(m); const k = Number(b.dataset.wday); d.days[k] = !d.days[k]; draw(m); });
     $$('[data-womove]', m).forEach(b => b.onclick = () => {
       sync(m); const [k, dir] = b.dataset.womove.split('|').map(Number);
@@ -2124,6 +2129,7 @@ function openWorkoutEditor(id, draft) {
     const del = $('#wo-del', m);
     if (del) del.onclick = () => {
       const s0 = typeof mrSnap === 'function' ? mrSnap() : null, nm = d.name;
+      if (d.date) { fdPut(d.date, null); lvDrop(); saveData(); WO_BACK = null; closeModal(true); mrRefresh(); snack(`${fdShort(d.date)}: descanso`, 'Deshacer', () => { mrRestore(s0); mrRefresh(); }); return; }
       DB.workouts = DB.workouts.filter(w => w.id !== d.id);
       DB.plan = DB.plan.map(x => x === d.id ? null : x);
       if (DB.profile.myRoutines) DB.profile.myRoutines.forEach(r => { r.plan = r.plan.map(x => x === d.id ? null : x); });
@@ -2138,6 +2144,7 @@ function openWorkoutEditor(id, draft) {
       if (!name) { toast('Ponle nombre a tu entreno'); return; }
       if (!d.ex.length) { toast('Añade al menos un ejercicio'); return; }
       ssClean(d.ex);
+      if (d.date) { const [msg, undo] = fdSave(d); lvDrop(); woDone(); mrRefresh(); snack(msg, 'Deshacer', () => { undo(); if ($('.fd')) FD.re(); }); return; }
       const w = workoutById(d.id);
       if (w) { w.name = name; w.ex = d.ex; } else DB.workouts.push({ id: d.id, name, ex: d.ex });
       DB.plan = DB.plan.map((x, k) => d.days[k] ? d.id : x === d.id ? null : x);

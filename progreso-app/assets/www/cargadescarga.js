@@ -198,8 +198,8 @@ const CD_STEP = 150;   // kcal mínimas por semana al salir de definición (lleg
 /** Días altos: por defecto tus 2 días de pierna (o los 2 entrenos más pesados) de tu semana. */
 function cdHighDays() {
   const s = nState(); if (s.cycle && Array.isArray(s.cycle.days) && s.cycle.days.length) return s.cycle.days;
-  const plan = DB.plan || [], days = [];
-  plan.forEach((id, k) => { const w = id && DB.workouts.find(x => x.id === id); if (w && w.ex.some(e => exInfo(e[0]).g === 'pierna' || exInfo(e[0]).g === 'gluteo')) days.push(k); });
+  const plan = planBase(), days = [];
+  plan.forEach((id, k) => { const w = workoutById(id); if (w && w.ex.some(e => exInfo(e[0]).g === 'pierna' || exInfo(e[0]).g === 'gluteo')) days.push(k); });
   plan.forEach((id, k) => { if (id && !days.includes(k)) days.push(k); });
   const out = days.slice(0, 2);
   return out.length === 2 ? out.sort() : [5, 6];

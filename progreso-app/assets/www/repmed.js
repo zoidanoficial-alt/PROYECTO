@@ -33,7 +33,7 @@ if (typeof ICONS_L === 'object' && !ICONS_L.repeat) ICONS_L.repeat = '<path d="m
 /** Ejercicios con medallas propias: los que ya hiciste y los de tu semana o tu sesión. */
 const RM = { key: '', list: [] };
 function rmList() {
-  const L = DB.lifts, plan = (DB.plan || []).map(id => workoutById(id)).filter(Boolean), s = activeSession();
+  const L = DB.lifts, plan = planBase().map(id => workoutById(id)).filter(Boolean), s = activeSession();
   const key = [L.length, L.length ? L[L.length - 1].id : '', plan.map(w => w.id + w.ex.length).join(), s ? sessionExercises(s).map(e => e[0]).join() : ''].join('|');
   if (key !== RM.k0) { RM.k0 = key; RM.list = [...new Set(L.map(l => l.ex).concat(plan.flatMap(w => w.ex.map(e => e[0])), s ? sessionExercises(s).map(e => e[0]) : []))].filter(n => EX[n] && !rmTimed(n)).sort(); RM.key = RM.list.join('|'); }
   return RM.list;

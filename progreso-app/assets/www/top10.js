@@ -25,7 +25,7 @@ const t10Fst = e => /FST-7/.test(e[2]);
 /** Ejercicios de tu semana: nombre → etiquetas de los días donde está. */
 function t10Week() {
   const key = DB.profile.routine, out = {}, put = (n, d) => { (out[n] = out[n] || []).includes(d) || out[n].push(d); };
-  if (key === 'custom') (DB.plan || []).forEach((id, k) => { const w = workoutById(id); if (w) (w.ex || []).forEach(e => put(e[0], WEEKDAYS[k])); });
+  if (key === 'custom') planBase().forEach((id, k) => { const w = workoutById(id); if (w) (w.ex || []).forEach(e => put(e[0], WEEKDAYS[k])); });
   else getRoutine(key).days.forEach(d => (d.ex || []).forEach(e => put(e[0], d.name.split('·')[0].trim())));
   return out;
 }
@@ -85,7 +85,7 @@ function openTop10(back) {
 /** Dónde ponerlo: cambios por uno del mismo movimiento (sin sumar series) y días donde mejor queda. */
 function t10Options(r) {
   const name = r.mine, X = exInfo(name), top = new Set(t10State().map(q => q.hit).filter(Boolean)), swaps = [], adds = [];
-  const days = w => DB.plan.map((id, k) => id === w.id ? WEEKDAYS[k] : null).filter(Boolean).join(' y ');
+  const days = w => planBase().map((id, k) => id === w.id ? WEEKDAYS[k] : null).filter(Boolean).join(' y ');
   stPlanWorkouts().filter(w => !w.hyrox && (w.ex || []).length).forEach(w => {
     w.ex.forEach((e, j) => { if (!t10Fst(e) && !top.has(e[0]) && (e[0] === r.near || (exInfo(e[0]).p === X.p && exInfo(e[0]).g === X.g))) swaps.push({ w, j, e, d: days(w), near: e[0] === r.near }); });
     const sum = f => w.ex.reduce((a, e) => a + (f(exInfo(e[0]).g) ? Number(e[1]) || 0 : 0), 0);

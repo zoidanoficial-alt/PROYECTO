@@ -29,7 +29,7 @@ await page.evaluate(() => { planWz = null; renderTrain(); });
 const rest = await page.evaluate(() => DB.plan.findIndex(x => !x));
 await page.click(`.mr-card [data-rday="${rest}"]`); await page.waitForTimeout(200);
 await page.click('#dp-free'); await page.click('[data-dpg="completo"]'); await page.waitForTimeout(200); await page.click('[data-p2]'); await page.click('#p2-done'); await page.waitForTimeout(200);
-const ed = await page.evaluate(k => !!document.querySelector('#wo-name') && document.querySelectorAll('.wo-days .on').length === 1 && document.querySelectorAll('.wo-days button')[k].classList.contains('on'), rest);
+const ed = await page.evaluate(() => !!document.querySelector('#wo-name') && !document.querySelector('.wo-days') && /Solo este día/.test(document.querySelector('.fd-rep').textContent));   // 75.0: el entreno es solo de esa fecha
 if (!ed) fail('descanso → editor del día');
 await page.evaluate(() => closeModal(true));
 // no se vuelve a convertir: elegir una de la app "tal cual" se respeta

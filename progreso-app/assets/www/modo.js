@@ -54,7 +54,7 @@ function hdBaseOf(w, e, j) {
 }
 /** Tu semana como lista: { k, g, n series, t tipo, ex, c veces por semana }. */
 function hdItems() {
-  if (DB.profile.routine === 'custom') return stPlanWorkouts().flatMap(w => { const c = DB.plan.filter(id => id === w.id).length; return w.ex.map((e, j) => { const b = hdBaseOf(w, e, j); return { k: w.id + ':' + j, g: exInfo(e[0]).g, n: b[0], t: b[2], ex: e[0], c }; }); }).filter(x => TP_ORIG[x.g]);
+  if (DB.profile.routine === 'custom') return stPlanWorkouts().flatMap(w => { const c = planBase().filter(id => id === w.id).length; return w.ex.map((e, j) => { const b = hdBaseOf(w, e, j); return { k: w.id + ':' + j, g: exInfo(e[0]).g, n: b[0], t: b[2], ex: e[0], c }; }); }).filter(x => TP_ORIG[x.g]);
   return (getRoutine(DB.profile.routine).days || []).flatMap(d => (d.ex || []).map((e, j) => ({ k: d.id + ':' + j, g: exInfo(e[0]).g, n: Number(e[1]) || 0, t: /FST/.test(String(e[2])) ? 'f' : exInfo(e[0]).t === 'c' ? 'c' : 'a', ex: e[0], c: 1 }))).filter(x => TP_ORIG[x.g]);
 }
 /** Función pura. Paso 1 y 2: accesorios. Paso 3: un básico. Accesorio nunca bajo 2, básico nunca bajo 3. → { clave: series que se quitan } */

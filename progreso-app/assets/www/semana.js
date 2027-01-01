@@ -66,8 +66,8 @@ function swDay(date) {
  *  ciclo, así que hoy toca nextDay() (lo mismo que dice Hoy) y los demás días siguen la secuencia. */
 function swPlanned(k, today) {
   const key = DB.profile.routine;
-  if (key === 'custom') return workoutById((DB.plan || [])[k]) || null;
-  const nd = nextDay(key), D = getRoutine(key).days; if (!nd || k < today) return null;
+  const d0 = addDays(weekKey(todayStr()), k); if (key === 'custom' || fdHas(d0)) return dayPlan(d0);
+  const nd = fdNext(key), D = getRoutine(key).days; if (!nd || k < today) return null;
   const doneToday = DB.sessions.some(s => s.routine === key && s.end && s.date === todayStr());
   if (doneToday && k === today) return null;
   const d = D[(D.indexOf(nd) + k - today - (doneToday ? 1 : 0)) % D.length];

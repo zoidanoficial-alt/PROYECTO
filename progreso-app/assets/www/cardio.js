@@ -184,7 +184,7 @@ function caSwBind(v) {
 }
 /** Una sola línea, la que más importa hoy. */
 function caTip() {
-  const t = todayStr(), w = DB.profile.routine === 'custom' ? workoutById((DB.plan || [])[weekdayIdx(t)]) : null, done = DB.sessions.some(s => s.end && s.date === t), did = caMin(t, t);
+  const t = todayStr(), w = DB.profile.routine === 'custom' || fdHas(t) ? dayPlan(t) : null, done = DB.sessions.some(s => s.end && s.date === t), did = caMin(t, t);
   if (did) return `Hoy ya llevas ${did} minutos.`; if (w && w.ex && w.ex.length && !done) return 'Hoy también te tocan pesas: hazlas primero y el cardio después.';
   if (hdDef()) { const C = hdCardio(); return `${C.t}.`; } if (hdMode() === 'vol') return '2 o 3 días de 20 minutos suaves cuidan tu corazón sin frenar tu músculo.'; return 'Suave la mayoría de los días. Fuerte, uno o dos.';
 }

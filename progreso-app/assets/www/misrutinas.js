@@ -23,11 +23,11 @@ let MR_NEXT = null, WO_BACK = null;
 /** Foto del estado para "Deshacer". */
 function mrSnap() {
   const p = DB.profile;
-  return JSON.stringify({ w: DB.workouts, plan: DB.plan, r: p.routine, my: p.myRoutines || [], cn: p.customName || null, td: p.trainDays, wt: p.weeklyTarget, cur: p.myCur || null });
+  return JSON.stringify({ dd: p.dd || null, w: DB.workouts, plan: DB.plan, r: p.routine, my: p.myRoutines || [], cn: p.customName || null, td: p.trainDays, wt: p.weeklyTarget, cur: p.myCur || null });
 }
 function mrRestore(s) {
   const o = JSON.parse(s), p = DB.profile;
-  DB.workouts = o.w; DB.plan = o.plan; p.routine = o.r; p.myRoutines = o.my; p.customName = o.cn || undefined; p.trainDays = o.td; p.weeklyTarget = o.wt; p.myCur = o.cur || undefined;
+  if (o.dd) p.dd = o.dd; else delete p.dd; DB.workouts = o.w; DB.plan = o.plan; p.routine = o.r; p.myRoutines = o.my; p.customName = o.cn || undefined; p.trainDays = o.td; p.weeklyTarget = o.wt; p.myCur = o.cur || undefined;
   saveData();
 }
 const mrCur = () => DB.profile.routine === 'custom' && DB.profile.myCur ? mrList().find(r => r.id === DB.profile.myCur) || null : null;
@@ -73,7 +73,7 @@ function openMyRoutines() {
       <h3 style="margin:0">Mis rutinas</h3>
       <p class="small muted" style="margin:4px 0 10px">Cambia lo que quieras: se guarda solo. Si borras algo por error, toca <b>Deshacer</b>.</p>
       ${custom ? `<div class="mr-sec"><div class="mr-h">Tu semana</div>
-          <p class="small muted" style="margin:0 0 8px">Toca un día y elige: libre o entrenar como CBUM, Zac Efron, Arnold y más.</p>
+          <p class="small muted" style="margin:0 0 8px">Esto se repite cada semana. Para un solo día, toca su fecha en el calendario.</p>
           <label class="mr-name">Nombre<input id="mr-name" value="${esc(mrName())}" maxlength="40"></label>
           ${week}
           <button class="secondary block" id="mr-full" style="margin:6px 0 8px">${ico('calendar', 16, 'lead')}Poner la semana completa de alguien</button>
@@ -170,14 +170,14 @@ function mrAutoAdopt() {
 }
 /** Tarjeta "Tu rutina" para tu semana: editar es lo principal; IA y rutinas listas, opciones. */
 function mrCard() {
-  const p = DB.profile, today = weekdayIdx(todayStr()), n = DB.plan.filter(x => workoutById(x)).length;
-  const days = WEEKDAYS.map((name, k) => { const w = workoutById(DB.plan[k]); return `<button class="rd-chip ${w ? 'work' : 'rest'} ${k === today ? 'today' : ''}" data-rday="${k}"><b>${name.slice(0, 3)}</b><small>${w ? esc(w.name) : 'Descanso'}</small></button>`; }).join('');
+  const p = DB.profile, today = weekdayIdx(todayStr()), P = planWk(), n = P.filter(Boolean).length;
+  const days = WEEKDAYS.map((name, k) => { const w = workoutById(P[k]); return `<button class="rd-chip ${w ? 'work' : 'rest'} ${k === today ? 'today' : ''}" data-rday="${k}"><b>${name.slice(0, 3)}</b><small>${w ? esc(w.name) : 'Descanso'}</small></button>`; }).join('');
   return `<div class="card keep routine-card mr-card">
     <div class="rc-head"><span class="rc-ico">${ico('pencil', 22)}</span><div class="grow"><div class="small muted">Tu rutina · hecha a tu medida</div><b class="rc-name">${esc(mrName())}</b>
-      <div class="small muted">${n} día${n === 1 ? '' : 's'} de entreno · toca un día para ver o cambiar sus ejercicios</div></div></div>
+      <div class="small muted">${n} día${n === 1 ? '' : 's'} de entreno esta semana · toca un día para verlo o cambiarlo</div></div></div>
     <div class="rd-strip" role="list">${days}</div>
     ${p.planWhy && p.planWhy.length ? `<details class="rc-why"><summary>${ico('lightbulb', 16)} Por qué esta rutina</summary><ul>${p.planWhy.map(t => `<li>${esc(t)}</li>`).join('')}</ul><button class="secondary block" id="rc-tune">Ajustar</button></details>` : ''}
-    <button class="block" id="rc-edit">${ico('pencil', 18, 'lead')}Editar mi semana</button>
+    <button class="block" id="rc-edit">${ico('pencil', 18, 'lead')}Editar la semana que se repite</button>
     <p class="small muted mr-free">Tú decides: días, ejercicios, series, reps y descansos. Cambia lo que quieras cuando quieras.</p>
     <div class="rc-actions mr-alt"><button class="secondary" id="rc-ai">${ico('sparkles', 16, 'lead')}Que la IA la arme</button><button class="secondary" id="rc-change">Rutinas listas</button></div>
   </div>`;

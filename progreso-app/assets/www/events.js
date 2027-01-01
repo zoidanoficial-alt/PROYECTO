@@ -476,7 +476,7 @@ function evBindSeason(root) { const b = $('#ev-mycal', root); if (b) b.onclick =
 function evAgenda(from, to) {
   const s = evState(), items = [], goal = s.goal && evById(s.goal);
   for (let d = from; d <= to; d = addDays(d, 1)) {
-    const wd = (parseDate(d).getDay() + 6) % 7, w = typeof workoutById === 'function' ? workoutById((DB.plan || [])[wd]) : null;
+    const wd = (parseDate(d).getDay() + 6) % 7, w = dayPlan(d);
     const doneLift = DB.sessions.some(x => x.end && x.date === d), doneHx = DB.hyrox && DB.hyrox.sessions.some(x => x.date === d);
     if (doneLift || doneHx) items.push({ d, k: 'done', t: doneHx ? 'Sesión HYROX hecha' : 'Entreno hecho' });
     else if (w && d >= todayStr()) items.push({ d, k: w.hyrox ? 'hyrox' : 'train', t: w.hyrox ? 'Centro HYROX' : w.name });

@@ -9,7 +9,7 @@
  *  LV.cur = { again: reabrir, dirty: ¿hay cambios?, txt, back: un paso atrás, sync: leer los campos }
  * ===================================================================== */
 const LV = { cur: null, base: new WeakMap() }, LV_KEY = 'fierro.borrador';
-const lvJson = d => JSON.stringify([d.name, d.ex, d.days]);
+const lvJson = d => JSON.stringify([d.name, d.ex, d.days].concat(d.date ? [d.rep || 0] : []));
 const lvClear = () => { LV.cur = null; };
 /** Punto de partida de un borrador: contra esto se decide si hay cambios. */
 function lvBase(d) { if (!LV.base.has(d)) LV.base.set(d, lvJson(d)); return LV.base.get(d); }

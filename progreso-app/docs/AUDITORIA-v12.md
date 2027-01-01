@@ -2591,3 +2591,14 @@ Fuente: PDF "Antebrazos y grasa de la panza" (34 fuentes). `antebrazo.js`.
 
 **Distinto al PDF:** se conserva el ombligo para quien siempre midió ahí; cambiar de punto le borraría la comparación.
 **Criterio, no ciencia:** las fechas del plan y la meta de 12 series.
+
+## 75.0 · Cada fecha tiene su propio plan (1 ene 2027)
+
+Pedido del dueño, con video. `fechas.js`.
+
+- **Error de diseño:** el plan se guardaba por día de la semana, así que un entreno puesto un sábado salía todos los sábados. Ahora lo que se pone en una fecha es solo de esa fecha (`DB.profile.dd`). Repetir es un interruptor.
+- **Menú directo:** tocar un día de hoy en adelante abre sus ejercicios, o las opciones si está libre, con Mis entrenos arriba de los atletas. Un día ya entrenado sigue mostrando lo que hiciste.
+- **Copias:** cada fecha guarda una copia. Cambiarla no toca la semana que se repite ni Mis entrenos.
+- **Deslizar a la izquierda** muestra Eliminar en el menú del día, el editor y la sesión. Nunca borra sin tocar el botón, y trae Deshacer. En computadora hay un bote de basura.
+- **Arreglado de paso:** con pantalla chica o letra grande, el "+" de Series quedaba debajo de Reps y no se podía tocar.
+- Las rutinas que ya se repetían se quedan igual: se apagan desde su día, en "Repetir cada…".

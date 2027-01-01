@@ -50,25 +50,29 @@ function dpSetGym(k) {
 const openWeekPick = back => openDayPick(null, back);
 /** Hoja del día (k = 0 a 6) o de la semana completa (k = null). back: a dónde volver (Mis rutinas) o nada para cerrar. */
 function openDayPick(k, back) {
-  const whole = k == null, day = whole ? 'Semana completa' : WEEKDAYS[k], out = () => back ? back() : closeModal();
+  const date = typeof k === 'string' ? k : null; if (date) k = weekdayIdx(date);   // 75.0: con fecha, solo cambia ese día
+  const whole = k == null, day = whole ? 'Semana completa' : date ? fdShort(date) : WEEKDAYS[k], out = () => back ? back() : closeModal();
   const show = (html, bind, up) => { openModal(`<div class="dp">${html}</div>`, m => { m.scrollTop = 0; LV.cur = { again: () => {}, dirty: () => false, back: up }; bind(m); }); };
-  const done = (msg, fn) => { mrDo(msg, () => { fn(); mrSyncDays(); }); if (back) back(); else closeModal(true); };
+  const doneW = (msg, fn) => { mrDo(msg, () => { fn(); mrSyncDays(); if (date && DB.profile.dd) delete DB.profile.dd[date]; }); if (back) back(); else closeModal(true); };
+  /* Con fecha: se arma como siempre, pero sobre una copia, y solo ese día se queda con el resultado. */
+  const done = !date ? doneW : (msg, fn) => { mrDo(msg, () => { const p = DB.profile, pl = DB.plan, ws = DB.workouts, td = p.trainDays, wt = p.weeklyTarget, c = mrCur(); DB.plan = pl.slice(); DB.workouts = ws.filter(x => !x.fam); let x = null; try { fn(); x = workoutById(DB.plan[k]) || ws.find(w => w.id === DB.plan[k]); } finally { DB.plan = pl; DB.workouts = ws; p.trainDays = td; p.weeklyTarget = wt; if (c) c.plan = pl.slice(); } fdPut(date, x ? fdCopy(x) : null); }); if (back) back(); else closeModal(true); };
 
   const cards = () => `<div class="dp-g">${Object.keys(DP_WHO).map(who => `<button data-dpw="${who}"><span class="dp-i">${COACHES[who].ico}</span><b>${esc(DP_WHO[who].n)}</b><small>${esc(DP_WHO[who].d)}</small><small>${whole ? `${DP_WHO[who].wk.length} ${DP_WHO[who].wk.length > 1 ? 'opciones' : 'opción'}` : dpGroup(who).items().length + ' entrenos'}</small></button>`).join('')}</div>`;
   const go = who => { const W = DP_WHO[who], f = () => whole && W.wk.length === 1 ? week(W.wk[0][0], home) : athlete(who); return DB.profile.gymOk ? f() : place(f, home); };
   const home = () => {
     if (whole) return show(`<h3>Semana completa</h3><p class="small muted" style="margin-top:0">Elige a quién. Después acomodas sus entrenos en tus días.</p>${cards()}<button class="ghost block" id="dp-x">← ${back ? 'Volver a mi semana' : 'Cerrar'}</button>`, m => { $$('[data-dpw]', m).forEach(b => b.onclick = () => go(b.dataset.dpw)); $('#dp-x', m).onclick = out; }, out);
-    const w = workoutById(DB.plan[k]), mine = DB.workouts.filter(x => !x.fam && !x.hyrox && x.ex.length && (!w || x.id !== w.id));
-    show(`<h3>${day}</h3>
+    const w = date ? clPlan(date) : workoutById(DB.plan[k]), sn = {}, mine = Object.keys(DB.profile.dd || {}).sort().reverse().map(d => DB.profile.dd[d]).concat(DB.workouts).filter(x => { if (!x || x.fam || x.hyrox || !x.ex.length || (w && x.id === w.id)) return false; const q = x.name + dpKey(x.ex); return !sn[q] && (sn[q] = 1); });
+    show(`<h3>${date ? (date === todayStr() ? 'Hoy, ' + fdLong(date).toLowerCase() : fdLong(date)) : day}</h3><p class="small muted" style="margin-top:0">${date ? '¿Qué vas a entrenar? Se guarda solo en este día.' : `Se repite cada ${day.toLowerCase()}.`}</p>
       ${w ? `<div class="dp-now"><span class="grow"><small>Ahora</small><b>${esc(w.name)}</b></span>${w.hyrox ? '' : '<button class="secondary" id="dp-ed">Editar</button>'}<button class="secondary" id="dp-rest">Descanso</button></div>` : ''}
       <button class="dp-free" id="dp-free">${ico('pencil', 24)}<span class="grow"><b>Libre</b><small>Yo elijo qué ejercicios hacer</small></span>${ico('chevron-right', 18)}</button>
+      ${mine.length ? `<div class="ds-h">Mis entrenos</div>${mine.slice(0, 30).map((x, i) => `<button class="dp-r" data-dpm="${x.id}" ${i > 3 ? 'hidden' : ''}>${exIcon(x.ex[0][0], 44)}<span class="grow"><b>${esc(x.name)}</b><small>${x.ex.length} ejercicios · ~${dpMin(x.ex)} min</small></span>${ico('plus', 18)}</button>`).join('')}${mine.length > 4 ? `<button class="ghost block" id="dp-all">Ver los ${Math.min(30, mine.length)}</button>` : ''}` : ''}
       <div class="ds-h">Entrena como…</div>
       ${cards()}
-      ${mine.length ? `<div class="ds-h">Mis entrenos</div>${mine.slice(0, 12).map(x => `<button class="dp-r" data-dpm="${x.id}">${exIcon(x.ex[0][0], 44)}<span class="grow"><b>${esc(x.name)}</b><small>${x.ex.length} ejercicios · ~${dpMin(x.ex)} min</small></span>${ico('plus', 18)}</button>`).join('')}` : ''}
       <button class="dp-r" id="dp-hx" style="margin-top:14px">${ico('flame', 22)}<span class="grow"><b>Centro HYROX</b><small>La sesión que decide tu plan</small></span>${ico('plus', 18)}</button>
       <button class="ghost block" id="dp-x">← ${back ? 'Volver a mi semana' : 'Cerrar'}</button>`, m => {
       $('#dp-x', m).onclick = out;
-      const ed = $('#dp-ed', m); if (ed) ed.onclick = () => { MR_NEXT = back || null; openWorkoutEditor(w.id); };
+      const al = $('#dp-all', m); if (al) al.onclick = () => { $$('[data-dpm]', m).forEach(b => { b.hidden = false; }); al.remove(); };
+      const ed = $('#dp-ed', m); if (ed) ed.onclick = () => { if (date) return fdEditor(date, back); MR_NEXT = back || null; openWorkoutEditor(w.id); };
       const rs = $('#dp-rest', m); if (rs) rs.onclick = () => done(day + ': descanso', () => { DB.plan[k] = null; });
       $('#dp-free', m).onclick = () => DB.profile.gymOk ? free() : place(free, home);
       $$('[data-dpw]', m).forEach(b => b.onclick = () => go(b.dataset.dpw));
@@ -79,7 +83,7 @@ function openDayPick(k, back) {
 
   /* Libre: primero los ejercicios; el nombre ya viene puesto. */
   const free = () => {
-    const d = { id: uid(), isNew: true, name: '', ex: [], days: WEEKDAYS.map((_, j) => j === k) }; lvBase(d);
+    const d = { id: uid(), isNew: true, name: '', ex: [], days: WEEKDAYS.map((_, j) => !date && j === k) }; if (date) { d.date = date; d.rep = 0; } lvBase(d);
     openExercisePicker2({ multi: true, title: day + ': elige tus ejercicios', onCancel: home,
       onDone: names => { d.ex = names.map(n => exDefaults(n)); d.name = exAutoName(d.ex); WO_BACK = back || null; openWorkoutEditor(null, d); } });
   };
@@ -136,7 +140,7 @@ function openDayPick(k, back) {
         const ex = a.filter((_, i) => !off.has(i)); ssClean(ex); const w = { id: uid(), name: COACH_NAMES[it.who] + ' · ' + title, ex, coach: it.who, src: v }; DB.workouts.push(w); DB.plan[k] = w.id;   // tu selección es tuya: sale en Mis entrenos
       });
       $('#dp-ok', m).onclick = put;
-      $('#dp-okd', m).onclick = () => { put(); MR_NEXT = back || null; openWorkoutEditor(DB.plan[k]); };
+      $('#dp-okd', m).onclick = () => { put(); MR_NEXT = back || null; if (date) fdEditor(date, back); else openWorkoutEditor(DB.plan[k]); };
     }, up);
   };
 
@@ -156,7 +160,7 @@ function openDayPick(k, back) {
       bindLine(m, re); $('#dp-x', m).onclick = up;
       $$('[data-dpv]', m).forEach(b => b.onclick = () => session(b.dataset.dpv, () => week(key, up, map), true));
       $$('[data-dpd]', m).forEach(b => b.onclick = () => { const [j, i] = b.dataset.dpd.split('|').map(Number); map[i] = map[i] === j ? null : j; re(); });
-      $('#dp-ok', m).onclick = () => done(`Tu semana: ${DP_WHO[who].n}`, () => { mrKeepPrev(); DB.plan = Array(7).fill(null); DB.profile.routine = 'custom'; DB.profile.customName = `${DP_WHO[who].n} · ${nm}`.slice(0, 40); if (key === 'cbn') { const st = cnRecommend(), ids = {}; DB.workouts = DB.workouts.filter(w => !w.cbn); map.forEach((j, i) => { if (j == null) return; if (!ids[j]) { const w = { id: ids[j] = uid(), name: 'CBum N · ' + CN_DAYS[j].n, ex: cnEx(j, st), cbn: j + 1, stK: st }; DB.workouts.push(w); } DB.plan[i] = ids[j]; }); DB.profile.cbn = { stage: st, at: todayStr() }; }   // conserva sus etapas
+      $('#dp-ok', m).onclick = () => doneW(`Tu semana: ${DP_WHO[who].n}`, () => { mrKeepPrev(); DB.plan = Array(7).fill(null); DB.profile.routine = 'custom'; DB.profile.customName = `${DP_WHO[who].n} · ${nm}`.slice(0, 40); if (key === 'cbn') { const st = cnRecommend(), ids = {}; DB.workouts = DB.workouts.filter(w => !w.cbn); map.forEach((j, i) => { if (j == null) return; if (!ids[j]) { const w = { id: ids[j] = uid(), name: 'CBum N · ' + CN_DAYS[j].n, ex: cnEx(j, st), cbn: j + 1, stK: st }; DB.workouts.push(w); } DB.plan[i] = ids[j]; }); DB.profile.cbn = { stage: st, at: todayStr() }; }   // conserva sus etapas
         else map.forEach((j, i) => { if (j != null) assignFamousDay(i, L[j].v); }); });
     }, up);
   };
@@ -189,12 +193,6 @@ window.addEventListener('load', () => {
     const r = ss.apply(this, arguments), s = activeSession(), d = s && s.routine === 'custom' && s.base && weekRoutine().days.find(x => x.id === s.dayId), w = d && workoutById(d.wid);
     if (w && w.org && w.org.length === s.base.length && dpSame(w)) { s.adapt = s.adapt || {}; s.swaps = s.swaps || {}; w.org.forEach((n, i) => { if (!s.swaps[i] && n !== s.base[i][0]) { s.swaps[i] = s.base[i][0]; s.adapt[i] = 'En vez de ' + n + (isPF() ? ' (adaptado a Planet Fitness)' : ' (adaptado a tu gimnasio)'); } }); saveData(); }
     return r;
-  };
-  /* Un día de descanso abre directo las opciones; un día con entreno también se puede cambiar. */
-  const od = openRoutineDay; openRoutineDay = function (dk) {
-    if (DB.profile.routine !== 'custom') return od.apply(this, arguments);
-    const k = Number(dk), w = workoutById(DB.plan[k]); if (!w) return openDayPick(k);
-    const r = od.apply(this, arguments), e = $('#rdy-edit'); if (e) { e.insertAdjacentHTML('afterend', `<button class="ghost block" id="rdy-ch" style="margin-top:4px">Cambiar por otro entreno</button>`); $('#rdy-ch').onclick = () => openDayPick(k); } return r;
   };
   const we = openWeekEditor; openWeekEditor = function (k) { return typeof k === 'number' ? openDayPick(k) : we.apply(this, arguments); };
   if (currentTab === 'train') renderTrain();

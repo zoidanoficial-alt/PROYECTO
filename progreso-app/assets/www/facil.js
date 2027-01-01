@@ -63,7 +63,7 @@ function routineCard() {
   let days;
   if (key === 'custom') {
     const today = weekdayIdx(todayStr());
-    days = WEEKDAYS.map((name, k) => { const w = workoutById(DB.plan[k]); return `<button class="rd-chip ${w ? 'work' : 'rest'} ${k === today ? 'today' : ''}" data-rday="${k}"><b>${name.slice(0, 3)}</b><small>${w ? esc(w.name) : 'Descanso'}</small></button>`; }).join('');
+    days = WEEKDAYS.map((name, k) => { const w = workoutById(planWk()[k]); return `<button class="rd-chip ${w ? 'work' : 'rest'} ${k === today ? 'today' : ''}" data-rday="${k}"><b>${name.slice(0, 3)}</b><small>${w ? esc(w.name) : 'Descanso'}</small></button>`; }).join('');
   } else {
     days = r.days.map(d => `<button class="rd-chip ${d.rest ? 'rest' : 'work'} ${nd && d.id === nd.id ? 'today' : ''}" data-rday="${d.id}"><b>${esc(d.name.split('·')[0].trim())}</b><small>${esc(d.rest ? 'Descanso' : d.name.split('·').pop().trim())}</small></button>`).join('');
   }

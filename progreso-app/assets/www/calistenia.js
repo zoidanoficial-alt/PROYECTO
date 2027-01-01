@@ -187,7 +187,7 @@ function openCaliSetup(after) {
 /* ---------- Tarjeta en Entrenar ---------- */
 function caliCard() {
   const st = caliSt(); if (!st) return `<div class="card cl-card"><h3 style="margin:0 0 6px">${ico('activity', 20, 'lead')}Calistenia en Planet Fitness</h3><p class="small muted">Arma tu rutina desde cero con tu peso corporal.</p><button class="block" id="cl-setup">Empezar</button></div>`;
-  const P = CALI_PLAN[st.days] || CALI_PLAN[3], wd = (new Date().getDay() + 6) % 7, todayId = DB.plan && DB.plan[wd];
+  const P = CALI_PLAN[st.days] || CALI_PLAN[3], wd = (new Date().getDay() + 6) % 7, todayId = planWk()[wd];
   const tw = todayId && DB.workouts.find(w => w.id === todayId && w.cali);
   const rows = CALI_ORDER.map(k => {
     const L = CALI_LAD[k], i = st.step[k] || 0, [n, reps, where] = L.steps[i], ready = caliReady(k);

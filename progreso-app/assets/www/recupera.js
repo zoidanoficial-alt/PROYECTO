@@ -108,7 +108,7 @@ const rqName = d => d.name.split('·').pop().trim();
 /** Entrenos de tu rutina actual, sin descansos ni repetidos. */
 function rqOptions() {
   const p = DB.profile, seen = {}, L = p.routine === 'custom'
-    ? DB.workouts.filter(w => (DB.plan || []).includes(w.id) && !w.hyrox && (w.ex || []).length).map(w => ({ wid: w.id, name: w.name, ex: w.ex }))
+    ? planBase().map(id => workoutById(id)).filter(w => w && !w.hyrox && (w.ex || []).length).map(w => ({ wid: w.id, name: w.name, ex: w.ex }))
     : getRoutine(p.routine).days.filter(d => !d.rest && d.ex.length).map(d => ({ id: d.id, name: rqName(d), ex: d.ex }));
   return L.filter(o => { const c = rqPlan(o.ex), k = o.name + JSON.stringify(c); if (seen[k] || !Object.keys(c).length) return false; seen[k] = 1; return true; });
 }
@@ -123,7 +123,7 @@ function rqFit(o, st, at) {
 function rqNext(ahead) {
   const p = DB.profile, t = addDays(todayStr(), ahead), h = rqHour(), at = ahead ? parseDate(t).getTime() + h * RQ_H : Date.now();
   let due = null;
-  if (p.routine === 'custom') { const w = workoutById((DB.plan || [])[weekdayIdx(t)]); if (w && w.hyrox) return null; due = w ? { wid: w.id, name: w.name, ex: w.ex } : null; }
+  if (p.routine === 'custom' || fdHas(t)) { const w = dayPlan(t); if (w && w.hyrox) return null; due = w ? { wid: w.id, name: w.name, ex: w.ex } : null; }
   else { const d = nextDay(p.routine, ahead); due = d && !d.rest ? { id: d.id, name: rqName(d), ex: d.ex || [] } : null; }
   const st = rqState(at), opts = rqOptions().map(o => rqFit(o, st, at));
   if (!due) return { kind: 'rest', at, st, opts, ahead };
