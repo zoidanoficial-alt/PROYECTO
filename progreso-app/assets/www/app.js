@@ -50,7 +50,7 @@ function snack(msg, action, fn, ms) {
   snack._t = setTimeout(hide, ms || 6000);
 }
 
-const APP_VERSION = '77.0';
+const APP_VERSION = '78.0';
 const bridge = window.AndroidBridge || null;
 function vibrate(ms) {
   try {

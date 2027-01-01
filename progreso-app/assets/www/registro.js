@@ -232,7 +232,7 @@ exerciseCard = function (s, e, i) {
   return card('open', `
     <div class="ex-body rg">
       ${rgNote(name)}${typeof painNote === 'function' ? painNote(s, name) : ''}
-      ${done.length ? '' : `<div class="rg-goal">${ico('target', 16)}<span>${sug ? `Hoy ${chip(sug.a)}${sug.b ? ' o ' + chip(sug.b) : ''}<small>${esc(sug.why)}</small>` : '<b>Primera vez</b><small>Elige un peso cómodo y anota tu punto de partida.</small>'}</span></div>`}
+      ${done.length ? '' : `<div class="rg-goal">${ico('target', 16)}<span>${sug ? `<b class="rt-v ${rtKind(sug)}">${rtLabel(sug)}</b> ${chip(sug.a)}${sug.b ? ' o ' + chip(sug.b) : ''}<small>${esc(sug.why)}</small>` : '<b>Primera vez</b><small>Elige un peso cómodo y anota tu punto de partida.</small>'}</span></div>`}
       ${warm ? `<details class="rg-more" data-rgd="w${i}" ${T['w' + i] ? 'open' : ''}><summary>${ico('flame', 15)}<span>Calentamiento${wp && wp.sets ? `: ${wp.sets.map(([kg, r]) => kg + '×' + r).join(' · ')}` : ''}</span></summary>${warm}</details>` : ''}
       ${rgTable(s, e, i)}
       <div class="rg-tools"><span class="rg-sn"><button data-rgdel="${i}" aria-label="Quitar una serie de ${esc(name)}">−</button><em>Serie</em><button data-rgadd="${i}" aria-label="Añadir una serie de ${esc(name)}">+</button></span>${plUse(name) ? `<button data-rgpl="${i}">${ico('disc', 15)}Discos</button>` : `<button data-rgnt="${i}">${ico('pencil', 15)}Nota</button>`}<button data-pain="${i}">${ico('bandage', 15)}Me duele</button></div>

@@ -47,15 +47,19 @@ function coOwn(s) {
   let d = null; try { d = getRoutine(s.routine).days.find(x => x.id === s.dayId); } catch (e) {}
   d = d || workoutById(s.dayId); s.base = d && d.ex ? d.ex.map(e => e.slice()) : [];
 }
+/** Saca un ejercicio de la sesión y recorre todo lo que va por posición. */
+function coRmEx(s, i) {
+  const n = sessionExercises(s).length; s.ord = sessOrder(s, n).filter(k => k !== i).map(k => k > i ? k - 1 : k);
+  coOwn(s); if (i < s.base.length) s.base.splice(i, 1); else s.extra.splice(i - s.base.length, 1);
+  const shift = o => { const r = {}; Object.keys(o).forEach(k => { const x = Number(k); if (x !== i) r[x > i ? x - 1 : x] = o[k]; }); return r; };
+  CO_IDX.forEach(k => { if (s[k] && typeof s[k] === 'object') s[k] = shift(s[k]); });
+  ['draft', 'rir', 'more', 'n'].forEach(k => { if (SESS_UI[k]) SESS_UI[k] = shift(SESS_UI[k]); });
+}
 function coDelEx(s, i) {
   const name = sessionExercises(s)[i][0];
   coDo(s, name + ' quitado de este entreno', () => {
     if (!sessionExercises(s).some((e, k) => k !== i && e[0] === name)) { rgSets(s, name).forEach(l => coDropLift(s, l.id)); if (s.wu) delete s.wu[name]; }
-    const n = sessionExercises(s).length; s.ord = sessOrder(s, n).filter(k => k !== i).map(k => k > i ? k - 1 : k);
-    coOwn(s); if (i < s.base.length) s.base.splice(i, 1); else s.extra.splice(i - s.base.length, 1);
-    const shift = o => { const r = {}; Object.keys(o).forEach(k => { const x = Number(k); if (x !== i) r[x > i ? x - 1 : x] = o[k]; }); return r; };
-    CO_IDX.forEach(k => { if (s[k] && typeof s[k] === 'object') s[k] = shift(s[k]); });
-    ['draft', 'rir', 'more', 'n'].forEach(k => { if (SESS_UI[k]) SESS_UI[k] = shift(SESS_UI[k]); });
+    coRmEx(s, i);
     SESS_UI.prog = {}; SESS_UI.tips = {}; SESS_UI.rirOpen = null; SESS_UI.open = sessNext(s, sessionExercises(s), Math.max(0, i - 1));
   });
 }

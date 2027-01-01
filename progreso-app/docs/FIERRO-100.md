@@ -38,7 +38,7 @@ Lema: **A tu ritmo, a tu personalización.** Origen: documento del dueño "FIERR
 Ver `AUDITORIA-v12.md`, sección 77.0.
 
 ## Lo que sigue
-3. Entrenamiento y recuperación: progresión por ejercicio con tu ritmo, y espera entre músculos según tu historial.
+3. **Hecha en la 78.0.** Entrenamiento y recuperación a tu ritmo.
 4. Nutrición y progreso: promedios semanales, periodos de 4 semanas a 1 año, y guardar los datos en un lugar sin ese límite.
 5. Coach antes, durante y después; tono a elegir.
 6. Ciencia verificable y criterios por deporte. Agregar Powerlifting.

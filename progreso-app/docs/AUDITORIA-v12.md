@@ -2628,3 +2628,21 @@ Fases 1 y 2 de FIERRO 100. `cerebro.js`, `resguardo.js`. Decisiones en `FIERRO-1
 **Límites:** las calorías sí siguen tu peso corporal, como antes. Las copias viven en el mismo teléfono: no sustituyen la nube.
 
 Prueba: `tests/e2e/v116.mjs`, con los nueve perfiles del documento.
+
+## 78.0 · Entrenar y recuperarte a tu ritmo (1 ene 2027)
+
+Fase 3 de FIERRO 100. `ritmo.js`.
+
+- **Cada ejercicio decide contigo:** Sube, Suma (repeticiones), Mantén o Más ligero, con su porqué. Además de la regla de siempre, mira:
+  - dolor marcado en 14 días: mismo peso, sin buscar marca;
+  - 3 semanas sin hacerlo: 10 % menos; 6 semanas: 20 % menos;
+  - si hoy llegas cansado: igualar la última vez;
+  - si al subir te quedas debajo del mínimo 2 de cada 3 veces: primero 2 repeticiones más;
+  - el tamaño real de tus saltos de peso en ese ejercicio.
+- **¿Estoy avanzando?** en Progreso y en la revisión: todos los ejercicios en una respuesta de 8 semanas. En déficit, sostener cuenta.
+- **Recuperación propia:** si rindes distinto según los días de descanso, propone cambiar el aviso de ese músculo o separar sus días. Nada cambia sin aceptar.
+- **Poco tiempo:** 20, 30 o 45 minutos. Quita primero series de accesorios; no toca lo ya hecho ni la rutina. Esas sesiones no cuentan para calcular cuánto tardas.
+- **Ejemplo del documento:** 70 kg con 10, 9 y 8 en rango 8–12 da 70 × 11 (o 72.5 × 10), no un aumento automático.
+
+**Criterio propio, no ciencia:** 21 y 42 días, los porcentajes, 1 de 3 subidas y ±12 o 24 horas.
+Prueba: `tests/e2e/v117.mjs`.
