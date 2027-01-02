@@ -78,20 +78,17 @@ function sePeso(s, i, k, V) {
   if (f && Number(f.w)) return `${SE_LAST.includes(k) ? 'Empieza con' : R && V.n.some(x => x.w !== f.w) ? 'La primera va con' : 'Usa'} ${f.w} ${V.u}. Lo calculé con lo que has levantado.${v && v !== f && v.w !== f.w ? ` La última, con ${v.w} ${V.u}.` : ''}`;
   const n = SE_LAST.includes(k) ? repRange(e[2])[1] + 1 : R ? Math.round(R[0][0] + R[0][1]) : 12; return `Pon uno con el que te salgan unas ${n} repeticiones, no más.${R && V && V.n.length > 1 && new Set(R.map(x => x[0] + '|' + x[3])).size > 1 ? ' Con ese calculo los demás pesos.' : ''}`;
 }
-/** Dibujo de la serie: cuántas haces y cuánto respiras. */
-const seVis = (v, u) => `<div class="sx-v">${v.seg.map((x, n) => `${n ? `<i>${x[2] ? x[2] + ' s' : 'sin parar'}</i>` : ''}<span><b>${x[1]}</b>${v.seg.some(y => y[0] !== x[0]) && x[0] ? `<small>${x[0]} ${u}</small>` : ''}</span>`).join('')}</div>`;
 
 function openSerie(s, i, k, mode) {
   const x = SE[k], T = SE_X[k], e = sessionExercises(s)[i], P = seOn(s, i), on = P ? P.k === k : k === 'rectas', sec = rgIsSec(e[2]) && k !== 'rectas', can = seCan(k) && !sec, join = SE_JOIN.includes(k), two = ['dset', 'rp', 's61225'].includes(k); mode = two ? mode || (P && P.k === k && P.all ? 'all' : s.tm ? 'all' : 'last') : null;
-  const V = can && !join ? sePrev(s, i, k, mode) : null, warn = k === 'rectas' ? '' : seWarn(s, i, k), al = (DB.profile.se || {})[e[0]] === k, sp = V && V.n.find(v => v.seg), L = V ? V.n : [], main = !can || (on && !two) ? '' : join ? 'Elegir con qué ejercicio' : k === 'rectas' ? 'Usar normales' : on ? 'Cambiar' : 'Usar hoy';
-  const rows = L.length > 1 && !(k === 'rectas' || (sp && !two)) ? `<div class="sx-t"><small>Tus series de hoy</small>${L.map((v, n) => `<div><span>Serie ${n + 1}</span><b>${v.seg && reTot(v) ? 'La especial' : `${v.r}${v.ty === 'fallo' || v.ty === 'amrap' ? ' o más' : ''} repeticiones`}</b><em>${Number(v.w) ? `${v.w} ${V.u}` : ''}</em></div>`).join('')}</div>` : '';
+  const V = (can && !join) || (sec && (SE_ROWS[k] || SE_LAST.includes(k))) ? sePrev(s, i, k, mode) : null, warn = k === 'rectas' ? '' : seWarn(s, i, k), al = (DB.profile.se || {})[e[0]] === k, sp = V && V.n.find(v => v.seg), L = V ? V.n : [], main = !can || (on && !two) ? '' : join ? 'Elegir con qué ejercicio' : k === 'rectas' ? 'Usar normales' : on ? 'Cambiar' : 'Usar hoy';
   openModal(`<div class="se sx"><h3>${x[1]}</h3><p class="sx-n">${T[0]}</p>${warn ? `<div class="status warn">${esc(warn)}</div>` : ''}
-    <div class="sx-h">Para qué sirve</div><p>${T[1]}</p>
-    <div class="sx-h">Cómo se hace</div>${sp ? seVis(sp, V.u) : ''}<ol>${seSteps(k, sp || L[0], V ? V.u : '').map(t => `<li>${esc(t)}</li>`).join('')}</ol>
-    ${can && !join ? `<div class="sx-h">Qué peso poner</div><p>${esc(sePeso(s, i, k, V))}</p>` : ''}
-    <div class="sx-h">Para hacerla bien</div><ul>${T[3].map(t => `<li class="ok">${ico('check', 18)}<span>${esc(t)}</span></li>`).join('')}<li class="no">${ico('x', 18)}<span><b>Error común:</b> ${esc(T[4].charAt(0).toLowerCase() + T[4].slice(1))}</span></li></ul>
-    ${two ? `<div class="sx-h">¿Cuántas quieres hacer así?</div><div class="se-s"><button class="${mode === 'last' ? '' : 'secondary'}" data-sem="last">Solo la última</button><button class="${mode === 'all' ? '' : 'secondary'}" data-sem="all">Una y termino</button></div><p class="small muted">${mode === 'all' ? 'Haces solo esta y acabas el ejercicio. Más rápido.' : 'Haces tus series normales y esta al final.'}</p>` : ''}${rows}
-    ${sp && can ? `<p class="sx-g">${ico('timer', 20)}<span>No tienes que memorizarla. Toca <b>Guíame</b> y te digo cada paso con el reloj.</span></p>` : ''}
+    <p class="sx-o"><b>Sirve para:</b> ${T[1].charAt(0).toLowerCase() + T[1].slice(1)}</p>${can && !join ? `<p class="sx-o"><b>Peso:</b> ${esc(sePeso(s, i, k, V))}</p>` : ''}
+    <div class="sx-h">Sigue las flechas</div>${fxHtml(k, V || { n: [], u: '' }, e[2])}
+    <details class="cx-d sx-w"><summary><span><b>Consejos y pasos en lista</b><small>Cómo hacerla bien y el error más común</small></span></summary><div><ol>${seSteps(k, sp || L[0], V ? V.u : '').map(t => `<li>${esc(t)}</li>`).join('')}</ol>
+    <div class="sx-h">Para hacerla bien</div><ul>${T[3].map(t => `<li class="ok">${ico('check', 18)}<span>${esc(t)}</span></li>`).join('')}<li class="no">${ico('x', 18)}<span><b>Error común:</b> ${esc(T[4].charAt(0).toLowerCase() + T[4].slice(1))}</span></li></ul></div></details>
+    ${two ? `<div class="sx-h">¿Cuántas quieres hacer así?</div><div class="se-s"><button class="${mode === 'last' ? '' : 'secondary'}" data-sem="last">Solo la última</button><button class="${mode === 'all' ? '' : 'secondary'}" data-sem="all">Una y termino</button></div><p class="small muted">${mode === 'all' ? 'Haces solo esta y acabas el ejercicio. Más rápido.' : 'Haces tus series normales y esta al final.'}</p>` : ''}
+    ${sp && can ? `<p class="sx-g">${ico('timer', 20)}<span>No tienes que aprendértela. Toca <b>Guíame</b> y te digo cada paso con el reloj.</span></p>` : ''}
     ${!can ? `<p class="small muted">${sec ? 'Este ejercicio se hace por tiempo, así que aquí solo van las normales.' : 'Esta es para aprender. FIERRO todavía no te la cuenta; puedes hacerla y anotar tus series.'}</p>` : ''}
     ${can && !join && k !== 'rectas' ? `<label class="fd-rep"><span class="grow"><b>Siempre en este ejercicio</b><small>En 4 semanas reviso si te sirvió</small></span><input type="checkbox" role="switch" id="sr-al" ${al ? 'checked' : ''}></label>` : ''}
     <p class="small muted">${SE_T[x[4]]}. Sobre si funciona: ${SE_EVT[x[5]]}.</p><div class="sx-b">${main ? `<button class="block" id="sr-ok">${main}</button>` : ''}<button class="ghost block" id="sr-x">← Volver</button></div></div>`, m => {
@@ -100,7 +97,6 @@ function openSerie(s, i, k, mode) {
     if (ok) ok.onclick = () => { closeModal(); join ? openSuperset(s, i, () => keepScroll(() => renderSession(s))) : seUse(s, i, k, mode); };
   });
 }
-const reTot = v => v.seg && v.seg.length > 1;
 /* ---------- La guía, en frases ---------- */
 const SE_CUE = {
   dset: (n, w) => n ? `Sin descansar. Baja a ${w} y haz las que salgan bien.` : SE_STOP, s61225: (n, w) => n ? `Sin descansar. Baja a ${w}.` : 'Con tu peso fuerte.', rp: n => n ? 'Mismo peso. Haz las que salgan bien.' : SE_STOP,

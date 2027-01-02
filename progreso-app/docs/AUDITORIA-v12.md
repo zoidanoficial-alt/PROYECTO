@@ -2720,3 +2720,10 @@ Queja de los testers: no entendieron cómo hacer las series de la 82.0. `seriest
 - Dibujo de la serie: cuántas haces y cuánto respiras entre cada parte.
 - "Usar hoy" siempre a la vista. La guía habla en frases: "Haz 15 con 20 lb", "Suelta el peso y respira", "Luego haz 4 más".
 - Regla para lo que siga: nada de "al fallo", "en reserva", "miniserie" o "aislamiento" en estas fichas. La prueba v120 lo revisa en todas.
+
+## 82.4 · Diagrama de flujo de cada tipo de serie
+
+Con los pasos en lista los testers seguían sin entender. Se probó un ejemplo con fotos animadas y el dueño lo rechazó: querían el texto bien explicado en un diagrama de flujo, sin imágenes. `flujo.js`.
+- Cajas verdes: lo que haces. Flecha azul: descansas. Flecha naranja: sigues sin descansar. Caja punteada: pregunta si repites (No, la flecha regresa) o terminas (Sí, bajas).
+- Las 55 lo tienen. Las guiadas salen de tus series de hoy, con tus pesos.
+- **Corregido:** sin historial, la descendente y la pausa-descanso armaban la primera parte con 1 repetición.
