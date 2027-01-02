@@ -2708,3 +2708,7 @@ Pedido del dueño, con video.
 - **Corregido:** un día con más antebrazo que otra cosa decía "Plan: abdomen".
 
 Prueba: `tests/e2e/v121.mjs`.
+
+## 82.2 · Iniciar el cardio de otro día
+
+El cardio y Spartan de cualquier día se inician desde su menú o desde el calendario. Se registran hoy y al terminar preguntan si se quitan de aquel día (`DB.profile.dxF`). El cardio en curso tiene flecha: antes de un minuto cancela y vuelve; después pregunta. Correr con GPS y la caminadora conservan su propio botón de descartar. Prueba: `v121.mjs`, sección 6.
