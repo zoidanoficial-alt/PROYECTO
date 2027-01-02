@@ -65,11 +65,11 @@ function dlwSignals() {
     if (st.length >= 2) out.push({ k: 'stall', ico: 'trending-up', t: `${st.length} ejercicios llevan 3 semanas sin subir (${st.slice(0, 2).join(', ')})` });
   }
   // 2. Los mismos pesos se sienten más pesados: te sobran menos reps que antes con el mismo peso
-  const exs = Array.from(new Set(DB.lifts.filter(l => l.date > addDays(t, -10) && l.rir != null && l.w > 0).map(l => l.ex)));
+  const exs = Array.from(new Set(DB.lifts.filter(l => l.date > addDays(t, -10) && l.rir != null && l.w > 0 && !l.odd).map(l => l.ex)));
   let heavier = 0;
   exs.forEach(ex => {
-    const now = DB.lifts.filter(l => l.ex === ex && l.date > addDays(t, -10) && l.rir != null && l.w > 0);
-    const prev = DB.lifts.filter(l => l.ex === ex && l.date <= addDays(t, -10) && l.date > addDays(t, -35) && l.rir != null && l.w > 0);
+    const now = DB.lifts.filter(l => l.ex === ex && l.date > addDays(t, -10) && l.rir != null && l.w > 0 && !l.odd);
+    const prev = DB.lifts.filter(l => l.ex === ex && l.date <= addDays(t, -10) && l.date > addDays(t, -35) && l.rir != null && l.w > 0 && !l.odd);
     if (now.length < 2 || prev.length < 2) return;
     const avg = (a, k) => a.reduce((s, l) => s + Number(l[k]), 0) / a.length;
     if (avg(now, 'w') >= avg(prev, 'w') * 0.97 && avg(now, 'w') <= avg(prev, 'w') * 1.05 && avg(now, 'rir') <= avg(prev, 'rir') - 1) heavier++;

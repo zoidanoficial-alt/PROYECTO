@@ -190,7 +190,7 @@ function arLive(s) {
   if (!s || arRest(s)) return null; const seen = new Set(), R = [];
   sessionExercises(s).forEach((e, i) => {
     if (seen.has(e[0])) return; seen.add(e[0]); if (recentPain(e[0], 1)) return; const g = arGhost(e[0], s.id); if (!g) return;
-    const L = DB.lifts.filter(l => l.sid === s.id && l.ex === e[0] && l.r > 0), r = L.length ? arDuelSet(arTop(L, !g.w && L.every(l => !l.w)), g) : null;
+    const L = DB.lifts.filter(l => l.sid === s.id && l.ex === e[0] && l.r > 0), odd = L.some(l => l.odd) || (typeof seOn === 'function' && SE_ODD.includes((seOn(s, i) || {}).k)); if (odd) return; const r = L.length ? arDuelSet(arTop(L, !g.w && L.every(l => !l.w)), g) : null;
     R.push({ i, ex: e[0], g, n: L.length, res: r === 1 ? 1 : L.length >= e[1] ? r : null });
   });
   return R.length ? { R, w: R.filter(x => x.res === 1).length, l: R.filter(x => x.res === -1).length, d: R.filter(x => x.res === 0).length } : null;
@@ -273,7 +273,7 @@ function arTip() {
 const arEst = (w, r) => r === 1 ? w : w * (1 + r / 30);
 const arDefMode = () => arS().dm || (DB.profile.gym === 'pf' ? 's' : 'b');
 /** Tu mejor máximo estimado con series de 10 o menos. */
-function arMax(k, m) { const X = AR_DUEL[k].ex[m]; return DB.lifts.reduce((a, l) => X.includes(l.ex) && l.w > 0 && l.r > 0 && l.r <= 10 ? Math.max(a, arEst(l.w, l.r)) : a, 0); }
+function arMax(k, m) { const X = AR_DUEL[k].ex[m]; return DB.lifts.reduce((a, l) => X.includes(l.ex) && l.w > 0 && l.r > 0 && l.r <= 10 && !l.odd ? Math.max(a, arEst(l.w, l.r)) : a, 0); }
 function arDuel(k, i, m) {
   const [who, t, r, mark, v, note] = AR_DUEL[k].L[i], bw = currentWeight() || 80, goal = arEst(t, r) * Math.pow(bw / 80, 0.67), me = arMax(k, m), id = `${k}-${m}-${who}`, S = arS(), was = (S.du || {})[id] || null;
   const now = AR_RND.filter(p => me >= goal * p - 0.01).length, n = Math.max(now, was ? was[0] : 0); return { id, k, i, m, who, mark, v, note, goal, me, n, d: was && was[0] >= 5 ? was[1] : null, next: n < 5 ? goal * AR_RND[n] : null };

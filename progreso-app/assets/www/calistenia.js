@@ -142,7 +142,7 @@ function caliReady(k) {
   const st = caliSt(); if (!st) return false;
   const L = CALI_LAD[k].steps, i = st.step[k] || 0; if (i >= L.length - 1) return false;
   const [n, reps] = L[i], top = caliTop(reps); if (!top) return false;
-  const by = {}; DB.lifts.filter(l => l.ex === n && l.date >= (st.stepAt && st.stepAt[k] || st.at)).forEach(l => { (by[l.sid || l.date] = by[l.sid || l.date] || []).push(Number(l.r) || 0); });
+  const by = {}; DB.lifts.filter(l => l.ex === n && !l.odd && l.date >= (st.stepAt && st.stepAt[k] || st.at)).forEach(l => { (by[l.sid || l.date] = by[l.sid || l.date] || []).push(Number(l.r) || 0); });
   return Object.values(by).filter(rs => rs.length >= 2 && Math.min(...rs) >= top).length >= 2;
 }
 function caliMove(k, d) {

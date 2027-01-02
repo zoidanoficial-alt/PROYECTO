@@ -55,7 +55,7 @@ const eqGrp0 = vtGroupOf; vtGroupOf = m => m.cat === 'eq' ? MD_LIFTS[m.arg].mg |
 const eqFam0 = vtFamName; vtFamName = (f, m) => m.cat === 'eq' ? MD_LIFTS[m.arg].n + ' · peso y reps juntos' : m.cat === 'esf' ? 'A 3 reps o menos del fallo' : eqFam0(f, m);
 
 /** Última serie de cualquiera de los ejercicios de la familia (para decir "te faltan 2 reps con 60 kg"). */
-function eqLast(k, ex) { let b = null; DB.lifts.forEach(l => { if ((ex ? l.ex === ex : MD_LIFTS[k].ex.includes(l.ex)) && l.w > 0 && l.r > 0) { if (!b || l.date > b.date || (l.date === b.date && eqLvl(l.w, l.r) > eqLvl(b.w, b.r))) b = l; } }); return b; }
+function eqLast(k, ex) { let b = null; DB.lifts.forEach(l => { if ((ex ? l.ex === ex : MD_LIFTS[k].ex.includes(l.ex)) && l.w > 0 && l.r > 0 && !l.odd) { if (!b || l.date > b.date || (l.date === b.date && eqLvl(l.w, l.r) > eqLvl(b.w, b.r))) b = l; } }); return b; }
 /** Lo que falta, en reps si están a la mano y si no en peso. */
 function eqMiss(m, ex) {
   const l = eqLast(m.arg, ex); if (!l) return 'anota tu primera serie';
@@ -74,8 +74,8 @@ function eqTable(m) {
 function openRepsPR(set) {
   const u = unitFor(set.ex), id = EX_PHOTO[set.ex], by = {}, bw = !(set.w > 0), u0 = set.w - 0.01;
   const sec = typeof RQ_SEC !== 'undefined' && RQ_SEC.test(set.ex), un = sec ? 'segundos' : 'reps';
-  DB.lifts.filter(l => l.ex === set.ex && l.w >= u0 && l.r > 0 && l.t <= set.t).forEach(l => { by[l.date] = Math.max(by[l.date] || 0, l.r); });
-  const pts = Object.keys(by).sort().slice(-12).map(d => ({ date: d, y: by[d] })), prev = Math.max(0, ...DB.lifts.filter(l => l.ex === set.ex && l.id !== set.id && l.w >= u0 && l.t < set.t).map(l => l.r));
+  DB.lifts.filter(l => l.ex === set.ex && l.w >= u0 && l.r > 0 && !l.odd && l.t <= set.t).forEach(l => { by[l.date] = Math.max(by[l.date] || 0, l.r); });
+  const pts = Object.keys(by).sort().slice(-12).map(d => ({ date: d, y: by[d] })), prev = Math.max(0, ...DB.lifts.filter(l => l.ex === set.ex && l.id !== set.id && l.w >= u0 && !l.odd && l.t < set.t).map(l => l.r));
   openModal(`<div class="pr-cel"><div class="pr-rays"></div>
     <div class="eq-badge">${ico('trophy', 46)}</div>
     <h3>¡Nuevo récord de ${un}!</h3>
@@ -107,7 +107,7 @@ window.addEventListener('load', () => {
   };
   const mr = mdRecords; mdRecords = function (el) {
     const r = mr(el); if (!mdRecEx) return r;
-    const L = DB.lifts.filter(l => l.ex === mdRecEx && l.r > 0 && l.w > 0), b = L.reduce((a, l) => !a || eqLvl(l.w, l.r) > eqLvl(a.w, a.r) ? l : a, null), box = $('.nu-row3', el);
+    const L = DB.lifts.filter(l => l.ex === mdRecEx && l.r > 0 && l.w > 0 && !l.odd), b = L.reduce((a, l) => !a || eqLvl(l.w, l.r) > eqLvl(a.w, a.r) ? l : a, null), box = $('.nu-row3', el);
     if (b && box) box.insertAdjacentHTML('afterend', `<p class="small eq-best">${ico('zap', 15)}<span>Tu mejor serie contando peso y reps: <b>${wFmt(b.w, unitFor(b.ex))} × ${b.r}</b> · ${shortDate(b.date)}</span></p>`);
     return r;
   };

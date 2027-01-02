@@ -72,7 +72,7 @@ function tpSync() { Object.keys(TP_ORIG).forEach(g => { WEEKLY_TARGET[g] = tpOn(
 function tpStrength() {
   const t = todayStr(), c1 = addDays(t, -21), c0 = addDays(t, -49), per = {};
   DB.lifts.forEach(l => {
-    if (!(l.w > 0 && l.r > 0 && l.r <= 15) || l.date < c0 || l.date > t) return;
+    if (!(l.w > 0 && l.r > 0 && l.r <= 15) || l.odd || l.date < c0 || l.date > t) return;
     const P = per[l.ex] = per[l.ex] || { a: 0, b: 0 }, e = e1rm(l.w, l.r);
     if (l.date >= c1) P.a = Math.max(P.a, e); else P.b = Math.max(P.b, e);
   });
@@ -488,7 +488,7 @@ window.addEventListener('load', () => {
       if (DB.profile.phase === 'definicion' && set && set.w > 0 && !tpDeloadNow()) {
         const s = DB.sessions.find(x => x.id === set.sid);
         if (s && !s.tpLight) {
-          const ref = DB.lifts.filter(l => l.ex === set.ex && l.sid !== set.sid && l.w > 0 && l.date >= addDays(todayStr(), -28) && Math.abs(l.r - set.r) <= 4).reduce((a, l) => l.w > (a ? a.w : 0) ? l : a, null);
+          const ref = DB.lifts.filter(l => l.ex === set.ex && l.sid !== set.sid && l.w > 0 && !l.odd && l.date >= addDays(todayStr(), -28) && Math.abs(l.r - set.r) <= 4).reduce((a, l) => l.w > (a ? a.w : 0) ? l : a, null);
           if (ref && set.w < ref.w * 0.88) { s.tpLight = true; saveData(); toast(`En definición sostén tus cargas: ${set.ex} lo moviste con ${wFmt(ref.w, unitFor(set.ex))}. Baja reps antes que peso.`); }
         }
       }

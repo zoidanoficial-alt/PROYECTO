@@ -24,7 +24,7 @@ function lastDays(n) { const out = []; for (let k = 0; k < n; k++) out.push(addD
 function exHistory(ex) {
   const by = {};
   liftsOf(ex).forEach(l => {
-    const v = e1rm(l.w, l.r);
+    const v = l.odd ? 0 : e1rm(l.w, l.r);
     if (!by[l.date]) by[l.date] = { date: l.date, best: v, sets: [] };
     by[l.date].sets.push(l);
     if (v > by[l.date].best) by[l.date].best = v;
@@ -53,7 +53,7 @@ function stallMemo() {
   if (!M.m || M.ref !== DB.lifts || M.n !== DB.lifts.length || M.k !== k) {
     if (!M.m) setTimeout(stallReset, 0);
     const from = addDays(todayStr(), -83), t = todayStr(), by = {};
-    DB.lifts.forEach(l => { if (l.date >= from && l.date <= t && l.r > 0) (by[l.ex] = by[l.ex] || []).push(l); });
+    DB.lifts.forEach(l => { if (l.date >= from && l.date <= t && l.r > 0 && !l.odd) (by[l.ex] = by[l.ex] || []).push(l); });
     Object.assign(M, { m: {}, by, ref: DB.lifts, n: DB.lifts.length, k, easy: new Set(DB.sessions.filter(s => s.adjust === 'modificar').map(s => s.id)) });
   }
   return M;
@@ -347,7 +347,7 @@ function renderAnalysis(el) {
   const stal = trainedExercises().filter(stalled);
   // Volumen y reps semanales, consistencia
   const wb = weekBuckets(8);
-  const volW = wb.map(b => DB.lifts.filter(l => l.date >= b.start && l.date <= b.end).reduce((a, l) => a + l.w * l.r, 0));
+  const volW = wb.map(b => DB.lifts.filter(l => l.date >= b.start && l.date <= b.end).reduce((a, l) => a + liftKg(l), 0));
   const repW = wb.map(b => DB.lifts.filter(l => l.date >= b.start && l.date <= b.end).reduce((a, l) => a + l.r, 0));
   const sesW = wb.map(b => DB.sessions.filter(s => s.end && s.date >= b.start && s.date <= b.end).length);
   const vr = linreg(volW.map((y, x) => ({ x, y })).filter((_, i) => volW.slice(0, i + 1).some(Boolean)));

@@ -96,7 +96,7 @@ const IT_DAYS = 28, IT_G = ['pecho', 'espalda', 'hombro', 'biceps', 'triceps', '
 const IT_DEF = { pecho: ['Press inclinado con mancuernas', 'Chest press (máquina)'], espalda: ['Jalón al pecho', 'Remo con mancuerna'], hombro: ['Elevaciones laterales'], biceps: ['Curl martillo', 'Curl predicador'], triceps: ['Extensión de tríceps en polea', 'Press francés'], pierna: ['Prensa 45°', 'Sentadilla goblet con mancuerna'], femoral: ['Curl femoral sentado', 'Peso muerto rumano'], gluteo: ['Hip thrust', 'Puente de glúteo con barra'], pantorrilla: ['Elevación de talones de pie', 'Elevación de talones sentado'] };
 const itN = v => fmt(v, Math.round(v * 10) % 10 ? 1 : 0);
 /** Mejor marca en un rango: 1RM estimado, o repeticiones si es con tu peso. */
-function itBest(ex, a, b) { const L = DB.lifts.filter(l => l.ex === ex && l.date >= a && l.date <= b && l.r > 0); if (!L.length) return null; const bw = L.every(l => !l.w); return { bw, v: Math.max(...L.map(l => bw ? l.r : l.w > 0 ? e1rm(l.w, Math.min(l.r, 15)) : 0)) }; }
+function itBest(ex, a, b) { const L = DB.lifts.filter(l => l.ex === ex && l.date >= a && l.date <= b && l.r > 0 && !l.odd); if (!L.length) return null; const bw = L.every(l => !l.w); return { bw, v: Math.max(...L.map(l => bw ? l.r : l.w > 0 ? e1rm(l.w, Math.min(l.r, 15)) : 0)) }; }
 /** El ejercicio con el que se mide el músculo: el que más haces; si hay empate, un compuesto. */
 function itMainEx(g) {
   const from = addDays(todayStr(), -41), n = {}; DB.lifts.forEach(l => { if (l.date >= from && exInfo(l.ex).g === g) n[l.ex] = (n[l.ex] || 0) + 1; });

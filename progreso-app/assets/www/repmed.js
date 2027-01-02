@@ -58,7 +58,7 @@ mdCatalog = function () {
 const rmCtx0 = mdCtx;
 mdCtx = function () {
   const c = rmCtx0(), set = {}, tot = {}, up = {}, zona = {}, day = {}, week = {}, best = {}; let upAll = 0;
-  const L = DB.lifts.filter(l => l.r > 0 && !rmTimed(l.ex)).sort((a, b) => a.t - b.t), by = {};
+  const L = DB.lifts.filter(l => l.r > 0 && !l.odd && !rmTimed(l.ex)).sort((a, b) => a.t - b.t), by = {};
   L.forEach(l => {
     const sid = l.sid || l.date, wk = addDays(l.date, -weekdayIdx(l.date));
     tot[l.ex] = (tot[l.ex] || 0) + l.r; day[sid] = (day[sid] || 0) + l.r; week[wk] = (week[wk] || 0) + l.r;
@@ -85,7 +85,7 @@ mxNext = function (name) {
 };
 const rmMiss0 = mxMiss;
 mxMiss = function (r) {
-  const s = r.m.stat, d = r.m.goal - (r.v || 0), f = d === 1 ? 'falta' : 'faltan', u = (a, b) => `${f} ${rmN(d)} ${d === 1 ? a : b}`;
+  const s = r.m.stat, d = Math.max(1, r.m.goal - (r.v || 0)), f = d === 1 ? 'falta' : 'faltan', u = (a, b) => `${f} ${rmN(d)} ${d === 1 ? a : b}`;
   if (s === 'rmSet') return r.v ? u('rep', 'reps') : 'anota tu primera serie';
   if (s === 'rmTot') return u('rep', 'reps'); if (s === 'rmUp') return u('vez', 'veces'); if (s === 'rmZona') return u('serie', 'series');
   return rmMiss0(r);

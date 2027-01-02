@@ -135,7 +135,7 @@ function mdCtx() {
   let reps = 0, ton = 0;
   const sets = L.filter(l => l.r > 0);
   sets.forEach(l => {
-    reps += l.r; ton += (l.w || 0) * l.r;
+    reps += l.r; ton += liftKg(l);
     const g = groupOf[l.ex];
     if (g) {
       liftMax[g] = Math.max(liftMax[g] || 0, l.w || 0);

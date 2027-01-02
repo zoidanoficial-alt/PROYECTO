@@ -156,7 +156,7 @@ function openStatsGate() {
 /* ---------- Progreso para principiantes: tus ejercicios con su siguiente objetivo ---------- */
 function bestMarks(n) {
   const best = {};
-  DB.lifts.forEach(l => { const v = e1rm(l.w, l.r); if (!best[l.ex] || v > best[l.ex].v) best[l.ex] = { v, l }; });
+  DB.lifts.forEach(l => { if (l.odd) return; const v = e1rm(l.w, l.r); if (!best[l.ex] || v > best[l.ex].v) best[l.ex] = { v, l }; });
   return Object.keys(best).map(k => best[k]).sort((a, b) => b.l.t - a.l.t).slice(0, n || 5);
 }
 function renderBeginnerProgress(el) {

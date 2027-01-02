@@ -50,4 +50,4 @@ Ver `AUDITORIA-v12.md`, sección 77.0.
 
 El dueño pidió el ecosistema de relojes. 79.0 = motor Connect, pantalla y comido contra gastado. 80.0 = Recovery y Training con esos datos. 81.0 = pulso en vivo con sensores reales. Comida y progreso pasan a la 82.0 y lo demás se recorre en el mismo orden.
 
-80 y 81 se entregaron juntas como 81.0 (FIERRO Intelligence + recuperación y vida). Sigue 82 = pulso en vivo, 83 = comida y progreso.
+80 y 81 se entregaron juntas como 81.0 (FIERRO Intelligence + recuperación y vida). Sigue 82 = tipos de serie (pedido del dueño), 83 = pulso en vivo, 84 = comida y progreso.

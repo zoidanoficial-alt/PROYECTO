@@ -158,6 +158,7 @@ function openPlates(name, w0, onUse) {
 }
 
 /* ---------- Tabla de series ---------- */
+let SE_RST = 0;   // 82.0: pausa que pide el tipo de serie
 const RG_TY = { normal: ['', 'Normal', 'Serie de trabajo'], calent: ['C', 'Calentamiento', 'No cuenta como serie ni para récords'], fallo: ['F', 'Al fallo', 'No podías otra: RIR 0'], drop: ['D', 'Drop set', 'Bajas el peso y sigues sin descansar'], forced: ['R', 'Repeticiones forzadas', 'Con ayuda al final'], neg: ['N', 'Negativas', 'Bajada lenta'], shock: ['S', 'Shock', 'Técnica de choque'] };
 const rgIsSec = reps => /\d\s*(s|seg|segundos)\b/i.test(String(reps));
 const rgW = (kg, u) => roundTo(fromKg(kg, u), u === 'lb' ? 0.5 : 0.25);
@@ -262,6 +263,7 @@ function rgLog(s, i, p, quiet) {
   const before = rgSets(s, ex).length, t = Math.max(sessNow(s), ...rgSets(s, ex).map(l => l.t + 1));
   const set = { id: uid(), ex, w: toKg(w, u), r: Math.round(r), rir: v.rir, date: s.date, t, sid: s.id };
   if (!['normal', 'fallo'].includes(v.ty)) set.tech = v.ty;
+  if (typeof seSave === 'function') seSave(s, i, v, set);
   DB.lifts.push(set);
   const prs = checkSetRecords(set), n = before + 1, finished = n === e[1];
   const mis = s.missions && s.missions[i];
@@ -282,8 +284,9 @@ function rgLog(s, i, p, quiet) {
     go = sessNext(s, exs, i);
     if (go >= 0) toast('✓ Completo · siguiente: ' + exs[go][0]); else if (finished) toast('✓ ' + ex + ' completo');
   }
-  if (restNow && !coOld(s)) startRest(G.length > 1 ? Math.max(...G.map(k => exs[k][3] || 90)) : e[3] || 90, 'Descanso · ' + ex, G.length < 2 && n < e[1] ? { sid: s.id, i, ex } : null);
-  if (go >= 0) SESS_UI.open = go;
+  SE_RST = v.rest || 0;
+  if (restNow && !coOld(s)) startRest(G.length > 1 ? Math.max(...G.map(k => exs[k][3] || 90)) : v.rest || e[3] || 90, 'Descanso · ' + ex, G.length < 2 && n < e[1] ? { sid: s.id, i, ex } : null);
+  SE_RST = 0; if (go >= 0) SESS_UI.open = go;
   keepScroll(() => renderSession(s));
   if (go >= 0 && go !== i) setTimeout(() => { const c = $(`#view-train [data-card="${go}"]`); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, finished ? 700 : 60);
   return true;
@@ -293,7 +296,7 @@ function rgUnlog(s, id, i) {
   const l = DB.lifts.find(x => x.id === id); if (!l) return;
   const u = unitFor(l.ex), D = SESS_UI.draft = SESS_UI.draft || {};
   DB.lifts = DB.lifts.filter(x => x.id !== id); rgUndoPR(id);
-  (D[i] = D[i] || []).unshift({ w: rgW(l.w, u), r: l.r, rir: l.rir, ty: rgType(l) });
+  (D[i] = D[i] || []).unshift({ w: rgW(l.w, u), r: typeof seTot === 'function' ? seTot(l) : l.r, rir: l.rir, ty: rgType(l), ...(l.seg ? { seg: l.seg.map((x, n) => [rgW(x[0], u), x[1], n ? (seSeg(rgType(l), 1, 1, l.ex) || [])[n] && seSeg(rgType(l), 1, 1, l.ex)[n][2] || 0 : 0]), segW: String(rgW(l.w, u)) } : {}) });
   if (REST.repeat && REST.repeat.ex === l.ex) stopRest();
   saveData(); vibrate(25); keepScroll(() => renderSession(s));
 }
@@ -301,7 +304,7 @@ function rgUnlog(s, id, i) {
 function rgTypeSheet(s, i, at) {
   const exs = sessionExercises(s), e = exs[i], ex = e[0], l = at.id && DB.lifts.find(x => x.id === at.id), wu = at.k != null && s.wu[ex][at.k];
   const cur = l ? rgType(l) : wu ? 'calent' : rgPending(s, e, i)[at.p].ty, done = rgSets(s, ex).length;
-  const list = Object.keys(RG_TY).filter(k => !isSimple() || ['normal', 'calent', 'fallo', 'drop'].includes(k)), re = () => { closeModal(); keepScroll(() => renderSession(s)); };
+  const list = Object.keys(RG_TY).filter(k => !isSimple() || ['normal', 'calent', 'fallo', 'drop'].includes(k)).filter(k => !['parc', 'amrap'].includes(k) || !isSimple()), re = () => { closeModal(); keepScroll(() => renderSession(s)); };
   openModal(`<h3>Tipo de serie</h3><div class="rg-list">${list.map(k => `<button class="rg-ty ${k === cur ? 'on' : ''}" data-ty="${k}"><b class="rg-n ${k !== 'normal' ? 't-' + k : ''}">${RG_TY[k][0] || '1'}</b><span><b>${RG_TY[k][1]}</b><small>${RG_TY[k][2]}</small></span>${k === cur ? ico('check', 18) : ''}</button>`).join('')}</div>
     <button class="danger block" id="ty-del" style="margin-top:10px">Quitar esta serie</button><button class="secondary block" id="ty-x" style="margin-top:8px">Cerrar</button>`, m => {
     $('#ty-x', m).onclick = () => closeModal();
@@ -536,7 +539,7 @@ function exProgHtml(name) {
   const h = exHistory(name), u = unitFor(name);
   const note = `<button class="rg-note ${exNote(name) ? '' : 'add'}" id="xp-note">${ico('pencil', 14)}<span>${esc(exNote(name) || 'Agregar nota (asiento, agarre…)')}</span></button>`;
   if (!h.length) return note + '<p class="small muted">Aún no lo registras. Con tu primera serie empieza tu historia aquí.</p>';
-  const all = h.flatMap(d => d.sets), bw = all.every(l => !l.w), by = f => all.reduce((a, l) => f(l) > f(a) ? l : a), vol = d => d.sets.reduce((a, l) => a + (bw ? l.r : l.w * l.r), 0);
+  const all = h.flatMap(d => d.sets), bw = all.every(l => !l.w), by = f => all.reduce((a, l) => f(l) > f(a) ? l : a), vol = d => d.sets.reduce((a, l) => a + (bw ? l.r : liftKg(l)), 0);
   const topV = h.reduce((a, d) => vol(d) > vol(a) ? d : a), S = l => l.w ? `${wFmt(l.w, u)} × ${l.r}` : `${l.r} reps`;
   const hv = by(l => l.w + l.r / 1000), rm = by(l => e1rm(l.w, l.r)), rp = by(l => l.r);
   const recs = [!bw && ['Peso máximo', S(hv), hv.date], !bw && ['Fuerza estimada', wFmt(e1rm(rm.w, rm.r), u), rm.date], ['Más repeticiones', S(rp), rp.date], ['Mejor sesión', bw ? vol(topV) + ' reps' : Math.round(fromKg(vol(topV), u)).toLocaleString('es-MX') + ' ' + u, topV.date]].filter(Boolean);
@@ -554,7 +557,7 @@ function exProgBind(m, name, redraw) {
   $$('[data-xpm]', m).forEach(b => b.onclick = () => { XP.met = b.dataset.xpm; const y = m.scrollTop; redraw(); m.scrollTop = y; });
   const c = $('#xp-c', m); if (!c) return;
   const u = unitFor(name), all = exHistory(name), bw = all.every(d => d.sets.every(l => !l.w)), h = all.filter(d => !XP.per || d.date >= addDays(todayStr(), -XP.per));
-  const f = bw ? d => Math.max(...d.sets.map(l => l.r)) : XP.met === 'w' ? d => fromKg(Math.max(...d.sets.map(l => l.w)), u) : XP.met === 'vol' ? d => fromKg(d.sets.reduce((a, l) => a + l.w * l.r, 0), u) : d => fromKg(d.best, u);
+  const f = bw ? d => Math.max(...d.sets.map(l => l.r)) : XP.met === 'w' ? d => fromKg(Math.max(...d.sets.map(l => l.w)), u) : XP.met === 'vol' ? d => fromKg(d.sets.reduce((a, l) => a + liftKg(l), 0), u) : d => fromKg(d.best, u);
   const pts = h.map(d => ({ date: d.date, y: f(d) })), un = bw ? 'reps' : u;
   drawChart(c, { series: [{ points: pts, color: pal().b, dots: true, r: 4, width: 3 }], yDec: XP.met === 'vol' || bw ? 0 : 1, minPad: bw ? 1 : 2 });
   const a = pts[0], z = pts[pts.length - 1], q = v => fmt(v, XP.met === 'vol' || bw ? 0 : 1);

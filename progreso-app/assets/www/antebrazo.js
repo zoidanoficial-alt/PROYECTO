@@ -123,7 +123,7 @@ window.addEventListener('load', () => {
   const ss = startSession; startSession = function () { const r = ss.apply(this, arguments); try { const s = activeSession(); if (s && !s.faDone) { s.faDone = 1; if (faToday(s)) faAdd(s); saveData(); } } catch (e) { console.error(e); } return r; };
   /* La caminata se anota en segundos: no da récords de repeticiones ni kilos */
   const cr = checkSetRecords; checkSetRecords = function (x) { return x && x.ex === FA_SEC ? [] : cr.apply(this, arguments); };
-  const sv = sessionVolume; sessionVolume = function (id) { return sv.apply(this, arguments) - DB.lifts.filter(l => l.sid === id && l.ex === FA_SEC).reduce((a, l) => a + l.w * l.r, 0); };
+  const sv = sessionVolume; sessionVolume = function (id) { return sv.apply(this, arguments) - DB.lifts.filter(l => l.sid === id && l.ex === FA_SEC).reduce((a, l) => a + liftKg(l), 0); };
   const ed = exDefaults; exDefaults = function (n) { return n === FA_SEC ? [n, 2, '45–60 s', 90] : EX[n] && EX[n].g === 'antebrazo' ? [n, 3, /^Ext/.test(n) ? '15–25' : '12–20', 60] : ed.apply(this, arguments); };
   const mx = mdCtx; mdCtx = function () { const L = DB.lifts; let c; try { if (L.some(l => l.ex === FA_SEC)) DB.lifts = L.filter(l => l.ex !== FA_SEC); c = mx.apply(this, arguments); } finally { DB.lifts = L; } c.foreMax = Math.max(0, ...faM().map(m => m.fore)); c.foreSes = new Set(L.filter(l => exInfo(l.ex).g === 'antebrazo').map(l => l.date)).size; return c; };
   const mc = mdCatalog; mdCatalog = function () {

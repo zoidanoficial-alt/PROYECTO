@@ -143,7 +143,7 @@ function frEnd(res, quiet) {
 }
 /** Tu marca desde que empezaste el cambio, comparada con la de antes. En una variante, contra tu primer día con ella. */
 function frGain(c) {
-  const name = c.to || c.ex, L = DB.lifts.filter(l => l.ex === name && l.date >= c.start && (l.t || 0) >= c.at && l.r > 0), bw = L.every(l => !l.w), by = {};
+  const name = c.to || c.ex, L = DB.lifts.filter(l => l.ex === name && l.date >= c.start && (l.t || 0) >= c.at && l.r > 0 && !l.odd), bw = L.every(l => !l.w), by = {};
   L.forEach(l => { const v = bw ? l.r : e1rm(l.w, l.r); by[l.date] = Math.max(by[l.date] || 0, v); });
   const ds = Object.keys(by).sort(), rest = c.to ? ds.slice(1) : ds, base = c.to ? by[ds[0]] : c.base;
   if (!rest.length || !base) return { n: ds.length, pct: null };

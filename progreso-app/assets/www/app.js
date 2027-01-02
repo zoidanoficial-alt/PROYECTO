@@ -50,7 +50,7 @@ function snack(msg, action, fn, ms) {
   snack._t = setTimeout(hide, ms || 6000);
 }
 
-const APP_VERSION = '81.0';
+const APP_VERSION = '82.0';
 const bridge = window.AndroidBridge || null;
 function vibrate(ms) {
   try {
@@ -307,6 +307,8 @@ function startPwo() {
  *  Entrenamiento
  * ------------------------------------------------------------------ */
 const e1rm = (w, r) => w * (1 + r / 30);
+/** 82.0 · Kilos de una serie, con todos sus tramos. */
+const liftKg = l => l.seg ? l.seg.reduce((a, x) => a + x[0] * x[1], 0) : l.w * l.r;
 function getRoutine(key) { return key === 'custom' ? weekRoutine() : ROUTINES[key] || ROUTINES.pro; }
 const WEEKDAYS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
 function weekdayIdx(date) { return (parseDate(date).getDay() + 6) % 7; }
@@ -389,11 +391,11 @@ function nextDay(routineKey) {
 /** 61.0 · ¿La serie se hizo descargando? Esos pesos son más ligeros a propósito: no sirven de referencia. */
 function lightTest() {
   const W = (DB.profile.dlwHist || []).concat(DB.profile.dlw || []), E = new Set(DB.sessions.filter(s => s.adjust === 'modificar').map(s => s.id));
-  return l => E.has(l.sid) || W.some(w => l.date >= w.start && l.date <= w.end) || !!(DB.days[l.date] && DB.days[l.date].deload);
+  return l => l.odd || E.has(l.sid) || W.some(w => l.date >= w.start && l.date <= w.end) || !!(DB.days[l.date] && DB.days[l.date].deload);
 }
 /** Tu última vez en un ejercicio. Salta las descargas (back = vienes de una) salvo que no haya otra cosa. */
 function lastTime(ex, excludeSid) {
-  const all = liftsOf(ex).filter(l => l.sid !== excludeSid).sort((a, b) => (b.t || 0) - (a.t || 0));
+  const all = liftsOf(ex).filter(l => l.sid !== excludeSid && !l.odd).sort((a, b) => (b.t || 0) - (a.t || 0));
   if (!all.length) return null;
   const light = lightTest(), norm = all.filter(l => !light(l)), prev = norm.length ? norm : all, back = norm.length > 0 && light(all[0]);
   const date = prev[0].date;
@@ -402,7 +404,7 @@ function lastTime(ex, excludeSid) {
   return { date, sets, top, best: e1rm(top.w, top.r), back };
 }
 function bestBefore(ex, t) {
-  const prev = liftsOf(ex).filter(l => (l.t || 0) < t);
+  const prev = liftsOf(ex).filter(l => (l.t || 0) < t && !l.odd);
   return prev.length ? Math.max(...prev.map(s => e1rm(s.w, s.r))) : null;
 }
 
@@ -535,7 +537,8 @@ function unlock(id, title, detail) {
 }
 /** Récords de una serie recién guardada: peso máximo, reps a ese peso y 1RM estimado. */
 function checkSetRecords(set) {
-  const prev = DB.lifts.filter(l => l.ex === set.ex && l.id !== set.id && (l.t || 0) < set.t);
+  if (set.odd) return [];   // 82.0: no mide tu fuerza
+  const prev = DB.lifts.filter(l => !l.odd && l.ex === set.ex && l.id !== set.id && (l.t || 0) < set.t);
   const out = [];
   if (!prev.length) return out;
   if (set.w > Math.max(...prev.map(l => l.w)) + 0.01) out.push('peso');
@@ -587,14 +590,14 @@ function weighStreakDays() {
   while (DB.days[d] && DB.days[d].weight != null) { n++; d = addDays(d, -1); }
   return n;
 }
-function sessionVolume(sid) { return DB.lifts.filter(l => l.sid === sid).reduce((a, l) => a + l.w * l.r, 0); }
+function sessionVolume(sid) { return DB.lifts.filter(l => l.sid === sid).reduce((a, l) => a + liftKg(l), 0); }
 /** Logros de hitos: se revisan al terminar una sesión. */
 function checkMilestones(s) {
   const done = DB.sessions.filter(x => x.end);
   [1, 10, 25, 50, 100, 200].forEach(n => { if (done.length >= n) unlock('sessions-' + n, n === 1 ? 'Primera sesión registrada' : n + ' sesiones registradas', 'Constancia'); });
   const vol = sessionVolume(s.id), prevMax = Math.max(0, ...done.filter(x => x.id !== s.id).map(x => sessionVolume(x.id)));
   // 12.0: ya no se premia el volumen máximo de una sesión (incentivaba entrenar de más).
-  const total = DB.lifts.reduce((a, l) => a + l.w * l.r, 0);
+  const total = DB.lifts.reduce((a, l) => a + liftKg(l), 0);
   [10000, 50000, 100000, 250000, 500000].forEach(v => { if (total >= v) unlock('tonnage-' + v, (v / 1000) + ' toneladas acumuladas', 'Volumen total levantado'); });
   const wk = trainingStreakWeeks();
   [2, 4, 8, 12, 26, 52].forEach(n => { if (wk >= n) unlock('streak-' + n, n + ' semanas seguidas cumpliendo tu meta', 'Constancia'); });
@@ -1387,7 +1390,7 @@ function beatLast(name, done, sid) {
   const lt = lastTime(name, sid);
   if (!lt) return null;
   const bw = lt.sets.every(x => !x.w);
-  const work = arr => arr.reduce((a, x) => a + (bw ? x.r : x.w * x.r), 0);
+  const work = arr => arr.reduce((a, x) => a + (bw ? x.r : liftKg(x)), 0);
   const prev = work(lt.sets), now = work(done);
   return prev ? { bw, prev, now, ratio: now / prev } : null;
 }
@@ -1418,7 +1421,7 @@ function renderSession(s) {
   if (s.open !== SESS_UI.open) { s.open = SESS_UI.open; saveData(); }
   const mins = Math.round((Date.now() - s.start) / 60000);
   const done = DB.lifts.filter(l => l.sid === s.id);
-  const vol = done.reduce((a, l) => a + l.w * l.r, 0);
+  const vol = done.reduce((a, l) => a + liftKg(l), 0);
   const targetSets = exs.reduce((a, e) => a + e[1], 0), guided = isBeginner();
   const allDone = exs.length > 0 && exs.every(e => done.filter(l => l.ex === e[0]).length >= e[1]);
   $('#view-train').innerHTML = `
@@ -2641,7 +2644,7 @@ function renderStrength(el) {
   const pts = Object.keys(byDay).sort().map(d => ({ date: d, y: fromKg(byDay[d], u) }));
   const best = sets.reduce((a, b) => e1rm(b.w, b.r) > e1rm(a.w, a.r) ? b : a);
   const [w0, w1] = weeklyBest(liftSel, 2);
-  const vol = {}; sets.forEach(s => { vol[s.date] = (vol[s.date] || 0) + s.w * s.r; });
+  const vol = {}; sets.forEach(s => { vol[s.date] = (vol[s.date] || 0) + liftKg(s); });
   el.innerHTML = `
     ${strengthLevelCard()}
     <div class="card">

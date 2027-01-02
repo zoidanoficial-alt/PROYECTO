@@ -58,7 +58,7 @@ function buildSheets(R) {
     const info = exInfo(l.ex), u = unitFor(l.ex), key = (l.sid || l.date) + l.ex;
     counter[key] = (counter[key] || 0) + 1;
     series.push([l.date, sessName(l.sid), l.ex, GROUPS[info.g] || info.g, info.t === 'c' ? 'compuesto' : 'aislamiento', EQUIP[info.e] || '', yn(info.pf), counter[key],
-      r1(l.w), r1(fromKg(l.w, u)), u, l.r, l.rir != null ? l.rir : '', l.rir != null ? 10 - l.rir : '', (TECHNIQUES[l.tech] || TECHNIQUES.normal).name, r1(e1rm(l.w, l.r)), Math.round(l.w * l.r)]);
+      r1(l.w), r1(fromKg(l.w, u)), u, l.r, l.rir != null ? l.rir : '', l.rir != null ? 10 - l.rir : '', (TECHNIQUES[l.tech] || TECHNIQUES.normal).name, r1(e1rm(l.w, l.r)), Math.round(liftKg(l))]);
   });
 
   const sesiones = [['fecha', 'rutina', 'dia', 'duracion_min', 'series', 'volumen_kg', 'ejercicios']];

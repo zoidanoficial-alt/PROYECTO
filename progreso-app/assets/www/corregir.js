@@ -40,7 +40,7 @@ function coDelLift(s, i, id) {
   coDo(s, `Serie quitada: ${wFmt(l.w, u)} × ${l.r}`, () => { coDropLift(s, id); s.sets = s.sets || {}; s.sets[i] = Math.max(1, rgSets(s, e[0]).length, e[1] - 1); });
 }
 /* ---------- Quitar un ejercicio: solo de este entreno ---------- */
-const CO_IDX = ['swaps', 'adapt', 'sets', 'ss', 'missions', 'missionOk', 'pain', 'skip', 'warm', 'tpx'];
+const CO_IDX = ['swaps', 'adapt', 'sets', 'ss', 'missions', 'missionOk', 'st', 'pain', 'skip', 'warm', 'tpx'];
 /** La rutina del día, copiada en la sesión, para poder quitarle ejercicios sin tocar la rutina. */
 function coOwn(s) {
   if (s.base || s.routine === 'libre') { s.base = s.base || []; return; }

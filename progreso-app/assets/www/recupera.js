@@ -29,7 +29,7 @@ function rqTotals(g, from, to) {
   DB.lifts.forEach(l => {
     if ((from && l.date < from) || (to && l.date > to) || !(l.r > 0)) return;
     const x = exInfo(l.ex);
-    if (x.g === g) { o.sets++; if (!RQ_SEC.test(l.ex)) { o.reps += l.r; o.kg += l.w * l.r; } o.days.add(l.date); }
+    if (x.g === g) { o.sets++; if (!RQ_SEC.test(l.ex)) { o.reps += l.r; o.kg += liftKg(l); } o.days.add(l.date); }
     else if (rqAlso(x).includes(g)) o.half += 0.5;
   });
   return o;
@@ -43,7 +43,7 @@ function rqLoads() {
     const k = l.sid || l.date, b = by[k] || (by[k] = { date: l.date, at: 0, g: {} }), x = exInfo(l.ex), t = l.t || parseDate(l.date).getTime() + 18 * RQ_H;
     b.at = Math.max(b.at, t);
     const add = g => b.g[g] || (b.g[g] = { d: 0, half: 0, fail: 0, reps: 0, kg: 0 });
-    const m = add(x.g); m.d++; if (l.rir === 0) m.fail++; if (!RQ_SEC.test(l.ex)) { m.reps += l.r; m.kg += l.w * l.r; }
+    const m = add(x.g); m.d++; if (l.rir === 0) m.fail++; if (!RQ_SEC.test(l.ex)) { m.reps += l.r; m.kg += liftKg(l); }
     rqAlso(x).forEach(g => { add(g).half += 0.5; });
   });
   Object.keys(by).forEach(k => out.push(by[k]));
@@ -286,6 +286,7 @@ window.addEventListener('load', () => {
   let restoring = false;
   const rr = restoreRest; restoreRest = function () { restoring = true; try { return rr.apply(this, arguments); } finally { restoring = false; } };
   const sr = startRest; startRest = function (sec, label, rep) {
+    if (typeof SE_RST === 'number' && SE_RST && !(rqRestSt().fix || {})[(label || '').replace('Descanso · ', '')]) return sr.call(this, SE_RST, label, rep);   // 82.0: el tipo de serie trae su propia pausa
     const ex = /^Descanso · (.+)$/.exec(label || ''), s = !restoring && ex && activeSession();
     if (s) try { const E = sessionExercises(s), i = E.findIndex(x => x[0] === ex[1]); if (i >= 0 && ssGroup(s, i).length < 2) sec = rqRestFor(s, E[i]).sec; } catch (err) { console.error(err); }
     return sr.call(this, sec, label, rep);

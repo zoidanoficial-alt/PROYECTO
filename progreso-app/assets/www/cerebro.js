@@ -21,7 +21,7 @@ const FIC = {};
 function fiIdx() {
   const D = DB.lifts, last = D[D.length - 1], k = [D.length, last && last.id, DB.sessions.length, todayStr(), JSON.stringify(DB.profile.dlwHist || 0)].join('|'); if (FIC.k === k && FIC.ref === D) return FIC;
   const from = addDays(todayStr(), -180), light = (DB.profile.dlwHist || []).concat(DB.profile.dlw || []), easy = new Set(DB.sessions.filter(s => s.adjust === 'modificar' || s.adjust === 'reducir').map(s => s.id)), ex = {}, mus = {};
-  D.forEach(l => { if (l.date < from || !(l.r > 0) || !EX[l.ex]) return; const g = exInfo(l.ex).g; (mus[g] = mus[g] || {})[l.date] = (mus[g][l.date] || 0) + 1; if (easy.has(l.sid) || light.some(w => l.date >= w.start && l.date <= w.end) || rmTimed(l.ex) || l.ex === FA_SEC) return; const v = l.w ? e1rm(l.w, l.r) : l.r, o = (ex[l.ex] = ex[l.ex] || {}), c = o[l.date]; if (!c || v > c.v) o[l.date] = { d: l.date, v, w: l.w || 0, r: l.r }; });
+  D.forEach(l => { if (l.date < from || !(l.r > 0) || !EX[l.ex]) return; if (l.odd) { const g0 = exInfo(l.ex).g; (mus[g0] = mus[g0] || {})[l.date] = (mus[g0][l.date] || 0) + 1; return; } const g = exInfo(l.ex).g; (mus[g] = mus[g] || {})[l.date] = (mus[g][l.date] || 0) + 1; if (easy.has(l.sid) || light.some(w => l.date >= w.start && l.date <= w.end) || rmTimed(l.ex) || l.ex === FA_SEC) return; const v = l.w ? e1rm(l.w, l.r) : l.r, o = (ex[l.ex] = ex[l.ex] || {}), c = o[l.date]; if (!c || v > c.v) o[l.date] = { d: l.date, v, w: l.w || 0, r: l.r }; });
   const H = {}; Object.keys(ex).forEach(n => { H[n] = Object.values(ex[n]).sort((a, b) => a.d < b.d ? -1 : 1); }); Object.assign(FIC, { k, ref: D, H, mus, m: null }); return FIC;
 }
 /** Cómo avanza en un ejercicio: % por semana en 8 semanas. */

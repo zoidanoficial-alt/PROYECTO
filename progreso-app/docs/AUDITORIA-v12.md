@@ -2683,3 +2683,19 @@ Prueba: `tests/e2e/v117.mjs`.
 
 **Umbrales de criterio propio, no ciencia:** 0.7 h de sueño, 3 latidos, 10 % de HRV, 35 % más series, 2 señales para "ojo" y 3 para "alto", y todos los plazos.
 **Sin Machine Learning**, a propósito. **Sin verificar:** con usuarios reales durante semanas, ni con un reloj real.
+
+## 82.0 · Tipos de serie
+
+Pedido: un botón en el entreno para elegir el tipo de serie y saber para qué sirve. Fuentes: PDF "Todos los tipos de series" y dos reels sobre Fink 2018 (descendente) y Stragier 2019 (3-7). `series.js`.
+
+- **Botón** en cada ejercicio, debajo de las series: no baja la palomita. Lista por meta (Para ti, Músculo, Fuerza, Menos tiempo, Rematar, Técnica, Todas), con para qué sirve y cuánto cansa. La ficha dice cómo se hace, qué tan comprobada está y cómo queda con tus pesos.
+- **Las arma:** 30 tipos calculan peso, repeticiones y pausa de cada serie. Superserie, compuesta, prefatiga, postfatiga y triserie abren el menú de unir ejercicios. El resto es para leer y lo dice.
+- **Guía** por tramos en descendente, pausa-descanso, myo-reps, 3-7, cluster, 6-12-25 y 21: cuenta la pausa y guarda lo que hiciste.
+- **Solo hoy** o siempre en ese ejercicio. Siempre entra sola, no toca la rutina y se revisa a las 4 semanas.
+- **Récords honestos:** `lift.seg` guarda todos los tramos; en descendente y pausa-descanso solo el primero cuenta para récords. En 3-7, cluster y 21 (`lift.odd`) ninguno: no miden fuerza, y `lift.r` es el tramo más largo. Los kilos sí suman todos.
+- **Avisa, no prohíbe:** dolor, semana ligera, cansancio, barra libre en sentadilla o bisagra, dos pesadas del mismo músculo, principiante.
+- **Poco tiempo:** ofrece brazo con 3-7 y descendente en lugar de quitar series.
+
+**Distinto al PDF:** el 6-12-25 baja 20 % y luego 45 %, no 10 a 15 % cada vez: con esa bajada no salen 25 repeticiones.
+**Criterio propio:** repeticiones esperadas tras cada bajada, 12 s en myo-reps, 15 s en pausa-descanso, peso del FST-7, 8×8, 21 y repetición y media, y que una serie especial cuente como una.
+**Límite:** los estudios se leyeron por resumen; sus sitios están bloqueados en este entorno.

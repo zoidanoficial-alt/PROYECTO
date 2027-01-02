@@ -233,7 +233,7 @@ const PL_LIFTS = [
 ];
 function plSessBest(ex) {
   const by = {};
-  DB.lifts.filter(l => l.ex === ex && l.w > 0 && l.r > 0 && l.r <= 15).forEach(l => { const v = e1rm(l.w, l.r), k = l.sid || l.date; if (!by[k] || v > by[k].v) by[k] = { v, w: l.w, r: l.r, date: l.date, t: l.t || 0 }; });
+  DB.lifts.filter(l => l.ex === ex && l.w > 0 && l.r > 0 && l.r <= 15 && !l.odd).forEach(l => { const v = e1rm(l.w, l.r), k = l.sid || l.date; if (!by[k] || v > by[k].v) by[k] = { v, w: l.w, r: l.r, date: l.date, t: l.t || 0 }; });
   return Object.values(by).sort((a, b) => a.date.localeCompare(b.date) || a.t - b.t);
 }
 function plGym() {

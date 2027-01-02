@@ -74,7 +74,7 @@ function gymReact(set, out) {
   const mine = DB.lifts.filter(l => l.sid === set.sid && l.ex === set.ex);
   if (!plan || mine.length < plan) return;
   HYPE_DONE.add(set.sid + '|' + set.ex);
-  const prevL = DB.lifts.filter(l => l.ex === set.ex && l.sid !== set.sid);
+  const prevL = DB.lifts.filter(l => l.ex === set.ex && l.sid !== set.sid && !l.odd);
   if (!prevL.length) return;   // primera vez: no hay récord que romper
   const hadPR = DB.achievements.some(a => a.pr && mine.some(l => a.id.startsWith('pr-' + l.id + '-')));
   if (hadPR) return;
