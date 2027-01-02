@@ -2712,3 +2712,11 @@ Prueba: `tests/e2e/v121.mjs`.
 ## 82.2 · Iniciar el cardio de otro día
 
 El cardio y Spartan de cualquier día se inician desde su menú o desde el calendario. Se registran hoy y al terminar preguntan si se quitan de aquel día (`DB.profile.dxF`). El cardio en curso tiene flecha: antes de un minuto cancela y vuelve; después pregunta. Correr con GPS y la caminadora conservan su propio botón de descartar. Prueba: `v121.mjs`, sección 6.
+
+## 82.3 · Tipos de serie, explicados para quien nunca los ha hecho
+
+Queja de los testers: no entendieron cómo hacer las series de la 82.0. `seriestxt.js`.
+- Las 55 reescritas: en pocas palabras, para qué sirve, pasos numerados, qué peso poner, cómo hacerla bien y el error más común. Una acción por paso, con los números y pesos de hoy.
+- Dibujo de la serie: cuántas haces y cuánto respiras entre cada parte.
+- "Usar hoy" siempre a la vista. La guía habla en frases: "Haz 15 con 20 lb", "Suelta el peso y respira", "Luego haz 4 más".
+- Regla para lo que siga: nada de "al fallo", "en reserva", "miniserie" o "aislamiento" en estas fichas. La prueba v120 lo revisa en todas.

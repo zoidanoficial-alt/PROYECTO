@@ -85,7 +85,6 @@ function seSeg(k, w, r, ex) {
   if (k === 's37') return [3, 4, 5, 6, 7].map((n, i) => [w, n, i ? 15 : 0]); if (k === 'clu') return [0, 20, 20].map(t => [w, 4, t]);
   if (k === 's61225') { const a = low(0.8, w), c = low(0.55, a); return [[w, 6, 0], [a, 12, 0], [c, 25, 0]]; } if (k === 'x21') return [[w, 7, 0], [w, 7, 0], [w, 7, 0]]; return null;
 }
-const SE_LAB = { x21: ['De abajo a la mitad', 'De la mitad arriba', 'Completas'], dset: ['Cerca del fallo', 'Baja el peso y sigue', 'Última bajada'], myo: ['Deja 1 en reserva'], s61225: ['Pesadas', 'Medias', 'Ligeras'] };
 /** Filas del esquema: [reps, reserva, descanso, ajuste]. El peso sale de tu marca con esas reps y esa reserva. */
 const SE_ROWS = {
   doce: [[12, 2, 90], [12, 2, 90], [12, 2, 90]], x55: [[5, 2, 120, 0.85], [5, 2, 120, 0.93], [5, 2, 150], [5, 2, 150], [5, 2, 150]], rampa: [[5, 1, 90, 0.7], [5, 1, 90, 0.8], [5, 1, 120, 0.88], [5, 1, 150, 0.95], [5, 1, 150]],
@@ -151,10 +150,10 @@ let SE_F = 'y';
 function openSeries(s, i, keep) {
   const e = sessionExercises(s)[i], P = seOn(s, i), cur = P ? P.k : ssGroup(s, i).length > 1 ? 'sup' : 'rectas'; if (!keep) SE_F = 'y';
   const F = isSimple() ? SE_M.filter(x => 'y*'.includes(x[0])) : SE_M, K = SE_F === 'y' ? seForYou(s, i) : SE_F === '*' ? Object.keys(SE) : Object.keys(SE).filter(k => SE[k][6].includes(SE_F));
-  const it = k => { const x = SE[k]; return `<button class="se-i ${k === cur ? 'on' : ''}" data-sek="${k}"><span class="grow"><b>${x[1]}</b><small>${x[3]}</small><em>${SE_T[x[4]]}${seCan(k) ? '' : ' · para leer'}</em></span>${k === cur ? ico('check', 20) : ico('chevron-right', 16)}</button>`; };
+  const it = k => { const x = SE[k]; return `<button class="se-i ${k === cur ? 'on' : ''}" data-sek="${k}"><span class="grow"><b>${x[1]}</b><small>${x[2]}</small><em>${SE_T[x[4]]}${seCan(k) ? '' : ' · para aprender'}</em></span>${k === cur ? ico('check', 20) : ico('chevron-right', 16)}</button>`; };
   openModal(`<div class="se"><h3>Tipo de serie</h3><p class="se-x">${esc(e[0])}</p><div class="se-f">${F.map(([k, n]) => `<button class="chip-btn ${k === SE_F ? 'on' : ''}" data-sef="${k}">${n}</button>`).join('')}</div>
     ${SE_F === '*' ? Object.keys(SE_G).map(g => `<div class="ds-h">${SE_G[g]}</div>${K.filter(k => SE[k][0] === g).map(it).join('')}`).join('') : K.map(it).join('')}
-    <p class="small muted">Ninguna es mágica: con el mismo esfuerzo, casi todas dan un músculo parecido. Cambian el tiempo y lo que te cansas.</p><button class="ghost block" id="se-x">Cerrar</button></div>`, m => {
+    <p class="small muted">¿No sabes cuál? Quédate con la normal: da casi lo mismo que las demás. Las otras cambian el tiempo y lo que te cansas.</p><button class="ghost block" id="se-x">Cerrar</button></div>`, m => {
     $('#se-x', m).onclick = closeModal; $$('[data-sef]', m).forEach(b => b.onclick = () => { SE_F = b.dataset.sef; openSeries(s, i, 1); }); $$('[data-sek]', m).forEach(b => b.onclick = () => openSerie(s, i, b.dataset.sek));
     const on = $('.se-f .on', m); if (on) on.parentElement.scrollLeft = Math.max(0, on.offsetLeft - 120);
   });
@@ -163,20 +162,6 @@ function openSeries(s, i, keep) {
 function sePrev(s, i, k, mode) {
   const e = sessionExercises(s)[i], u = unitFor(e[0]), T = JSON.parse(JSON.stringify(s)), D = SESS_UI.draft; if (k === 'rectas') { if (T.st) delete T.st[i]; } else { T.st = T.st || {}; T.st[i] = seBuild(s, i, k, mode); T.sets = T.sets || {}; T.sets[i] = T.st[i].n; }
   SESS_UI.draft = {}; try { return { n: rgPending(T, sessionExercises(T)[i], i), why: T.st && T.st[i] ? T.st[i].why : '', u }; } finally { SESS_UI.draft = D; }
-}
-function openSerie(s, i, k, mode) {
-  const x = SE[k], e = sessionExercises(s)[i], P = seOn(s, i), on = P ? P.k === k : k === 'rectas', can = seCan(k) && !(rgIsSec(e[2]) && k !== 'rectas'), join = SE_JOIN.includes(k), two = SE_LAST.includes(k) && ['dset', 'rp', 's61225'].includes(k); mode = two ? mode || (P && P.k === k && P.all ? 'all' : s.tm ? 'all' : 'last') : null;
-  const V = can && !join ? sePrev(s, i, k, mode) : null, warn = k === 'rectas' ? '' : seWarn(s, i, k), al = (DB.profile.se || {})[e[0]] === k, left = V ? V.n.length : 0;
-  openModal(`<div class="se"><h3>${x[1]}</h3><div class="se-g"><div><small>Para qué sirve</small><p>${x[3]}</p></div><div><small>Cómo se hace</small><p>${x[2]}</p></div></div><p class="se-m">${SE_T[x[4]]} · ${SE_EV[x[5]]}</p>
-    ${warn ? `<div class="status warn">${esc(warn)}</div>` : ''}${two ? `<div class="se-s"><button class="${mode === 'last' ? '' : 'secondary'}" data-sem="last">Solo la última</button><button class="${mode === 'all' ? '' : 'secondary'}" data-sem="all">En lugar de todas</button></div>` : ''}
-    ${V && left ? `<div class="se-p"><b>Así te queda en ${esc(e[0])}</b>${V.n.map((v, n) => ({ v, n, key: [v.w, v.r, v.ty].join() })).reduce((a, q) => { const l = a[a.length - 1]; if (l && l.key === q.key) l.c++; else a.push(Object.assign(q, { c: 1 })); return a; }, []).map(q => `<div><span>${q.c > 1 ? q.c + ' × ' : ''}${q.v.w === '' ? '' : Number(q.v.w) ? `${q.v.w} ${V.u} × ` : ''}${q.v.r}${q.v.w === '' || !Number(q.v.w) ? ' reps' : ''}${q.v.ty === 'fallo' ? ' al fallo' : q.v.ty === 'amrap' ? ' o más' : q.v.ty === 'parc' ? ' y parciales' : ''}</span>${q.v.seg ? `<small>${seTxt(q.v, V.u)}</small>` : ''}</div>`).join('')}${V.why ? `<small>${esc(V.why)}</small>` : ''}</div>` : ''}
-    ${!can ? `<p class="small muted">${rgIsSec(e[2]) ? 'Este ejercicio va por tiempo, así que aquí solo aplica la normal.' : 'Por ahora es para leer: FIERRO todavía no la guía. Puedes hacerla y anotar tus series.'}</p>` : on && !two ? '' : `<button class="block" id="sr-ok">${join ? 'Elegir con qué ejercicio' : k === 'rectas' ? 'Usar normales' : on ? 'Cambiar' : 'Usar hoy'}</button>`}
-    ${can && !join && k !== 'rectas' ? `<label class="se-a"><span class="grow"><b>Siempre en este ejercicio</b><small>FIERRO revisa en 4 semanas si te sirvió</small></span><input type="checkbox" role="switch" id="sr-al" ${al ? 'checked' : ''}></label>` : ''}
-    <button class="ghost block" id="sr-x">← Volver</button></div>`, m => {
-    m.scrollTop = 0; $('#sr-x', m).onclick = () => openSeries(s, i, 1); $$('[data-sem]', m).forEach(b => b.onclick = () => openSerie(s, i, k, b.dataset.sem)); const ok = $('#sr-ok', m), a = $('#sr-al', m);
-    if (a) a.onchange = () => { seAlways(e[0], k, a.checked); if (a.checked && !(seOn(s, i) || {}).k) { closeModal(); seUse(s, i, k, mode); } };
-    if (ok) ok.onclick = () => { closeModal(); join ? openSuperset(s, i, () => keepScroll(() => renderSession(s))) : seUse(s, i, k, mode); };
-  });
 }
 function seUse(s, i, k, mode) {
   const e = sessionExercises(s)[i], n = rgSets(s, e[0]).length, base = ((s.base || []).concat(s.extra || [])[i] || e)[1];
@@ -196,16 +181,6 @@ function openGuia(s, i, p) {
   const v = rgPending(s, sessionExercises(s)[i], i)[p]; if (!v || !v.seg) return; if (num(v.w) == null) { toast('Escribe el peso'); const el = $(`#rgw-${i}-${p}`); if (el) el.focus(); return; }
   SEG = { s, i, p, ty: v.ty, seg: v.seg.map(x => x.slice()), at: 0, end: 0, out: [], w: String(v.w) }; stopRest(); const q = $('#snack'); if (q) q.classList.remove('show'); seDraw();
 }
-function seDraw() {
-  const G = SEG; if (!G) return; const e = sessionExercises(G.s)[G.i], u = unitFor(e[0]), c = G.seg[G.at], wait = G.end > Date.now(), lb = (SE_LAB[G.ty] || [])[G.at] || (G.ty === 'rp' ? G.at ? 'Las que salgan bien' : 'Cerca del fallo' : G.ty === 'myo' ? 'Miniserie' : '');
-  openModal(`<div class="se se-u"><div class="hx-eyebrow">${SE[G.ty][1]}</div><div class="se-d">${G.seg.map((_, n) => `<i class="${n < G.at ? 'on' : n === G.at ? 'now' : ''}"></i>`).join('')}</div>
-    ${wait ? `<p class="se-k">Descansa. Sigue${c[1] === 1 ? '' : 'n'} ${c[1]}</p><div class="se-n" id="sg-t">${Math.ceil((G.end - Date.now()) / 1000)}</div><button class="secondary block" id="sg-sk">Ya estoy listo</button>`
-      : `<p class="se-k">${c[0] ? `${c[0]} ${u}` : 'Con tu peso'}${lb ? ' · ' + lb : ''}</p><div class="se-c"><button class="secondary" data-sg="-1" aria-label="Una menos">−</button><div class="se-n">${c[1]}<small>reps</small></div><button class="secondary" data-sg="1" aria-label="Una más">+</button></div><button class="block" id="sg-ok">Listo</button>`}
-    ${G.out.length ? '<button class="ghost block" id="sg-end">Terminar aquí y guardar</button>' : ''}<button class="ghost block" id="sg-x">Cancelar</button></div>`, m => {
-    const f = (q, h) => { const b = $('#' + q, m); if (b) b.onclick = h; }; $$('[data-sg]', m).forEach(b => b.onclick = () => { c[1] = Math.max(1, Math.min(60, c[1] + Number(b.dataset.sg))); $('.se-n', m).firstChild.textContent = c[1]; });
-    f('sg-ok', () => { G.out.push(c.slice()); G.at++; const n = G.seg[G.at]; vibrate(30); if (!n) return seEnd(); if (n[2]) { G.end = Date.now() + n[2] * 1000; seTick(); } seDraw(); }); f('sg-sk', () => { G.end = 0; seDraw(); }); f('sg-end', seEnd); f('sg-x', () => { SEG = null; closeModal(); });
-  });
-}
 function seTick() { const G = SEG; if (!G || !G.end) return; const el = $('#sg-t'), l = Math.ceil((G.end - Date.now()) / 1000); if (!$('.se-u') && l < (G.seg[G.at] || [])[2] - 1) { SEG = null; return; } if (l <= 0) { G.end = 0; vibrate(400); rgBeep('rest'); return seDraw(); } if (el) el.textContent = l; setTimeout(seTick, 200); }
 function seEnd() {
   const G = SEG; SEG = null; closeModal(); if (!G || activeSession() !== G.s) return; const o = G.out; rgDraft(G.i, G.p, { seg: o, segW: G.w, w: G.w, r: seReal[G.ty] ? o.reduce((a, x) => a + x[1], 0) : o[0][1] }); if (!rgLog(G.s, G.i, G.p)) keepScroll(() => renderSession(G.s));
@@ -216,7 +191,7 @@ function seFast(s) { return sessionExercises(s).map((e, i) => ({ e, i, x: exInfo
 window.addEventListener('load', () => {
   const ec = exerciseCard; exerciseCard = function (s, e, i) {
     let h = ec.apply(this, arguments); const P = seOn(s, i); if (P) h = h.replace(/<div class="ex-meta">[\s\S]*?<\/div>/, `<div class="ex-meta">${SE[P.k][1]} · ${e[1]} ${e[1] === 1 ? 'serie' : 'series'}</div>`); if (P && P.rows) h = h.replace(/<div class="rg-goal">[\s\S]*?<\/span><\/div>/, ''); if (!h.includes('class="rg-tools"')) return h; const L = rgPending(s, e, i), v = L[0], u = unitFor(e[0]), sg = v && v.seg, ss = ssGroup(s, i).length > 1;
-    const x = P ? SE[P.k] : ss ? SE.sup : SE.rectas, hint = sg ? seTxt(v, u) : P ? P.last && v && v.ty !== P.last ? 'Toca en la última serie' : x[2] : 'Cambiar y ver para qué sirve cada una';
+    const x = P ? SE[P.k] : ss ? SE.sup : SE.rectas, hint = P ? P.last && v && v.ty !== P.last ? 'Toca en la última serie' : x[2] : 'Cambiar y ver para qué sirve cada una';
     return h.replace('<div class="rg-tools">', `<div class="se-b ${P ? 'on' : ''}"><button class="se-o" data-seo="${i}">${ico('layers', 20)}<span class="grow"><b>${P || ss ? x[1] : 'Tipo de serie: normal'}</b><small>${esc(hint)}</small></span>${sg ? '' : ico('chevron-right', 16)}</button>${sg ? `<button class="se-go" data-seg="${i}">${ico('play', 15)}Guíame</button>` : ''}</div><div class="rg-tools">`);
   };
   const rt = rgTable; rgTable = function (s, e) { let h = rt.apply(this, arguments); rgSets(s, e[0]).filter(l => l.seg || l.sp).forEach(l => { const u = unitFor(e[0]); let z, k = h.indexOf(`data-rgx="${l.id}|`); if (k > 0 && l.sp) h = h.slice(0, h.lastIndexOf('<div class="rg-r', k)) + h.slice(h.lastIndexOf('<div class="rg-r', k)).replace(`repeticiones">${l.r}</button>`, `repeticiones">${seTot(l)}</button>`); z = h.indexOf('</div>', h.indexOf(`data-rgx="${l.id}|`)); if (k > 0) h = h.slice(0, z + 6) + `<div class="se-l">${l.sp ? l.sp.split('-').join(', ') + ' reps' : l.seg.slice(1).map(q => `+ ${Math.abs(q[0] - l.w) > 0.01 ? rgW(q[0], u) + ' × ' : ''}${q[1]}`).join('  ')}</div>` + h.slice(z + 6); }); return h; };
