@@ -1435,7 +1435,7 @@ function renderSession(s) {
   const allDone = exs.length > 0 && exs.every(e => done.filter(l => l.ex === e[0]).length >= e[1]);
   $('#view-train').innerHTML = `
     <div class="card">
-      <div class="row spread sess-head"><button class="icon-btn sess-back" id="ss-back" aria-label="Regresar" title="Regresar">${ico('arrow-left', 22)}</button><div class="grow"><div class="small muted">${!done.length && mins < 2 && !s.reop ? 'Flecha: cancelar y regresar' : `En curso · ${mins} min`}</div><div style="font-size:19px;font-weight:750">${esc(s.dayName)}</div></div>
+      <div class="row spread sess-head"><button class="icon-btn sess-back" id="ss-back" aria-label="Regresar" title="Regresar">${ico('arrow-left', 22)}</button><div class="grow"><div class="small muted">${!done.length && mins < 2 && !s.reop ? '← para cancelar' : `En curso · ${mins} min`}</div><div style="font-size:19px;font-weight:750">${esc(s.dayName)}</div></div>
         <button class="icon-btn sess-reset" id="ss-reset" aria-label="Reiniciar sesión desde cero" title="Reiniciar">↺</button>
         <div style="text-align:right"><div style="font-size:19px;font-weight:750">${done.length}<span class="muted" style="font-size:14px">/${targetSets || '–'}</span></div><div class="small muted">series</div></div></div>
       ${progBar(done.length, targetSets, 'all', true)}

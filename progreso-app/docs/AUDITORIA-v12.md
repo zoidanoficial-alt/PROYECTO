@@ -2724,6 +2724,20 @@ Queja de los testers: no entendieron cómo hacer las series de la 82.0. `seriest
 ## 82.4 · Diagrama de flujo de cada tipo de serie
 
 Con los pasos en lista los testers seguían sin entender. Se probó un ejemplo con fotos animadas y el dueño lo rechazó: querían el texto bien explicado en un diagrama de flujo, sin imágenes. `flujo.js`.
-- Cajas verdes: lo que haces. Flecha azul: descansas. Flecha naranja: sigues sin descansar. Caja punteada: pregunta si repites (No, la flecha regresa) o terminas (Sí, bajas).
+- Una línea con puntos: cada punto es lo que haces; en medio, si descansas o sigues sin descansar; y una pregunta dice si repites. La primera versión, con cajas y colores, les pareció muy ruda.
 - Las 55 lo tienen. Las guiadas salen de tus series de hoy, con tus pesos.
 - **Corregido:** sin historial, la descendente y la pausa-descanso armaban la primera parte con 1 repetición.
+
+**FIERRO se da cuenta por lo que anotas** (`detecta.js`). Los testers anotan peso y repeticiones; una bajada anotada aparte contaba como otra serie.
+- Menos peso en 75 s o menos: pregunta si fue descendente. Mismo peso y pocas más en 60 s: pausa-descanso o myo-reps. 3, 4, 5, 6 y 7: 3-7. Si dices que sí, las junta en 1 serie con todos sus kilos.
+- A la tercera en el mismo ejercicio la junta sola y lo dice, con Deshacer. Si dices que no, no insiste en ese entreno. Anotado de corrido (menos de 10 s) siempre pregunta.
+- Peso arriba y repeticiones abajo tres veces: lo marca como pirámide, sin cambiar números.
+- "Bajé el peso y seguí" debajo de tu última serie, para anotar la bajada con su peso. También después de la última.
+- Con descendente, 6-12-25 o pausa-descanso elegidas, cada parte tiene su renglón de peso y repeticiones.
+**Criterio propio:** los segundos y que 7 % menos ya cuente como bajar el peso.
+
+**El tipo se elige en la tabla.** Pedido de los testers: que al elegir pirámide se acomode sola y solo anoten repeticiones. La app ya calculaba los pesos, pero detrás de una ventana.
+- Arriba de las series: Normal, Pirámide, Descendente y Más. Un toque cambia la tabla.
+- Pones el primer peso y los demás se llenan al escribir. Si cambias uno, los que siguen se acomodan.
+- La meta sale en su columna y las repeticiones quedan vacías para anotar las tuyas; si palomeas vacío, guarda la meta.
+- Para que la palomita siga a la vista en 373 px, la barra de avance del ejercicio aparece hasta que hay una serie.

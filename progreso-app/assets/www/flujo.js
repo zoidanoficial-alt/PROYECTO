@@ -41,8 +41,8 @@ const flReps = n => `Haz ${n} ${String(n) === '1' ? 'repetición' : 'repeticione
 const FL_M = { pausa: 'En cada una quédate quieto abajo y cuenta 1, 2.', lenta: 'En cada una baja contando 1, 2, 3.', media: 'Cada una es: completa, baja a la mitad y sube otra vez.' }, FL_21 = [['Haz 7 de abajo a la mitad', 'Solo la primera mitad del movimiento.'], ['Haz 7 de la mitad hacia arriba', 'Solo la segunda mitad.'], ['Haz 7 completas', 'De abajo hasta arriba.']];
 /* ---------- Piezas ---------- */
 const fxDo = (t, s) => `<div class="fx-do"><b>${esc(t)}</b>${s ? `<small>${esc(s)}</small>` : ''}</div>`;
-const fxGo = (k, t) => `<div class="fx-go ${k}"><i></i>${t ? `<span>${esc(t)}</span><i></i>` : ''}<em></em></div>`;
-const fxAsk = (q, no) => `${fxGo('', '')}<div class="fx-ask"><b>${esc(q)}</b><div><p><u>No</u>${esc(no)}</p><p class="si"><u>Sí</u>Sigue hacia abajo</p></div></div>`;
+const fxGo = (k, t) => t ? `<div class="fx-go ${k}"><span>${esc(t)}</span></div>` : '';
+const fxAsk = (q, no) => `<div class="fx-ask">${ico('rotate-ccw', 16)}<p><b>${esc(q)}</b> Si no, ${esc(no.charAt(0).toLowerCase() + no.slice(1))}. Si ya, sigue.</p></div>`;
 const fxLoop = (h, q, no) => `<div class="fx-loop">${h}${fxAsk(q, no)}</div>`;
 const fxEnd = t => `<div class="fx-end">${ico('check', 20)}<b>${esc(t)}</b></div>`;
 /** Una serie por dentro. Junta los tramos iguales en una sola caja que se repite. */
