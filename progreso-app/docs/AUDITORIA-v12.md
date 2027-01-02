@@ -2699,3 +2699,12 @@ Pedido: un botón en el entreno para elegir el tipo de serie y saber para qué s
 **Distinto al PDF:** el 6-12-25 baja 20 % y luego 45 %, no 10 a 15 % cada vez: con esa bajada no salen 25 repeticiones.
 **Criterio propio:** repeticiones esperadas tras cada bajada, 12 s en myo-reps, 15 s en pausa-descanso, peso del FST-7, 8×8, 21 y repetición y media, y que una serie especial cuente como una.
 **Límite:** los estudios se leyeron por resumen; sus sitios están bloqueados en este entorno.
+
+## 82.1 · Iniciar desde cualquier día y flecha para regresar
+
+Pedido del dueño, con video.
+- **Iniciar entrenamiento** arriba en el menú de cualquier día, no solo hoy. Uno de otro día se registra hoy; al terminar pregunta si lo quitas de aquel día (`s.from`). Nunca lo quita solo.
+- **Flecha de regreso** en la sesión. Sin series, cancela y vuelve al menú del día. Con series ya no borra de un toque: seguir, salir y continuar después, o borrar.
+- **Corregido:** un día con más antebrazo que otra cosa decía "Plan: abdomen".
+
+Prueba: `tests/e2e/v121.mjs`.

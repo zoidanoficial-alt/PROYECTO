@@ -50,7 +50,7 @@ function snack(msg, action, fn, ms) {
   snack._t = setTimeout(hide, ms || 6000);
 }
 
-const APP_VERSION = '82.0';
+const APP_VERSION = '82.1';
 const bridge = window.AndroidBridge || null;
 function vibrate(ms) {
   try {
@@ -1121,6 +1121,15 @@ function exitSession() {
   closeSession(); renderTrain(); window.scrollTo(0, 0);
   snack(n ? `Sesión borrada (${n} serie${n > 1 ? 's' : ''})` : 'Sesión cancelada', 'Deshacer', () => restoreSnapshot(snap));
 }
+/** 82.1 · Flecha de regreso. Sin series: cancela y vuelve a donde estabas. Con series: pregunta, nunca borra de un toque. */
+function backSession() {
+  const s = activeSession(); if (!s) return; if (s.reop) return exitSession();
+  const q = $('#snack'); if (q) q.classList.remove('show'); const n = DB.lifts.filter(l => l.sid === s.id).length + Object.values(s.wu || {}).reduce((a, x) => a + x.length, 0), from = s.from;
+  if (!n) { exitSession(); if (from && clPlan(from)) openDate(from); return; }
+  openModal(`<h3>¿Salir del entreno?</h3><p>Llevas ${n} ${n === 1 ? 'serie guardada' : 'series guardadas'}.</p><button class="block" id="bs-go">Seguir entrenando</button><button class="secondary block" id="bs-out" style="margin-top:8px">Salir y seguir después</button><button class="ghost block bs-del" id="bs-del" style="margin-top:8px">Borrar este entreno</button>`, m => {
+    $('#bs-go', m).onclick = () => closeModal(); $('#bs-out', m).onclick = () => { closeModal(); showTab('home'); toast('Tu entreno sigue abierto en Entrenar'); }; $('#bs-del', m).onclick = () => { closeModal(); exitSession(); };
+  });
+}
 /** ↺ Reiniciar la sesión: misma rutina desde cero (series, extras, cambios y reloj). */
 function resetSession() {
   const s = activeSession(); if (!s) return;
@@ -1426,7 +1435,7 @@ function renderSession(s) {
   const allDone = exs.length > 0 && exs.every(e => done.filter(l => l.ex === e[0]).length >= e[1]);
   $('#view-train').innerHTML = `
     <div class="card">
-      <div class="row spread sess-head"><button class="icon-btn sess-back" id="ss-back" aria-label="Salir y borrar esta sesión" title="Salir y borrar">⬅️</button><div class="grow"><div class="small muted">En curso · ${mins} min</div><div style="font-size:19px;font-weight:750">${esc(s.dayName)}</div></div>
+      <div class="row spread sess-head"><button class="icon-btn sess-back" id="ss-back" aria-label="Regresar" title="Regresar">${ico('arrow-left', 22)}</button><div class="grow"><div class="small muted">${!done.length && mins < 2 && !s.reop ? 'Flecha: cancelar y regresar' : `En curso · ${mins} min`}</div><div style="font-size:19px;font-weight:750">${esc(s.dayName)}</div></div>
         <button class="icon-btn sess-reset" id="ss-reset" aria-label="Reiniciar sesión desde cero" title="Reiniciar">↺</button>
         <div style="text-align:right"><div style="font-size:19px;font-weight:750">${done.length}<span class="muted" style="font-size:14px">/${targetSets || '–'}</span></div><div class="small muted">series</div></div></div>
       ${progBar(done.length, targetSets, 'all', true)}
@@ -1538,7 +1547,7 @@ function renderSession(s) {
   });
   $('#ss-finish').onclick = finishSession;
   $('#ss-cancel').onclick = exitSession;
-  $('#ss-back').onclick = exitSession;
+  $('#ss-back').onclick = backSession;
   $('#ss-reset').onclick = resetSession;
   if (typeof bindSessionExtras === 'function') bindSessionExtras(s);
 }

@@ -131,7 +131,7 @@ window.addEventListener('load', () => {
     add('fore', [24, 26, 28, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 42, 44, 46], x => `Antebrazo de ${x} cm`, x => `Mide ${x} cm de antebrazo, brazo estirado y puño cerrado.`, 'CM', 'foreMax'); add('fses', [1, 5, 10, 24, 50, 100], x => x === 1 ? 'Primer día de antebrazo' : `${x} días de antebrazo`, x => `Entrena antebrazo directo ${x} ${x === 1 ? 'día' : 'días'}.`, 'DÍAS', 'foreSes'); return out;
   };
   const vg = vtGroupOf; vtGroupOf = m => m.cat === 'ante' ? 'antebrazo' : vg(m); const vf = vtFamName; vtFamName = (f, m) => m.cat === 'ante' ? f.startsWith('fses') ? 'Antebrazo · días' : 'Antebrazo · cm' : vf(f, m);
-  const sm = swMuscles; swMuscles = function (c) { const o = Object.assign({}, c); if (o.antebrazo && Object.keys(o).some(g => g !== 'antebrazo' && SW_GN[g])) delete o.antebrazo; return sm(o); };
+  const sm = swMuscles; swMuscles = function (c) { const o = Object.assign({}, c); const rest = Object.keys(o).reduce((a, g) => a + (g !== 'antebrazo' && SW_GN[g] ? o[g] : 0), 0); if (o.antebrazo && rest && o.antebrazo <= rest) delete o.antebrazo; return sm(o); };
   /* Medidas */
   const mf = openMeasureForm; openMeasureForm = function (id) {
     const r = mf.apply(this, arguments), m = $('#modal'), g = $('#m-hip', m), x = DB.measures.find(q => q.id === id); if (!g || $('#m-fore', m)) return r;

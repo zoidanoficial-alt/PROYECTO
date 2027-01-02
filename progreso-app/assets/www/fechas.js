@@ -32,11 +32,20 @@ function fdSave(x) {
   else { if (x.rep0) { const goal = DB.profile.weeklyTarget; DB.plan[k] = null; mrSyncDays(); DB.profile.weeklyTarget = goal; } fdPut(d, w); }
   saveData(); return [`"${w.name}": ${x.rep ? 'cada ' + fdW(d) : 'solo el ' + fdLong(d).toLowerCase()}`, () => { mrRestore(s0); mrRefresh(); toast('Listo, como estaba'); }];
 }
+/** 82.1 · Empieza el plan de una fecha. Si es de otro día, se hace hoy y al terminar pregunta si lo quita de allá. */
+function fdStart(d) {
+  const p = clPlan(d); if (!p) return; if (p.dayId) startSession(DB.profile.routine, p.dayId); else startSession('custom', null, p.id); const s = activeSession(); if (!s) return;
+  s.from = d; saveData(); showTab('train'); window.scrollTo(0, 0);
+}
+function fdMoved(s) {
+  const d = s.from, p = d && d > s.date && clPlan(d); if (!p || p.hyrox || p.dayId || !fdHas(d) || p.name !== s.dayName) return;
+  setTimeout(() => snack(`Ya hiciste el del ${fdW(d)}`, `Quitarlo del ${fdW(d)}`, () => mrDo(`${fdShort(d)}: sin pesas`, () => fdPut(d, null)), 15000), 900);
+}
 /** El menú de un día. */
 function openDate(d, back) {
   const p = clPlan(d), xs = dxOf(d); if (!p && !xs.length) return openDayPick(d, back); const t = todayStr(), re = () => { const y = $('#modal').scrollTop; openDate(d, back); $('#modal').scrollTop = y; }, wk = fdWeekly(d), E = (p && p.ex) || [], hx = p && p.hyrox;
   openModal(`<div class="fd"><h3>${d === t ? 'Hoy, ' + fdLong(d).toLowerCase() : fdLong(d)}</h3>${p ? `${xs.length ? `<div class="ds-h dx-h"><i class="k${hx ? 'h' : 'g'}"></i>${hx ? 'HYROX' : 'Gym'}</div>` : ''}<p class="fd-n"><b>${esc(p.name)}</b>${E.length ? `<span>${E.length} ${E.length === 1 ? 'ejercicio' : 'ejercicios'} · ~${dpMin(E)} min</span>` : ''}</p>
-    ${d === t ? `<button class="block" id="fd-go">${hx ? 'Ir a HYROX' : 'Empezar'}</button>` : ''}` : ''}
+    ${hx && d !== t ? '' : `<button class="block" id="fd-go">${hx ? 'Ir a HYROX' : `${ico('play', 18)}Iniciar entrenamiento`}</button>${d === t ? '' : `<p class="small muted fd-hoy">Lo haces hoy, aunque está en tu ${fdW(d)}.</p>`}`}` : ''}
     ${hx || !p ? '' : `<div class="fd-l">${E.map((e, i) => `<div class="fd-r" data-fdx="${i}"><button class="fd-b" data-fdh="${i}">${exIcon(e[0], 48)}<span class="grow"><b>${esc(e[0])}</b><small>${e[1]} × ${esc(String(e[2]))}</small></span></button><button class="icon-btn fd-t" data-fdt="${i}" aria-label="Eliminar ${esc(e[0])}">${ico('trash-2', 18)}</button></div>`).join('')}</div>
     `}${p && !hx ? '' : dxHtml(d)}<p class="small muted fd-tip">Desliza a la izquierda para eliminar.</p>
     <div class="fd-2">${hx ? '' : p ? `<button class="secondary" id="fd-add">${ico('plus', 18)}Ejercicios</button>` : `<button class="secondary" id="fd-gym">${ico('plus', 18)}Gym</button>`}<button class="secondary" id="fd-ca">${ico('plus', 18)}Cardio</button></div>
@@ -44,7 +53,7 @@ function openDate(d, back) {
     ${p && !hx ? dxHtml(d) : ''}<div class="kit-list">${hx || !p ? '' : `<button class="kit-item" id="fd-ed">${ico('pencil', 20)}<span class="grow"><b>Cambiar series, reps u orden</b></span>${ico('chevron-right', 16)}</button>`}${p ? `<button class="kit-item" id="fd-ch">${ico('calendar', 20)}<span class="grow"><b>Poner otro entreno</b></span>${ico('chevron-right', 16)}</button>` : ''}<button class="kit-item" id="fd-rs">${ico('moon', 20)}<span class="grow"><b>Descansar este día</b></span></button></div>
     <button class="ghost block" id="fd-x">${back ? '← Volver' : 'Cerrar'}</button></div>`, m => {
     LV.cur = null; m.scrollTop = 0; dxBind(m, d, re); const on = (id, f) => { const b = $('#' + id, m); if (b) b.onclick = f; }; on('fd-x', () => back ? back() : closeModal());
-    on('fd-go', () => { closeModal(true); if (hx) return showTab('hyrox'); if (p.dayId) startSession(DB.profile.routine, p.dayId); else startSession('custom', null, p.id); showTab('train'); window.scrollTo(0, 0); });
+    on('fd-go', () => { closeModal(true); if (hx) return showTab('hyrox'); fdStart(d); });
     $$('[data-fdh]', m).forEach(b => b.onclick = () => techniqueSheet(E[b.dataset.fdh][0], re)); $$('[data-fdt]', m).forEach(b => b.onclick = () => fdDel(Number(b.dataset.fdt)));
     on('fd-add', () => openExercisePicker2({ multi: true, title: fdShort(d) + ': añade ejercicios', onCancel: re, onDone: N => fdEdit(d, `${N.length} ${N.length === 1 ? 'ejercicio añadido' : 'ejercicios añadidos'}`, w => N.forEach(n => w.ex.push(exDefaults(n))), re) }));
     const r = $('#fd-rep', m); if (r) r.onchange = () => fdRepeat(d, r.checked, re); on('fd-ed', () => fdEditor(d, re)); on('fd-ch', () => openDayPick(d, re)); on('fd-gym', () => openDayPick(d, re)); on('fd-ca', () => dxPick(d, re, 'c'));
@@ -83,6 +92,7 @@ nextDay = function (key, ahead) {
   if (key === 'custom') return wkDay(weekdayIdx(d), dayPlan(d)); const w = dayPlan(d); return w ? { id: 'dd', name: w.name, ex: w.ex, wid: w.id, hyrox: w.hyrox } : { id: 'dd', name: 'Descanso', rest: true, ex: [] };
 };
 window.addEventListener('load', () => {
+  const fs = finishSession; finishSession = function () { const s = activeSession(), r = fs.apply(this, arguments); if (s && s.end) try { fdMoved(s); } catch (e) { console.error(e); } return r; };
   const o = DB.profile.dd; if (o) { const a = addDays(todayStr(), -120); Object.keys(o).forEach(d => { if (d < a) delete o[d]; }); }
   const ss = startSession; startSession = function (key, id) { if (id === 'dd') { const w = dayPlan(todayStr()); return w ? ss.call(this, 'custom', null, w.id) : undefined; } return ss.apply(this, arguments); };
   /* Tarjeta de tu rutina: cada día abre su fecha */
