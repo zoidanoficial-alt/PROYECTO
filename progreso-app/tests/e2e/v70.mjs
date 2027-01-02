@@ -1,0 +1,47 @@
+import { chromium } from 'playwright';
+// 47.5 · Bebidas: más de 100, para marcar y para aumento muscular
+const W = Number(process.argv[2]) || 393, FS = Number(process.argv[3]) || 1;
+const b = await chromium.launch(); const page = await (await b.newContext({ viewport: { width: W, height: 852 } })).newPage();
+const errs = []; page.on('pageerror', e => errs.push(e.message)); page.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
+const fail = m => errs.push(m);
+await page.addInitScript(() => { window.MP_DEFAULT_PLAN = 'gym'; });
+await page.goto('http://127.0.0.1:8765/index.html');
+await page.fill('#ob-name', 'Daniel'); for (let k = 0; k < 6; k++) await page.click('#ob-next');
+await page.click('[data-ch="level|avanzado"]'); await page.click('#ob-next'); await page.waitForTimeout(900);
+for (let i = 0; i < 4; i++) { const g = await page.$('#gd-next'); if (g && await g.isVisible()) await g.click(); }
+await page.evaluate(() => { try { closeModal(true); } catch (e) {} document.getElementById('md-pop')?.remove(); });
+const d = await page.evaluate(() => {
+  const bad = BEB.flatMap(x => x.i.filter(([id]) => !NF_BY[id]).map(([id]) => x.n + ':' + id));
+  const names = BEB.map(x => x.n), dup = names.filter((n, i) => names.indexOf(n) !== i);
+  const m = BEB.map(x => ({ n: x.n, g: x.goal, ...cbkMac(x.i) }));
+  const defHigh = m.filter(x => x.g === 'def' && x.kcal > 350).map(x => x.n + ' ' + Math.round(x.kcal));
+  const volLow = m.filter(x => x.g === 'vol' && x.kcal < 120).map(x => x.n + ' ' + Math.round(x.kcal));
+  return { n: BEB.length, def: BEB.filter(x => x.goal === 'def').length, vol: BEB.filter(x => x.goal === 'vol').length, bad, dup, defHigh, volLow, avgDef: Math.round(m.filter(x => x.g === 'def').reduce((a, x) => a + x.kcal, 0) / BEB.filter(x => x.goal === 'def').length), avgVol: Math.round(m.filter(x => x.g === 'vol').reduce((a, x) => a + x.kcal, 0) / BEB.filter(x => x.goal === 'vol').length) };
+});
+console.log(JSON.stringify(d));
+if (d.n <= 100) fail('menos de 100: ' + d.n);
+if (d.bad.length) fail('ingredientes ' + d.bad); if (d.dup.length) fail('duplicadas ' + d.dup);
+if (d.defHigh.length) fail('marcar con muchas kcal ' + d.defHigh); if (d.volLow.length) console.log('vol bajas (ok si es té/agua):', d.volLow);
+await page.click('#tabs [data-tab=food]'); await page.waitForTimeout(400);
+if (!await page.$('#view-food #beb-open')) fail('no aparece en Comida');
+await page.click('#view-food #beb-open'); await page.waitForTimeout(300);
+if (!/Para marcar/.test(await page.textContent('#beb-root'))) fail('sin pestañas');
+const nDef = await page.$$eval('#beb-root [data-br]', e => e.length);
+await page.click('[data-bg="vol"]'); await page.waitForTimeout(100);
+const nVol = await page.$$eval('#beb-root [data-br]', e => e.length);
+if (nDef !== d.def || nVol !== d.vol) fail('listas ' + nDef + '/' + nVol);
+await page.click('[data-bc="te"]'); await page.waitForTimeout(100);
+const nTe = await page.$$eval('#beb-root [data-br]', e => e.length); if (!nTe) fail('filtro té');
+await page.click('[data-bc="all"]'); await page.fill('#beb-q', 'matcha'); await page.waitForTimeout(150);
+if (await page.$$eval('#beb-root [data-br]', e => e.length) < 1) fail('buscar');
+await page.fill('#beb-q', ''); await page.waitForTimeout(100);
+await page.screenshot({ path: `beb-${W}.png` });
+await page.click('#beb-root [data-br]'); await page.waitForTimeout(150);
+if (!await page.$('#beb-log')) fail('detalle');
+await page.click('#beb-log'); await page.waitForTimeout(300);
+const reg = await page.evaluate(() => typeof FL !== 'undefined' && FL.basket ? FL.basket.length : 0); if (!reg) fail('no registró');
+const ovf = await page.evaluate(fs => { document.documentElement.style.fontSize = (16 * fs) + 'px'; return document.documentElement.scrollWidth > innerWidth + 1; }, FS); if (ovf) fail('page-scroll');
+await page.evaluate(() => { closeModal(true); nutTab = 'apr'; renderFood(); }); await page.waitForTimeout(300);
+if (!await page.$('#np-t-beb')) fail('no está en Aprende');
+console.log('ERRORS', JSON.stringify(errs));
+await b.close();

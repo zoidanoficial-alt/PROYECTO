@@ -1,0 +1,3 @@
+MediaPipe Tasks Vision 0.10.21 (@mediapipe/tasks-vision) — Apache License 2.0 — Copyright Google LLC.
+AIY Vision Classifier Food V1 (google/aiy, tfLite/vision-classifier-food-v1) — Apache License 2.0 — Copyright Google LLC.
+Texto completo de la licencia: https://www.apache.org/licenses/LICENSE-2.0

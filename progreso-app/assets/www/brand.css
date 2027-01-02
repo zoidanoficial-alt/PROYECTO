@@ -1,0 +1,19 @@
+/* 45.0 · FIERRO: marca, encabezado y animación de entrada */
+header .hdr-logo { background: none !important; padding: 0 !important; border-radius: 0 !important; width: 42px; height: 42px; filter: drop-shadow(0 0 10px rgba(198, 244, 50, .28)); }
+.ob-logo { background: none !important; box-shadow: none !important; }
+#fx-boot { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; pointer-events: none; background: radial-gradient(circle at 50% 42%, #151a08 0%, #050505 62%); animation: fxb-out .45s 1.55s ease-in forwards; }
+.fxb-in { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.fxb-mark { width: 132px; height: 132px; overflow: visible; filter: drop-shadow(0 0 18px rgba(198, 244, 50, .45)); }
+.fxb-hex { stroke-dasharray: 1; stroke-dashoffset: 1; animation: fxb-draw .55s .05s cubic-bezier(.6, 0, .2, 1) forwards; }
+.fxb-f { opacity: 0; transform: translateX(-14px) skewX(-8deg); transform-box: fill-box; animation: fxb-slam .32s .5s cubic-bezier(.2, 1.6, .4, 1) forwards; }
+.fxb-spark { opacity: 0; transform-box: fill-box; transform-origin: center; animation: fxb-spark .5s .78s ease-out forwards; }
+.fxb-word { width: 210px; height: auto; opacity: 0; transform: translateY(10px); animation: fxb-up .35s .85s ease-out forwards; }
+.fxb-tag { font-size: 11px; font-weight: 900; letter-spacing: .5em; color: #C6F432; opacity: 0; animation: fxb-up .35s 1.05s ease-out forwards; padding-left: .5em; }
+@keyframes fxb-draw { to { stroke-dashoffset: 0; } }
+@keyframes fxb-slam { 70% { opacity: 1; transform: translateX(2px) skewX(0); } to { opacity: 1; transform: none; } }
+@keyframes fxb-spark { 0% { opacity: 0; transform: scale(.2) rotate(-40deg); } 50% { opacity: 1; transform: scale(1.5) rotate(10deg); } to { opacity: 1; transform: scale(1) rotate(0); } }
+@keyframes fxb-up { to { opacity: 1; transform: none; } }
+@keyframes fxb-out { to { opacity: 0; visibility: hidden; } }
+@media (prefers-reduced-motion: reduce) { #fx-boot { display: none; } }
+/* Detalles de marca: un brillo limón muy sutil en lo principal */
+nav.tabs button.on { box-shadow: 0 0 18px rgba(198, 244, 50, .28); }
